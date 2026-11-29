@@ -9,6 +9,7 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { isFeatureEnabled } from '../utils/permissions';
 import { apiFetch, requestJson } from '../services/httpClient';
+import { stockApi } from '../services/stockApi';
 import { getErrorMessage } from '../utils/errorUtils';
 import { formatWibDate, getCurrentWibYear } from '../utils/timezone';
 import {
@@ -92,8 +93,26 @@ interface SimProcessedItem {
 interface SimResponseState {
   status: 'SUCCESS' | 'FAILED';
   code: number;
+  errorCode?: string;
+  retryable?: boolean;
+  duplicate?: boolean;
   message: string;
   payload: Record<string, unknown>;
+}
+
+interface SimSelectedItem {
+  tipeId: number;
+  sku: string;
+  serialKodeId: string;
+  quantity: number;
+}
+
+interface SerialItemOption {
+  id: string;
+  kode_id: string;
+  box_kode?: string;
+  status: string;
+  kondisi?: string;
 }
 
 const SOURCE_LABELS: Record<TicketIntegrationLogEntry['source'], string> = {
@@ -149,8 +168,8 @@ export const TicketIntegrationHub: React.FC = () => {
     if (!canManageKeys) return;
     setKeysLoading(true);
     try {
-      const res = await apiFetch<{ success: boolean; keys?: BackendApiKeyRow[] }>('/api/tickets/keys');
-      if (res.success && Array.isArray(res.keys)) {
+      const res = await apiFetch<{ ok: boolean; keys?: BackendApiKeyRow[] }>('/api/tickets/keys');
+      if (res.ok && Array.isArray(res.keys)) {
         const mapped: TicketApiKey[] = res.keys.map((k) => ({
           id: k.id,
           name: k.name,
@@ -185,12 +204,12 @@ export const TicketIntegrationHub: React.FC = () => {
       qs.set('offset', '0');
 
       const res = await apiFetch<{
-        success: boolean;
+        ok: boolean;
         total?: number;
         logs?: TicketIntegrationLogEntry[];
       }>(`/api/tickets/logs?${qs.toString()}`);
 
-      if (res.success && Array.isArray(res.logs)) {
+      if (res.ok && Array.isArray(res.logs)) {
         setIntegrationLogs(res.logs);
         setLogsTotal(Number(res.total ?? res.logs.length));
       }
@@ -218,6 +237,7 @@ export const TicketIntegrationHub: React.FC = () => {
       name: string;
       avail: number;
       unit: string;
+      tracking: 'serial' | 'quantity';
     }> = [];
     for (const p of products) {
       for (const t of p.tipes || []) {
@@ -230,6 +250,7 @@ export const TicketIntegrationHub: React.FC = () => {
           name: `${p.nama} - ${t.nama_tipe}`,
           avail: Number(t.stok_tersedia || 0),
           unit: p.tipe_stok || 'unit',
+          tracking: t.mode_stok === 'jumlah' ? 'quantity' : 'serial',
         });
       }
     }
@@ -244,18 +265,63 @@ export const TicketIntegrationHub: React.FC = () => {
     'Perbaikan Jaringan LAN & Penggantian Perangkat di Ruang Operasional'
   );
   const [simTechnician, setSimTechnician] = useState(user?.name || 'Teknisi Lapangan');
-  const [simSelectedItems, setSimSelectedItems] = useState<Array<{ sku: string; quantity: number }>>([]);
+  const [simSelectedItems, setSimSelectedItems] = useState<SimSelectedItem[]>([]);
+  const [serialItemsByTipe, setSerialItemsByTipe] = useState<Record<number, SerialItemOption[]>>({});
+  const [loadingSerialTipes, setLoadingSerialTipes] = useState<Record<number, boolean>>({});
   const [simSubmitting, setSimSubmitting] = useState(false);
   const [lastSimResponse, setLastSimResponse] = useState<SimResponseState | null>(null);
+
+  const loadSerialItemsForTipe = useCallback(async (tipeId: number, force = false) => {
+    if (!force && serialItemsByTipe[tipeId] !== undefined) return;
+    setLoadingSerialTipes(prev => ({ ...prev, [tipeId]: true }));
+    try {
+      const res = await stockApi.getItemsByType(tipeId, { excludeRusak: true });
+      const activeItems = (res.items || []).filter(
+        it => it.status === 'aktif' && it.kondisi !== 'Rusak'
+      );
+      setSerialItemsByTipe(prev => ({ ...prev, [tipeId]: activeItems }));
+      setSimSelectedItems(prev =>
+        prev.map(row => {
+          if (row.tipeId !== tipeId) return row;
+          const stillExists = activeItems.some(it => it.kode_id === row.serialKodeId);
+          if (stillExists) return row;
+          return {
+            ...row,
+            serialKodeId: activeItems[0]?.kode_id || '',
+          };
+        })
+      );
+    } catch {
+      setSerialItemsByTipe(prev => ({ ...prev, [tipeId]: [] }));
+    } finally {
+      setLoadingSerialTipes(prev => ({ ...prev, [tipeId]: false }));
+    }
+  }, [serialItemsByTipe]);
 
   useEffect(() => {
     if (simSelectedItems.length === 0 && variantOptions.length > 0) {
       const firstAvail = variantOptions.find(v => v.avail > 0) || variantOptions[0];
       if (firstAvail) {
-        setSimSelectedItems([{ sku: firstAvail.sku, quantity: 1 }]);
+        setSimSelectedItems([
+          {
+            tipeId: firstAvail.tipeId,
+            sku: firstAvail.sku,
+            serialKodeId: '',
+            quantity: 1,
+          },
+        ]);
       }
     }
   }, [variantOptions, simSelectedItems.length]);
+
+  useEffect(() => {
+    for (const row of simSelectedItems) {
+      const variant = variantOptions.find(v => v.tipeId === row.tipeId || v.sku === row.sku);
+      if (variant?.tracking === 'serial' && serialItemsByTipe[variant.tipeId] === undefined && !loadingSerialTipes[variant.tipeId]) {
+        loadSerialItemsForTipe(variant.tipeId);
+      }
+    }
+  }, [simSelectedItems, variantOptions, serialItemsByTipe, loadingSerialTipes, loadSerialItemsForTipe]);
 
   const [isAddingKey, setIsAddingKey] = useState(false);
   const [newKeyName, setNewKeyName] = useState('');
@@ -286,7 +352,7 @@ export const TicketIntegrationHub: React.FC = () => {
     setCreatingKey(true);
     try {
       const res = await apiFetch<{
-        success: boolean;
+        ok: boolean;
         apiKey?: string;
         keyId?: string;
         allowedActions?: string[];
@@ -299,7 +365,7 @@ export const TicketIntegrationHub: React.FC = () => {
         }),
       });
 
-      if (res.success && res.apiKey) {
+      if (res.ok && res.apiKey) {
         setNewlyCreatedKey(res.apiKey);
         setNewKeyName('');
         setNewKeyPermConsume(true);
@@ -321,7 +387,7 @@ export const TicketIntegrationHub: React.FC = () => {
     setTogglingKeyId(key.id);
     try {
       const res = await apiFetch<{
-        success: boolean;
+        ok: boolean;
         message?: string;
         key?: BackendApiKeyRow;
       }>(`/api/tickets/keys/${encodeURIComponent(key.id)}`, {
@@ -329,7 +395,7 @@ export const TicketIntegrationHub: React.FC = () => {
         body: JSON.stringify({ isActive: !key.isActive }),
       });
 
-      if (res.success) {
+      if (res.ok) {
         setApiKeys(prev =>
           prev.map(k => (k.id === key.id ? { ...k, isActive: !key.isActive } : k))
         );
@@ -350,11 +416,11 @@ export const TicketIntegrationHub: React.FC = () => {
     if (!canManageKeys || deletingKeyId) return;
     setDeletingKeyId(key.id);
     try {
-      const res = await apiFetch<{ success: boolean; message?: string }>(
+      const res = await apiFetch<{ ok: boolean; message?: string }>(
         `/api/tickets/keys/${encodeURIComponent(key.id)}`,
         { method: 'DELETE' }
       );
-      if (res.success) {
+      if (res.ok) {
         setApiKeys(prev => prev.filter(k => k.id !== key.id));
         setConfirmDeleteKeyId(null);
         await fetchIntegrationLogs();
@@ -368,9 +434,17 @@ export const TicketIntegrationHub: React.FC = () => {
   };
 
   const handleAddItemToSim = () => {
-    const unused = variantOptions.find(v => !simSelectedItems.some(s => s.sku === v.sku)) || variantOptions[0];
+    const unused = variantOptions.find(v => !simSelectedItems.some(s => s.tipeId === v.tipeId)) || variantOptions[0];
     if (unused) {
-      setSimSelectedItems(prev => [...prev, { sku: unused.sku, quantity: 1 }]);
+      setSimSelectedItems(prev => [
+        ...prev,
+        {
+          tipeId: unused.tipeId,
+          sku: unused.sku,
+          serialKodeId: serialItemsByTipe[unused.tipeId]?.[0]?.kode_id || '',
+          quantity: 1,
+        },
+      ]);
     }
   };
 
@@ -378,13 +452,34 @@ export const TicketIntegrationHub: React.FC = () => {
     setSimSelectedItems(prev => prev.filter((_, idx) => idx !== index));
   };
 
-  const handleUpdateSimItem = (index: number, field: 'sku' | 'quantity', val: string | number) => {
+  const handleUpdateSimVariant = (index: number, selectedSku: string) => {
+    const matchedVariant = variantOptions.find(v => v.sku === selectedSku);
+    if (!matchedVariant) return;
+    const cachedSerials = serialItemsByTipe[matchedVariant.tipeId];
     setSimSelectedItems(prev => {
       const copy = [...prev];
       copy[index] = {
-        ...copy[index],
-        [field]: field === 'quantity' ? Math.max(1, Number(val) || 1) : String(val),
+        tipeId: matchedVariant.tipeId,
+        sku: matchedVariant.sku,
+        serialKodeId: matchedVariant.tracking === 'serial' ? (cachedSerials?.[0]?.kode_id || '') : '',
+        quantity: 1,
       };
+      return copy;
+    });
+  };
+
+  const handleUpdateSimSerial = (index: number, serialKodeId: string) => {
+    setSimSelectedItems(prev => {
+      const copy = [...prev];
+      copy[index] = { ...copy[index], serialKodeId, quantity: 1 };
+      return copy;
+    });
+  };
+
+  const handleUpdateSimQuantity = (index: number, qtyVal: number) => {
+    setSimSelectedItems(prev => {
+      const copy = [...prev];
+      copy[index] = { ...copy[index], quantity: Math.max(1, qtyVal || 1) };
       return copy;
     });
   };
@@ -396,10 +491,27 @@ export const TicketIntegrationHub: React.FC = () => {
       return;
     }
 
+    const payloadItems = simSelectedItems.map(row => {
+      const variant = variantOptions.find(v => v.tipeId === row.tipeId || v.sku === row.sku);
+      if (variant?.tracking === 'serial') {
+        return {
+          sku: row.serialKodeId.trim() || row.sku,
+          quantity: 1,
+        };
+      }
+      return {
+        sku: row.sku,
+        quantity: row.quantity,
+      };
+    });
+
     setSimSubmitting(true);
     try {
       const { ok, status, data } = await requestJson<{
-        success?: boolean;
+        ok?: boolean;
+        duplicate?: boolean;
+        code?: string;
+        retryable?: boolean;
         message?: string;
         ticketId?: string;
         ticketTitle?: string;
@@ -416,42 +528,63 @@ export const TicketIntegrationHub: React.FC = () => {
           ticketTitle: simTicketTitle,
           systemName: selectedSystem,
           technicianName: simTechnician,
-          items: simSelectedItems,
+          items: payloadItems,
         }),
       });
 
-      if (ok && data?.success) {
+      if (ok && data?.ok) {
         setLastSimResponse({
           status: 'SUCCESS',
           code: status || 200,
-          message: data.message || `Stok berhasil dipotong untuk tiket ${simTicketId}.`,
+          duplicate: Boolean(data.duplicate),
+          message: data.duplicate
+            ? `Tiket "${simTicketId}" sudah pernah diproses sebelumnya (duplicate: true). Stok tidak dipotong ulang.`
+            : (data.message || `Stok berhasil dipotong untuk tiket ${simTicketId}.`),
           payload: data as Record<string, unknown>,
         });
-        setSimTicketId(`TCK-${currentYear}-${Math.floor(2000 + Math.random() * 7000)}`);
-        showToast('Simulasi tiket berhasil & tercatat di Log Aktivitas.', 'success');
+        if (!data.duplicate) {
+          setSimTicketId(`TCK-${currentYear}-${Math.floor(2000 + Math.random() * 7000)}`);
+          showToast('Simulasi tiket berhasil & tercatat di Log Aktivitas.', 'success');
+        } else {
+          showToast('Tiket duplikat terdeteksi — respons idempoten dikembalikan tanpa potong stok.', 'info');
+        }
       } else {
         const errMsg = data?.message || 'Pemotongan stok tiket gagal diproses.';
         setLastSimResponse({
           status: 'FAILED',
           code: status || 400,
+          errorCode: data?.code,
+          retryable: data?.retryable,
           message: errMsg,
-          payload: (data && Object.keys(data).length > 0 ? data : { success: false, message: errMsg }) as Record<
-            string,
-            unknown
-          >,
+          payload: (data && Object.keys(data).length > 0
+            ? data
+            : { ok: false, code: 'VALIDATION_ERROR', message: errMsg, retryable: false }) as Record<string, unknown>,
         });
         showToast(errMsg, 'error');
       }
 
-      await refreshData();
-      await fetchIntegrationLogs();
+      const serialTipeIds = Array.from(
+        new Set(
+          simSelectedItems
+            .map(row => variantOptions.find(v => v.tipeId === row.tipeId || v.sku === row.sku))
+            .filter((v): v is NonNullable<typeof v> => Boolean(v && v.tracking === 'serial'))
+            .map(v => v.tipeId)
+        )
+      );
+      await Promise.all([
+        refreshData(),
+        fetchIntegrationLogs(),
+        ...serialTipeIds.map(id => loadSerialItemsForTipe(id, true)),
+      ]);
     } catch (err: unknown) {
       const errMsg = getErrorMessage(err, 'Gagal menghubungi server simulator tiket.');
       setLastSimResponse({
         status: 'FAILED',
         code: 500,
+        errorCode: 'INTERNAL_ERROR',
+        retryable: true,
         message: errMsg,
-        payload: { success: false, message: errMsg },
+        payload: { ok: false, code: 'INTERNAL_ERROR', message: errMsg, retryable: true },
       });
       showToast(errMsg, 'error');
     } finally {
@@ -471,11 +604,13 @@ export const TicketIntegrationHub: React.FC = () => {
 
   const docsCodeSnippet = useMemo(() => {
     if (activeCodeLang === 'curl') {
-      return `# 1. Cek Sisa Stok & Daftar SKU Katalog (opsional filter ?sku= atau ?search=)
+      return `# 1. Cek Sisa Stok & Mode Tracking (serial vs quantity)
 curl -X GET "${baseUrl}/api/tickets/stock?limit=25&offset=0" \\
   -H "X-API-Key: ${sampleActiveKey}"
 
 # 2. Potong Stok Otomatis Saat Tiket Ditutup / Dipakai Teknisi
+#    - Jika tracking == "serial": wajib kirim Serial Number fisik & quantity: 1
+#    - Jika tracking == "quantity": kirim SKU varian (mis. TIPE-1 / prefix) & quantity >= 1
 curl -X POST "${baseUrl}/api/tickets/consume" \\
   -H "Authorization: Bearer ${sampleActiveKey}" \\
   -H "Content-Type: application/json" \\
@@ -485,7 +620,8 @@ curl -X POST "${baseUrl}/api/tickets/consume" \\
     "systemName": "Jira Service Management",
     "technicianName": "Budi Santoso",
     "items": [
-      { "sku": "TIPE-1", "quantity": 1 }
+      { "sku": "ONT-HG8245H-001", "quantity": 1 },
+      { "sku": "KBL-UTP-CAT6", "quantity": 5 }
     ]
   }'`;
     }
@@ -494,13 +630,13 @@ curl -X POST "${baseUrl}/api/tickets/consume" \\
       return `const BASE_URL = '${baseUrl}';
 const API_KEY = '${sampleActiveKey}';
 
-// 1. Cek ketersediaan stok varian
+// 1. Cek ketersediaan stok varian & mode tracking (serial | quantity)
 const stockRes = await fetch(\`\${BASE_URL}/api/tickets/stock?search=ONT\`, {
   headers: { 'X-API-Key': API_KEY }
 });
 const stockData = await stockRes.json();
 
-// 2. Potong stok otomatis dari tiket eksternal
+// 2. Potong stok otomatis dari tiket eksternal (idempoten berdasarkan ticketId)
 const consumeRes = await fetch(\`\${BASE_URL}/api/tickets/consume\`, {
   method: 'POST',
   headers: {
@@ -512,10 +648,11 @@ const consumeRes = await fetch(\`\${BASE_URL}/api/tickets/consume\`, {
     ticketTitle: 'Penggantian Perangkat Ruang Operasional',
     systemName: 'Zendesk IT Support',
     technicianName: 'Budi Santoso',
-    items: [{ sku: 'TIPE-1', quantity: 1 }]
+    items: [{ sku: 'ONT-HG8245H-001', quantity: 1 }]
   })
 });
-const result = await consumeRes.json();`;
+const result = await consumeRes.json();
+// result.ok === true (duplicate === true jika ticketId sudah pernah sukses)`;
     }
 
     if (activeCodeLang === 'python') {
@@ -527,11 +664,11 @@ HEADERS = {
     "Content-Type": "application/json",
 }
 
-# 1. Cek sisa stok sebelum menutup tiket
+# 1. Cek sisa stok & mode tracking sebelum menutup tiket
 stock = requests.get(f"{BASE_URL}/api/tickets/stock", headers=HEADERS, params={"limit": 25})
 print(stock.json())
 
-# 2. Potong stok otomatis saat tiket diselesaikan
+# 2. Potong stok otomatis saat tiket diselesaikan (idempoten via ticketId)
 res = requests.post(
     f"{BASE_URL}/api/tickets/consume",
     headers=HEADERS,
@@ -540,7 +677,7 @@ res = requests.post(
         "ticketTitle": "Penggantian Perangkat Ruang Operasional",
         "systemName": "GLPI Helpdesk",
         "technicianName": "Budi Santoso",
-        "items": [{"sku": "TIPE-1", "quantity": 1}],
+        "items": [{"sku": "ONT-HG8245H-001", "quantity": 1}],
     },
 )
 print(res.status_code, res.json())`;
@@ -550,14 +687,14 @@ print(res.status_code, res.json())`;
 $baseUrl = "${baseUrl}";
 $apiKey  = "${sampleActiveKey}";
 
-// Potong stok otomatis via cURL PHP
+// Potong stok otomatis via cURL PHP (item ber-SN wajib kirim Serial Number & qty 1)
 $payload = json_encode([
     "ticketId"       => "TCK-${currentYear}-9480",
     "ticketTitle"    => "Penggantian Perangkat Ruang Operasional",
     "systemName"     => "Aplikasi Ticketing Internal",
     "technicianName" => "Budi Santoso",
     "items"          => [
-        ["sku" => "TIPE-1", "quantity" => 1]
+        ["sku" => "ONT-HG8245H-001", "quantity" => 1]
     ]
 ]);
 
@@ -712,50 +849,92 @@ curl_close($ch);`;
                   </button>
                 </div>
 
-                <div className="space-y-2 max-h-48 overflow-y-auto p-1.5 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800">
+                <div className="space-y-2.5 max-h-60 overflow-y-auto p-1.5 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800">
                   {variantOptions.length === 0 ? (
                     <div className="p-3 text-center text-slate-400">Belum ada varian di katalog.</div>
                   ) : (
                     simSelectedItems.map((selected, idx) => {
-                      const currentObj = variantOptions.find(v => v.sku === selected.sku);
+                      const currentObj = variantOptions.find(
+                        v => v.tipeId === selected.tipeId || v.sku === selected.sku
+                      );
+                      const isSerial = currentObj?.tracking === 'serial';
+                      const availableSerials = currentObj ? (serialItemsByTipe[currentObj.tipeId] || []) : [];
+                      const isLoadingSerials = currentObj ? Boolean(loadingSerialTipes[currentObj.tipeId]) : false;
+
                       return (
                         <div
                           key={idx}
-                          className="flex items-center gap-2 bg-white dark:bg-slate-900 p-2 rounded-md border border-slate-200 dark:border-slate-800 shadow-2xs"
+                          className="space-y-2 bg-white dark:bg-slate-900 p-2.5 rounded-md border border-slate-200 dark:border-slate-800 shadow-2xs"
                         >
-                          <select
-                            value={selected.sku}
-                            onChange={e => handleUpdateSimItem(idx, 'sku', e.target.value)}
-                            className="flex-1 min-w-0 py-1 px-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
-                          >
-                            {variantOptions.map(v => (
-                              <option key={v.tipeId} value={v.sku}>
-                                [{v.sku}] {v.name} (Tersedia: {v.avail} {v.unit})
-                              </option>
-                            ))}
-                          </select>
-
-                          <input
-                            type="number"
-                            min={1}
-                            value={selected.quantity}
-                            onChange={e => handleUpdateSimItem(idx, 'quantity', parseInt(e.target.value, 10) || 1)}
-                            className="w-16 py-1 px-2 text-xs font-mono tabular-nums font-bold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
-                          />
-
-                          <span className="text-[11px] text-slate-400 dark:text-slate-500 w-12 text-left shrink-0">
-                            {currentObj?.unit || 'unit'}
-                          </span>
-
-                          {simSelectedItems.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveItemFromSim(idx)}
-                              aria-label="Hapus baris simulasi"
-                              className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                          <div className="flex items-center gap-2">
+                            <select
+                              value={currentObj?.sku || selected.sku}
+                              onChange={e => handleUpdateSimVariant(idx, e.target.value)}
+                              className="flex-1 min-w-0 py-1.5 px-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                              {variantOptions.map(v => (
+                                <option key={v.tipeId} value={v.sku}>
+                                  [{v.sku}] {v.name} · {v.tracking === 'serial' ? 'Serial' : 'Qty'} (Tersedia: {v.avail} {v.unit})
+                                </option>
+                              ))}
+                            </select>
+
+                            <input
+                              type="number"
+                              min={1}
+                              value={isSerial ? 1 : selected.quantity}
+                              disabled={isSerial}
+                              title={isSerial ? 'Item ber-Serial Number selalu bernilai quantity = 1' : 'Kuantitas'}
+                              onChange={e => handleUpdateSimQuantity(idx, parseInt(e.target.value, 10) || 1)}
+                              className="w-16 py-1.5 px-2 text-xs font-mono tabular-nums font-bold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100 disabled:opacity-60 disabled:cursor-not-allowed"
+                            />
+
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 w-12 text-left shrink-0">
+                              {currentObj?.unit || 'unit'}
+                            </span>
+
+                            {simSelectedItems.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveItemFromSim(idx)}
+                                aria-label="Hapus baris simulasi"
+                                className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          {isSerial && (
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 pl-2 border-l-2 border-slate-300 dark:border-slate-700">
+                              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400 shrink-0">
+                                Serial Number (Qty = 1):
+                              </span>
+                              {isLoadingSerials ? (
+                                <span className="text-[11px] text-slate-400">Memuat daftar SN aktif...</span>
+                              ) : availableSerials.length > 0 ? (
+                                <select
+                                  value={selected.serialKodeId}
+                                  onChange={e => handleUpdateSimSerial(idx, e.target.value)}
+                                  className="flex-1 min-w-0 py-1 px-2 text-[11px] font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
+                                >
+                                  <option value="">— Tanpa SN (uji galat SERIAL_REQUIRED) —</option>
+                                  {availableSerials.map(it => (
+                                    <option key={it.id} value={it.kode_id}>
+                                      {it.kode_id} {it.box_kode ? `(Box ${it.box_kode})` : ''}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <input
+                                  type="text"
+                                  value={selected.serialKodeId}
+                                  onChange={e => handleUpdateSimSerial(idx, e.target.value)}
+                                  placeholder="Tidak ada SN aktif (ketik SN atau kirim SKU untuk uji galat)"
+                                  className="flex-1 min-w-0 py-1 px-2 text-[11px] font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
+                                />
+                              )}
+                            </div>
                           )}
                         </div>
                       );
@@ -777,7 +956,7 @@ curl_close($ch);`;
 
           <div className="lg:col-span-5 space-y-4">
             <div className="bg-slate-950 text-slate-100 rounded-xl p-5 shadow-xs border border-slate-800 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5 gap-2 flex-wrap">
                 <div className="flex items-center gap-2">
                   <Terminal className="w-4 h-4 text-emerald-400" />
                   <span className="font-mono text-xs font-semibold text-slate-200">
@@ -785,15 +964,27 @@ curl_close($ch);`;
                   </span>
                 </div>
                 {lastSimResponse && (
-                  <span
-                    className={`font-mono tabular-nums text-[11px] font-bold px-2 py-0.5 rounded ${
-                      lastSimResponse.status === 'SUCCESS'
-                        ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
-                        : 'bg-rose-950 text-rose-400 border border-rose-800'
-                    }`}
-                  >
-                    HTTP {lastSimResponse.code}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    {lastSimResponse.duplicate && (
+                      <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-700">
+                        DUPLICATE · IDEMPOTENT
+                      </span>
+                    )}
+                    {lastSimResponse.errorCode && (
+                      <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 text-rose-300 border border-rose-800">
+                        {lastSimResponse.errorCode}
+                      </span>
+                    )}
+                    <span
+                      className={`font-mono tabular-nums text-[11px] font-bold px-2 py-0.5 rounded ${
+                        lastSimResponse.status === 'SUCCESS'
+                          ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+                          : 'bg-rose-950 text-rose-400 border border-rose-800'
+                      }`}
+                    >
+                      HTTP {lastSimResponse.code}
+                    </span>
+                  </div>
                 )}
               </div>
 
@@ -802,11 +993,18 @@ curl_close($ch);`;
                   <div
                     className={`p-3 rounded-lg text-xs leading-relaxed ${
                       lastSimResponse.status === 'SUCCESS'
-                        ? 'bg-emerald-900/30 border border-emerald-800/60 text-emerald-300'
+                        ? lastSimResponse.duplicate
+                          ? 'bg-amber-900/25 border border-amber-700/60 text-amber-200'
+                          : 'bg-emerald-900/30 border border-emerald-800/60 text-emerald-300'
                         : 'bg-rose-900/30 border border-rose-800/60 text-rose-300'
                     }`}
                   >
-                    {lastSimResponse.message}
+                    <div>{lastSimResponse.message}</div>
+                    {lastSimResponse.status === 'FAILED' && lastSimResponse.errorCode && (
+                      <div className="mt-1 font-mono text-[11px] text-rose-200/80">
+                        code: {lastSimResponse.errorCode} · retryable: {String(Boolean(lastSimResponse.retryable))}
+                      </div>
+                    )}
                   </div>
                   <pre className="p-3 bg-slate-900 rounded-lg text-[11px] font-mono text-emerald-400 overflow-x-auto max-h-64 leading-tight border border-slate-800">
                     {JSON.stringify(lastSimResponse.payload, null, 2)}
@@ -1145,9 +1343,10 @@ curl_close($ch);`;
                 Memotong stok katalog secara atomik dan mencatat ledger <code className="font-mono">AKT-YYYYMMDD-NNNN</code> dengan referensi tiket eksternal. Memerlukan izin <code className="font-mono font-semibold">tickets.consume</code>.
               </p>
               <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 space-y-0.5 pt-1">
-                <div>Urutan pencocokan SKU:</div>
+                <div>Urutan pencocokan &amp; aturan tracking:</div>
                 <div>1. Serial Number fisik (item.kode_id, wajib quantity = 1)</div>
-                <div>2. prefix_id → TIPE-&lt;id&gt; → nama_tipe → nama produk</div>
+                <div>2. tracking = &quot;quantity&quot; → prefix_id / TIPE-&lt;id&gt; / nama_tipe / produk</div>
+                <div>3. Idempoten per ticketId (duplikat mengembalikan HTTP 200 duplicate: true)</div>
               </div>
             </div>
           </div>
@@ -1194,7 +1393,7 @@ curl_close($ch);`;
             <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
               <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
                 <tr>
-                  <th className="py-2.5 px-3">Kode HTTP</th>
+                  <th className="py-2.5 px-3">Kode HTTP &amp; code</th>
                   <th className="py-2.5 px-3">Arti</th>
                   <th className="py-2.5 px-3">Penanganan di Aplikasi Eksternal</th>
                 </tr>
@@ -1202,23 +1401,33 @@ curl_close($ch);`;
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
                 <tr>
                   <td className="py-2 px-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">200 OK</td>
-                  <td className="py-2 px-3">Permintaan berhasil diproses atomik</td>
-                  <td className="py-2 px-3">Simpan <code className="font-mono">activityIds</code> sebagai referensi audit tiket Anda.</td>
+                  <td className="py-2 px-3">Berhasil diproses atomik, atau duplikat <code className="font-mono">ticketId</code> (<code className="font-mono">duplicate: true</code>)</td>
+                  <td className="py-2 px-3">Tandai tiket tersinkron menggunakan <code className="font-mono">activityIds</code>; aman untuk retry idempoten.</td>
                 </tr>
                 <tr>
-                  <td className="py-2 px-3 font-mono font-bold text-amber-600 dark:text-amber-400">400 Bad Request</td>
-                  <td className="py-2 px-3">Payload kurang, SKU tidak ditemukan, stok kurang, atau qty SN != 1</td>
-                  <td className="py-2 px-3">Periksa pesan <code className="font-mono">message</code> lalu tampilkan peringatan ke operator tiket.</td>
+                  <td className="py-2 px-3 font-mono font-bold text-amber-600 dark:text-amber-400">400 · VALIDATION_ERROR / SERIAL_REQUIRED / SERIAL_QUANTITY_INVALID</td>
+                  <td className="py-2 px-3">Payload kurang, item ber-SN dikirim tanpa SN fisik, atau kuantitas SN != 1</td>
+                  <td className="py-2 px-3">Jangan retry (<code className="font-mono">retryable: false</code>). Perbaiki payload atau pilih SN fisik dengan qty 1.</td>
                 </tr>
                 <tr>
-                  <td className="py-2 px-3 font-mono font-bold text-rose-600 dark:text-rose-400">401 Unauthorized</td>
-                  <td className="py-2 px-3">Header API Key kosong, salah, dihapus, atau sedang NONAKTIF</td>
-                  <td className="py-2 px-3">Pastikan token benar &amp; status API Key AKTIF di tab API Keys.</td>
+                  <td className="py-2 px-3 font-mono font-bold text-rose-600 dark:text-rose-400">401 · INVALID_KEY</td>
+                  <td className="py-2 px-3">Header API Key kosong, salah, dicabut, atau berstatus NONAKTIF</td>
+                  <td className="py-2 px-3">Periksa token pada secret aplikasi tiket &amp; aktifkan key di tab API Keys.</td>
                 </tr>
                 <tr>
-                  <td className="py-2 px-3 font-mono font-bold text-rose-600 dark:text-rose-400">403 Forbidden</td>
+                  <td className="py-2 px-3 font-mono font-bold text-rose-600 dark:text-rose-400">403 · FORBIDDEN</td>
                   <td className="py-2 px-3">API Key aktif tetapi tidak memiliki izin endpoint terkait</td>
                   <td className="py-2 px-3">Buat API Key baru dengan izin <code className="font-mono">inventory.read</code> / <code className="font-mono">tickets.consume</code>.</td>
+                </tr>
+                <tr>
+                  <td className="py-2 px-3 font-mono font-bold text-amber-600 dark:text-amber-400">404 · SKU_NOT_FOUND</td>
+                  <td className="py-2 px-3">SKU atau Serial Number tidak terdaftar di katalog FieldOps</td>
+                  <td className="py-2 px-3">Sinkronkan daftar SKU terbaru via <code className="font-mono">GET /api/tickets/stock</code>.</td>
+                </tr>
+                <tr>
+                  <td className="py-2 px-3 font-mono font-bold text-rose-600 dark:text-rose-400">409 · OUT_OF_STOCK</td>
+                  <td className="py-2 px-3">Stok habis/kurang, item SN sudah keluar/rusak, atau SN ganda dalam 1 request</td>
+                  <td className="py-2 px-3">Tampilkan peringatan ke operator tiket; lakukan pengisian stok sebelum kirim ulang.</td>
                 </tr>
               </tbody>
             </table>

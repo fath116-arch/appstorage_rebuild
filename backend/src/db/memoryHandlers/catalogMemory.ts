@@ -590,6 +590,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
         id: t.id,
         nama_tipe: t.nama_tipe,
         prefix_id: t.prefix_id || null,
+        mode_stok: t.mode_stok || 'per_id',
         produk_nama: prod.nama,
         tipe_stok: prod.tipe_stok || 'unit'
       }];

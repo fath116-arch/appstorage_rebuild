@@ -1,8 +1,25 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.2.10-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.3.0.1-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+## 🚀 [v1.3.0.1] - Peningkatan Integrasi Tiket Eksternal: Idempotensi (`ticketId`), Aturan Ketat Serial Number, Kontrak JSON Baru (`ok`, `tracking`, `duplicate`), & Kode Galat Semantik - 2026-11-29
+- **1. Idempotensi Konsumsi Tiket (`16_v1211_ticket_idempotency.sql`, `ticketIntegration.ts`, `legacyMemory.ts`)**:
+  - Menambahkan tabel aditif `ticket_consumptions` (zero-reset + backfill aman `INSERT IGNORE` dari `ticket_integration_logs`) beserta kunci per-`ticketId` (`withTicketLock`), `FOR UPDATE` di transaksi, dan fallback `ER_DUP_ENTRY`.
+  - Pengiriman `ticketId` ganda (baik berurutan maupun paralel/`Promise.all`) mengembalikan **`HTTP 200`** dengan `"ok": true, "duplicate": true` dan ringkasan respons awal tanpa memotong stok ulang atau menulis log `CONSUME_SUCCESS` ganda.
+- **2. Aturan Ketat Serial Number & Transaksi Atomik 2-Fase (`ticketIntegration.ts`, `catalogMemory.ts`)**:
+  - Barang dengan mode pelacakan `serial` (`mode_stok !== 'jumlah'`) wajib dikirimkan menggunakan Serial Number fisik (`kode_id`) dengan kuantitas tepat `1`. Mengirimkan SKU varian untuk barang `serial` ditolak dengan `HTTP 400` (`SERIAL_REQUIRED`), sedangkan SN fisik dengan `quantity !== 1` ditolak dengan `HTTP 400` (`SERIAL_QUANTITY_INVALID`).
+  - Memisahkan fase validasi/penguncian baris stok dan fase mutasi agar kegagalan parsial pada payload multi-item tidak pernah memotong stok baik di MariaDB maupun mode memori. Mendukung alias field `quantity` dan `qty`.
+- **3. Kontrak JSON Baru, Kode Galat Semantik, & Keamanan SHA-256 Murni**:
+  - Menyatukan seluruh respons `/api/tickets/*` ke format bersih `"ok": true/false`. `GET /api/tickets/stock` kini menampilkan `name`, `unit`, `available`, `tracking: "serial" | "quantity"`, `stockStatus`, `reserved`, `damaged`, dan `boxes`.
+  - Seluruh galat mengembalikan `{ ok: false, code, message, retryable }` dengan HTTP status semantik (`401 INVALID_KEY`, `403 FORBIDDEN`, `404 SKU_NOT_FOUND`, `409 OUT_OF_STOCK`, `400 VALIDATION_ERROR` / `SERIAL_REQUIRED` / `SERIAL_QUANTITY_INVALID`).
+  - Menghapus fallback plaintext pada otentikasi API Key dan memverifikasi digest SHA-256 secara konstan melalui `crypto.timingSafeEqual`.
+- **4. UI Simulator & Dokumentasi (`TicketIntegrationHub.tsx`, `stockApi.ts`, `docs/INTEGRASI_TIKET.md`, `docs/DATA.md`)**:
+  - Simulator pada **Integrasi Tiket Eksternal** otomatis memuat daftar Serial Number aktif untuk varian bertipe `serial`, mengunci kuantitas ke `1`, menampilkan penanda `DUPLICATE · IDEMPOTENT` dan kode galat pada **Live Response Inspector**, serta memperbarui contoh respons `curl` nyata di `docs/INTEGRASI_TIKET.md`.
+- **5. Pendaftaran Migrasi Lengkap (`migrator.ts`)**: Mendaftarkan `15_v1210_ticket_integration_logs.sql` dan `16_v1211_ticket_idempotency.sql` pada `MIGRATION_FILES`.
+
+---
 
 ## 🚀 [v1.2.10] - Mode Data Display & Batch Katalog 10/25/50/100, Perbaikan Integrasi Tiket Eksternal, Endpoint Cek Stok, Log Aktivitas Persisten, & Panduan API Eksternal - 2026-11-29
 - **1. Mode Data Display & Batch Pagination pada Seluruh Tab Katalog (`CatalogDisplayControls.tsx`)**:

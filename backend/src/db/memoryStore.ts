@@ -18,6 +18,7 @@ export class MemoryDbStore {
   checklists: Map<string, any> = new Map();
   api_keys: Map<string, any> = new Map();
   ticket_integration_logs: any[] = [];
+  ticket_consumptions: Map<string, any> = new Map();
   whatsapp_config: Map<string, any> = new Map();
   whatsapp_logs: Map<string, any> = new Map();
   audit_logs: any[] = [];

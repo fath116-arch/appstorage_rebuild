@@ -1,10 +1,10 @@
-# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.2.10)
+# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.3.0.1)
 
 Dokumen ini ditujukan bagi tim pengembang dan administrator IT untuk menghubungkan aplikasi helpdesk, ticketing, atau portal web internal (seperti **Jira Service Management**, **Zendesk**, **GLPI**, **ServiceNow**, **Laravel/PHP**, **Node.js**, maupun skrip Python) ke **FieldOps IT**.
 
 Melalui gateway `/api/tickets/*`, aplikasi eksternal dapat:
-1. **Mengecek daftar SKU dan sisa stok katalog secara real-time** (`GET /api/tickets/stock`).
-2. **Memotong stok gudang secara atomik otomatis saat tiket ditutup / diselesaikan teknisi** (`POST /api/tickets/consume`) sambil mencatat referensi tiket pada ledger kanonik `AKT-YYYYMMDD-NNNN` serta **Log Aktivitas Integrasi** persisten.
+1. **Mengecek daftar SKU, mode pelacakan (`serial` vs `quantity`), dan sisa stok katalog secara real-time** (`GET /api/tickets/stock`).
+2. **Memotong stok gudang secara atomik dan idempoten saat tiket ditutup / diselesaikan teknisi** (`POST /api/tickets/consume`) sambil mencatat referensi tiket pada ledger kanonik `AKT-YYYYMMDD-NNNN` serta **Log Aktivitas Integrasi** persisten.
 
 ---
 
@@ -20,10 +20,10 @@ Melalui gateway `/api/tickets/*`, aplikasi eksternal dapat:
      - `tickets.consume`: mengizinkan pemotongan stok (`POST /api/tickets/consume`).
      - `inventory.read`: mengizinkan pembacaan daftar stok (`GET /api/tickets/stock`).
 5. Klik **Buat Kunci Sekarang**, lalu **segera salin token `fops_...`** yang muncul pada banner hijau.
-   > **Keamanan Token**: Server FieldOps IT hanya menyimpan hash **SHA-256** (`api_keys.api_key_hash`). Token mentah tidak pernah disimpan dan tidak dapat ditampilkan kembali setelah banner ditutup.
+   > **Keamanan Token**: Server FieldOps IT hanya menyimpan hash **SHA-256** (`api_keys.api_key_hash`) dan membandingkannya secara konstan (`crypto.timingSafeEqual`). Token mentah maupun fallback non-hash tidak pernah diterima.
 
 ### Kontrol Siklus Hidup API Key
-- **Nonaktifkan Sementara / Aktifkan Kembali**: Klik status **`AKTIF`** / **`NONAKTIF`** pada tabel API Keys (`PATCH /api/tickets/keys/:id`). Saat nonaktif, seluruh panggilan menggunakan token tersebut langsung ditolak (`HTTP 401`) dan dicatat ke log sebagai `AUTH_FAILED`.
+- **Nonaktifkan Sementara / Aktifkan Kembali**: Klik status **`AKTIF`** / **`NONAKTIF`** pada tabel API Keys (`PATCH /api/tickets/keys/:id`). Saat nonaktif, seluruh panggilan menggunakan token tersebut langsung ditolak (`HTTP 401` · `INVALID_KEY`) dan dicatat ke log sebagai `AUTH_FAILED`.
 - **Hapus Permanen**: Klik ikon tempat sampah dan konfirmasi penghapusan (`DELETE /api/tickets/keys/:id`).
 - **Rotasi Token**: Buat API Key baru terlebih dahulu, perbarui konfigurasi di aplikasi eksternal Anda, pastikan panggilan baru berhasil di tab **Log Aktivitas**, lalu nonaktifkan atau hapus token lama.
 
@@ -44,7 +44,7 @@ Sertakan `Content-Type: application/json` untuk request `POST`.
 
 Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.1.50:3000` di LAN atau domain Cloudflare Tunnel `https://inventory.perusahaan-anda.com`).
 
-### A. Cek Sisa Stok & Daftar SKU Katalog (`GET /api/tickets/stock`)
+### A. Cek Sisa Stok & Mode Pelacakan (`GET /api/tickets/stock`)
 - **Izin Wajib**: `inventory.read`
 - **Query Parameters (Opsional)**:
   - `search` *(string)*: Pencarian bebas terhadap SKU, nama produk, nama varian tipe, prefix ID, atau kategori.
@@ -52,96 +52,181 @@ Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.
   - `limit` *(number, default `50`, maks `200`)*: Jumlah data per respons.
   - `offset` *(number, default `0`)*: Posisi awal paginasi.
 
-#### Contoh Respons `200 OK`
+#### Contoh Respons Nyata `200 OK` (`curl`)
 ```json
 {
-  "success": true,
+  "ok": true,
   "total": 2,
-  "limit": 50,
+  "limit": 2,
   "offset": 0,
   "items": [
     {
-      "sku": "ONT-ZTE",
-      "tipeId": 1,
-      "produkId": 1,
-      "produkNama": "ONT Dual Band",
-      "namaTipe": "ZTE F670L",
-      "kategoriNama": "Modem / ONT",
+      "sku": "ONT-HG8245H",
+      "name": "Router & Kabel Curl - ONT Huawei HG8245H",
+      "unit": "pcs",
+      "available": 1,
+      "tracking": "serial",
+      "stockStatus": "menipis",
+      "tipeId": 8,
+      "produkId": 5,
+      "kategoriNama": "CurlCat",
       "kategoriBarang": "Barang Habis Pakai",
-      "unit": "unit",
-      "modeStok": "per_id",
-      "prefixId": "ONT-ZTE",
-      "stokTersedia": 14,
-      "stokDipesan": 2,
-      "stokRusak": 1,
-      "statusStok": "aman",
-      "sebaranBox": [
-        { "boxKode": "BOX-A-01", "jumlah": 14 }
+      "reserved": 0,
+      "damaged": 0,
+      "boxes": [
+        { "boxKode": "BX-CURL-01", "jumlah": 1 }
+      ]
+    },
+    {
+      "sku": "KBL-UTP-CAT6",
+      "name": "Router & Kabel Curl - UTP Cat6 305m",
+      "unit": "pcs",
+      "available": 10,
+      "tracking": "quantity",
+      "stockStatus": "aman",
+      "tipeId": 7,
+      "produkId": 5,
+      "kategoriNama": "CurlCat",
+      "kategoriBarang": "Barang Habis Pakai",
+      "reserved": 0,
+      "damaged": 0,
+      "boxes": [
+        { "boxKode": "BX-CURL-01", "jumlah": 10 }
       ]
     }
+  ]
+}
+```
+> **Penting**: Perhatikan field `tracking`:
+> - `"serial"`: Barang dilacak per unit **Serial Number fisik**. Saat memanggil `POST /api/tickets/consume`, Anda **wajib** mengirimkan kode Serial Number fisik (`item.kode_id`, bukan SKU varian) dengan `quantity: 1`.
+> - `"quantity"`: Barang dilacak secara **kuantitas** (`stok_jumlah`). Kirimkan SKU varian (`prefix_id` / `TIPE-<id>` / `nama_tipe`) beserta jumlah `quantity >= 1`.
+
+---
+
+### B. Potong Stok Otomatis dari Tiket (`POST /api/tickets/consume`)
+- **Izin Wajib**: `tickets.consume`
+- **Idempotensi (`ticketId` Unik)**:
+  - Server menyimpan setiap transaksi sukses pada tabel `ticket_consumptions` (`ticket_id PRIMARY KEY`).
+  - Pengiriman ulang `ticketId` yang sama (baik retry berurutan maupun request paralel bersamaan) dijamin mengembalikan **`HTTP 200 OK`** dengan **`"duplicate": true`** dan ringkasan respons awal **tanpa memotong stok lagi**.
+- **Request Body (`application/json`)**:
+
+| Field | Tipe | Wajib | Keterangan |
+| :--- | :--- | :--- | :--- |
+| `ticketId` | `string` | Ya | Nomor/ID tiket unik (maks. 128 karakter, misal `TCK-2026-9480`). Digunakan sebagai kunci idempotensi dan dicatat ke `reference_number`. |
+| `ticketTitle` | `string` | Ya | Judul atau ringkasan pekerjaan tiket. Dicatat ke catatan mutasi transaksi. |
+| `systemName` | `string` | Tidak | Nama sistem sumber (bila kosong otomatis memakai `system_name` pada API Key). |
+| `technicianName` | `string` | Tidak | Nama teknisi lapangan pelaksana (default: `"Teknisi Lapangan Tiket"`). |
+| `items` | `Array<{ sku, quantity }>` | Ya | Daftar barang yang dipakai (minimal 1 item). Mendukung alias `kode_id` untuk `sku` dan `qty` untuk `quantity`. |
+
+#### Aturan Resolusi & Validasi Item
+1. **Serial Number Fisik (`item.kode_id`)**: Jika `sku` cocok persis dengan `kode_id` unit ber-SN (misal `ONT-HG8245H-001`), unit tersebut dikeluarkan (`status = 'keluar'`). **Wajib `quantity === 1`** (`SERIAL_QUANTITY_INVALID` jika != 1) dan unit wajib berstatus `'aktif'` non-`'Rusak'` (`OUT_OF_STOCK` jika tidak).
+2. **Varian Tipe (`prefix_id` → `TIPE-<id>` → `nama_tipe` → `produk.nama`)**:
+   - Jika varian tersebut bertipe **`tracking: "serial"`**, server menolak dengan **`HTTP 400` (`SERIAL_REQUIRED`)** — pemanggil wajib mengirimkan kode Serial Number fisik secara eksplisit.
+   - Jika varian tersebut bertipe **`tracking: "quantity"`**, server memotong dari storage box dengan stok bebas (`jumlah - reserved_qty > 0`) secara atomik; stok yang sedang di-reserve oleh request teknisi tidak pernah terpotong.
+3. **Atomik Penuh 2-Fase**: Seluruh item dalam array `items` dikunci dan divalidasi terlebih dahulu sebelum mutasi diterapkan. Jika salah satu item gagal, **tidak ada pemotongan parsial**.
+
+#### Contoh Respons Nyata `200 OK` (Eksekusi Pertama, `curl`)
+```json
+{
+  "ok": true,
+  "duplicate": false,
+  "message": "Pemotongan stok otomatis untuk tiket \"TCK-2026-9480\" berhasil diproses.",
+  "ticketId": "TCK-2026-9480",
+  "ticketTitle": "Penggantian ONT & Tarik Kabel",
+  "systemName": "Jira Service Management",
+  "technicianName": "Budi Santoso",
+  "source": "WEBHOOK",
+  "activityIds": [
+    "AKT-20261129-0009",
+    "AKT-20261129-0010"
+  ],
+  "processedItems": [
+    {
+      "sku": "ONT-HG8245H-001",
+      "name": "Router & Kabel Curl - ONT Huawei HG8245H",
+      "deductedQty": 1,
+      "remainingQty": 0,
+      "unit": "pcs",
+      "status": "OUT_OF_STOCK"
+    },
+    {
+      "sku": "KBL-UTP-CAT6",
+      "name": "Router & Kabel Curl - UTP Cat6 305m",
+      "deductedQty": 3,
+      "remainingQty": 7,
+      "unit": "pcs",
+      "status": "NORMAL"
+    }
+  ],
+  "lowStockAlerts": [
+    "Router & Kabel Curl - ONT Huawei HG8245H"
+  ]
+}
+```
+
+#### Contoh Respons Nyata `200 OK` — Tiket Duplikat / Retry (`curl`)
+```json
+{
+  "ok": true,
+  "duplicate": true,
+  "message": "Pemotongan stok otomatis untuk tiket \"TCK-2026-9480\" berhasil diproses.",
+  "ticketId": "TCK-2026-9480",
+  "ticketTitle": "Penggantian ONT & Tarik Kabel",
+  "systemName": "Jira Service Management",
+  "technicianName": "Budi Santoso",
+  "source": "WEBHOOK",
+  "activityIds": [
+    "AKT-20261129-0009",
+    "AKT-20261129-0010"
+  ],
+  "processedItems": [
+    {
+      "sku": "ONT-HG8245H-001",
+      "name": "Router & Kabel Curl - ONT Huawei HG8245H",
+      "deductedQty": 1,
+      "remainingQty": 0,
+      "unit": "pcs",
+      "status": "OUT_OF_STOCK"
+    },
+    {
+      "sku": "KBL-UTP-CAT6",
+      "name": "Router & Kabel Curl - UTP Cat6 305m",
+      "deductedQty": 3,
+      "remainingQty": 7,
+      "unit": "pcs",
+      "status": "NORMAL"
+    }
+  ],
+  "lowStockAlerts": [
+    "Router & Kabel Curl - ONT Huawei HG8245H"
   ]
 }
 ```
 
 ---
 
-### B. Potong Stok Otomatis dari Tiket (`POST /api/tickets/consume`)
-- **Izin Wajib**: `tickets.consume`
-- **Request Body (`application/json`)**:
+## 4. Kontrak Error Semantik & Contoh Respons `curl`
 
-| Field | Tipe | Wajib | Keterangan |
-| :--- | :--- | :--- | :--- |
-| `ticketId` | `string` | Ya | Nomor/ID tiket unik dari aplikasi eksternal (contoh: `TCK-2026-9480`, `INC-1042`). Dicatat ke `reference_number`. |
-| `ticketTitle` | `string` | Ya | Judul atau ringkasan pekerjaan tiket. Dicatat ke catatan mutasi transaksi. |
-| `systemName` | `string` | Tidak | Nama sistem sumber (bila kosong otomatis memakai `system_name` pada API Key). |
-| `technicianName` | `string` | Tidak | Nama teknisi lapangan pelaksana (default: `"Teknisi Lapangan Tiket"`). |
-| `items` | `Array<{ sku, quantity }>` | Ya | Daftar barang yang dipakai (minimal 1 item). Field `kode_id` juga diterima sebagai alias `sku`. |
-
-#### Aturan Resolusi `sku` (Berurutan)
-1. **Serial Number Fisik (`item.kode_id`)**: Jika `sku` cocok persis dengan `kode_id` unit ber-SN (misal `ZTEGD1234567`), unit tersebut langsung dikeluarkan (`status = 'keluar'`). **Wajib `quantity = 1`** dan unit harus berstatus `'aktif'` serta kondisi bukan `'Rusak'`.
-2. **Prefix Varian (`tipe.prefix_id`)**: Cocok case-insensitive (misal `ONT-ZTE`).
-3. **ID Kanonik Varian (`TIPE-<id>`)**: Cocok case-insensitive (misal `TIPE-1`).
-4. **Nama Varian (`tipe.nama_tipe`)** atau **Nama Produk (`produk.nama`)**: Cocok case-insensitive.
-
-Pada mode **non-SN (`stok_jumlah`)**, sistem memotong dari storage box yang memiliki stok bebas (`jumlah - reserved_qty > 0`) secara atomik dalam 1 transaksi database—stok yang sedang dipesan oleh request teknisi tidak pernah terpotong. Pada mode **per-ID (`item`)** bila `sku` berupa kode varian (bukan SN spesifik), sistem memilih unit `aktif` non-`Rusak` sejumlah `quantity`. Jika salah satu item di array `items` gagal validasi atau stoknya kurang, **seluruh transaksi di-rollback atomik** (tidak ada potongan parsial).
-
-#### Contoh Respons `200 OK`
+Seluruh respons galat mengikuti skema terstruktur:
 ```json
 {
-  "success": true,
-  "message": "Pemotongan stok otomatis untuk tiket \"TCK-2026-9480\" berhasil diproses.",
-  "ticketId": "TCK-2026-9480",
-  "ticketTitle": "Penggantian ONT Pelanggan NOC",
-  "systemName": "Portal Ticketing NOC",
-  "technicianName": "Budi Santoso",
-  "source": "WEBHOOK",
-  "activityIds": ["AKT-20261129-0014"],
-  "processedItems": [
-    {
-      "sku": "ONT-ZTE",
-      "name": "ONT Dual Band - ZTE F670L",
-      "deductedQty": 1,
-      "remainingQty": 13,
-      "unit": "unit",
-      "status": "NORMAL"
-    }
-  ],
-  "lowStockAlerts": []
+  "ok": false,
+  "code": "KODE_ERROR",
+  "message": "Penjelasan galat yang dapat dibaca manusia.",
+  "retryable": false
 }
 ```
-> Nilai `processedItems[i].status` bernilai `"OUT_OF_STOCK"` jika sisa stok `0`, `"LOW_STOCK"` jika `<= 3`, dan `"NORMAL"` jika `> 3`.
 
----
-
-## 4. Tabel Kode Status HTTP & Penanganan Error
-
-| Kode HTTP | Arti | Penyebab Umum & Tindakan |
-| :--- | :--- | :--- |
-| **`200 OK`** | Sukses | Stok berhasil dibaca atau dipotong atomik; simpan `activityIds` pada catatan tiket Anda. |
-| **`400 Bad Request`** | Payload / Stok Tidak Valid | `ticketId`/`ticketTitle`/`items` kosong, `sku` tidak ditemukan, stok bebas kurang, unit sudah `keluar`/`Rusak`, atau `quantity !== 1` untuk SN fisik. |
-| **`401 Unauthorized`** | API Key Ditolak | Header `X-API-Key` / `Authorization: Bearer` kosong, token salah, sudah dihapus, atau status API Key sedang `NONAKTIF`. |
-| **`403 Forbidden`** | Izin Kurang | API Key aktif tetapi tidak mencentang izin `inventory.read` atau `tickets.consume` saat dibuat. |
-| **`500 Internal Server Error`** | Galat Server | Periksa log server FieldOps IT dan database MariaDB. |
+| HTTP Status | `code` | `retryable` | Contoh Respons Nyata (`curl`) |
+| :--- | :--- | :--- | :--- |
+| `400` | `SERIAL_REQUIRED` | `false` | `{"ok":false,"code":"SERIAL_REQUIRED","message":"Item \"Router & Kabel Curl - ONT Huawei HG8245H\" (ONT-HG8245H) dilacak berdasarkan Serial Number (tracking: serial). Wajib kirimkan Serial Number fisik dengan quantity = 1.","retryable":false}` |
+| `400` | `SERIAL_QUANTITY_INVALID` | `false` | `{"ok":false,"code":"SERIAL_QUANTITY_INVALID","message":"SKU \"ONT-HG8245H-001\" adalah Serial Number unit tunggal. Kuantitas wajib tepat 1.","retryable":false}` |
+| `400` | `VALIDATION_ERROR` | `false` | Payload `ticketId`/`ticketTitle`/`items` kosong atau `quantity <= 0` / bukan bilangan bulat. |
+| `401` | `INVALID_KEY` | `false` | `{"ok":false,"code":"INVALID_KEY","message":"API Key tidak valid atau telah dicabut.","retryable":false}` |
+| `403` | `FORBIDDEN` | `false` | API Key aktif tetapi tidak memiliki izin `inventory.read` atau `tickets.consume`. |
+| `404` | `SKU_NOT_FOUND` | `false` | `{"ok":false,"code":"SKU_NOT_FOUND","message":"SKU / Serial Number \"TIDAK-ADA-99\" tidak ditemukan di master katalog.","retryable":false}` |
+| `409` | `OUT_OF_STOCK` | `false` | `{"ok":false,"code":"OUT_OF_STOCK","message":"Stok \"Router & Kabel Curl - UTP Cat6 305m\" (KBL-UTP-CAT6) tidak mencukupi! Tersedia: 7, Diminta: 99.","retryable":false}` |
+| `500` | `INTERNAL_ERROR` | `true` | Galat infrastruktur/database sementara; aman untuk di-retry karena pemotongan bersifat idempoten per `ticketId`. |
 
 ---
 
@@ -149,21 +234,22 @@ Pada mode **non-SN (`stok_jumlah`)**, sistem memotong dari storage box yang memi
 
 ### A. cURL
 ```bash
-# 1. Cek stok sebelum menutup tiket
+# 1. Cek stok & mode tracking (serial vs quantity)
 curl -X GET "https://inventory.perusahaan-anda.com/api/tickets/stock?search=ONT" \
   -H "X-API-Key: fops_isi_dengan_api_key_aktif_anda"
 
-# 2. Potong stok otomatis
+# 2. Potong stok otomatis (SN fisik wajib quantity = 1; non-SN pakai SKU varian)
 curl -X POST "https://inventory.perusahaan-anda.com/api/tickets/consume" \
   -H "Authorization: Bearer fops_isi_dengan_api_key_aktif_anda" \
   -H "Content-Type: application/json" \
   -d '{
     "ticketId": "TCK-2026-9480",
-    "ticketTitle": "Penggantian ONT Pelanggan NOC",
+    "ticketTitle": "Penggantian ONT & Tarik Kabel",
     "systemName": "Jira Service Management",
     "technicianName": "Budi Santoso",
     "items": [
-      { "sku": "ONT-ZTE", "quantity": 1 }
+      { "sku": "ONT-HG8245H-001", "quantity": 1 },
+      { "sku": "KBL-UTP-CAT6", "quantity": 3 }
     ]
   }'
 ```
@@ -178,8 +264,11 @@ export async function cekStokFieldOps(skuOrKeyword: string) {
     `${FIELDOPS_URL}/api/tickets/stock?search=${encodeURIComponent(skuOrKeyword)}`,
     { headers: { 'X-API-Key': FIELDOPS_API_KEY } }
   );
-  if (!res.ok) throw new Error(`Gagal cek stok (${res.status})`);
-  return res.json();
+  const body = await res.json();
+  if (!res.ok || !body?.ok) {
+    throw new Error(`[${body?.code || res.status}] ${body?.message || 'Gagal cek stok'}`);
+  }
+  return body;
 }
 
 export async function potongStokDariTiket(payload: {
@@ -200,10 +289,10 @@ export async function potongStokDariTiket(payload: {
     }),
   });
   const body = await res.json();
-  if (!res.ok) {
-    throw new Error(body?.message || `FieldOps HTTP ${res.status}`);
+  if (!res.ok || !body?.ok) {
+    throw new Error(`[${body?.code || res.status}] ${body?.message || 'Gagal memotong stok'}`);
   }
-  return body; // berisi activityIds & remainingQty
+  return body; // berisi ok, duplicate, activityIds & processedItems
 }
 ```
 
@@ -220,8 +309,8 @@ $payload = json_encode([
     'systemName'     => 'Ticketing Web Laravel',
     'technicianName' => 'Budi Santoso',
     'items'          => [
-        ['sku' => 'ONT-ZTE', 'quantity' => 1],
-        ['sku' => 'TIPE-5', 'quantity' => 2],
+        ['sku' => 'ONT-HG8245H-001', 'quantity' => 1],
+        ['sku' => 'KBL-UTP-CAT6', 'quantity' => 3],
     ],
 ]);
 
@@ -242,8 +331,9 @@ $httpStatus  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
 $data = json_decode($rawResponse, true);
-if ($httpStatus !== 200 || empty($data['success'])) {
-    throw new RuntimeException($data['message'] ?? "Integrasi stok gagal ($httpStatus)");
+if ($httpStatus !== 200 || empty($data['ok'])) {
+    $code = $data['code'] ?? $httpStatus;
+    throw new RuntimeException("[$code] " . ($data['message'] ?? 'Integrasi stok gagal'));
 }
 ```
 
@@ -260,17 +350,17 @@ headers = {
     "Content-Type": "application/json",
 }
 
-# Cek sisa stok SKU tertentu
+# Cek sisa stok & mode tracking (serial vs quantity)
 stock_resp = requests.get(
     f"{FIELDOPS_URL}/api/tickets/stock",
     headers=headers,
-    params={"sku": "ONT-ZTE"},
+    params={"sku": "KBL-UTP-CAT6"},
     timeout=15,
 )
 stock_resp.raise_for_status()
 print(stock_resp.json())
 
-# Potong stok saat tiket selesai
+# Potong stok saat tiket selesai (idempoten per ticketId)
 consume_resp = requests.post(
     f"{FIELDOPS_URL}/api/tickets/consume",
     headers=headers,
@@ -279,7 +369,7 @@ consume_resp = requests.post(
         "ticketTitle": "Perbaikan Link Fiber Pelanggan",
         "systemName": "GLPI Automation",
         "technicianName": "Budi Santoso",
-        "items": [{"sku": "ONT-ZTE", "quantity": 1}],
+        "items": [{"sku": "ONT-HG8245H-001", "quantity": 1}],
     },
     timeout=15,
 )
@@ -290,13 +380,6 @@ print(consume_resp.status_code, consume_resp.json())
 
 ## 6. Pengujian, Pemantauan Log Persisten, & Audit Ledger
 
-- **Simulator Langsung (`POST /api/tickets/simulate`)**: Gunakan tab **Simulasi Langsung** di dalam menu **Integrasi Tiket Eksternal** untuk menguji pemotongan stok tanpa aplikasi eksternal. Simulator menggunakan engine transaksi atomik yang sama persis dengan `/api/tickets/consume`.
-- **Log Aktivitas Integrasi (`GET /api/tickets/logs`)**: Tab **Log Aktivitas** di dalam fitur **Integrasi Tiket Eksternal** menyimpan secara persisten (tabel `ticket_integration_logs`) setiap:
-  - Panggilan webhook pemotongan stok sukses/gagal (`CONSUME_SUCCESS` / `CONSUME_FAILED`)
-  - Pembacaan stok eksternal (`STOCK_READ`)
-  - Eksekusi simulator UI (`SIMULATOR`)
-  - Percobaan otentikasi gagal/izin ditolak (`AUTH_FAILED`)
-  - Pembuatan, aktif/nonaktif, dan penghapusan API Key (`API_KEY_CREATED` / `API_KEY_TOGGLED` / `API_KEY_DELETED`)
-  
-  Log ini mendukung filter **Sumber**, filter **Status HTTP** (`Sukses` / `Gagal`), kotak **Pencarian** (nomor tiket, API Key, ID aktivitas `AKT-...`, SKU, pesan), dan paginasi `10 / 25 / 50 / 100`.
+- **Simulator Langsung (`POST /api/tickets/simulate`)**: Gunakan tab **Simulasi Langsung** di dalam menu **Integrasi Tiket Eksternal**. Untuk item bertipe `serial`, simulator otomatis menampilkan pilihan Serial Number aktif dan mengunci kuantitas ke `1`; jika `ticketId` yang sama dikirim ulang, **Live Response Inspector** menandai `DUPLICATE · IDEMPOTENT`.
+- **Log Aktivitas Integrasi (`GET /api/tickets/logs`)**: Tab **Log Aktivitas** menyimpan secara persisten (tabel `ticket_integration_logs`) setiap `CONSUME_SUCCESS`, `CONSUME_FAILED`, `STOCK_READ`, `AUTH_FAILED`, dan perubahan API Key. Retry duplikat idempoten tidak menciptakan baris `CONSUME_SUCCESS` ganda.
 - **Riwayat Transaksi & Laporan Mingguan**: Pemotongan stok yang berhasil otomatis tercatat di tabel `transaksi` dengan `reference_type = 'EXTERNAL_TICKET'` dan nomor tiket di `reference_number`, sehingga ikut teraudit di halaman **Riwayat Barang Masuk & Keluar** dan **Laporan Mingguan**.

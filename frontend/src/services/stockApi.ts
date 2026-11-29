@@ -351,5 +351,32 @@ export const stockApi = {
       { method: 'POST', body: JSON.stringify(payload) },
       'Gagal memulihkan barang ke gudang.'
     );
+  },
+
+  async getItemsByType(tipeId: number, options?: { excludeRusak?: boolean }) {
+    const qs = options?.excludeRusak ? '?exclude_rusak=true' : '';
+    return apiFetch<{
+      success: boolean;
+      items: Array<{
+        id: string;
+        kode_id: string;
+        tipe_id: number;
+        box_id: string;
+        box_kode?: string;
+        status: string;
+        kondisi?: string;
+      }>;
+      stokJumlah: Array<{
+        tipe_id: number;
+        box_id: string;
+        box_kode?: string;
+        jumlah: number;
+        reserved_qty?: number;
+      }>;
+    }>(
+      `/api/stock/types/${encodeURIComponent(String(tipeId))}/items${qs}`,
+      {},
+      'Gagal memuat daftar Serial Number varian.'
+    );
   }
 };

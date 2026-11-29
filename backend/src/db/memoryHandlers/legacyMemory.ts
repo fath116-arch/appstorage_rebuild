@@ -67,6 +67,40 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
     return { affectedRows: deleted ? 1 : 0 };
   }
 
+  // TICKET_CONSUMPTIONS (Idempotensi Konsumsi Tiket)
+  if (upper.startsWith('SELECT') && upper.includes('FROM TICKET_CONSUMPTIONS')) {
+    if (upper.includes('WHERE TICKET_ID = ?')) {
+      const ticketId = String(params[0] || '');
+      const row = memoryStore.ticket_consumptions.get(ticketId);
+      return row ? [{ ...row }] : [];
+    }
+    return Array.from(memoryStore.ticket_consumptions.values()).map(r => ({ ...r }));
+  }
+
+  if (upper.startsWith('INSERT') && upper.includes('INTO TICKET_CONSUMPTIONS')) {
+    const ticketId = String(params[0] || '');
+    const isIgnore = upper.startsWith('INSERT IGNORE');
+    if (memoryStore.ticket_consumptions.has(ticketId)) {
+      if (isIgnore) {
+        return { affectedRows: 0 };
+      }
+      const dupErr: any = new Error(`Duplicate entry '${ticketId}' for key 'PRIMARY'`);
+      dupErr.code = 'ER_DUP_ENTRY';
+      dupErr.errno = 1062;
+      throw dupErr;
+    }
+    memoryStore.ticket_consumptions.set(ticketId, {
+      ticket_id: ticketId,
+      source: params[1] || 'WEBHOOK',
+      system_name: params[2] || null,
+      technician_name: params[3] || null,
+      activity_ids_json: params[4] || null,
+      response_json: params[5] || '{}',
+      created_at: new Date().toISOString()
+    });
+    return { affectedRows: 1 };
+  }
+
   // TICKET_INTEGRATION_LOGS
   if (upper.startsWith('INSERT INTO TICKET_INTEGRATION_LOGS')) {
     const entry = {

@@ -1,4 +1,4 @@
-# STATUS.md — FieldOps IT Inventory (v1.2.10)
+# STATUS.md — FieldOps IT Inventory (v1.3.0.1)
 
 Perbarui di akhir setiap fitur atau rilis. Agent membaca file ini bersama `AGENTS.md` sebelum bekerja.
 
@@ -10,12 +10,13 @@ Perbarui di akhir setiap fitur atau rilis. Agent membaca file ini bersama `AGENT
 - [x] v1.2.8 — Login-Only & Tutup Registrasi Publik, Peleburan Role `admin`, Izin Fitur Slider ON/OFF (Developer), Dual WA Gateway, Hapus Massal + `"delete"`, Impor Excel/Google Sheet, & Istilah "Data Barang" Complete
 - [x] v1.2.8.5 — Silent Production Auto-Update & Anti-Cache PWA/Proxy, Pemisahan Log Aktivitas User ke Kartu Kelola User, & Kompatibilitas Start Production Complete
 - [x] v1.2.9 — Hapus Langsung Stok Non-SN, Rename & Penamaan Manual Tipe, Impor Multi-Tipe, Pindah Storage/Kategori/Tipe, 4-Kartu Pengaturan Katalog & Keanggotaan Kategori Manual, & Hapus Kategori Move/Cascade Complete (`v129CatalogAndStock.test.ts` 17/17 PASS)
-- [x] **v1.2.10 — Mode Data Display & Batch Katalog 10/25/50/100, Audit & Perbaikan Integrasi Tiket Eksternal, Endpoint Cek Stok, Log Aktivitas Persisten, & Panduan API Eksternal** (`v1210TicketAndCatalog.test.ts`: **21/21 PASS**, `docs/INTEGRASI_TIKET.md`, `15_v1210_ticket_integration_logs.sql`)
+- [x] v1.2.10 — Mode Data Display & Batch Katalog 10/25/50/100, Audit & Perbaikan Integrasi Tiket Eksternal, Endpoint Cek Stok, Log Aktivitas Persisten, & Panduan API Eksternal (`15_v1210_ticket_integration_logs.sql`)
+- [x] **v1.3.0.1 — Idempotensi Konsumsi Tiket (`ticket_consumptions`), Aturan Ketat Serial Number, Kontrak JSON Baru (`/api/tickets/*`), & Kode Galat Semantik** (`v1210TicketAndCatalog.test.ts`: **30/30 PASS**, `docs/INTEGRASI_TIKET.md`, `16_v1211_ticket_idempotency.sql`)
 
 ## Sedang dikerjakan
-- Rilis **v1.2.10** menyelesaikan dua paket pembaruan utama:
-  1. **Mode Data Display (Kartu / Tabel Padat / Daftar Ringkas) & Batch Data (10 / 25 / 50 / 100)** di seluruh 4 tab Katalog (`Produk & Varian`, `Jelajah Kategori`, `Storage Box`, & `Kelola & Pengaturan`).
-  2. **Integrasi Tiket Eksternal Terverifikasi End-to-End**: `PATCH/DELETE /api/tickets/keys/:id`, `GET /api/tickets/stock`, `POST /api/tickets/simulate`, paritas memori `legacyMemory.ts` + `catalogMemory.ts`, log aktivitas persisten `ticket_integration_logs` (`GET /api/tickets/logs`) langsung di UI `TicketIntegrationHub.tsx`, serta dokumentasi integrasi eksternal lengkap di [`docs/INTEGRASI_TIKET.md`](./INTEGRASI_TIKET.md).
+- Rilis **v1.3.0.1** menyempurnakan gateway integrasi tiket eksternal:
+  1. **Idempotensi Berbasis `ticketId`** (`ticket_consumptions`, `withTicketLock`, `FOR UPDATE`, dan fallback `ER_DUP_ENTRY`): retry/request paralel dengan `ticketId` yang sama mengembalikan `HTTP 200` dengan `ok: true, duplicate: true` tanpa memotong stok ulang.
+  2. **Aturan Ketat Serial Number, Kontrak Bersih & Kode Galat Semantik**: barang bertipe `serial` wajib mengirimkan SN fisik dengan `quantity = 1` (`400 SERIAL_REQUIRED` / `SERIAL_QUANTITY_INVALID`), `GET /api/tickets/stock` mengekspos `tracking: "serial" | "quantity"`, seluruh error mengembalikan `{ ok: false, code, message, retryable }`, verifikasi API Key SHA-256 murni (`crypto.timingSafeEqual`), dan Simulator UI (`TicketIntegrationHub.tsx`) mendukung pemilihan SN aktif serta inspeksi respons `duplicate: true`.
 
 ## Keputusan penting
 - **Satu Model Data Kanonik Tunggal & Auto-Refresh Senyap 5 Menit**: Pemisahan v1/v2 dihilangkan sepenuhnya; Katalog, Input, Output, Request, Riwayat Transaksi, Dashboard, dan Laporan membaca sumber tunggal (`jenis → produk → tipe → item / stok_jumlah → transaksi / transaksi_detail → request`), dengan `InventoryContext.refreshData()` otomatis pasca-mutasi maupun sinkronisasi senyap latar belakang setiap 5 menit (`visibilitychange`-aware).

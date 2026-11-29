@@ -25,7 +25,9 @@ const MIGRATION_FILES = [
   '11_drop_transactions_item_id_fk.sql',
   '12_unify_single_model_and_wib.sql',
   '13_purchase_wa4_and_report_config.sql',
-  '14_v128_rbac_wa2_and_features.sql'
+  '14_v128_rbac_wa2_and_features.sql',
+  '15_v1210_ticket_integration_logs.sql',
+  '16_v1211_ticket_idempotency.sql'
 ];
 
 /**

@@ -1,6 +1,6 @@
 /**
  * Ticket Integration Router (Auto-Deduct Stock Webhook API, Stock Lookup, API Keys CRUD & Persistent Audit Logs)
- * FieldOps IT — Single Unified Model
+ * FieldOps IT — Unified v1.2.11 Contract (Idempotent, Concurrency-Safe, Strict SN & Semantic Error Model)
  */
 
 import express from 'express';
@@ -9,7 +9,6 @@ import { DbTxConnection, executeQuery, runTransaction } from '../db/database';
 import { AuthenticatedRequest, requireAuth, requireFeature } from '../middleware/authMiddleware';
 import { ActivityLogService } from '../services/activityLogService';
 import { CatalogService } from '../services/catalogService';
-import { StockService } from '../services/stockService';
 import { getErrorMessage } from '../utils/errorUtils';
 
 interface ApiKeyRecord {
@@ -34,6 +33,31 @@ export type TicketIntegrationEventType =
 
 export type TicketIntegrationSource = 'WEBHOOK' | 'SIMULATOR' | 'ADMIN_UI';
 
+export type TicketErrorCode =
+  | 'INVALID_KEY'
+  | 'FORBIDDEN'
+  | 'OUT_OF_STOCK'
+  | 'SKU_NOT_FOUND'
+  | 'SERIAL_REQUIRED'
+  | 'SERIAL_QUANTITY_INVALID'
+  | 'VALIDATION_ERROR'
+  | 'NOT_FOUND'
+  | 'INTERNAL_ERROR';
+
+export class TicketApiError extends Error {
+  public readonly httpStatus: number;
+  public readonly code: TicketErrorCode;
+  public readonly retryable: boolean;
+
+  constructor(httpStatus: number, code: TicketErrorCode, message: string, retryable = false) {
+    super(message);
+    this.name = 'TicketApiError';
+    this.httpStatus = httpStatus;
+    this.code = code;
+    this.retryable = retryable;
+  }
+}
+
 interface RecordTicketLogInput {
   eventType: TicketIntegrationEventType;
   source: TicketIntegrationSource;
@@ -50,9 +74,79 @@ interface RecordTicketLogInput {
   message: string;
 }
 
+interface ConsumeProcessedItem {
+  sku: string;
+  name: string;
+  deductedQty: number;
+  remainingQty: number;
+  unit: string;
+  status: string;
+}
+
+export interface ConsumeResponsePayload {
+  ok: true;
+  duplicate: boolean;
+  message: string;
+  ticketId: string;
+  ticketTitle: string;
+  systemName: string;
+  technicianName: string;
+  source: 'WEBHOOK' | 'SIMULATOR';
+  activityIds: string[];
+  processedItems: ConsumeProcessedItem[];
+  lowStockAlerts: string[];
+}
+
 const VALID_ALLOWED_ACTIONS = new Set(['tickets.consume', 'inventory.read']);
+const SHA256_HEX_REGEX = /^[a-f0-9]{64}$/i;
+
+// In-process per-ticket lock to serialize concurrent calls on the same ticketId (protects both in-memory & MariaDB)
+const ticketExecutionLocks = new Map<string, Promise<void>>();
+
+async function withTicketLock<T>(ticketId: string, fn: () => Promise<T>): Promise<T> {
+  const previous = ticketExecutionLocks.get(ticketId) || Promise.resolve();
+  let releaseCurrent!: () => void;
+  const currentGate = new Promise<void>(resolve => {
+    releaseCurrent = resolve;
+  });
+  const chained = previous.then(() => currentGate, () => currentGate);
+  ticketExecutionLocks.set(ticketId, chained);
+
+  await previous;
+  try {
+    return await fn();
+  } finally {
+    releaseCurrent();
+    if (ticketExecutionLocks.get(ticketId) === chained) {
+      ticketExecutionLocks.delete(ticketId);
+    }
+  }
+}
 
 const router = express.Router();
+
+function isDuplicateKeyDbError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { code?: string; errno?: number };
+  return e.code === 'ER_DUP_ENTRY' || e.errno === 1062;
+}
+
+function sendTicketError(res: express.Response, err: unknown, fallbackMessage = 'Terjadi kesalahan internal.') {
+  if (err instanceof TicketApiError) {
+    return res.status(err.httpStatus).json({
+      ok: false,
+      code: err.code,
+      message: err.message,
+      retryable: err.retryable
+    });
+  }
+  return res.status(500).json({
+    ok: false,
+    code: 'INTERNAL_ERROR' satisfies TicketErrorCode,
+    message: getErrorMessage(err, fallbackMessage),
+    retryable: true
+  });
+}
 
 function parseAllowedActions(raw: string | string[] | null | undefined): string[] {
   if (Array.isArray(raw)) {
@@ -67,6 +161,28 @@ function parseAllowedActions(raw: string | string[] | null | undefined): string[
     }
   }
   return ['tickets.consume', 'inventory.read'];
+}
+
+function parseCachedConsumeResponse(rawJson: string): ConsumeResponsePayload | null {
+  try {
+    const parsed = JSON.parse(rawJson);
+    if (!parsed || typeof parsed !== 'object') return null;
+    return {
+      ok: true,
+      duplicate: true,
+      message: String(parsed.message || `Tiket "${parsed.ticketId || ''}" sudah diproses sebelumnya (idempoten).`),
+      ticketId: String(parsed.ticketId || ''),
+      ticketTitle: String(parsed.ticketTitle || ''),
+      systemName: String(parsed.systemName || ''),
+      technicianName: String(parsed.technicianName || ''),
+      source: parsed.source === 'SIMULATOR' ? 'SIMULATOR' : 'WEBHOOK',
+      activityIds: Array.isArray(parsed.activityIds) ? parsed.activityIds.map(String) : [],
+      processedItems: Array.isArray(parsed.processedItems) ? parsed.processedItems : [],
+      lowStockAlerts: Array.isArray(parsed.lowStockAlerts) ? parsed.lowStockAlerts.map(String) : []
+    };
+  } catch {
+    return null;
+  }
 }
 
 async function recordTicketIntegrationLog(input: RecordTicketLogInput): Promise<void> {
@@ -105,6 +221,7 @@ async function authenticateApiKey(
 ): Promise<{
   valid: boolean;
   statusCode?: number;
+  code?: TicketErrorCode;
   keyRecord?: ApiKeyRecord;
   error?: string;
 }> {
@@ -117,6 +234,7 @@ async function authenticateApiKey(
     return {
       valid: false,
       statusCode: 401,
+      code: 'INVALID_KEY',
       error: 'API Key wajib disertakan pada header X-API-Key atau Authorization: Bearer <token>.'
     };
   }
@@ -128,19 +246,23 @@ async function authenticateApiKey(
     [keyHash]
   );
 
-  let matched: ApiKeyRecord | undefined = rows[0];
-
-  if (!matched) {
-    const allRows = await executeQuery<ApiKeyRecord>('SELECT * FROM api_keys');
-    matched = allRows.find(
-      k => k.api_key_hash === keyHash || (!/^[a-f0-9]{64}$/i.test(k.api_key_hash) && k.api_key_hash === rawKey)
-    );
-  }
-
-  if (!matched) {
+  const matched = rows[0];
+  if (!matched || !SHA256_HEX_REGEX.test(matched.api_key_hash || '')) {
     return {
       valid: false,
       statusCode: 401,
+      code: 'INVALID_KEY',
+      error: 'API Key tidak valid atau telah dicabut.'
+    };
+  }
+
+  const providedDigest = Buffer.from(keyHash, 'hex');
+  const storedDigest = Buffer.from(matched.api_key_hash.toLowerCase(), 'hex');
+  if (providedDigest.length !== storedDigest.length || !crypto.timingSafeEqual(providedDigest, storedDigest)) {
+    return {
+      valid: false,
+      statusCode: 401,
+      code: 'INVALID_KEY',
       error: 'API Key tidak valid atau telah dicabut.'
     };
   }
@@ -149,6 +271,7 @@ async function authenticateApiKey(
     return {
       valid: false,
       statusCode: 401,
+      code: 'INVALID_KEY',
       keyRecord: matched,
       error: 'API Key sedang dinonaktifkan.'
     };
@@ -160,6 +283,7 @@ async function authenticateApiKey(
       return {
         valid: false,
         statusCode: 403,
+        code: 'FORBIDDEN',
         keyRecord: matched,
         error: `API Key tidak memiliki izin "${requiredAction}".`
       };
@@ -186,7 +310,74 @@ interface ConsumeInput {
   ticketTitle: string;
   systemName?: string;
   technicianName?: string;
-  items: Array<{ sku?: string; kode_id?: string; quantity?: number | string }>;
+  items: Array<{ sku?: string; kode_id?: string; quantity?: number | string; qty?: number | string }>;
+}
+
+interface LockedSerialRow {
+  id: string;
+  kode_id: string;
+  tipe_id: number;
+  box_id: string;
+  status: string;
+  kondisi?: string | null;
+  kode_box?: string;
+  nama_tipe?: string;
+  nama_produk?: string;
+  tipe_stok?: string;
+}
+
+interface MatchedTipeRow {
+  id: number;
+  nama_tipe: string;
+  prefix_id?: string | null;
+  mode_stok?: string | null;
+  produk_nama?: string;
+  tipe_stok?: string;
+}
+
+type PlannedConsumptionOp =
+  | {
+      kind: 'serial';
+      sku: string;
+      item: LockedSerialRow;
+    }
+  | {
+      kind: 'quantity';
+      sku: string;
+      qty: number;
+      matchedTipe: MatchedTipeRow;
+      deductions: Array<{ boxId: string; take: number }>;
+    };
+
+function parsePositiveIntegerQty(rawQty: unknown, skuLabel: string): number {
+  if (rawQty === undefined) return 1;
+  if (typeof rawQty === 'boolean' || rawQty === null || String(rawQty).trim() === '') {
+    throw new TicketApiError(
+      400,
+      'VALIDATION_ERROR',
+      `Kuantitas untuk item "${skuLabel || '-'}" tidak valid. Wajib berupa bilangan bulat >= 1.`,
+      false
+    );
+  }
+  const num = Number(rawQty);
+  if (!Number.isFinite(num) || !Number.isInteger(num) || num <= 0) {
+    throw new TicketApiError(
+      400,
+      'VALIDATION_ERROR',
+      `Kuantitas untuk item "${skuLabel || '-'}" (${String(rawQty)}) tidak valid. Wajib berupa bilangan bulat >= 1.`,
+      false
+    );
+  }
+  return num;
+}
+
+async function fetchExistingTicketConsumption(ticketId: string): Promise<ConsumeResponsePayload | null> {
+  const rows = await executeQuery<{ response_json?: string }>(
+    'SELECT response_json FROM ticket_consumptions WHERE ticket_id = ?',
+    [ticketId]
+  );
+  if (!rows || rows.length === 0 || !rows[0].response_json) return null;
+  return parseCachedConsumeResponse(rows[0].response_json);
 }
 
 async function executeTicketConsumption(
@@ -196,7 +387,7 @@ async function executeTicketConsumption(
     keyRecord?: ApiKeyRecord;
     actorUser?: { id: string; name: string };
   }
-) {
+): Promise<ConsumeResponsePayload> {
   const cleanTicketId = String(input.ticketId || '').trim();
   const cleanTicketTitle = String(input.ticketTitle || '').trim();
   const cleanSystemName = String(
@@ -205,203 +396,325 @@ async function executeTicketConsumption(
   const cleanTechnician = String(input.technicianName || ctx.actorUser?.name || 'Teknisi Lapangan Tiket').trim();
 
   if (!cleanTicketId || !cleanTicketTitle || !Array.isArray(input.items) || input.items.length === 0) {
-    throw new Error('Payload tidak lengkap. Wajib menyertakan ticketId, ticketTitle, dan array items [{ sku, quantity }].');
+    throw new TicketApiError(
+      400,
+      'VALIDATION_ERROR',
+      'Payload tidak lengkap. Wajib menyertakan ticketId, ticketTitle, dan array items [{ sku, quantity }].',
+      false
+    );
   }
 
-  return await runTransaction(async (conn) => {
-    const processed: Array<{
-      sku: string;
-      name: string;
-      deductedQty: number;
-      remainingQty: number;
-      unit: string;
-      status: string;
-    }> = [];
-    const lowStockAlerts: string[] = [];
-    const activityIds: string[] = [];
+  if (cleanTicketId.length > 128) {
+    throw new TicketApiError(
+      400,
+      'VALIDATION_ERROR',
+      'ticketId maksimal 128 karakter.',
+      false
+    );
+  }
 
-    for (const reqIt of input.items) {
-      const sku = String(reqIt?.sku || reqIt?.kode_id || '').trim();
-      const qty = parseInt(String(reqIt?.quantity ?? 1), 10);
+  const parsedItems: Array<{ sku: string; qty: number }> = [];
+  for (const reqIt of input.items) {
+    const sku = String(reqIt?.sku || reqIt?.kode_id || '').trim();
+    if (!sku) {
+      throw new TicketApiError(
+        400,
+        'VALIDATION_ERROR',
+        `Item ${JSON.stringify(reqIt)} tidak valid. SKU/kode_id wajib diisi.`,
+        false
+      );
+    }
+    const rawQty = reqIt?.quantity !== undefined ? reqIt.quantity : reqIt?.qty;
+    const qty = parsePositiveIntegerQty(rawQty, sku);
+    parsedItems.push({ sku, qty });
+  }
 
-      if (!sku || !Number.isFinite(qty) || qty <= 0) {
-        throw new Error(`Item ${JSON.stringify(reqIt)} tidak valid. SKU/Kode dan kuantitas (> 0) wajib diisi.`);
-      }
+  return await withTicketLock(cleanTicketId, async () => {
+    try {
+      return await runTransaction(async (conn) => {
+        // 1. Cek idempotensi secara atomik (row lock FOR UPDATE pada MariaDB)
+        const existingRows = (await conn.query(
+          'SELECT response_json FROM ticket_consumptions WHERE ticket_id = ? FOR UPDATE',
+          [cleanTicketId]
+        )) as Array<{ response_json?: string }>;
 
-      // 1. Cek jika cocok langsung ke kode_id item fisik
-      const itemDup = await StockService.checkDuplicateKodeId(sku);
-      if (itemDup.exists && itemDup.item) {
-        if (qty !== 1) {
-          throw new Error(`SKU "${sku}" adalah Serial Number unit tunggal. Kuantitas wajib bernilai 1.`);
+        if (existingRows && existingRows.length > 0 && existingRows[0].response_json) {
+          const cached = parseCachedConsumeResponse(existingRows[0].response_json);
+          if (cached) return cached;
         }
-        if (itemDup.item.status !== 'aktif' || itemDup.item.kondisi === 'Rusak') {
-          throw new Error(`Item "${sku}" tidak tersedia (${itemDup.item.status} / ${itemDup.item.kondisi || 'Baik'}).`);
+
+        // 2. Phase A: Kunci baris stok & validasi seluruh item terlebih dahulu (jamin atomicity di MariaDB & memory mode)
+        const plannedOps: PlannedConsumptionOp[] = [];
+        const claimedSerialIds = new Set<string>();
+        const boxAvailCache = new Map<string, number>();
+
+        for (const { sku, qty } of parsedItems) {
+          const itemRows = (await conn.query(
+            `SELECT i.*, b.kode as kode_box, t.nama_tipe, p.nama as nama_produk,
+                    p.id as produk_id, p.kategori_barang, p.tipe_stok
+             FROM item i
+             JOIN box b ON i.box_id = b.id
+             JOIN tipe t ON i.tipe_id = t.id
+             JOIN produk p ON t.produk_id = p.id
+             WHERE UPPER(i.kode_id) = UPPER(?)
+             FOR UPDATE`,
+            [sku]
+          )) as LockedSerialRow[];
+
+          if (itemRows && itemRows.length > 0) {
+            const serialItem = itemRows[0];
+            if (qty !== 1) {
+              throw new TicketApiError(
+                400,
+                'SERIAL_QUANTITY_INVALID',
+                `SKU "${sku}" adalah Serial Number unit tunggal. Kuantitas wajib tepat 1.`,
+                false
+              );
+            }
+            if (claimedSerialIds.has(serialItem.id)) {
+              throw new TicketApiError(
+                409,
+                'OUT_OF_STOCK',
+                `Serial Number "${sku}" diduplikasi dalam satu permintaan tiket.`,
+                false
+              );
+            }
+            if (serialItem.status !== 'aktif' || serialItem.kondisi === 'Rusak') {
+              throw new TicketApiError(
+                409,
+                'OUT_OF_STOCK',
+                `Item "${sku}" tidak tersedia (status: ${serialItem.status}, kondisi: ${serialItem.kondisi || 'Baik'}).`,
+                false
+              );
+            }
+            claimedSerialIds.add(serialItem.id);
+            plannedOps.push({ kind: 'serial', sku, item: serialItem });
+            continue;
+          }
+
+          // Cek kecocokan ke varian tipe katalog
+          const tipeRows = (await conn.query(
+            `SELECT t.id, t.nama_tipe, t.prefix_id, t.mode_stok, p.nama as produk_nama, p.tipe_stok
+             FROM tipe t
+             JOIN produk p ON t.produk_id = p.id
+             WHERE t.aktif = 1 AND p.aktif = 1
+               AND (UPPER(t.prefix_id) = UPPER(?) OR UPPER(t.nama_tipe) = UPPER(?) OR CONCAT('TIPE-', t.id) = UPPER(?) OR UPPER(p.nama) = UPPER(?))
+             LIMIT 1`,
+            [sku, sku, sku, sku]
+          )) as MatchedTipeRow[];
+
+          const matchedTipe = tipeRows[0];
+          if (!matchedTipe) {
+            throw new TicketApiError(
+              404,
+              'SKU_NOT_FOUND',
+              `SKU / Serial Number "${sku}" tidak ditemukan di master katalog.`,
+              false
+            );
+          }
+
+          const modeStok = matchedTipe.mode_stok || 'per_id';
+          if (modeStok !== 'jumlah') {
+            throw new TicketApiError(
+              400,
+              'SERIAL_REQUIRED',
+              `Item "${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}" (${sku}) dilacak berdasarkan Serial Number (tracking: serial). Wajib kirimkan Serial Number fisik dengan quantity = 1.`,
+              false
+            );
+          }
+
+          const boxRows = (await conn.query(
+            `SELECT sj.tipe_id, sj.box_id, sj.jumlah, sj.reserved_qty,
+                    b.kode as box_kode, b.keterangan as box_keterangan
+             FROM stok_jumlah sj
+             JOIN box b ON sj.box_id = b.id
+             WHERE sj.tipe_id = ? AND sj.jumlah > 0
+             ORDER BY b.kode ASC
+             FOR UPDATE`,
+            [matchedTipe.id]
+          )) as Array<{ tipe_id: number; box_id: string; jumlah: number; reserved_qty?: number | null }>;
+
+          let totalAvailableForTipe = 0;
+          let remainingToDeduct = qty;
+          const deductions: Array<{ boxId: string; take: number }> = [];
+
+          for (const sj of boxRows || []) {
+            const cacheKey = `${matchedTipe.id}::${sj.box_id}`;
+            if (!boxAvailCache.has(cacheKey)) {
+              boxAvailCache.set(cacheKey, Math.max(0, Number(sj.jumlah || 0) - Number(sj.reserved_qty || 0)));
+            }
+            const availBox = boxAvailCache.get(cacheKey) || 0;
+            totalAvailableForTipe += availBox;
+            if (remainingToDeduct > 0 && availBox > 0) {
+              const take = Math.min(availBox, remainingToDeduct);
+              deductions.push({ boxId: sj.box_id, take });
+              boxAvailCache.set(cacheKey, availBox - take);
+              remainingToDeduct -= take;
+            }
+          }
+
+          if (remainingToDeduct > 0) {
+            throw new TicketApiError(
+              409,
+              'OUT_OF_STOCK',
+              `Stok "${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}" (${sku}) tidak mencukupi! Tersedia: ${totalAvailableForTipe}, Diminta: ${qty}.`,
+              false
+            );
+          }
+
+          plannedOps.push({
+            kind: 'quantity',
+            sku,
+            qty,
+            matchedTipe,
+            deductions
+          });
         }
 
-        await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [itemDup.item.id]);
-        const remaining = await getStockInTx(conn, itemDup.item.tipe_id);
-
+        // 3. Phase B: Eksekusi seluruh mutasi stok & catatan aktivitas
+        const processed: ConsumeProcessedItem[] = [];
+        const lowStockAlerts: string[] = [];
+        const activityIds: string[] = [];
         const actorId = ctx.actorUser?.id || 'api-system';
         const recordedByNama = ctx.source === 'SIMULATOR'
           ? `${ctx.actorUser?.name || 'Admin'} (Simulator)`
           : (cleanSystemName || ctx.keyRecord?.name || 'Sistem Tiket');
 
-        const act = await ActivityLogService.recordActivity({
-          aksi: 'barang_keluar',
-          pelaku_id: actorId,
-          actor_id: actorId,
-          actor_nama: cleanTechnician,
-          recorded_by_id: actorId,
-          recorded_by_nama: recordedByNama,
-          tipe_mutasi: 'KELUAR',
-          reference_type: 'EXTERNAL_TICKET',
-          reference_number: cleanTicketId,
-          recipient_destination: `${cleanTechnician} (${cleanSystemName})`,
-          box_asal: itemDup.item.kode_box,
-          qty_total: 1,
-          catatan: `${cleanSystemName}: ${cleanTicketTitle}`,
-          details: [
-            {
-              tipe_id: itemDup.item.tipe_id,
-              item_id: itemDup.item.id,
-              kode_id: itemDup.item.kode_id,
-              nama_snapshot: `${itemDup.item.nama_produk} - ${itemDup.item.nama_tipe}`,
-              jumlah: 1,
-              status_sebelum: 'aktif',
-              status_sesudah: 'keluar'
+        for (const op of plannedOps) {
+          if (op.kind === 'serial') {
+            await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [op.item.id]);
+            const remaining = await getStockInTx(conn, op.item.tipe_id);
+
+            const act = await ActivityLogService.recordActivity({
+              aksi: 'barang_keluar',
+              pelaku_id: actorId,
+              actor_id: actorId,
+              actor_nama: cleanTechnician,
+              recorded_by_id: actorId,
+              recorded_by_nama: recordedByNama,
+              tipe_mutasi: 'KELUAR',
+              reference_type: 'EXTERNAL_TICKET',
+              reference_number: cleanTicketId,
+              recipient_destination: `${cleanTechnician} (${cleanSystemName})`,
+              box_asal: op.item.kode_box,
+              qty_total: 1,
+              catatan: `${cleanSystemName}: ${cleanTicketTitle}`,
+              details: [
+                {
+                  tipe_id: op.item.tipe_id,
+                  item_id: op.item.id,
+                  kode_id: op.item.kode_id,
+                  nama_snapshot: `${op.item.nama_produk} - ${op.item.nama_tipe}`,
+                  jumlah: 1,
+                  status_sebelum: 'aktif',
+                  status_sesudah: 'keluar'
+                }
+              ]
+            }, conn);
+
+            if (act?.idAktivitas) activityIds.push(act.idAktivitas);
+
+            processed.push({
+              sku: op.item.kode_id,
+              name: `${op.item.nama_produk} - ${op.item.nama_tipe}`,
+              deductedQty: 1,
+              remainingQty: remaining,
+              unit: op.item.tipe_stok || 'unit',
+              status: remaining === 0 ? 'OUT_OF_STOCK' : remaining <= 3 ? 'LOW_STOCK' : 'NORMAL'
+            });
+            if (remaining <= 3) lowStockAlerts.push(`${op.item.nama_produk} - ${op.item.nama_tipe}`);
+          } else {
+            for (const d of op.deductions) {
+              await conn.query(
+                'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE tipe_id = ? AND box_id = ?',
+                [d.take, op.matchedTipe.id, d.boxId]
+              );
             }
-          ]
-        }, conn);
 
-        if (act?.idAktivitas) activityIds.push(act.idAktivitas);
+            const nextStock = await getStockInTx(conn, op.matchedTipe.id);
+            const act = await ActivityLogService.recordActivity({
+              aksi: 'barang_keluar',
+              pelaku_id: actorId,
+              actor_id: actorId,
+              actor_nama: cleanTechnician,
+              recorded_by_id: actorId,
+              recorded_by_nama: recordedByNama,
+              tipe_mutasi: 'KELUAR',
+              reference_type: 'EXTERNAL_TICKET',
+              reference_number: cleanTicketId,
+              recipient_destination: `${cleanTechnician} (${cleanSystemName})`,
+              qty_total: op.qty,
+              catatan: `${cleanSystemName}: ${cleanTicketTitle}`,
+              details: [
+                {
+                  tipe_id: op.matchedTipe.id,
+                  item_id: null,
+                  kode_id: op.matchedTipe.prefix_id || `TIPE-${op.matchedTipe.id}`,
+                  nama_snapshot: `${op.matchedTipe.produk_nama} - ${op.matchedTipe.nama_tipe}`,
+                  jumlah: op.qty,
+                  status_sebelum: 'aktif',
+                  status_sesudah: 'keluar'
+                }
+              ]
+            }, conn);
 
-        processed.push({
-          sku: itemDup.item.kode_id,
-          name: `${itemDup.item.nama_produk} - ${itemDup.item.nama_tipe}`,
-          deductedQty: 1,
-          remainingQty: remaining,
-          unit: itemDup.item.tipe_stok || 'unit',
-          status: remaining === 0 ? 'OUT_OF_STOCK' : remaining <= 3 ? 'LOW_STOCK' : 'NORMAL'
-        });
-        if (remaining <= 3) lowStockAlerts.push(`${itemDup.item.nama_produk} - ${itemDup.item.nama_tipe}`);
-        continue;
-      }
+            if (act?.idAktivitas) activityIds.push(act.idAktivitas);
 
-      // 2. Cocokkan ke tipe berdasarkan prefix_id, nama_tipe, TIPE-<id>, atau nama produk
-      const tipeRows = (await conn.query(
-        `SELECT t.id, t.nama_tipe, t.prefix_id, p.nama as produk_nama, p.tipe_stok
-         FROM tipe t
-         JOIN produk p ON t.produk_id = p.id
-         WHERE t.aktif = 1 AND p.aktif = 1
-           AND (UPPER(t.prefix_id) = UPPER(?) OR UPPER(t.nama_tipe) = UPPER(?) OR CONCAT('TIPE-', t.id) = UPPER(?) OR UPPER(p.nama) = UPPER(?))
-         LIMIT 1`,
-        [sku, sku, sku, sku]
-      )) as Array<{ id: number; nama_tipe: string; prefix_id?: string | null; produk_nama?: string; tipe_stok?: string }>;
+            processed.push({
+              sku: op.sku,
+              name: `${op.matchedTipe.produk_nama} - ${op.matchedTipe.nama_tipe}`,
+              deductedQty: op.qty,
+              remainingQty: nextStock,
+              unit: op.matchedTipe.tipe_stok || 'unit',
+              status: nextStock === 0 ? 'OUT_OF_STOCK' : nextStock <= 3 ? 'LOW_STOCK' : 'NORMAL'
+            });
 
-      const matchedTipe = tipeRows[0];
-      if (!matchedTipe) {
-        throw new Error(`SKU / Tipe "${sku}" tidak ditemukan di master katalog.`);
-      }
-
-      const totalAvail = await getStockInTx(conn, matchedTipe.id);
-      if (totalAvail < qty) {
-        throw new Error(`Stok "${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}" (${sku}) tidak mencukupi! Tersedia: ${totalAvail}, Diminta: ${qty}.`);
-      }
-
-      const tipeItems = await StockService.getItemsByTipe(matchedTipe.id, { excludeRusak: true });
-      const activeBoxRows = tipeItems.stokJumlah.filter(sj => Math.max(0, Number(sj.jumlah || 0) - Number(sj.reserved_qty || 0)) > 0);
-
-      if (activeBoxRows.length > 0) {
-        let remainingToDeduct = qty;
-        for (const sj of activeBoxRows) {
-          if (remainingToDeduct <= 0) break;
-          const availBox = Math.max(0, Number(sj.jumlah || 0) - Number(sj.reserved_qty || 0));
-          if (availBox <= 0) continue;
-          const take = Math.min(availBox, remainingToDeduct);
-          await conn.query(
-            'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE tipe_id = ? AND box_id = ?',
-            [take, matchedTipe.id, sj.box_id]
-          );
-          remainingToDeduct -= take;
-        }
-        if (remainingToDeduct > 0) {
-          throw new Error(`Stok bebas di box untuk "${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}" tidak mencukupi.`);
-        }
-      } else {
-        const eligibleItems = tipeItems.items.filter(it => it.status === 'aktif' && it.kondisi !== 'Rusak');
-        if (eligibleItems.length < qty) {
-          throw new Error(`Item fisik tersedia untuk "${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}" tidak mencukupi (${eligibleItems.length} < ${qty}).`);
-        }
-        const toPick = eligibleItems.slice(0, qty);
-        for (const it of toPick) {
-          await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [it.id]);
-        }
-      }
-
-      const nextStock = await getStockInTx(conn, matchedTipe.id);
-      const actorId = ctx.actorUser?.id || 'api-system';
-      const recordedByNama = ctx.source === 'SIMULATOR'
-        ? `${ctx.actorUser?.name || 'Admin'} (Simulator)`
-        : (cleanSystemName || ctx.keyRecord?.name || 'Sistem Tiket');
-
-      const act = await ActivityLogService.recordActivity({
-        aksi: 'barang_keluar',
-        pelaku_id: actorId,
-        actor_id: actorId,
-        actor_nama: cleanTechnician,
-        recorded_by_id: actorId,
-        recorded_by_nama: recordedByNama,
-        tipe_mutasi: 'KELUAR',
-        reference_type: 'EXTERNAL_TICKET',
-        reference_number: cleanTicketId,
-        recipient_destination: `${cleanTechnician} (${cleanSystemName})`,
-        qty_total: qty,
-        catatan: `${cleanSystemName}: ${cleanTicketTitle}`,
-        details: [
-          {
-            tipe_id: matchedTipe.id,
-            item_id: null,
-            kode_id: matchedTipe.prefix_id || `TIPE-${matchedTipe.id}`,
-            nama_snapshot: `${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}`,
-            jumlah: qty,
-            status_sebelum: 'aktif',
-            status_sesudah: 'keluar'
+            if (nextStock <= 3) {
+              lowStockAlerts.push(`${op.matchedTipe.produk_nama} - ${op.matchedTipe.nama_tipe}`);
+            }
           }
-        ]
-      }, conn);
+        }
 
-      if (act?.idAktivitas) activityIds.push(act.idAktivitas);
+        if (ctx.keyRecord?.id) {
+          await conn.query('UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?', [ctx.keyRecord.id]);
+        }
 
-      processed.push({
-        sku,
-        name: `${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}`,
-        deductedQty: qty,
-        remainingQty: nextStock,
-        unit: matchedTipe.tipe_stok || 'unit',
-        status: nextStock === 0 ? 'OUT_OF_STOCK' : nextStock <= 3 ? 'LOW_STOCK' : 'NORMAL'
+        const responsePayload: ConsumeResponsePayload = {
+          ok: true,
+          duplicate: false,
+          message: `Pemotongan stok otomatis untuk tiket "${cleanTicketId}" berhasil diproses.`,
+          ticketId: cleanTicketId,
+          ticketTitle: cleanTicketTitle,
+          systemName: cleanSystemName,
+          technicianName: cleanTechnician,
+          source: ctx.source,
+          activityIds,
+          processedItems: processed,
+          lowStockAlerts
+        };
+
+        await conn.query(
+          `INSERT INTO ticket_consumptions (ticket_id, source, system_name, technician_name, activity_ids_json, response_json)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [
+            cleanTicketId,
+            ctx.source,
+            cleanSystemName,
+            cleanTechnician,
+            JSON.stringify(activityIds),
+            JSON.stringify(responsePayload)
+          ]
+        );
+
+        return responsePayload;
       });
-
-      if (nextStock <= 3) {
-        lowStockAlerts.push(`${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}`);
+    } catch (err: unknown) {
+      if (isDuplicateKeyDbError(err)) {
+        const cached = await fetchExistingTicketConsumption(cleanTicketId);
+        if (cached) return cached;
       }
+      throw err;
     }
-
-    if (ctx.keyRecord?.id) {
-      await conn.query('UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?', [ctx.keyRecord.id]);
-    }
-
-    return {
-      success: true,
-      message: `Pemotongan stok otomatis untuk tiket "${cleanTicketId}" berhasil diproses.`,
-      ticketId: cleanTicketId,
-      ticketTitle: cleanTicketTitle,
-      systemName: cleanSystemName,
-      technicianName: cleanTechnician,
-      source: ctx.source,
-      activityIds,
-      processedItems: processed,
-      lowStockAlerts
-    };
   });
 }
 
@@ -414,6 +727,7 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
     const authRes = await authenticateApiKey(req, 'inventory.read');
     if (!authRes.valid) {
       const status = authRes.statusCode || 401;
+      const code = authRes.code || 'INVALID_KEY';
       await recordTicketIntegrationLog({
         eventType: 'AUTH_FAILED',
         source: 'WEBHOOK',
@@ -421,9 +735,14 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
         systemName: authRes.keyRecord?.system_name || null,
         apiKeyId: authRes.keyRecord?.id || null,
         apiKeyName: authRes.keyRecord?.name || null,
-        message: `GET /api/tickets/stock ditolak: ${authRes.error || 'Otentikasi gagal'}`
+        message: `GET /api/tickets/stock ditolak [${code}]: ${authRes.error || 'Otentikasi gagal'}`
       });
-      return res.status(status).json({ success: false, message: authRes.error });
+      return res.status(status).json({
+        ok: false,
+        code,
+        message: authRes.error || 'Otentikasi API Key gagal.',
+        retryable: false
+      });
     }
 
     const search = req.query.search ? String(req.query.search).trim().toLowerCase() : '';
@@ -436,41 +755,38 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
     const prods = await CatalogService.listProdukWithFullDetails();
     const allVariants: Array<{
       sku: string;
+      name: string;
+      unit: string;
+      available: number;
+      tracking: 'serial' | 'quantity';
+      stockStatus: string;
       tipeId: number;
       produkId: number;
-      produkNama: string;
-      namaTipe: string;
       kategoriNama: string;
       kategoriBarang: string;
-      unit: string;
-      modeStok: string;
-      prefixId: string | null;
-      stokTersedia: number;
-      stokDipesan: number;
-      stokRusak: number;
-      statusStok: string;
-      sebaranBox: Array<{ boxKode: string; jumlah: number }>;
+      reserved: number;
+      damaged: number;
+      boxes: Array<{ boxKode: string; jumlah: number }>;
     }> = [];
 
     for (const p of prods) {
       for (const t of p.tipes || []) {
         const sku = (t.prefix_id && t.prefix_id.trim()) ? t.prefix_id.trim() : `TIPE-${t.id}`;
+        const tracking: 'serial' | 'quantity' = t.mode_stok === 'jumlah' ? 'quantity' : 'serial';
         const row = {
           sku,
+          name: `${p.nama} - ${t.nama_tipe}`,
+          unit: p.tipe_stok || 'unit',
+          available: Number(t.stok_tersedia || 0),
+          tracking,
+          stockStatus: t.status_stok || 'aman',
           tipeId: t.id,
           produkId: p.id,
-          produkNama: p.nama,
-          namaTipe: t.nama_tipe,
           kategoriNama: p.jenis_nama || p.kategori_nama || '-',
           kategoriBarang: p.kategori_barang || 'Barang Habis Pakai',
-          unit: p.tipe_stok || 'unit',
-          modeStok: t.mode_stok,
-          prefixId: t.prefix_id || null,
-          stokTersedia: Number(t.stok_tersedia || 0),
-          stokDipesan: Number(t.stok_dipesan || 0),
-          stokRusak: Number(t.stok_rusak || 0),
-          statusStok: t.status_stok || 'aman',
-          sebaranBox: (t.sebaran_box || []).map(sb => ({
+          reserved: Number(t.stok_dipesan || 0),
+          damaged: Number(t.stok_rusak || 0),
+          boxes: (t.sebaran_box || []).map(sb => ({
             boxKode: sb.box_kode,
             jumlah: Number(sb.jumlah || 0)
           }))
@@ -489,10 +805,11 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
           const hay = [
             row.sku,
             `TIPE-${t.id}`,
-            row.produkNama,
-            row.namaTipe,
+            row.name,
+            p.nama,
+            t.nama_tipe,
             row.kategoriNama,
-            row.prefixId || ''
+            t.prefix_id || ''
           ]
             .join(' ')
             .toLowerCase();
@@ -521,17 +838,14 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
     });
 
     return res.json({
-      success: true,
+      ok: true,
       total,
       limit,
       offset,
       items
     });
   } catch (err: unknown) {
-    return res.status(500).json({
-      success: false,
-      message: getErrorMessage(err, 'Gagal membaca stok katalog.')
-    });
+    return sendTicketError(res, err, 'Gagal membaca stok katalog.');
   }
 });
 
@@ -545,6 +859,7 @@ router.post('/consume', async (req: express.Request, res: express.Response) => {
   const authRes = await authenticateApiKey(req, 'tickets.consume');
   if (!authRes.valid) {
     const status = authRes.statusCode || 401;
+    const code = authRes.code || 'INVALID_KEY';
     await recordTicketIntegrationLog({
       eventType: 'AUTH_FAILED',
       source: 'WEBHOOK',
@@ -555,9 +870,14 @@ router.post('/consume', async (req: express.Request, res: express.Response) => {
       technicianName: technicianName ? String(technicianName) : null,
       apiKeyId: authRes.keyRecord?.id || null,
       apiKeyName: authRes.keyRecord?.name || null,
-      message: `POST /api/tickets/consume ditolak: ${authRes.error || 'Otentikasi gagal'}`
+      message: `POST /api/tickets/consume ditolak [${code}]: ${authRes.error || 'Otentikasi gagal'}`
     });
-    return res.status(status).json({ success: false, message: authRes.error });
+    return res.status(status).json({
+      ok: false,
+      code,
+      message: authRes.error || 'Otentikasi API Key gagal.',
+      retryable: false
+    });
   }
 
   try {
@@ -566,34 +886,39 @@ router.post('/consume', async (req: express.Request, res: express.Response) => {
       { source: 'WEBHOOK', keyRecord: authRes.keyRecord }
     );
 
-    await recordTicketIntegrationLog({
-      eventType: 'CONSUME_SUCCESS',
-      source: 'WEBHOOK',
-      httpStatus: 200,
-      ticketId: result.ticketId,
-      ticketTitle: result.ticketTitle,
-      systemName: result.systemName,
-      technicianName: result.technicianName,
-      apiKeyId: authRes.keyRecord?.id || null,
-      apiKeyName: authRes.keyRecord?.name || null,
-      activityId: result.activityIds[0] || null,
-      items: result.processedItems.map(p => ({
-        sku: p.sku,
-        name: p.name,
-        quantity: p.deductedQty,
-        remainingQty: p.remainingQty,
-        unit: p.unit
-      })),
-      message: result.message
-    });
+    if (!result.duplicate) {
+      await recordTicketIntegrationLog({
+        eventType: 'CONSUME_SUCCESS',
+        source: 'WEBHOOK',
+        httpStatus: 200,
+        ticketId: result.ticketId,
+        ticketTitle: result.ticketTitle,
+        systemName: result.systemName,
+        technicianName: result.technicianName,
+        apiKeyId: authRes.keyRecord?.id || null,
+        apiKeyName: authRes.keyRecord?.name || null,
+        activityId: result.activityIds[0] || null,
+        items: result.processedItems.map(p => ({
+          sku: p.sku,
+          name: p.name,
+          quantity: p.deductedQty,
+          remainingQty: p.remainingQty,
+          unit: p.unit
+        })),
+        message: result.message
+      });
+    }
 
     return res.status(200).json(result);
   } catch (err: unknown) {
+    const httpStatus = err instanceof TicketApiError ? err.httpStatus : 500;
+    const errCode = err instanceof TicketApiError ? err.code : 'INTERNAL_ERROR';
     const errMsg = getErrorMessage(err, 'Gagal memproses pemotongan stok tiket.');
+
     await recordTicketIntegrationLog({
       eventType: 'CONSUME_FAILED',
       source: 'WEBHOOK',
-      httpStatus: 400,
+      httpStatus,
       ticketId: ticketId ? String(ticketId) : null,
       ticketTitle: ticketTitle ? String(ticketTitle) : null,
       systemName: systemName ? String(systemName) : authRes.keyRecord?.system_name || null,
@@ -604,15 +929,13 @@ router.post('/consume', async (req: express.Request, res: express.Response) => {
         ? requestedItems.map((it: any) => ({
             sku: String(it?.sku || it?.kode_id || ''),
             name: String(it?.sku || it?.kode_id || ''),
-            quantity: Number(it?.quantity || 1)
+            quantity: Number(it?.quantity ?? it?.qty ?? 1)
           }))
         : null,
-      message: errMsg
+      message: `[${errCode}] ${errMsg}`
     });
-    return res.status(400).json({
-      success: false,
-      message: errMsg
-    });
+
+    return sendTicketError(res, err, 'Gagal memproses pemotongan stok tiket.');
   }
 });
 
@@ -631,33 +954,38 @@ router.post('/simulate', requireAuth, requireFeature('integration_tickets'), asy
       }
     );
 
-    await recordTicketIntegrationLog({
-      eventType: 'CONSUME_SUCCESS',
-      source: 'SIMULATOR',
-      httpStatus: 200,
-      ticketId: result.ticketId,
-      ticketTitle: result.ticketTitle,
-      systemName: result.systemName,
-      technicianName: result.technicianName,
-      actorName: req.user!.name,
-      activityId: result.activityIds[0] || null,
-      items: result.processedItems.map(p => ({
-        sku: p.sku,
-        name: p.name,
-        quantity: p.deductedQty,
-        remainingQty: p.remainingQty,
-        unit: p.unit
-      })),
-      message: result.message
-    });
+    if (!result.duplicate) {
+      await recordTicketIntegrationLog({
+        eventType: 'CONSUME_SUCCESS',
+        source: 'SIMULATOR',
+        httpStatus: 200,
+        ticketId: result.ticketId,
+        ticketTitle: result.ticketTitle,
+        systemName: result.systemName,
+        technicianName: result.technicianName,
+        actorName: req.user!.name,
+        activityId: result.activityIds[0] || null,
+        items: result.processedItems.map(p => ({
+          sku: p.sku,
+          name: p.name,
+          quantity: p.deductedQty,
+          remainingQty: p.remainingQty,
+          unit: p.unit
+        })),
+        message: result.message
+      });
+    }
 
     return res.status(200).json(result);
   } catch (err: unknown) {
+    const httpStatus = err instanceof TicketApiError ? err.httpStatus : 500;
+    const errCode = err instanceof TicketApiError ? err.code : 'INTERNAL_ERROR';
     const errMsg = getErrorMessage(err, 'Simulasi pemotongan stok tiket gagal.');
+
     await recordTicketIntegrationLog({
       eventType: 'CONSUME_FAILED',
       source: 'SIMULATOR',
-      httpStatus: 400,
+      httpStatus,
       ticketId: ticketId ? String(ticketId) : null,
       ticketTitle: ticketTitle ? String(ticketTitle) : null,
       systemName: systemName ? String(systemName) : 'Simulator Integrasi',
@@ -667,15 +995,13 @@ router.post('/simulate', requireAuth, requireFeature('integration_tickets'), asy
         ? requestedItems.map((it: any) => ({
             sku: String(it?.sku || it?.kode_id || ''),
             name: String(it?.sku || it?.kode_id || ''),
-            quantity: Number(it?.quantity || 1)
+            quantity: Number(it?.quantity ?? it?.qty ?? 1)
           }))
         : null,
-      message: errMsg
+      message: `[${errCode}] ${errMsg}`
     });
-    return res.status(400).json({
-      success: false,
-      message: errMsg
-    });
+
+    return sendTicketError(res, err, 'Simulasi pemotongan stok tiket gagal.');
   }
 });
 
@@ -694,9 +1020,9 @@ router.get('/keys', requireAuth, requireFeature('integration_tickets'), async (_
       created_at: k.created_at,
       last_used_at: k.last_used_at || null
     }));
-    res.json({ success: true, keys: normalized });
+    return res.json({ ok: true, keys: normalized });
   } catch (err: unknown) {
-    res.status(500).json({ success: false, message: getErrorMessage(err) });
+    return sendTicketError(res, err, 'Gagal memuat daftar API Key.');
   }
 });
 
@@ -707,14 +1033,14 @@ router.post('/keys', requireAuth, requireFeature('integration_tickets'), async (
     const cleanName = String(name || '').trim();
     const cleanSystem = String(systemName || '').trim();
     if (!cleanName || !cleanSystem) {
-      return res.status(400).json({ success: false, message: 'Nama dan Nama Sistem wajib diisi.' });
+      throw new TicketApiError(400, 'VALIDATION_ERROR', 'Nama dan Nama Sistem wajib diisi.', false);
     }
 
     let sanitizedActions = ['tickets.consume', 'inventory.read'];
     if (Array.isArray(allowedActions) && allowedActions.length > 0) {
       const filtered = allowedActions.map(String).filter(a => VALID_ALLOWED_ACTIONS.has(a));
       if (filtered.length === 0) {
-        return res.status(400).json({ success: false, message: 'Minimal pilih 1 izin aksi API Key yang valid.' });
+        throw new TicketApiError(400, 'VALIDATION_ERROR', 'Minimal pilih 1 izin aksi API Key yang valid.', false);
       }
       sanitizedActions = Array.from(new Set(filtered));
     }
@@ -740,8 +1066,8 @@ router.post('/keys', requireAuth, requireFeature('integration_tickets'), async (
       message: `API Key baru "${cleanName}" (${cleanSystem}) dibuat oleh ${req.user!.name}.`
     });
 
-    res.status(201).json({
-      success: true,
+    return res.status(201).json({
+      ok: true,
       message: 'API Key berhasil digenerate. Harap simpan key ini sekarang, karena tidak akan ditampilkan kembali.',
       apiKey: rawKey,
       keyId,
@@ -750,7 +1076,7 @@ router.post('/keys', requireAuth, requireFeature('integration_tickets'), async (
       allowedActions: sanitizedActions
     });
   } catch (err: unknown) {
-    res.status(500).json({ success: false, message: getErrorMessage(err) });
+    return sendTicketError(res, err, 'Gagal membuat API Key.');
   }
 });
 
@@ -760,7 +1086,7 @@ router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), as
     const keyId = String(req.params.id || '').trim();
     const existingRows = await executeQuery<ApiKeyRecord>('SELECT * FROM api_keys WHERE id = ?', [keyId]);
     if (!existingRows || existingRows.length === 0) {
-      return res.status(404).json({ success: false, message: 'API Key tidak ditemukan.' });
+      throw new TicketApiError(404, 'NOT_FOUND', 'API Key tidak ditemukan.', false);
     }
     const existing = existingRows[0];
     const requested = req.body?.isActive ?? req.body?.is_active;
@@ -780,7 +1106,7 @@ router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), as
     });
 
     return res.json({
-      success: true,
+      ok: true,
       message: `API Key "${existing.name}" berhasil ${nextActive ? 'diaktifkan' : 'dinonaktifkan'}.`,
       key: {
         id: existing.id,
@@ -793,7 +1119,7 @@ router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), as
       }
     });
   } catch (err: unknown) {
-    return res.status(500).json({ success: false, message: getErrorMessage(err) });
+    return sendTicketError(res, err, 'Gagal memperbarui status API Key.');
   }
 });
 
@@ -803,7 +1129,7 @@ router.delete('/keys/:id', requireAuth, requireFeature('integration_tickets'), a
     const keyId = String(req.params.id || '').trim();
     const existingRows = await executeQuery<ApiKeyRecord>('SELECT * FROM api_keys WHERE id = ?', [keyId]);
     if (!existingRows || existingRows.length === 0) {
-      return res.status(404).json({ success: false, message: 'API Key tidak ditemukan.' });
+      throw new TicketApiError(404, 'NOT_FOUND', 'API Key tidak ditemukan.', false);
     }
     const existing = existingRows[0];
 
@@ -821,11 +1147,11 @@ router.delete('/keys/:id', requireAuth, requireFeature('integration_tickets'), a
     });
 
     return res.json({
-      success: true,
+      ok: true,
       message: `API Key "${existing.name}" berhasil dihapus.`
     });
   } catch (err: unknown) {
-    return res.status(500).json({ success: false, message: getErrorMessage(err) });
+    return sendTicketError(res, err, 'Gagal menghapus API Key.');
   }
 });
 
@@ -907,14 +1233,14 @@ router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (r
     });
 
     return res.json({
-      success: true,
+      ok: true,
       total,
       limit,
       offset,
       logs
     });
   } catch (err: unknown) {
-    return res.status(500).json({ success: false, message: getErrorMessage(err) });
+    return sendTicketError(res, err, 'Gagal memuat log integrasi tiket.');
   }
 });
 

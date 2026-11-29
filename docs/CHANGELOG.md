@@ -1,8 +1,21 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.2.10-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.3.0.1-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+---
+
+## 🚀 [v1.3.0.1] - Idempotensi Konsumsi Tiket, Aturan Ketat Serial Number, Kontrak JSON Baru (`/api/tickets/*`), & Kode Galat Semantik - 2026-11-29
+- **1. Idempotensi Konsumsi Tiket (Zero-Reset Migration `16_v1211_ticket_idempotency.sql`)**:
+  - Menambahkan tabel `ticket_consumptions` (`ticket_id PRIMARY KEY`, `response_json`) beserta backfill aman `INSERT IGNORE` dari riwayat `CONSUME_SUCCESS` yang sudah ada.
+  - Pengiriman `ticketId` yang sama secara berurutan maupun paralel (`Promise.all`) dijamin hanya memotong stok **satu kali** dan mengembalikan `HTTP 200` dengan `ok: true, duplicate: true`.
+- **2. Aturan Ketat Serial Number & Keamanan SHA-256 (`ticketIntegration.ts`)**:
+  - Item dengan `tracking: "serial"` wajib dikirim dengan kode Serial Number fisik dan `quantity = 1` (`400 SERIAL_REQUIRED` / `400 SERIAL_QUANTITY_INVALID`); mendukung alias `qty` selain `quantity`; dan menghapus fallback token non-hash pada `authenticateApiKey` (SHA-256 murni + `crypto.timingSafeEqual`).
+- **3. Kontrak Bersih & Kode Galat Semantik (`TicketIntegrationHub.tsx`, `docs/INTEGRASI_TIKET.md`, `docs/DATA.md`)**:
+  - Menstandarkan respons ke `{ ok: true/false }`, menambahkan `tracking: "serial" | "quantity"` dan field ringkas di `GET /api/tickets/stock`, serta respons galat `{ ok: false, code, message, retryable }` dengan status `401`, `403`, `404`, dan `409`.
+  - Menambahkan pemilihan Serial Number aktif pada Simulator UI dan contoh respons `curl` nyata di `docs/INTEGRASI_TIKET.md`.
+- **4. Verifikasi**: Suite `v1210TicketAndCatalog.test.ts` (**30/30 LULUS**), `curl` end-to-end, `npm run lint`, dan `npm run build`.
 
 ---
 

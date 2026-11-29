@@ -1,6 +1,6 @@
 # PANDUAN DEPLOYMENT & OPERASIONAL SERVER (DEPLOY.MD)
 
-**Aplikasi**: FieldOps IT Inventory (Rilis Versi 1.2.10)  
+**Aplikasi**: FieldOps IT Inventory (Rilis Versi 1.3.0.1)  
 **Infrastruktur**: Docker Container (Ubuntu Server / Windows Docker Desktop) / Native Node.js  
 **Database**: MariaDB 11.4 LTS (Container Terisolasi / Standalone)  
 **Akses Jarak Jauh**: Cloudflare Tunnel (HTTPS Tanpa Buka Port Router)
@@ -77,7 +77,7 @@ CLOUDFLARE_TUNNEL_TOKEN=
 ```
 
 ### Langkah 3: Build & Jalankan Kontainer Docker
-Jalankan perintah berikut untuk membangun image, mengaktifkan kontainer, dan memicu migrasi database otomatis (`01` s/d `15`):
+Jalankan perintah berikut untuk membangun image, mengaktifkan kontainer, dan memicu migrasi database otomatis (`01` s/d `16`):
 ```bash
 docker compose up -d --build
 ```
@@ -318,11 +318,11 @@ Jika PC atau server kantor **tidak dapat menjalankan Docker** (karena keterbatas
 
 ---
 
-## 🌐 8. Daftar Endpoint API Kanonik Aktif (v1.2.10)
+## 🌐 8. Daftar Endpoint API Kanonik Aktif (v1.3.0.1)
 
 | Prefix Route | Endpoint Terverifikasi | Keterangan |
 | :--- | :--- | :--- |
-| `/api/health` | `GET /` | Status kesehatan server, versi `1.2.10`, `buildId` & `builtAt` sinkronisasi anti-cache production (`no-store`), & status UTC MariaDB |
+| `/api/health` | `GET /` | Status kesehatan server, versi build, `buildId` & `builtAt` sinkronisasi anti-cache production (`no-store`), & status UTC MariaDB |
 | `/api/setup` | `GET /status`, `POST /check`, `POST /database`, `POST /tunnel`, `POST /whatsapp`, `POST /test-login` | Diagnostik koneksi sistem (`.env`, DB, Admin, WA, Cloudflare Tunnel), tes login 6 tahap, simpan konfigurasi ke `.env`, reload pool DB, & katalog CLI (`developer` melalui `requireFeature`) |
 | `/api/auth` | `POST /login`, `/register` *(403 Closed)*, `/refresh`, `/logout`, `/reset-password`, `/confirm-token`; `GET /me`, `/actors`, `/user-logs` *(Admin/Developer `users_manage`)*; `GET/POST/DELETE /users`, `PUT /users/:id/features` *(Developer)*, `POST /users/:id/(approve\|reject\|status\|reset-password\|revoke-sessions)`; `GET /settings`, `PUT /settings/:key`; `GET /activity-logs`, `/activity-logs/:id/details`; `GET /trash`, `POST /trash/purge` | Autentikasi cookie HTTP-only 30 hari, registrasi publik ditutup (`403`), RBAC 3 peran + izin fitur per akun (`feature_permissions`/`featurePermissions`), log terpisah login/logout/sesi/manajemen akun, konfirmasi Tier 2/3 (`"delete"` untuk penghapusan), & tempat sampah 14 hari |
 | `/api/catalog` | `GET /jenis`, `/jenis/:id`, `POST/PUT/DELETE /jenis/:id` *(opsi `mode: move_products\|cascade`)*, `DELETE /jenis/bulk`; `GET /jenis/:id/attributes`, `POST/PUT/DELETE /attributes/:id`, `DELETE /attributes/bulk`, `POST /attributes/:id/options`; `GET /tipe-stok-suggestions`; `GET/POST/PUT/DELETE /products/:id`, `POST /products/move`, `DELETE /products/bulk`; `GET /products/:id/types`, `POST /types`, `PUT /types/:id/id-rule` *(rename tipe + aturan ID)*, `POST /types/:id/move`, `DELETE /types/:id`, `DELETE /types/bulk`; `GET /labels` | Manajemen penuh, pemindahan produk antar kategori & tipe antar produk, rename varian tipe, hapus kategori opsi pindah/cascade, hapus tunggal/massal terproteksi Kategori, Produk, & Tipe, aturan ID (`id_dikunci`), serta data cetak label A4 |
@@ -335,5 +335,5 @@ Jika PC atau server kantor **tidak dapat menjalankan Docker** (karena keterbatas
 | `/api/reports` | `GET /weekly`, `GET /debug-clock`, `GET /export/csv`, `GET/PUT /approval-config` | Rekap mingguan WIB (Senin 00:00 – Minggu 23:59:59 WIB), verifikasi jam UTC/WIB, ekspor CSV CWE-1236, & konfigurasi Kop/Lembar Pengesahan dinamis |
 | `/api/sn-patterns` | `GET /`, `POST /`, `PUT /:id`, `DELETE /:id` | Manajemen pola regex `SCAN_SN` & aturan normalisasi barcode (`pengaturan.SN_PATTERNS`; izin `sn_patterns`) |
 | `/api/whatsapp` | `GET /config`, `POST /config`, `GET /thresholds`, `POST /thresholds`, `POST /evaluate`, `POST /send`, `POST /test`, `POST /test-gateway` *(Developer)*, `GET /logs` | Konfigurasi alert **Dual Gateway** ON/OFF (khusus `developer`), 4 slot penerima bersaklar ON/OFF, ambang berjenjang (*tipe > produk > global*), cooldown 15 menit, & log pengiriman |
-| `/api/tickets` | `GET /stock` *(API Key `inventory.read`)*, `POST /consume` *(API Key `tickets.consume`)*, `POST /simulate`, `GET/POST /keys`, `PATCH/DELETE /keys/:id`, `GET /logs` | Gateway REST API & Webhook integrasi tiket eksternal, simulator terintegrasi, manajemen API Key persisten, & log aktivitas persisten `ticket_integration_logs` *(panduan lengkap: [`docs/INTEGRASI_TIKET.md`](./INTEGRASI_TIKET.md))* |
+| `/api/tickets` | `GET /stock` *(API Key `inventory.read`)*, `POST /consume` *(API Key `tickets.consume`)*, `POST /simulate`, `GET/POST /keys`, `PATCH/DELETE /keys/:id`, `GET /logs` | Gateway REST API & Webhook integrasi tiket eksternal idempoten (`ticket_consumptions`), aturan ketat SN fisik (`quantity = 1`), kontrak `{ ok, tracking, code, retryable }`, simulator terintegrasi, manajemen API Key SHA-256 murni, & log aktivitas persisten `ticket_integration_logs` *(panduan lengkap: [`docs/INTEGRASI_TIKET.md`](./INTEGRASI_TIKET.md))* |
 | `/api/backup` | `GET /inventory/download` | Unduh snapshot JSON inventaris bebas kredensial akun (`setup_database`) |
