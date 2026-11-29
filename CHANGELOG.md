@@ -1,8 +1,20 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.2.9-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.2.10-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+## 🚀 [v1.2.10] - Mode Data Display & Batch Katalog 10/25/50/100, Perbaikan Integrasi Tiket Eksternal, Endpoint Cek Stok, Log Aktivitas Persisten, & Panduan API Eksternal - 2026-11-29
+- **1. Mode Data Display & Batch Pagination pada Seluruh Tab Katalog (`CatalogDisplayControls.tsx`)**:
+  - Menambahkan pengalih 3 mode tampilan (**Kartu**, **Tabel Padat**, **Daftar Ringkas**) dan pemilihan ukuran batch halaman **10, 25, 50, atau 100 item** (`localStorage`-persisted) di seluruh 4 tab Katalog (`Produk & Varian`, `Jelajah Kategori` untuk daftar kategori & produk, `Storage Box`, dan `Kelola & Pengaturan` Kartu 01–03).
+- **2. Audit & Perbaikan Menyeluruh Integrasi Tiket Eksternal (`ticketIntegration.ts`, `15_v1210_ticket_integration_logs.sql`)**:
+  - Menambahkan `PATCH /api/tickets/keys/:id` (toggle `is_active` permanen), `DELETE /api/tickets/keys/:id` (hapus API Key permanen), izin aksi per key (`tickets.consume`, `inventory.read`), endpoint cek stok `GET /api/tickets/stock`, dan endpoint simulator server `POST /api/tickets/simulate`.
+  - Memperbaiki pembacaan sisa stok di dalam transaksi aktif (`getStockInTx`), validasi `quantity === 1` untuk unit Serial Number fisik, serta paritas adapter memori (`legacyMemory.ts` & `catalogMemory.ts`).
+- **3. Log Aktivitas Integrasi Persisten & Dokumentasi Pengembang Eksternal (`TicketIntegrationHub.tsx`, `docs/INTEGRASI_TIKET.md`)**:
+  - Merekam seluruh event integrasi (`CONSUME_SUCCESS`, `CONSUME_FAILED`, `STOCK_READ`, `API_KEY_CREATED`, `API_KEY_TOGGLED`, `API_KEY_DELETED`, `AUTH_FAILED`) secara persisten di `ticket_integration_logs` (`GET /api/tickets/logs`) dengan filter dan paginasi langsung di tab **Log Aktivitas** fitur Integrasi Tiket.
+  - Menyediakan panduan teknis lengkap integrasi aplikasi/web eksternal pada `docs/INTEGRASI_TIKET.md` beserta contoh kode `cURL`, `JavaScript`, `Python`, dan `PHP` pada UI tab **Dokumentasi API**.
+
+---
 
 ## 🚀 [v1.2.9] - Hapus Langsung Stok Non-SN, Rename & Penamaan Manual Tipe, Impor Multi-Tipe, Pindah Storage/Kategori/Tipe, 4-Kartu Pengaturan Katalog, & Hapus Kategori Move/Cascade - 2026-11-26
 - **1. Hapus Langsung Stok Non-SN (`stok_jumlah` / Tanpa ID) Tanpa Transaksi Keluar**:

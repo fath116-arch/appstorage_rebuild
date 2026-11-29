@@ -21,10 +21,132 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
   // SELECT api_keys
   if (upper.startsWith('SELECT') && upper.includes('FROM API_KEYS')) {
     if (upper.includes('WHERE API_KEY_HASH = ?')) {
-      const match = Array.from(memoryStore.api_keys.values()).find(k => k.api_key_hash === params[0] && k.is_active);
-      return match ? [match] : [];
+      const requireActive = upper.includes('IS_ACTIVE = TRUE') || upper.includes('IS_ACTIVE = 1');
+      const match = Array.from(memoryStore.api_keys.values()).find(
+        k => k.api_key_hash === params[0] && (!requireActive || Boolean(k.is_active))
+      );
+      return match ? [{ ...match }] : [];
     }
-    return Array.from(memoryStore.api_keys.values());
+    if (upper.includes('WHERE ID = ?')) {
+      const match = memoryStore.api_keys.get(params[0]);
+      return match ? [{ ...match }] : [];
+    }
+    const selectAll = upper.startsWith('SELECT *');
+    const list = Array.from(memoryStore.api_keys.values()).map(k => {
+      if (selectAll) return { ...k };
+      const { api_key_hash: _omitted, ...safe } = k;
+      return safe;
+    });
+    list.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+    return list;
+  }
+
+  // UPDATE api_keys
+  if (upper.startsWith('UPDATE API_KEYS SET LAST_USED_AT = CURRENT_TIMESTAMP WHERE ID = ?')) {
+    const row = memoryStore.api_keys.get(params[0]);
+    if (row) {
+      row.last_used_at = new Date().toISOString();
+      return { affectedRows: 1 };
+    }
+    return { affectedRows: 0 };
+  }
+
+  if (upper.startsWith('UPDATE API_KEYS SET IS_ACTIVE = ? WHERE ID = ?')) {
+    const isActiveVal = Boolean(params[0]);
+    const row = memoryStore.api_keys.get(params[1]);
+    if (row) {
+      row.is_active = isActiveVal;
+      return { affectedRows: 1 };
+    }
+    return { affectedRows: 0 };
+  }
+
+  // DELETE api_keys
+  if (upper.startsWith('DELETE FROM API_KEYS WHERE ID = ?')) {
+    const deleted = memoryStore.api_keys.delete(params[0]);
+    return { affectedRows: deleted ? 1 : 0 };
+  }
+
+  // TICKET_INTEGRATION_LOGS
+  if (upper.startsWith('INSERT INTO TICKET_INTEGRATION_LOGS')) {
+    const entry = {
+      id: params[0],
+      event_type: params[1],
+      source: params[2] || 'WEBHOOK',
+      http_status: Number(params[3] || 200),
+      ticket_id: params[4] || null,
+      ticket_title: params[5] || null,
+      system_name: params[6] || null,
+      technician_name: params[7] || null,
+      api_key_id: params[8] || null,
+      api_key_name: params[9] || null,
+      actor_name: params[10] || null,
+      activity_id: params[11] || null,
+      items_json: params[12] || null,
+      message: params[13] || '',
+      created_at: new Date().toISOString()
+    };
+    memoryStore.ticket_integration_logs.unshift(entry);
+    if (memoryStore.ticket_integration_logs.length > 1000) {
+      memoryStore.ticket_integration_logs.length = 1000;
+    }
+    return { affectedRows: 1 };
+  }
+
+  if (upper.startsWith('SELECT') && upper.includes('FROM TICKET_INTEGRATION_LOGS')) {
+    let list = [...memoryStore.ticket_integration_logs];
+    let pIdx = 0;
+
+    if (upper.includes('SOURCE = ?')) {
+      const targetSource = String(params[pIdx++] || '');
+      list = list.filter(l => l.source === targetSource);
+    }
+    if (upper.includes('EVENT_TYPE = ?')) {
+      const targetEvent = String(params[pIdx++] || '');
+      list = list.filter(l => l.event_type === targetEvent);
+    }
+    if (upper.includes('HTTP_STATUS < 400')) {
+      list = list.filter(l => Number(l.http_status) < 400);
+    } else if (upper.includes('HTTP_STATUS >= 400')) {
+      list = list.filter(l => Number(l.http_status) >= 400);
+    }
+    if (upper.includes('LIKE ?')) {
+      const rawLike = String(params[pIdx] || '').replace(/%/g, '').toLowerCase();
+      // consume matching LIKE placeholders
+      const likeMatches = upper.match(/LIKE \?/g);
+      pIdx += likeMatches ? likeMatches.length : 1;
+      if (rawLike) {
+        list = list.filter(l =>
+          [
+            l.ticket_id,
+            l.ticket_title,
+            l.system_name,
+            l.technician_name,
+            l.api_key_name,
+            l.actor_name,
+            l.activity_id,
+            l.message,
+            l.items_json
+          ]
+            .filter(Boolean)
+            .some(v => String(v).toLowerCase().includes(rawLike))
+        );
+      }
+    }
+
+    list.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+    if (upper.includes('COUNT(*) AS TOTAL')) {
+      return [{ total: list.length }];
+    }
+
+    if (upper.includes('LIMIT ? OFFSET ?')) {
+      const limit = Number(params[pIdx++] || 50);
+      const offset = Number(params[pIdx++] || 0);
+      return list.slice(offset, offset + limit).map(l => ({ ...l }));
+    }
+
+    return list.map(l => ({ ...l }));
   }
 
   // SELECT checklists
@@ -75,7 +197,8 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
       system_name: params[3],
       allowed_actions: typeof params[4] === 'string' ? JSON.parse(params[4]) : params[4],
       is_active: true,
-      created_at: new Date().toISOString()
+      created_at: new Date().toISOString(),
+      last_used_at: null
     });
     return { affectedRows: 1 };
   }

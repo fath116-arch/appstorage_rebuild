@@ -569,6 +569,31 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
         .filter(t => t.aktif === 1 || t.aktif === true)
         .map(t => ({ id: t.id, produk_id: t.produk_id, nama_tipe: t.nama_tipe }));
     }
+
+    if (upper.includes('FROM TIPE T') && upper.includes('JOIN PRODUK P') && upper.includes("CONCAT('TIPE-', T.ID)")) {
+      const q = String(params[0] || '').trim().toUpperCase();
+      if (!q) return [];
+      const activePairs = Array.from(memoryStore.tipe.values())
+        .filter(t => t.aktif === 1 || t.aktif === true)
+        .map(t => ({ t, prod: memoryStore.produk.get(t.produk_id) }))
+        .filter(({ prod }) => prod && (prod.aktif === 1 || prod.aktif === true));
+
+      const matchEntry =
+        activePairs.find(({ t }) => (t.prefix_id || '').trim().toUpperCase() === q) ||
+        activePairs.find(({ t }) => `TIPE-${t.id}` === q) ||
+        activePairs.find(({ t }) => (t.nama_tipe || '').trim().toUpperCase() === q) ||
+        activePairs.find(({ prod }) => (prod.nama || '').trim().toUpperCase() === q);
+
+      if (!matchEntry) return [];
+      const { t, prod } = matchEntry;
+      return [{
+        id: t.id,
+        nama_tipe: t.nama_tipe,
+        prefix_id: t.prefix_id || null,
+        produk_nama: prod.nama,
+        tipe_stok: prod.tipe_stok || 'unit'
+      }];
+    }
   }
 
   if (upper.includes('FROM TIPE_NILAI TN') && upper.includes('JOIN TIPE T')) {

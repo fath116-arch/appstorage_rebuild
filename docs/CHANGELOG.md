@@ -1,8 +1,27 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.2.9-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.2.10-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+---
+
+## 🚀 [v1.2.10] - Mode Data Display & Batch Katalog 10/25/50/100, Perbaikan Menyeluruh Integrasi Tiket Eksternal, Endpoint Cek Stok, Log Aktivitas Persisten, & Panduan API Eksternal - 2026-11-29
+- **1. Mode Data Display & Batch Pagination pada Seluruh Tab Katalog (`CatalogDisplayControls.tsx`)**:
+  - Menambahkan 3 pilihan mode tampilan data (**Kartu**, **Tabel Padat**, dan **Daftar Ringkas**) beserta pilihan ukuran batch **10, 25, 50, atau 100 data per halaman** (disimpan per subtab di `localStorage`) pada seluruh 4 tab Katalog:
+    - **Produk & Varian** (`CatalogV2Manager.tsx`): mencakup daftar kartu, tabel padat dengan ekspansi sub-tabel varian inline, dan daftar ringkas.
+    - **Jelajah Kategori** (`CatalogBrowseCategoriesTab.tsx`): berlaku baik di tampilan daftar kategori maupun daftar produk di dalam kategori terpilih.
+    - **Storage Box** (`CatalogBoxesTab.tsx`): disertai pencarian cepat box dan 3 mode tampilan.
+    - **Kelola & Pengaturan** (`CatalogManageTab.tsx`): diterapkan pada Kartu 01 (*Produk & Varian*), Kartu 02 (*Kategori & Anggota*), dan Kartu 03 (*Storage Box*) sambil tetap menjaga seleksi massal lintas batch.
+- **2. Audit, Perbaikan, & Perluasan Backend Integrasi Tiket Eksternal (`ticketIntegration.ts`, `15_v1210_ticket_integration_logs.sql`, `legacyMemory.ts`, `catalogMemory.ts`)**:
+  - **Manajemen API Key Persisten**: Menambahkan `PATCH /api/tickets/keys/:id` (toggle `is_active` permanen) dan `DELETE /api/tickets/keys/:id` (hapus key permanen) beserta dukungan izin scope per key (`tickets.consume`, `inventory.read`).
+  - **Paritas Mode Memori & Transaksional Atomik**: Menambahkan handler kueri `TIPE` di `catalogMemory.ts`, operasi `UPDATE`/`DELETE` `api_keys` dan `ticket_integration_logs` di `legacyMemory.ts`, membaca sisa stok di dalam koneksi transaksi aktif `getStockInTx()`, serta memvalidasi `quantity === 1` saat memotong SKU bertipe Serial Number fisik (`kode_id`).
+  - **Endpoint Eksternal Cek Stok (`GET /api/tickets/stock`)**: Memungkinkan aplikasi eksternal membaca katalog varian, stok tersedia, stok dipesan, status stok, dan sebaran box dengan filter `?search=`, `?sku=`, serta paginasi `?limit=&offset=`.
+  - **Simulator Server-Authoritative (`POST /api/tickets/simulate`)**: Menjalankan engine pemotongan tiket yang sama dengan webhook eksternal dan mencatat jejak audit ke ledger `AKT-...`.
+- **3. Log Aktivitas Persisten di Dalam Fitur Integrasi & Dokumentasi Eksternal (`TicketIntegrationHub.tsx`, `docs/INTEGRASI_TIKET.md`)**:
+  - Menambahkan tabel persisten `ticket_integration_logs` dan endpoint `GET /api/tickets/logs` dengan tab **Log Aktivitas** langsung di dalam **Integrasi Tiket Eksternal** (filter Sumber `WEBHOOK`/`SIMULATOR`/`ADMIN_UI`, Status HTTP `Sukses`/`Gagal`, kotak pencarian, dan batch `10/25/50/100`), serta memperbaiki delete API Key dengan konfirmasi inline tanpa `window.confirm`.
+  - Memperbarui tab **Dokumentasi API** di UI dengan URL server dinamis dan snippet `cURL`, `JavaScript`, `Python`, dan `PHP`, serta menerbitkan panduan pengembang eksternal lengkap di [`docs/INTEGRASI_TIKET.md`](./INTEGRASI_TIKET.md).
+- **4. Verifikasi Pengujian**: Terverifikasi lewat `v1210TicketAndCatalog.test.ts` (**21/21 LULUS**), `v129CatalogAndStock.test.ts` (**17/17 LULUS**), `userLogsAndCache.test.ts` (**24/24 LULUS**), `v128Updates.test.ts` (**41/41 LULUS**), `npm run lint`, & `npm run build`.
 
 ---
 

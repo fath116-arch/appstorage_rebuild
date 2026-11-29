@@ -1,12 +1,12 @@
-# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.2.9)
+# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.2.10)
 
-Dokumen ini menjelaskan model data relasional **tunggal (kanonik)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi `14_v128_rbac_wa2_and_features.sql`, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`) dari feed mutasi barang, mekanisme **Reservasi, Pengembalian, Pengajuan Pembelian, Multi-Tas & Status Selesai**, **Izin Fitur Per Akun**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori/Tipe, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.2.9`)**.
+Dokumen ini menjelaskan model data relasional **tunggal (kanonik)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi `15_v1210_ticket_integration_logs.sql`, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`) dari feed mutasi barang, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), mekanisme **Reservasi, Pengembalian, Pengajuan Pembelian, Multi-Tas & Status Selesai**, **Izin Fitur Per Akun**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori/Tipe, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.2.10`)**.
 
 ---
 
 ## 🗄️ 1. Skema Database Relasional MariaDB 11.4 LTS
 
-Penyimpanan sistem menggunakan database relasional **MariaDB 11.4 LTS** on-premises (UTC) yang terbagi ke dalam beberapa kelompok skema migrasi (`01` s/d `14`):
+Penyimpanan sistem menggunakan database relasional **MariaDB 11.4 LTS** on-premises (UTC) yang terbagi ke dalam beberapa kelompok skema migrasi (`01` s/d `15`):
 
 ### A. Skema Akun Pengguna (`01_auth_schema.sql` & `14_v128_rbac_wa2_and_features.sql`)
 
@@ -49,9 +49,10 @@ Tabel `checklists` menjalankan dua peran melalui kolom `inspection_type`:
 | `items_json` | `JSON` | Daftar alat (`tipe_id`, `nama_produk`, `nama_tipe`, `kategori_barang`, `tipe_stok`, `mode_stok`, `jumlah`, `kode_id`, `catatan`) |
 | `created_at` | `TIMESTAMP` | Waktu pembuatan (UTC) |
 
-#### 2. Tabel `api_keys`
-Menyimpan kunci integrasi sistem tiket eksternal (`POST /api/tickets/consume`, `GET/POST /api/tickets/keys`):
-- `id` (`VARCHAR(36)`), `name` (`VARCHAR(128)`), `api_key_hash` (`VARCHAR(128)` SHA-256), `system_name` (`VARCHAR(128)`), `allowed_actions` (`JSON`), `is_active` (`BOOLEAN`), `created_at`, `last_used_at`.
+#### 2. Tabel `api_keys` & `ticket_integration_logs` (`02_inventory_schema.sql` & `15_v1210_ticket_integration_logs.sql`)
+Menyimpan kunci integrasi dan rekam jejak persisten sistem tiket eksternal (`GET /api/tickets/stock`, `POST /api/tickets/consume`, `POST /api/tickets/simulate`, `GET/POST/PATCH/DELETE /api/tickets/keys`, `GET /api/tickets/logs`):
+- **`api_keys`**: `id` (`VARCHAR(36)`), `name` (`VARCHAR(128)`), `api_key_hash` (`VARCHAR(128)` SHA-256), `system_name` (`VARCHAR(128)`), `allowed_actions` (`JSON`: `['tickets.consume', 'inventory.read']`), `is_active` (`BOOLEAN`), `created_at`, `last_used_at`.
+- **`ticket_integration_logs`** *(migrasi `15`)*: `id` (`VARCHAR(64)`), `event_type` (`CONSUME_SUCCESS` | `CONSUME_FAILED` | `STOCK_READ` | `API_KEY_CREATED` | `API_KEY_TOGGLED` | `API_KEY_DELETED` | `AUTH_FAILED`), `source` (`WEBHOOK` | `SIMULATOR` | `ADMIN_UI`), `http_status` (`INT`), `ticket_id`, `ticket_title`, `system_name`, `technician_name`, `api_key_id`, `api_key_name`, `actor_name`, `activity_id` (`AKT-...`), `items_json` (`LONGTEXT`), `message`, `created_at` (`TIMESTAMP`).
 
 #### 3. Tabel `audit_logs` (`03_audit_trail_schema.sql`)
 Menyimpan log audit perubahan administratif (`id`, `user_id`, `action`, `table_name`, `record_id`, `before_state` JSON, `after_state` JSON, `ip_address`, `created_at`).

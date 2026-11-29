@@ -39,6 +39,12 @@ import { CatalogBrowseCategoriesTab } from './CatalogBrowseCategoriesTab';
 import { CatalogBoxesTab } from './CatalogBoxesTab';
 import { CatalogManageTab } from './CatalogManageTab';
 import { CatalogImportModal } from './CatalogImportModal';
+import {
+  CatalogDisplayToolbar,
+  CatalogPaginationFooter,
+  paginateBatch,
+  useCatalogDisplayState
+} from './CatalogDisplayControls';
 import { TrashModal } from '../TrashModal';
 import { SNPatternSettingsModal } from '../SNPatternSettingsModal';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
@@ -281,6 +287,18 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       return true;
     });
   }, [products, statusFilter, selectedJenisId, selectedKategori, selectedKategoriBarang, searchQuery]);
+
+  // Mode tampilan & batch paginasi (10 / 25 / 50 / 100) untuk Tab Produk & Varian
+  const produkDisplay = useCatalogDisplayState('catalog_produk', 'card', 25);
+
+  useEffect(() => {
+    produkDisplay.resetPage();
+  }, [statusFilter, selectedJenisId, selectedKategori, selectedKategoriBarang, searchQuery, produkDisplay.resetPage]);
+
+  const produkPagination = useMemo(
+    () => paginateBatch(filteredProducts, produkDisplay.page, produkDisplay.batchSize),
+    [filteredProducts, produkDisplay.page, produkDisplay.batchSize]
+  );
 
   // Toggle detail produk & muat tipe
   const toggleProductExpand = async (productId: number) => {
@@ -1066,6 +1084,20 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             </div>
           </div>
 
+          {/* Kontrol Mode Tampilan & Batch Data (10 / 25 / 50 / 100) */}
+          {!loading && (
+            <CatalogDisplayToolbar
+              displayMode={produkDisplay.displayMode}
+              onChangeDisplayMode={produkDisplay.setDisplayMode}
+              batchSize={produkDisplay.batchSize}
+              onChangeBatchSize={produkDisplay.setBatchSize}
+              totalItems={produkPagination.totalItems}
+              startIndex={produkPagination.startIndex}
+              endIndex={produkPagination.endIndex}
+              itemLabel="produk"
+            />
+          )}
+
           {/* List Produk */}
           {loading ? (
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-12 text-center text-slate-500">
@@ -1080,9 +1112,348 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 Sesuaikan kata kunci pencarian atau buat produk baru untuk memulai katalog.
               </p>
             </div>
+          ) : produkDisplay.displayMode === 'table' ? (
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
+                    <tr>
+                      <th className="py-2.5 px-3.5">Produk</th>
+                      <th className="py-2.5 px-3.5">Kategori</th>
+                      <th className="py-2.5 px-3.5">Jenis &amp; Perputaran</th>
+                      <th className="py-2.5 px-3.5 text-right">Varian</th>
+                      <th className="py-2.5 px-3.5 text-right">Stok Tersedia</th>
+                      <th className="py-2.5 px-3.5 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {produkPagination.pagedItems.map((prod) => {
+                      const isExpanded = !!expandedProductIds[prod.id];
+                      const varianCount = prod.total_tipe ?? prod.tipes?.length ?? 0;
+                      return (
+                        <React.Fragment key={prod.id}>
+                          <tr className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                            <td className="py-2.5 px-3.5">
+                              <div className="font-bold text-slate-900 dark:text-white">{prod.nama}</div>
+                              {prod.catatan && (
+                                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-xs">
+                                  {prod.catatan}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3.5 text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                              {prod.jenis_nama || '-'}
+                            </td>
+                            <td className="py-2.5 px-3.5 text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                              <span>{prod.kategori === 'fast_moving' ? 'Fast Moving' : 'Recycle'}</span>
+                              <span aria-hidden="true"> · </span>
+                              <span>{prod.kategori_barang || 'Barang Habis Pakai'}</span>
+                            </td>
+                            <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                              {varianCount}
+                            </td>
+                            <td className="py-2.5 px-3.5 text-right font-mono tabular-nums whitespace-nowrap">
+                              <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                                {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
+                              </span>
+                              {Number(prod.total_dipesan || 0) > 0 && (
+                                <span className="block text-[10px] text-amber-600 dark:text-amber-400">
+                                  Dipesan: {prod.total_dipesan}
+                                </span>
+                              )}
+                              {Number(prod.stok_rusak || 0) > 0 && (
+                                <span className="block text-[10px] text-rose-600 dark:text-rose-400">
+                                  Rusak: {prod.stok_rusak}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleProductExpand(prod.id)}
+                                  className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md flex items-center gap-1 whitespace-nowrap"
+                                >
+                                  <span>{isExpanded ? 'Tutup' : 'Varian'}</span>
+                                  {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                                </button>
+                                {canManageCatalog && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenAddType(prod)}
+                                      className="px-2 py-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-md whitespace-nowrap"
+                                    >
+                                      + Tipe
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openMoveSingleProduct(prod)}
+                                      className="p-1.5 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md"
+                                      title={`Pindah produk ${prod.nama}`}
+                                      aria-label={`Pindah produk ${prod.nama}`}
+                                    >
+                                      <ArrowRightLeft className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRequestDeleteProduct(prod)}
+                                      className="p-1.5 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-md"
+                                      title={`Hapus Produk ${prod.nama}`}
+                                      aria-label={`Hapus Produk ${prod.nama}`}
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                          {isExpanded && (
+                            <tr className="bg-slate-50/70 dark:bg-slate-950/60">
+                              <td colSpan={6} className="p-3.5">
+                                {!prod.tipes || prod.tipes.length === 0 ? (
+                                  <div className="text-center py-3 text-slate-500">
+                                    Belum ada varian tipe untuk produk ini.
+                                  </div>
+                                ) : (
+                                  <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900">
+                                    <table className="w-full text-left text-[11px]">
+                                      <thead className="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                                        <tr>
+                                          <th className="py-2 px-3">Varian Tipe</th>
+                                          <th className="py-2 px-3">Sumber / Mode ID</th>
+                                          <th className="py-2 px-3">Prefix / Pola</th>
+                                          <th className="py-2 px-3 text-right">Stok</th>
+                                          <th className="py-2 px-3 text-right">Aksi</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                        {prod.tipes.map((t) => (
+                                          <tr key={t.id}>
+                                            <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">
+                                              <span className="inline-flex items-center gap-1.5">
+                                                {t.id_dikunci ? (
+                                                  <Lock className="w-3 h-3 text-amber-500" />
+                                                ) : (
+                                                  <Unlock className="w-3 h-3 text-slate-400" />
+                                                )}
+                                                <span>{t.nama_tipe}</span>
+                                              </span>
+                                            </td>
+                                            <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
+                                              {t.mode_stok === 'per_id' ? 'Ber-ID' : 'Bulk'} · {t.sumber_id}
+                                            </td>
+                                            <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
+                                              {t.prefix_id || `TIPE-${t.id}`}
+                                            </td>
+                                            <td className="py-2 px-3 text-right font-mono tabular-nums">
+                                              <button
+                                                type="button"
+                                                onClick={() => handleOpenTypeItems(t)}
+                                                className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
+                                              >
+                                                {t.stok_tersedia ?? t.stok_total ?? 0} {prod.tipe_stok || 'unit'}
+                                              </button>
+                                            </td>
+                                            <td className="py-2 px-3 text-right whitespace-nowrap">
+                                              <div className="inline-flex items-center gap-1">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleOpenTypeItems(t)}
+                                                  className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded text-slate-700 dark:text-slate-200"
+                                                >
+                                                  Rincian
+                                                </button>
+                                                {canManageCatalog && (
+                                                  <>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => openEditTypeAndIdRule(t)}
+                                                      className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded text-slate-700 dark:text-slate-200"
+                                                    >
+                                                      ID &amp; Nama
+                                                    </button>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => openMoveSingleType(t, prod)}
+                                                      className="p-1 text-slate-500 hover:text-emerald-600"
+                                                      title={`Pindah tipe ${t.nama_tipe}`}
+                                                    >
+                                                      <ArrowRightLeft className="w-3 h-3" />
+                                                    </button>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => handleRequestDeleteType(t, prod)}
+                                                      className="p-1 text-rose-500 hover:text-rose-700"
+                                                      title={`Hapus tipe ${t.nama_tipe}`}
+                                                    >
+                                                      <Trash2 className="w-3 h-3" />
+                                                    </button>
+                                                  </>
+                                                )}
+                                              </div>
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : produkDisplay.displayMode === 'list' ? (
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+              {produkPagination.pagedItems.map((prod) => {
+                const isExpanded = !!expandedProductIds[prod.id];
+                const varianCount = prod.total_tipe ?? prod.tipes?.length ?? 0;
+                return (
+                  <div key={prod.id} className="p-3.5 space-y-2.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-sm text-slate-900 dark:text-white">{prod.nama}</span>
+                          <span className="font-mono tabular-nums text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                            {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          <span className="text-slate-700 dark:text-slate-300 font-medium">{prod.jenis_nama}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{prod.kategori === 'fast_moving' ? 'Fast Moving' : 'Recycle'}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{prod.kategori_barang || 'Barang Habis Pakai'}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono tabular-nums">{varianCount} varian</span>
+                          {Number(prod.total_dipesan || 0) > 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono tabular-nums text-amber-600 dark:text-amber-400">
+                                {prod.total_dipesan} dipesan
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => toggleProductExpand(prod.id)}
+                          className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg flex items-center gap-1 whitespace-nowrap"
+                        >
+                          <span>{isExpanded ? 'Tutup Varian' : 'Lihat Varian'}</span>
+                          {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                        </button>
+                        {canManageCatalog && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenAddType(prod)}
+                              className="px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg whitespace-nowrap"
+                            >
+                              + Tipe
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openMoveSingleProduct(prod)}
+                              className="p-1.5 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg"
+                              title={`Pindah produk ${prod.nama}`}
+                            >
+                              <ArrowRightLeft className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRequestDeleteProduct(prod)}
+                              className="p-1.5 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-lg"
+                              title={`Hapus Produk ${prod.nama}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="pl-4 border-l border-slate-200 dark:border-slate-700 space-y-1.5">
+                        {!prod.tipes || prod.tipes.length === 0 ? (
+                          <div className="text-xs text-slate-500 py-1">Belum ada varian tipe.</div>
+                        ) : (
+                          prod.tipes.map((t) => (
+                            <div
+                              key={t.id}
+                              className="flex flex-wrap items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 text-xs"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                {t.id_dikunci ? (
+                                  <Lock className="w-3 h-3 text-amber-500 shrink-0" />
+                                ) : (
+                                  <Unlock className="w-3 h-3 text-slate-400 shrink-0" />
+                                )}
+                                <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                                  {t.nama_tipe}
+                                </span>
+                                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                                  {t.prefix_id || `TIPE-${t.id}`} · {t.sumber_id}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenTypeItems(t)}
+                                  className="px-2 py-0.5 text-[11px] font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 rounded hover:underline"
+                                >
+                                  {t.stok_tersedia ?? t.stok_total ?? 0} {prod.tipe_stok || 'unit'}
+                                </button>
+                                {canManageCatalog && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditTypeAndIdRule(t)}
+                                      className="px-2 py-0.5 text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-200"
+                                    >
+                                      Tipe &amp; ID
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openMoveSingleType(t, prod)}
+                                      className="p-1 text-slate-500 hover:text-emerald-600"
+                                      title={`Pindah tipe ${t.nama_tipe}`}
+                                    >
+                                      <ArrowRightLeft className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRequestDeleteType(t, prod)}
+                                      className="p-1 text-rose-500 hover:text-rose-700"
+                                      title={`Hapus tipe ${t.nama_tipe}`}
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           ) : (
             <div className="space-y-3">
-              {filteredProducts.map(prod => {
+              {produkPagination.pagedItems.map(prod => {
                 const isExpanded = !!expandedProductIds[prod.id];
                 return (
                   <div
@@ -1336,6 +1707,18 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 );
               })}
             </div>
+          )}
+
+          {!loading && filteredProducts.length > 0 && (
+            <CatalogPaginationFooter
+              currentPage={produkPagination.currentPage}
+              totalPages={produkPagination.totalPages}
+              totalItems={produkPagination.totalItems}
+              startIndex={produkPagination.startIndex}
+              endIndex={produkPagination.endIndex}
+              onPageChange={produkDisplay.setPage}
+              itemLabel="produk"
+            />
           )}
         </div>
       )}
