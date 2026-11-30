@@ -55,6 +55,25 @@ export interface TipeThresholdInfo {
   isWatchlist?: boolean;
 }
 
+export interface CableOpenRollItem {
+  id: string;
+  kode_id: string;
+  box_kode?: string;
+  length_initial: number;
+  length_remaining: number;
+  opened_at?: string | null;
+}
+
+export interface CableRollSummary {
+  tipe_id: number;
+  roll_length_default: number | null;
+  roll_utuh: number;
+  roll_terbuka: number;
+  roll_habis: number;
+  total_meter: number;
+  open_rolls: CableOpenRollItem[];
+}
+
 export interface Tipe {
   id: number;
   produk_id: number;
@@ -63,7 +82,9 @@ export interface Tipe {
   nama_tipe: string;
   catatan?: string | null;
   sumber_id: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
-  mode_stok: 'per_id' | 'jumlah';
+  mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
+  roll_length_default?: number | null;
+  cable_summary?: CableRollSummary | null;
   prefix_id?: string | null;
   pola_id?: string | null;
   id_dikunci: boolean | number;
@@ -400,6 +421,8 @@ export const catalogApi = {
     nama_tipe?: string;
     catatan?: string;
     sumber_id?: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+    roll_length_default?: number | null;
     prefix_id?: string;
     pola_id?: string;
     nilai_atribut?: Array<{
@@ -421,6 +444,8 @@ export const catalogApi = {
   async updateAturanId(tipeId: number, payload: {
     nama_tipe?: string;
     sumber_id: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+    roll_length_default?: number | null;
     prefix_id?: string;
     pola_id?: string;
     alasan: string;
@@ -432,6 +457,40 @@ export const catalogApi = {
       'Gagal memperbarui tipe dan aturan ID.'
     );
     return data.type;
+  },
+
+  async migrateLegacyCable(
+    payload: {
+      mappings: Array<{
+        tipe_id: number;
+        roll_length_default: number;
+        input_mode: 'total_meters' | 'roll_count';
+        total_current_meters?: number;
+        roll_count?: number;
+        box_id?: string;
+        prefix_id?: string;
+      }>;
+      confirmation_token?: string;
+    }
+  ): Promise<{
+    success: boolean;
+    message: string;
+    migrated: Array<{
+      tipe_id: number;
+      nama: string;
+      rolls_created: number;
+      total_meter: number;
+    }>;
+  }> {
+    return apiFetch(
+      '/api/catalog/cable/migrate',
+      {
+        method: 'POST',
+        headers: payload.confirmation_token ? { 'X-Confirmation-Token': payload.confirmation_token } : {},
+        body: JSON.stringify(payload)
+      },
+      'Gagal memigrasikan stok kabel legacy ke mode Roll (meter).'
+    );
   },
 
   async moveTipe(tipeId: number, targetProdukId: number): Promise<{ success: boolean; message: string }> {

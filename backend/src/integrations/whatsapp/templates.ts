@@ -94,12 +94,81 @@ Status: MENUNGGU PERSETUJUAN ADMIN
 Mohon tim Admin meninjau pengajuan pembelian melalui sistem.`;
 }
 
+export interface ConsolidatedAlertEntry {
+  sku: string;
+  name: string;
+  quantity?: number;
+  unit?: string;
+  threshold?: number;
+  source?: string;
+  isCable?: boolean;
+  rollUtuh?: number;
+  rollTerbukaCount?: number;
+  openRolls?: Array<{ kode_id: string; length_remaining: number }>;
+}
+
 export interface ConsolidatedSummaryInput {
-  outOfStock: Array<{ sku: string; name: string; unit?: string }>;
-  lowStock: Array<{ sku: string; name: string; quantity: number; unit?: string; threshold: number; source?: string }>;
-  earlyWarning: Array<{ sku: string; name: string; quantity: number; unit?: string; threshold: number; source?: string }>;
+  outOfStock: ConsolidatedAlertEntry[];
+  lowStock: Array<ConsolidatedAlertEntry & { quantity: number; threshold: number }>;
+  earlyWarning: Array<ConsolidatedAlertEntry & { quantity: number; threshold: number }>;
   triggerSource?: string;
   cooldownWindowMinutes?: number;
+}
+
+function formatCableExtraDetail(it: ConsolidatedAlertEntry): string {
+  if (!it.isCable) return '';
+  const openCount = it.rollTerbukaCount ?? (it.openRolls ? it.openRolls.length : 0);
+  const openList =
+    it.openRolls && it.openRolls.length > 0
+      ? ` (${it.openRolls.map((r) => `${r.kode_id}: ${r.length_remaining} m`).join(', ')})`
+      : '';
+  return `\n     Roll utuh: ${it.rollUtuh ?? 0} roll | Roll terbuka: ${openCount} roll${openList}`;
+}
+
+export function formatCableStockAlertMessage(input: {
+  sku: string;
+  name: string;
+  totalMeter: number;
+  rollUtuh: number;
+  rollTerbukaCount: number;
+  openRolls: Array<{ kode_id: string; length_remaining: number }>;
+  threshold: number;
+  thresholdSource?: string;
+  statusLabel: string;
+  stokMinus?: boolean;
+  deficitMeters?: number;
+  triggerSource?: string;
+}): string {
+  const timeFormatted = new Date().toLocaleString('id-ID', {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  });
+
+  const openList =
+    input.openRolls.length > 0
+      ? input.openRolls.map((r) => `  • ${r.kode_id}: ${r.length_remaining} m`).join('\n')
+      : '  (Tidak ada roll terbuka)';
+
+  const minusSection =
+    input.stokMinus && input.deficitMeters && input.deficitMeters > 0
+      ? `\n🚨 *DEFISIT (STOK MINUS)*: ${input.deficitMeters} m (Perlu Koreksi Stok)`
+      : '';
+
+  return [
+    `⚠️ *[ALERT STOK KABEL - FIELDOPS IT]*`,
+    `Sumber: ${input.triggerSource || 'Sistem Inventori Kabel'}`,
+    `Waktu: ${timeFormatted}`,
+    ``,
+    `Produk: [${input.sku}] ${input.name}`,
+    `Status: *${input.statusLabel}*${minusSection}`,
+    `Roll utuh: *${input.rollUtuh} roll*`,
+    `Roll terbuka (${input.rollTerbukaCount} roll):`,
+    openList,
+    `Total kabel tersisa: *${input.totalMeter} meter*`,
+    `Ambang batas: ${input.threshold} meter${input.thresholdSource ? ` (${input.thresholdSource})` : ''}`,
+    ``,
+    `_Mohon tim gudang/pengadaan segera menindaklanjuti restock kabel._`
+  ].join('\n');
 }
 
 export function formatConsolidatedStockAlertMessage(input: ConsolidatedSummaryInput): string {
@@ -113,7 +182,7 @@ export function formatConsolidatedStockAlertMessage(input: ConsolidatedSummaryIn
   // 1. Bagian Stok Habis
   if (input.outOfStock && input.outOfStock.length > 0) {
     const list = input.outOfStock
-      .map((it, idx) => `  ${idx + 1}. [${it.sku}] ${it.name} (Sisa: 0 ${it.unit || 'unit'})`)
+      .map((it, idx) => `  ${idx + 1}. [${it.sku}] ${it.name} (Sisa: 0 ${it.unit || 'unit'})${formatCableExtraDetail(it)}`)
       .join('\n');
     sections.push(`🚨 *STOK HABIS (0 UNIT)*:\n${list}`);
   }
@@ -121,7 +190,10 @@ export function formatConsolidatedStockAlertMessage(input: ConsolidatedSummaryIn
   // 2. Bagian Stok Menipis
   if (input.lowStock && input.lowStock.length > 0) {
     const list = input.lowStock
-      .map((it, idx) => `  ${idx + 1}. [${it.sku}] ${it.name} - Sisa: ${it.quantity} ${it.unit || 'unit'} (Ambang: ${it.threshold}${it.source ? ` [${it.source}]` : ''})`)
+      .map(
+        (it, idx) =>
+          `  ${idx + 1}. [${it.sku}] ${it.name} - Sisa: ${it.quantity} ${it.unit || 'unit'} (Ambang: ${it.threshold}${it.source ? ` [${it.source}]` : ''})${formatCableExtraDetail(it)}`
+      )
       .join('\n');
     sections.push(`⚠️ *STOK MENIPIS (PERLU RESTOCK)*:\n${list}`);
   }
@@ -129,7 +201,10 @@ export function formatConsolidatedStockAlertMessage(input: ConsolidatedSummaryIn
   // 3. Bagian Peringatan Dini (Daftar Pantauan)
   if (input.earlyWarning && input.earlyWarning.length > 0) {
     const list = input.earlyWarning
-      .map((it, idx) => `  ${idx + 1}. [${it.sku}] ${it.name} - Sisa: ${it.quantity} ${it.unit || 'unit'} (Ambang Dini: ${it.threshold}${it.source ? ` [${it.source}]` : ''})`)
+      .map(
+        (it, idx) =>
+          `  ${idx + 1}. [${it.sku}] ${it.name} - Sisa: ${it.quantity} ${it.unit || 'unit'} (Ambang Dini: ${it.threshold}${it.source ? ` [${it.source}]` : ''})${formatCableExtraDetail(it)}`
+      )
       .join('\n');
     sections.push(`ℹ️ *PERLU DISIAPKAN (PERINGATAN DINI / DAFTAR PANTAUAN)*:\n${list}`);
   }
@@ -140,5 +215,4 @@ export function formatConsolidatedStockAlertMessage(input: ConsolidatedSummaryIn
 
   return `📊 *[RINGKASAN ALERT STOK - FIELDOPS IT]*${cooldownNote}\nSumber: ${source}\nWaktu: ${timeFormatted}\n\n${content}\n\n_Mohon tim logistik & pengadaan gudang segera menindaklanjuti._`;
 }
-
 

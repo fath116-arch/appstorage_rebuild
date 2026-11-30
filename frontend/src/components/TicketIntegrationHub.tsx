@@ -300,18 +300,21 @@ export const TicketIntegrationHub: React.FC = () => {
       avail: number;
       unit: string;
       modeStok: string;
+      cableSummary?: NonNullable<typeof products[number]['tipes']>[number]['cable_summary'];
       sebaranBox: Array<{ boxKode: string; jumlah: number }>;
     }> = [];
     for (const p of products) {
       for (const t of p.tipes || []) {
         const sku = (t.prefix_id && t.prefix_id.trim()) ? t.prefix_id.trim() : `TIPE-${t.id}`;
+        const isCable = t.mode_stok === 'roll_meter';
         list.push({
           sku,
           tipeId: t.id,
           name: `${p.nama} - ${t.nama_tipe}`,
-          avail: Number(t.stok_tersedia || 0),
-          unit: p.tipe_stok || 'unit',
+          avail: isCable && t.cable_summary ? Number(t.cable_summary.total_meter || 0) : Number(t.stok_tersedia || 0),
+          unit: isCable ? 'meter' : (p.tipe_stok || 'unit'),
           modeStok: t.mode_stok || 'jumlah',
+          cableSummary: t.cable_summary,
           sebaranBox: (t.sebaran_box || []).map((sb) => ({
             boxKode: sb.box_kode,
             jumlah: Number(sb.jumlah || 0),
@@ -406,7 +409,7 @@ export const TicketIntegrationHub: React.FC = () => {
     for (const item of simSelectedItems) {
       if (item.useCustomSku) continue;
       const variant = variantOptions.find(v => v.sku === item.sku);
-      if (!variant || variant.modeStok === 'jumlah') continue;
+      if (!variant || variant.modeStok !== 'per_id') continue;
       if (!snOptionsByTipe[variant.tipeId]) {
         void loadSerialOptionsForTipe(variant.tipeId);
       }
@@ -421,7 +424,7 @@ export const TicketIntegrationHub: React.FC = () => {
       const next = prev.map(row => {
         if (row.useCustomSku) return row;
         const variant = variantOptions.find(v => v.sku === row.sku);
-        if (!variant || variant.modeStok === 'jumlah') return row;
+        if (!variant || variant.modeStok !== 'per_id') return row;
         const snState = snOptionsByTipe[variant.tipeId];
         if (!snState || snState.loading) return row;
         const filtered = row.boxKode
@@ -671,15 +674,24 @@ export const TicketIntegrationHub: React.FC = () => {
     setSimSelectedItems(prev => {
       const copy = [...prev];
       const current = copy[index];
+      const activeVariant = variantOptions.find(v => v.sku === current.sku);
+      const isCable = activeVariant?.modeStok === 'roll_meter';
       const updated: SimLineItem = {
         ...current,
-        [field]: field === 'quantity' ? Math.max(1, Number(val) || 1) : val,
+        [field]:
+          field === 'quantity'
+            ? isCable
+              ? Math.max(0.01, Math.round((Number(val) || 0.01) * 100) / 100)
+              : Math.max(1, Number(val) || 1)
+            : val,
       };
       if (field === 'sku') {
         const nextVariant = variantOptions.find(v => v.sku === String(val));
         updated.serialCode = '';
-        if (nextVariant && nextVariant.modeStok !== 'jumlah') {
+        if (nextVariant && nextVariant.modeStok === 'per_id') {
           updated.quantity = 1;
+        } else if (nextVariant && nextVariant.modeStok === 'roll_meter' && updated.quantity < 0.01) {
+          updated.quantity = 10;
         }
       }
       if (field === 'boxKode') {
@@ -696,7 +708,7 @@ export const TicketIntegrationHub: React.FC = () => {
       }
       if (field === 'useCustomSku' && val === false) {
         const currentVariant = variantOptions.find(v => v.sku === updated.sku);
-        if (currentVariant && currentVariant.modeStok !== 'jumlah') {
+        if (currentVariant && currentVariant.modeStok === 'per_id') {
           updated.quantity = 1;
         }
       }
@@ -790,18 +802,25 @@ export const TicketIntegrationHub: React.FC = () => {
 
     const mappedItems = simSelectedItems.map((it) => {
       const variant = variantOptions.find(v => v.sku === it.sku);
-      const isSerialVariant = variant ? variant.modeStok !== 'jumlah' : false;
+      const isSerialVariant = variant ? variant.modeStok === 'per_id' : false;
+      const isCableVariant = variant ? variant.modeStok === 'roll_meter' : false;
       const resolvedSku = it.useCustomSku
         ? it.customSku.trim()
         : (simMode === 'consume' && isSerialVariant && it.serialCode.trim()
             ? it.serialCode.trim()
             : it.sku.trim());
-      const resolvedQty = !it.useCustomSku && isSerialVariant ? 1 : it.quantity;
+      const resolvedQty = !it.useCustomSku && isSerialVariant
+        ? 1
+        : isCableVariant
+          ? Math.max(0.01, Math.round((Number(it.quantity) || 0.01) * 100) / 100)
+          : it.quantity;
       const base: Record<string, unknown> = {
         sku: resolvedSku,
         quantity: resolvedQty,
       };
-      if (it.boxKode.trim()) base.boxKode = it.boxKode.trim();
+      if (it.boxKode.trim() && !(simMode === 'consume' && isCableVariant && !it.useCustomSku)) {
+        base.boxKode = it.boxKode.trim();
+      }
       if (simMode === 'refund') base.condition = it.condition;
       return base;
     });
@@ -852,25 +871,26 @@ export const TicketIntegrationHub: React.FC = () => {
 
   const docsCodeSnippet = useMemo(() => {
     if (activeCodeLang === 'curl') {
-      return `# 1. Cek Sisa Stok + Pencarian Multi-Token (?search=modem/zte atau ?q=) + Daftar SN (?includeSn=true)
+      return `# 1. Cek Sisa Stok + Pencarian Multi-Token (?search=modem/zte atau ?q=) + Daftar SN & Roll Kabel
 curl -X GET "${baseUrl}/api/tickets/stock?search=modem/zte&limit=100&offset=0&includeSn=true" \\
   -H "X-API-Key: ${sampleActiveKey}"
 
-# 2. Potong Stok Otomatis (varian tracking='serial' WAJIB kirim kode Serial Number fisik & quantity=1)
+# 2. Potong Stok Otomatis (varian 'serial' wajib SN & qty=1; 'roll_meter' dukung panjang meter desimal FIFO)
 curl -X POST "${baseUrl}/api/tickets/consume" \\
   -H "Authorization: Bearer ${sampleActiveKey}" \\
   -H "Content-Type: application/json" \\
   -d '{
     "ticketId": "TCK-${currentYear}-9480",
-    "ticketTitle": "Penggantian Perangkat Ruang Operasional",
+    "ticketTitle": "Aktivasi FTTH Pelanggan Baru",
     "systemName": "Jira Service Management",
     "technicianName": "Budi Santoso",
     "items": [
-      { "sku": "ZTEGD1234567", "quantity": 1, "boxKode": "BOX-A-01" }
+      { "sku": "ZTEGD1234567", "quantity": 1, "boxKode": "BOX-A-01" },
+      { "sku": "CBL-DC2C", "quantity": 85.5 }
     ]
   }'
 
-# 3. Kembalikan / Refund Stok Jika Tiket Dibatalkan (butuh izin tickets.refund, respons ok & duplicate)
+# 3. Kembalikan / Refund Stok Jika Tiket Dibatalkan (roll_meter otomatis kembali ke roll asal)
 curl -X POST "${baseUrl}/api/tickets/refund" \\
   -H "Authorization: Bearer ${sampleActiveKey}" \\
   -H "Content-Type: application/json" \\
@@ -879,22 +899,35 @@ curl -X POST "${baseUrl}/api/tickets/refund" \\
     "reason": "Tiket dibatalkan oleh pelanggan",
     "technicianName": "Budi Santoso",
     "items": [
-      { "sku": "ZTEGD1234567", "quantity": 1, "boxKode": "BOX-A-01", "condition": "Baik" }
+      { "sku": "ZTEGD1234567", "quantity": 1, "boxKode": "BOX-A-01", "condition": "Baik" },
+      { "sku": "CBL-DC2C", "quantity": 85.5 }
     ]
-  }'`;
+  }'
+
+# 4. Endpoint Khusus Kabel: Daftar Jenis Kabel + Pemakaian (Idempoten / Upsert) + Pembatalan
+curl -X GET "${baseUrl}/api/integrasi/ticket/jenis-kabel" \\
+  -H "X-API-Key: ${sampleActiveKey}"
+
+curl -X POST "${baseUrl}/api/integrasi/ticket/pemakaian-kabel" \\
+  -H "X-API-Key: ${sampleActiveKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "ticket_id": "TCK-${currentYear}-9910", "jenis_kabel": "CBL-DC2C", "meter": 120.5, "user": "teknisi1" }'
+
+curl -X DELETE "${baseUrl}/api/integrasi/ticket/pemakaian-kabel/TCK-${currentYear}-9910" \\
+  -H "X-API-Key: ${sampleActiveKey}"`;
     }
 
     if (activeCodeLang === 'javascript') {
       return `const BASE_URL = '${baseUrl}';
 const API_KEY = '${sampleActiveKey}';
 
-// 1. Cek stok varian (mendukung ?search=modem/zte & ?q=, respons { ok, items: [{ tracking, available, boxes }] })
+// 1. Cek stok varian (serial, quantity, & roll_meter lengkap dengan cableSummary)
 const stockRes = await fetch(\`\${BASE_URL}/api/tickets/stock?search=modem/zte&includeSn=true&limit=100\`, {
   headers: { 'X-API-Key': API_KEY }
 });
 const stockData = await stockRes.json(); // { ok: true, items: [...] }
 
-// 2. Potong stok (varian tracking === 'serial' wajib kirim kode SN fisik & quantity: 1)
+// 2. Potong stok (/api/tickets/consume mendukung SN fisik & kabel roll_meter dalam 1 payload)
 const consumeRes = await fetch(\`\${BASE_URL}/api/tickets/consume\`, {
   method: 'POST',
   headers: {
@@ -903,28 +936,24 @@ const consumeRes = await fetch(\`\${BASE_URL}/api/tickets/consume\`, {
   },
   body: JSON.stringify({
     ticketId: 'TCK-${currentYear}-9480',
-    ticketTitle: 'Penggantian Perangkat Ruang Operasional',
+    ticketTitle: 'Aktivasi FTTH Pelanggan Baru',
     systemName: 'Zendesk IT Support',
     technicianName: 'Budi Santoso',
-    items: [{ sku: 'ZTEGD1234567', quantity: 1, boxKode: 'BOX-A-01' }]
+    items: [
+      { sku: 'ZTEGD1234567', quantity: 1, boxKode: 'BOX-A-01' },
+      { sku: 'CBL-DC2C', quantity: 85.5 }
+    ]
   })
 });
 const consumeData = await consumeRes.json(); // { ok: true, duplicate: false, ... }
 
-// 3. Kembalikan stok bila tiket batal (perlu izin tickets.refund)
-const refundRes = await fetch(\`\${BASE_URL}/api/tickets/refund\`, {
+// 3. Endpoint khusus kabel (/api/integrasi/ticket/pemakaian-kabel) - resend meter beda otomatis upsert
+const cableRes = await fetch(\`\${BASE_URL}/api/integrasi/ticket/pemakaian-kabel\`, {
   method: 'POST',
-  headers: {
-    'Authorization': \`Bearer \${API_KEY}\`,
-    'Content-Type': 'application/json'
-  },
-  body: JSON.stringify({
-    ticketId: 'TCK-${currentYear}-9480',
-    reason: 'Tiket dibatalkan pelanggan',
-    items: [{ sku: 'ZTEGD1234567', quantity: 1, boxKode: 'BOX-A-01', condition: 'Baik' }]
-  })
+  headers: { 'X-API-Key': API_KEY, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ ticket_id: 'TCK-${currentYear}-9910', jenis_kabel: 'CBL-DC2C', meter: 120.5, user: 'teknisi1' })
 });
-const refundData = await refundRes.json(); // { ok: true, duplicate: false, ... }`;
+const cableData = await cableRes.json(); // 201 baru | 200 idempotent/updated`;
     }
 
     if (activeCodeLang === 'python') {
@@ -936,57 +965,47 @@ HEADERS = {
     "Content-Type": "application/json",
 }
 
-# 1. Cek sisa stok multi-token (?search=modem/zte) beserta daftar SN aktif
-stock = requests.get(
-    f"{BASE_URL}/api/tickets/stock",
-    headers=HEADERS,
-    params={"search": "modem/zte", "limit": 100, "includeSn": "true"},
-)
-print(stock.json())  # {"ok": True, "items": [...]}
+# 1. Cek sisa stok & daftar jenis kabel
+stock = requests.get(f"{BASE_URL}/api/tickets/stock", headers=HEADERS, params={"search": "modem/zte", "includeSn": "true"})
+cables = requests.get(f"{BASE_URL}/api/integrasi/ticket/jenis-kabel", headers=HEADERS)
+print(stock.json(), cables.json())
 
-# 2. Potong stok otomatis (varian tracking='serial' wajib SN fisik & quantity=1; retry-safe -> duplicate: True)
+# 2. Potong stok gabungan (serial wajib SN & qty=1; roll_meter dukung desimal meter FIFO)
 res = requests.post(
     f"{BASE_URL}/api/tickets/consume",
     headers=HEADERS,
     json={
         "ticketId": "TCK-${currentYear}-9480",
-        "ticketTitle": "Penggantian Perangkat Ruang Operasional",
+        "ticketTitle": "Aktivasi FTTH Pelanggan Baru",
         "systemName": "GLPI Helpdesk",
         "technicianName": "Budi Santoso",
-        "items": [{"sku": "ZTEGD1234567", "quantity": 1, "boxKode": "BOX-A-01"}],
+        "items": [
+            {"sku": "ZTEGD1234567", "quantity": 1, "boxKode": "BOX-A-01"},
+            {"sku": "CBL-DC2C", "quantity": 85.5},
+        ],
     },
 )
 print(res.status_code, res.json())
 
-# 3. Kembalikan stok jika tiket dibatalkan
-refund = requests.post(
-    f"{BASE_URL}/api/tickets/refund",
-    headers=HEADERS,
-    json={
-        "ticketId": "TCK-${currentYear}-9480",
-        "reason": "Tiket dibatalkan pelanggan",
-        "items": [{"sku": "ZTEGD1234567", "quantity": 1, "boxKode": "BOX-A-01", "condition": "Baik"}],
-    },
-)
-print(refund.status_code, refund.json())`;
+# 3. Batalkan pemakaian kabel khusus tiket & kembalikan ke roll asal
+del_cable = requests.delete(f"{BASE_URL}/api/integrasi/ticket/pemakaian-kabel/TCK-${currentYear}-9910", headers=HEADERS)
+print(del_cable.status_code, del_cable.json())`;
     }
 
     return `<?php
 $baseUrl = "${baseUrl}";
 $apiKey  = "${sampleActiveKey}";
 
-// 1. Potong stok otomatis (varian serial wajib kirim kode SN fisik & quantity=1; idempoten pada ticketId sama)
+// Catat / perbarui pemakaian kabel khusus tiket (meter berbeda untuk ticket_id + jenis_kabel yang sama otomatis rollback + potong ulang)
 $payload = json_encode([
-    "ticketId"       => "TCK-${currentYear}-9480",
-    "ticketTitle"    => "Penggantian Perangkat Ruang Operasional",
-    "systemName"     => "Aplikasi Ticketing Internal",
-    "technicianName" => "Budi Santoso",
-    "items"          => [
-        ["sku" => "ZTEGD1234567", "quantity" => 1, "boxKode" => "BOX-A-01"]
-    ]
+    "ticket_id"   => "TCK-${currentYear}-9910",
+    "jenis_kabel" => "CBL-DC2C",
+    "meter"       => 85.5,
+    "user"        => "teknisi1",
+    "catatan"     => "Penarikan dropcore ODP-04"
 ]);
 
-$ch = curl_init("$baseUrl/api/tickets/consume");
+$ch = curl_init("$baseUrl/api/integrasi/ticket/pemakaian-kabel");
 curl_setopt_array($ch, [
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_POST           => true,
@@ -1001,7 +1020,7 @@ $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 curl_close($ch);
 
 $data = json_decode($response, true);
-// Periksa $httpCode === 200 && !empty($data['ok']) (error membawa $data['code'] & $data['retryable'])`;
+// $httpCode 201 = baru, 200 = idempotent atau updated`;
   }, [activeCodeLang, baseUrl, currentYear, sampleActiveKey]);
 
   const handleCopyDocsSnippet = () => {
@@ -1198,7 +1217,8 @@ $data = json_decode($response, true);
                   ) : (
                     simSelectedItems.map((selected, idx) => {
                       const currentObj = variantOptions.find(v => v.sku === selected.sku);
-                      const isSerialVariant = currentObj ? currentObj.modeStok !== 'jumlah' : false;
+                      const isSerialVariant = currentObj ? currentObj.modeStok === 'per_id' : false;
+                      const isCableVariant = currentObj ? currentObj.modeStok === 'roll_meter' : false;
                       const snState = currentObj ? snOptionsByTipe[currentObj.tipeId] : undefined;
                       const activeSerials = (snState?.items || []).filter(
                         sn => !selected.boxKode || sn.box_kode === selected.boxKode
@@ -1229,7 +1249,7 @@ $data = json_decode($response, true);
                               >
                                 {variantOptions.map(v => (
                                   <option key={v.tipeId} value={v.sku}>
-                                    [{v.sku}] {v.name} ({v.modeStok === 'jumlah' ? 'Qty' : 'Serial'} · Tersedia: {v.avail} {v.unit})
+                                    [{v.sku}] {v.name} ({v.modeStok === 'roll_meter' ? 'Roll Meter' : v.modeStok === 'jumlah' ? 'Qty' : 'Serial'} · Tersedia: {v.avail} {v.modeStok === 'roll_meter' ? 'meter' : v.unit})
                                   </option>
                                 ))}
                               </select>
@@ -1237,13 +1257,20 @@ $data = json_decode($response, true);
 
                             <input
                               type="number"
-                              min={1}
+                              min={isCableVariant ? 0.01 : 1}
+                              step={isCableVariant ? '0.01' : 1}
                               max={isQtyLocked ? 1 : undefined}
                               readOnly={isQtyLocked}
                               title={isQtyLocked ? 'Unit ber-Serial Number wajib quantity = 1' : undefined}
                               value={isQtyLocked ? 1 : selected.quantity}
                               onChange={e =>
-                                handleUpdateSimItem(idx, 'quantity', parseInt(e.target.value, 10) || 1)
+                                handleUpdateSimItem(
+                                  idx,
+                                  'quantity',
+                                  isCableVariant
+                                    ? (parseFloat(e.target.value) || 0.01)
+                                    : (parseInt(e.target.value, 10) || 1)
+                                )
                               }
                               className={`w-16 py-1 px-2 text-xs font-mono tabular-nums font-bold border border-slate-200 dark:border-slate-700 rounded ${
                                 isQtyLocked
@@ -1253,7 +1280,7 @@ $data = json_decode($response, true);
                             />
 
                             <span className="text-[11px] text-slate-400 dark:text-slate-500 w-10 text-left shrink-0">
-                              {currentObj?.unit || 'unit'}
+                              {isCableVariant ? 'meter' : (currentObj?.unit || 'unit')}
                             </span>
 
                             {simSelectedItems.length > 1 && (
@@ -1267,6 +1294,14 @@ $data = json_decode($response, true);
                               </button>
                             )}
                           </div>
+
+                          {!selected.useCustomSku && isCableVariant && (
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 rounded border border-slate-200/70 dark:border-slate-800">
+                              {simMode === 'consume'
+                                ? `Mode Roll Meter (FIFO): pemotongan otomatis dimulai dari roll terbuka terkecil lalu roll utuh terlama.${currentObj?.cableSummary ? ` (${currentObj.cableSummary.roll_utuh} utuh · ${currentObj.cableSummary.roll_terbuka} terbuka · ${currentObj.cableSummary.total_meter} m)` : ''}`
+                                : 'Mode Refund Roll Meter: meter otomatis dikembalikan ke roll asal dari transaksi tiket terkait (HABIS → TERBUKA → UTUH).'}
+                            </div>
+                          )}
 
                           {!selected.useCustomSku && isSerialVariant && simMode === 'consume' && (
                             <div className="flex items-center gap-2">
@@ -1298,30 +1333,32 @@ $data = json_decode($response, true);
                           )}
 
                           <div className="flex flex-wrap items-center gap-2">
-                            <select
-                              value={selected.boxKode}
-                              onChange={e => handleUpdateSimItem(idx, 'boxKode', e.target.value)}
-                              className="flex-1 min-w-[170px] py-1 px-2 text-[11px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-200"
-                            >
-                              <option value="">
-                                {simMode === 'consume'
-                                  ? 'Box Asal: Otomatis (Box Tersedia)'
-                                  : 'Box Tujuan: Otomatis (Box Asal/Default)'}
-                              </option>
-                              {currentObj?.sebaranBox.map(sb => (
-                                <option key={sb.boxKode} value={sb.boxKode}>
-                                  {sb.boxKode} (Stok varian: {sb.jumlah})
+                            {!(simMode === 'consume' && isCableVariant && !selected.useCustomSku) && (
+                              <select
+                                value={selected.boxKode}
+                                onChange={e => handleUpdateSimItem(idx, 'boxKode', e.target.value)}
+                                className="flex-1 min-w-[170px] py-1 px-2 text-[11px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-200"
+                              >
+                                <option value="">
+                                  {simMode === 'consume'
+                                    ? 'Box Asal: Otomatis (Box Tersedia)'
+                                    : 'Box Tujuan: Otomatis (Box Asal/Default)'}
                                 </option>
-                              ))}
-                              {activeBoxOptions
-                                .filter(b => !variantBoxCodes.has(b.kode))
-                                .map(b => (
-                                  <option key={b.id} value={b.kode}>
-                                    {b.kode}
-                                    {b.keterangan ? ` · ${b.keterangan}` : ''}
+                                {currentObj?.sebaranBox.map(sb => (
+                                  <option key={sb.boxKode} value={sb.boxKode}>
+                                    {sb.boxKode} (Stok varian: {sb.jumlah})
                                   </option>
                                 ))}
-                            </select>
+                                {activeBoxOptions
+                                  .filter(b => !variantBoxCodes.has(b.kode))
+                                  .map(b => (
+                                    <option key={b.id} value={b.kode}>
+                                      {b.kode}
+                                      {b.keterangan ? ` · ${b.keterangan}` : ''}
+                                    </option>
+                                  ))}
+                              </select>
+                            )}
 
                             {simMode === 'refund' && (
                               <select
@@ -1345,7 +1382,7 @@ $data = json_decode($response, true);
                               }
                               className="text-[11px] text-slate-600 dark:text-slate-300 hover:underline px-1.5 py-0.5 whitespace-nowrap"
                             >
-                              {selected.useCustomSku ? 'Pilih dari daftar' : 'Input SN manual'}
+                              {selected.useCustomSku ? 'Pilih dari daftar' : 'Input SN/SKU manual'}
                             </button>
                           </div>
                         </div>
@@ -1910,10 +1947,10 @@ $data = json_decode($response, true);
                 </span>
               </div>
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                Membaca daftar SKU varian (<code className="font-mono">available</code>, <code className="font-mono">tracking</code>, <code className="font-mono">boxes</code>) beserta pencarian multi-token (<code className="font-mono">?search=modem/zte</code>) dan daftar SN aktif. Izin wajib: <code className="font-mono font-semibold">inventory.read</code>.
+                Membaca daftar SKU varian (<code className="font-mono">available</code>, <code className="font-mono">tracking</code>, <code className="font-mono">boxes</code>, &amp; <code className="font-mono">cableSummary</code>) dengan pencarian multi-token (<code className="font-mono">?search=modem/zte</code>) dan SN aktif. Izin wajib: <code className="font-mono font-semibold">inventory.read</code>.
               </p>
               <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 space-y-0.5 pt-1">
-                <div>?search=&lt;teks&gt; / ?q=&lt;teks&gt; &amp; ?sku=&lt;kode&gt;</div>
+                <div>tracking: serial | quantity | roll_meter</div>
                 <div>?includeSn=true&amp;snLimit=100 · ekspos SN aktif</div>
                 <div>?limit=100&amp;offset=0 · respons ok: true</div>
               </div>
@@ -1929,11 +1966,11 @@ $data = json_decode($response, true);
                 </span>
               </div>
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                Potong stok atomik dengan pemilihan <code className="font-mono">boxKode</code>, penegakan SN wajib untuk varian <code className="font-mono">serial</code>, dan idempotensi <code className="font-mono">ticketId</code>. Izin wajib: <code className="font-mono font-semibold">tickets.consume</code>.
+                Potong stok atomik &amp; idempoten untuk item <code className="font-mono">serial</code> (wajib SN, qty=1), <code className="font-mono">quantity</code>, maupun kabel <code className="font-mono">roll_meter</code> (FIFO meter desimal). Izin wajib: <code className="font-mono font-semibold">tickets.consume</code>.
               </p>
               <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 space-y-0.5 pt-1">
-                <div>1. Varian serial → wajib SN (item.kode_id, qty=1)</div>
-                <div>2. Varian quantity → prefix_id / TIPE-&lt;id&gt; / nama</div>
+                <div>roll_meter → potong FIFO roll terbuka lalu utuh</div>
+                <div>Stok kabel kurang → tercatat aktif + flag stokMinus</div>
                 <div>Retry ticketId sama → 200 ok: true, duplicate: true</div>
               </div>
             </div>
@@ -1948,12 +1985,47 @@ $data = json_decode($response, true);
                 </span>
               </div>
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                Mengembalikan stok dari tiket yang dibatalkan (SN fisik maupun non-SN) ke box tujuan secara atomik &amp; idempoten (<code className="font-mono">ok</code>, <code className="font-mono">duplicate</code>). Izin wajib: <code className="font-mono font-semibold">tickets.refund</code>.
+                Mengembalikan stok dari tiket yang dibatalkan ke box/roll asal secara atomik &amp; idempoten. Untuk <code className="font-mono">roll_meter</code>, meter otomatis kembali ke roll asal (<code className="font-mono">HABIS → TERBUKA → UTUH</code>). Izin wajib: <code className="font-mono font-semibold">tickets.refund</code>.
               </p>
               <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 space-y-0.5 pt-1">
-                <div>Field opsional: reason, boxKode, condition</div>
+                <div>Kabel: pulihkan ke cable_usage_entries roll asal</div>
                 <div>Condition: Baru | Baik | Perlu Perbaikan | Rusak</div>
                 <div>Ledger: EXTERNAL_TICKET_REFUND (MASUK)</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+              Endpoint Khusus Pemakaian Kabel Roll &amp; Meter (<code className="font-mono">/api/integrasi/ticket/*</code>)
+            </div>
+            <p className="text-slate-600 dark:text-slate-300">
+              Selain rute umum <code className="font-mono">/api/tickets/*</code>, aplikasi tiket kabel dapat langsung memakai rute khusus berikut menggunakan API Key yang sama:
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
+              <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                  GET /api/integrasi/ticket/jenis-kabel
+                </div>
+                <div className="text-slate-600 dark:text-slate-300">
+                  Daftar jenis kabel aktif (<code className="font-mono">total_meter</code>, <code className="font-mono">roll_utuh</code>, <code className="font-mono">roll_terbuka</code>, <code className="font-mono">open_rolls</code>). Scope: <code className="font-mono">inventory.read</code>.
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="font-mono font-bold text-blue-700 dark:text-blue-400">
+                  POST /api/integrasi/ticket/pemakaian-kabel
+                </div>
+                <div className="text-slate-600 dark:text-slate-300">
+                  Body <code className="font-mono">{'{ ticket_id, jenis_kabel, meter, user }'}</code>. Meter sama → <code className="font-mono">200 idempotent</code>; meter berbeda → rollback &amp; potong ulang (<code className="font-mono">updated: true</code>).
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                <div className="font-mono font-bold text-rose-700 dark:text-rose-400">
+                  DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id
+                </div>
+                <div className="text-slate-600 dark:text-slate-300">
+                  Membatalkan pemakaian kabel tiket terkait &amp; mengembalikan meter ke roll asal tanpa menghapus histori ledger (<code className="font-mono">tx_status = DIBATALKAN</code>).
+                </div>
               </div>
             </div>
           </div>

@@ -1,11 +1,12 @@
-# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.3.0.2)
+# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.3.1.0)
 
 Dokumen ini ditujukan bagi tim pengembang dan administrator IT untuk menghubungkan aplikasi helpdesk, ticketing, atau portal web internal (seperti **Jira Service Management**, **Zendesk**, **GLPI**, **ServiceNow**, **Laravel/PHP**, **Node.js**, maupun skrip Python) ke **FieldOps IT**.
 
-Melalui gateway `/api/tickets/*`, aplikasi eksternal dapat:
-1. **Mengecek daftar SKU, sisa stok, dan (opsional) daftar Serial Number fisik aktif secara real-time** (`GET /api/tickets/stock?includeSn=true`).
-2. **Memotong stok gudang secara atomik dan idempoten saat tiket ditutup / diselesaikan teknisi** (`POST /api/tickets/consume`), termasuk dukungan memilih kode Storage Box asal (`boxKode`).
-3. **Mengembalikan / membatalkan pemakaian stok tiket secara atomik dan idempoten** (`POST /api/tickets/refund`) ke ledger `MASUK` dengan referensi `EXTERNAL_TICKET_REFUND`.
+Melalui gateway `/api/tickets/*` dan rute khusus kabel `/api/integrasi/ticket/*`, aplikasi eksternal dapat:
+1. **Mengecek daftar SKU, sisa stok, ringkasan roll kabel (`cableSummary`), dan (opsional) daftar Serial Number fisik aktif secara real-time** (`GET /api/tickets/stock?includeSn=true` & `GET /api/integrasi/ticket/jenis-kabel`).
+2. **Memotong stok gudang secara atomik dan idempoten saat tiket ditutup / diselesaikan teknisi** (`POST /api/tickets/consume`), mendukung item `serial` (SN wajib), `quantity`, maupun kabel **`roll_meter`** (potong meter desimal secara FIFO dari roll terbuka lalu roll utuh).
+3. **Mencatat & memperbarui pemakaian kabel khusus tiket secara idempoten / upsert** (`POST /api/integrasi/ticket/pemakaian-kabel`) dengan pemotongan ulang otomatis bila nilai `meter` berubah.
+4. **Mengembalikan / membatalkan pemakaian stok tiket secara atomik ke box atau roll asal** (`POST /api/tickets/refund` & `DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id`), otomatis memulihkan roll kabel asal (`HABIS → TERBUKA → UTUH`) tanpa menghapus catatan ledger.
 
 ---
 
@@ -118,6 +119,7 @@ Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.
 3. **Varian Tipe (`prefix_id` → `nama_tipe` → `TIPE-<id>` → `produk.nama`)**:
    - Pada varian **`tracking: "serial"` (`mode_stok = 'per_id'`)**, sistem eksternal **WAJIB** mengirimkan `kode_id` Serial Number fisik pada `sku`. Mengirimkan SKU varian generik pada item `serial` langsung ditolak dengan **`HTTP 400 SERIAL_REQUIRED`**.
    - Pada varian **`tracking: "quantity"` (`mode_stok = 'jumlah'`)**, memotong stok bebas (`jumlah - reserved_qty > 0`) dari `boxKode` yang diminta (atau otomatis lintas box bila kosong).
+   - Pada varian **`tracking: "roll_meter"` (`mode_stok = 'roll_meter'`)**, `quantity` menerima panjang meter desimal (`> 0`, presisi 2 desimal), dipotong otomatis FIFO dari roll `TERBUKA` paling sedikit tersisa lalu roll `UTUH` terlama. Bila sisa total meter di gudang kurang, transaksi tetap tercatat (`stokMinus: true`, `deficitMeters`) serta memicu notifikasi WhatsApp & peringatan defisit di Dashboard.
 4. Seluruh item divalidasi 2-fase sebelum mutasi dan dieksekusi dalam **1 transaksi database atomik** (gagal 1 item = rollback penuh).
 
 #### Contoh Respons `200 OK`
@@ -164,7 +166,9 @@ Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.
 | `boxKode` | `string` | Tidak | Kode Storage Box tujuan default (jika kosong, mengacu pada box transaksi asal atau box aktif default). |
 | `items` | `Array<{ sku, quantity, boxKode?, condition? }>` | Ya | Daftar barang dikembalikan. Nilai `condition` yang valid: `'Baru'`, `'Baik'` *(default)*, `'Perlu Perbaikan'`, atau `'Rusak'`. |
 
-> **Catatan Refund Unit `serial` (SN)**: Anda dapat mengirim `sku` berupa kode SN fisik (`ZTEGD1234567`, `quantity: 1`), **atau** menggunakan SKU varian yang sama persis dengan transaksi `CONSUME` asal `ticketId` tersebut—server otomatis memulihkan unit SN yang sebelumnya tercatat di `ticket_consumptions` / `ticket_idempotency`.
+> **Catatan Refund Unit `serial` (SN) & `roll_meter`**:
+> - Untuk unit **`serial`**, kirim `sku` berupa kode SN fisik (`ZTEGD1234567`, `quantity: 1`) atau gunakan SKU varian yang sama dengan transaksi `CONSUME` asal untuk memulihkan SN otomatis.
+> - Untuk kabel **`roll_meter`**, server secara otomatis memulihkan meter dari catatan `cable_usage_entries` ke **roll asal** (`HABIS → TERBUKA → UTUH`) dan menandai transaksi asal `tx_status = 'DIBATALKAN'` saat seluruh meter transaksi tersebut dikembalikan.
 
 #### Contoh Respons `200 OK`
 ```json
@@ -195,6 +199,23 @@ Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.
 
 ---
 
+### D. Endpoint Khusus Kabel Roll & Meter (`/api/integrasi/ticket/*`)
+
+Rute ini dirancang khusus bagi aplikasi tiket yang ingin melaporkan pemakaian kabel per tiket dengan kontrak field sederhana (`ticket_id`, `jenis_kabel`, `meter`, `user`), menggunakan API Key yang sama (`X-API-Key` / `Authorization: Bearer`):
+
+1. **`GET /api/integrasi/ticket/jenis-kabel`** *(Scope: `inventory.read`)*
+   - Mengembalikan `{ ok: true, items: [...] }` berisi seluruh varian kabel `mode_stok = 'roll_meter'` lengkap dengan `tipe_id`, `kode`, `nama`, `roll_length_default`, `total_meter`, `roll_utuh`, `roll_terbuka`, `roll_habis`, dan `open_rolls`.
+2. **`POST /api/integrasi/ticket/pemakaian-kabel`** *(Scope: `tickets.consume`)*
+   - Body: `{ "ticket_id": "TCK-9910", "jenis_kabel": "CBL-DC2C", "meter": 85.5, "user": "teknisi1", "catatan": "Opsional" }`.
+   - `user` divalidasi terhadap user aktif (`id` / `username` / `email` / `name`); bila tidak ditemukan mengembalikan `HTTP 400 USER_NOT_FOUND`.
+   - Jika `(ticket_id, jenis_kabel)` sudah aktif dengan **meter sama** → mengembalikan `HTTP 200` `{ ok: true, idempotent: true, duplicate: true, updated: false }` tanpa memotong ulang.
+   - Jika `(ticket_id, jenis_kabel)` sudah aktif dengan **meter berbeda** → server membatalkan potongan lama ke roll asal (`tx_status = 'DIBATALKAN'`) dan memotong ulang sesuai meter baru secara atomik, mengembalikan `HTTP 200` `{ ok: true, updated: true }`.
+   - Pemakaian baru mengembalikan `HTTP 201` dengan rincian `deductions`, `stok_minus`, `deficit_meters`, dan `summary_after`.
+3. **`DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id`** *(Scope: `tickets.refund` atau `tickets.consume`)*
+   - Opsional query `?jenis_kabel=...`. Membatalkan pemakaian kabel aktif untuk tiket tersebut, mengembalikan meter ke roll asal (`HABIS → TERBUKA → UTUH`), menandai `tx_status = 'DIBATALKAN'` tanpa menghapus baris transaksi, dan mengembalikan `reverted_count` + `reverted_transactions` (`404 NOT_FOUND` jika tidak ada pemakaian aktif).
+
+---
+
 ## 4. Tabel Kode Status HTTP, Kode Error Semantik, & Retry
 
 Setiap respons gagal selalu mengembalikan format JSON terstruktur:
@@ -209,11 +230,11 @@ Setiap respons gagal selalu mengembalikan format JSON terstruktur:
 
 | Kode HTTP | `code` Semantik | `retryable` | Penyebab Umum & Tindakan |
 | :--- | :--- | :--- | :--- |
-| **`200 OK`** | — | — | Sukses (`ok: true`), atau retry idempoten aman (`duplicate: true`). |
-| **`400 Bad Request`** | `VALIDATION_ERROR`, `SERIAL_REQUIRED`, `SERIAL_QUANTITY_INVALID`, `INVALID_BOX`, `INVALID_CONDITION` | `false` | `ticketId`/field wajib kosong, varian `serial` dikirim tanpa kode SN fisik (`SERIAL_REQUIRED`), `quantity !== 1` pada SN fisik (`SERIAL_QUANTITY_INVALID`), `boxKode` tidak aktif, atau `condition` invalid. |
+| **`200 OK` / `201 Created`** | — | — | Sukses (`ok: true`), pemakaian kabel baru (`201` pada `/pemakaian-kabel`), retry idempoten (`duplicate: true`), atau pembaruan meter (`updated: true`). |
+| **`400 Bad Request`** | `VALIDATION_ERROR`, `SERIAL_REQUIRED`, `SERIAL_QUANTITY_INVALID`, `USER_NOT_FOUND`, `INVALID_BOX`, `INVALID_CONDITION` | `false` | `ticketId`/field wajib kosong, varian `serial` dikirim tanpa SN fisik (`SERIAL_REQUIRED`), `quantity !== 1` pada SN fisik (`SERIAL_QUANTITY_INVALID`), `user` tidak ditemukan/nonaktif (`USER_NOT_FOUND`), `boxKode` tidak aktif, atau `condition` invalid. |
 | **`401 Unauthorized`** | `UNAUTHORIZED` | `false` | Header `X-API-Key` / `Authorization: Bearer` kosong, salah, dihapus, `NONAKTIF`, atau melewati `expires_at`. |
 | **`403 Forbidden`** | `FORBIDDEN` | `false` | API Key aktif tetapi tidak memiliki scope `inventory.read`, `tickets.consume`, atau `tickets.refund`. |
-| **`404 Not Found`** | `SKU_NOT_FOUND` | `false` | `sku` atau Serial Number tidak terdaftar / sudah dinonaktifkan di katalog. |
+| **`404 Not Found`** | `SKU_NOT_FOUND`, `NOT_FOUND` | `false` | `sku` / `jenis_kabel` atau Serial Number tidak terdaftar/nonaktif, atau transaksi tiket kabel aktif tidak ditemukan saat pembatalan (`DELETE`). |
 | **`409 Conflict`** | `OUT_OF_STOCK` | `false` | Stok bebas (`jumlah - reserved_qty`) kurang, atau SN fisik sudah `keluar` / `dipesan` / `Rusak`. |
 | **`429 Too Many Requests`** | `RATE_LIMITED` | `true` | Melebihi `rate_limit_per_min`. Tunggu `retryAfterSeconds` / header `Retry-After` sebelum mencoba lagi. |
 | **`500 Internal Server Error`** | `INTERNAL_ERROR` | `true` | Galat internal server; aman di-retry menggunakan `ticketId` yang sama. |

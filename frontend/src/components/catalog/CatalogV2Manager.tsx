@@ -23,7 +23,8 @@ import {
   Trash2,
   Pencil,
   FileSpreadsheet,
-  AlertTriangle
+  AlertTriangle,
+  Ruler
 } from 'lucide-react';
 import { catalogApi, Jenis, Produk, Tipe } from '../../services/catalogApi';
 import { stockApi } from '../../services/stockApi';
@@ -34,6 +35,8 @@ import { isFeatureEnabled } from '../../utils/permissions';
 import { StockInputModal } from '../stock/StockInputModal';
 import { BoxManagerModal } from '../stock/BoxManagerModal';
 import { BoxContentModal } from '../stock/BoxContentModal';
+import { CableRollsModal } from './CableRollsModal';
+import { CableLegacyMigrationModal } from './CableLegacyMigrationModal';
 import { CatalogSummaryCards } from './CatalogSummaryCards';
 import { CatalogBrowseCategoriesTab } from './CatalogBrowseCategoriesTab';
 import { CatalogBoxesTab } from './CatalogBoxesTab';
@@ -183,6 +186,22 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     }
   };
 
+  const [selectedCableTipe, setSelectedCableTipe] = useState<{ tipe: Tipe; produkNama: string } | null>(null);
+  const [isCableMigrationOpen, setIsCableMigrationOpen] = useState(false);
+
+  const handleOpenTypeDetail = (tipe: Tipe, produkNama?: string) => {
+    if (tipe.mode_stok === 'roll_meter') {
+      const resolvedProdName =
+        produkNama ||
+        tipe.produk_nama ||
+        products.find((p) => p.id === tipe.produk_id)?.nama ||
+        '';
+      setSelectedCableTipe({ tipe, produkNama: resolvedProdName });
+      return;
+    }
+    handleOpenTypeItems(tipe);
+  };
+
   // Form Buat Produk
   const [newProdJenisId, setNewProdJenisId] = useState<number | ''>('');
   const [newProdNama, setNewProdNama] = useState('');
@@ -196,6 +215,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   // Form Buat Tipe (Nama tipe bebas / manual)
   const [typeNamaTipe, setTypeNamaTipe] = useState('');
   const [typeSumberId, setTypeSumberId] = useState<'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id'>('manual');
+  const [typeModeStok, setTypeModeStok] = useState<'per_id' | 'jumlah' | 'roll_meter'>('per_id');
+  const [typeRollLengthDefault, setTypeRollLengthDefault] = useState<string>('1000');
   const [typePrefixId, setTypePrefixId] = useState('');
   const [typePolaId, setTypePolaId] = useState('');
   const [typePolaIdError, setTypePolaIdError] = useState<string | null>(null);
@@ -205,6 +226,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   // Form Koreksi Tipe & Aturan ID
   const [correctNamaTipe, setCorrectNamaTipe] = useState('');
   const [correctSumberId, setCorrectSumberId] = useState<'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id'>('manual');
+  const [correctModeStok, setCorrectModeStok] = useState<'per_id' | 'jumlah' | 'roll_meter'>('per_id');
+  const [correctRollLengthDefault, setCorrectRollLengthDefault] = useState<string>('1000');
   const [correctPrefixId, setCorrectPrefixId] = useState('');
   const [correctPolaId, setCorrectPolaId] = useState('');
   const [correctPolaIdError, setCorrectPolaIdError] = useState<string | null>(null);
@@ -319,9 +342,16 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   const handleOpenAddType = (prod: Produk) => {
     setSelectedProductForType(prod);
     const j = jenisList.find(item => item.id === prod.jenis_id);
+    const defaultSumber = j?.sumber_id_bawaan || 'manual';
+    const looksLikeCable =
+      (prod.tipe_stok || '').toLowerCase() === 'meter' ||
+      (prod.tipe_stok || '').toLowerCase() === 'roll' ||
+      prod.nama.toLowerCase().includes('kabel');
 
     setTypeNamaTipe('');
-    setTypeSumberId(j?.sumber_id_bawaan || 'manual');
+    setTypeModeStok(looksLikeCable ? 'roll_meter' : defaultSumber === 'tanpa_id' ? 'jumlah' : 'per_id');
+    setTypeSumberId(looksLikeCable && defaultSumber === 'tanpa_id' ? 'otomatis' : defaultSumber);
+    setTypeRollLengthDefault('1000');
     setTypePrefixId(j?.prefix_id_bawaan || '');
     setTypePolaId('');
     setTypePolaIdError(null);
@@ -335,6 +365,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     setSelectedTypeForIdRule(t);
     setCorrectNamaTipe(t.nama_tipe || '');
     setCorrectSumberId(t.sumber_id);
+    setCorrectModeStok(t.mode_stok || (t.sumber_id === 'tanpa_id' ? 'jumlah' : 'per_id'));
+    setCorrectRollLengthDefault(String(t.roll_length_default || 1000));
     setCorrectPrefixId(t.prefix_id || '');
     setCorrectPolaId(t.pola_id || '');
     setCorrectPolaIdError(null);
@@ -400,12 +432,21 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     }
     setTypePolaIdError(null);
 
+    const isCableMode = typeModeStok === 'roll_meter';
+    const parsedRollLen = Number(typeRollLengthDefault);
+    if (isCableMode && (!Number.isFinite(parsedRollLen) || parsedRollLen <= 0)) {
+      showToast('Panjang per roll standar (meter) harus lebih besar dari 0.', 'warning');
+      return;
+    }
+
     try {
       await catalogApi.createTipe({
         produk_id: selectedProductForType.id,
         nama_tipe: trimmedNama,
         catatan: typeCatatan.trim() || undefined,
-        sumber_id: typeSumberId,
+        sumber_id: isCableMode && typeSumberId === 'tanpa_id' ? 'otomatis' : typeSumberId,
+        mode_stok: isCableMode ? 'roll_meter' : typeSumberId === 'tanpa_id' ? 'jumlah' : 'per_id',
+        roll_length_default: isCableMode ? parsedRollLen : undefined,
         prefix_id: typePrefixId.trim() || undefined,
         pola_id: trimmedPolaId || undefined
       });
@@ -492,10 +533,21 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
         confirmationToken = tokenRes.token;
       }
 
+      const isCableMode = correctModeStok === 'roll_meter';
+      const parsedRollLen = Number(correctRollLengthDefault);
+      if (isCableMode && (!Number.isFinite(parsedRollLen) || parsedRollLen <= 0)) {
+        showToast('Panjang per roll standar (meter) harus lebih besar dari 0.', 'warning');
+        return;
+      }
+
+      const effectiveSumber = isCableMode && correctSumberId === 'tanpa_id' ? 'otomatis' : correctSumberId;
+
       await catalogApi.updateAturanId(selectedTypeForIdRule.id, {
         nama_tipe: correctNamaTipe.trim(),
-        sumber_id: correctSumberId,
-        prefix_id: correctSumberId === 'otomatis' ? (correctPrefixId.trim() || undefined) : undefined,
+        sumber_id: effectiveSumber,
+        mode_stok: isCableMode ? 'roll_meter' : effectiveSumber === 'tanpa_id' ? 'jumlah' : 'per_id',
+        roll_length_default: isCableMode ? parsedRollLen : undefined,
+        prefix_id: effectiveSumber === 'otomatis' ? (correctPrefixId.trim() || undefined) : undefined,
         pola_id: trimmedPolaId || undefined,
         alasan: correctAlasan.trim(),
         confirmation_token: confirmationToken
@@ -935,6 +987,17 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               </button>
             )}
 
+            {canManageCatalog && (
+              <button
+                type="button"
+                onClick={() => setIsCableMigrationOpen(true)}
+                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap"
+              >
+                <Ruler className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>Migrasi Kabel Roll</span>
+              </button>
+            )}
+
             {(canManageStock || canManageCatalog) && (
               <button
                 onClick={() => setIsStockInputOpen(true)}
@@ -1242,7 +1305,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                               </span>
                                             </td>
                                             <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
-                                              {t.mode_stok === 'per_id' ? 'Ber-ID' : 'Bulk'} · {t.sumber_id}
+                                              {t.mode_stok === 'roll_meter'
+                                                ? `Roll Kabel (m) · ${t.roll_length_default || 1000}m/roll · ${t.sumber_id}`
+                                                : `${t.mode_stok === 'per_id' ? 'Ber-ID' : 'Bulk'} · ${t.sumber_id}`}
                                             </td>
                                             <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
                                               {t.prefix_id || `TIPE-${t.id}`}
@@ -1250,20 +1315,30 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                             <td className="py-2 px-3 text-right font-mono tabular-nums">
                                               <button
                                                 type="button"
-                                                onClick={() => handleOpenTypeItems(t)}
-                                                className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
+                                                onClick={() => handleOpenTypeDetail(t, prod.nama)}
+                                                className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline text-right"
                                               >
-                                                {t.stok_tersedia ?? t.stok_total ?? 0} {prod.tipe_stok || 'unit'}
+                                                {t.mode_stok === 'roll_meter' && t.cable_summary ? (
+                                                  <span>
+                                                    {t.cable_summary.roll_utuh} Utuh · {t.cable_summary.roll_terbuka} Terbuka ·{' '}
+                                                    {t.cable_summary.total_meter.toLocaleString('id-ID')} m
+                                                  </span>
+                                                ) : (
+                                                  <span>
+                                                    {t.stok_tersedia ?? t.stok_total ?? 0}{' '}
+                                                    {t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}
+                                                  </span>
+                                                )}
                                               </button>
                                             </td>
                                             <td className="py-2 px-3 text-right whitespace-nowrap">
                                               <div className="inline-flex items-center gap-1">
                                                 <button
                                                   type="button"
-                                                  onClick={() => handleOpenTypeItems(t)}
+                                                  onClick={() => handleOpenTypeDetail(t, prod.nama)}
                                                   className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded text-slate-700 dark:text-slate-200"
                                                 >
-                                                  Rincian
+                                                  {t.mode_stok === 'roll_meter' ? 'Kelola Roll' : 'Rincian'}
                                                 </button>
                                                 {canManageCatalog && (
                                                   <>
@@ -1403,16 +1478,19 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                   {t.nama_tipe}
                                 </span>
                                 <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                                  {t.prefix_id || `TIPE-${t.id}`} · {t.sumber_id}
+                                  {t.prefix_id || `TIPE-${t.id}`} ·{' '}
+                                  {t.mode_stok === 'roll_meter' ? `Roll (${t.roll_length_default || 1000}m)` : t.sumber_id}
                                 </span>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                   type="button"
-                                  onClick={() => handleOpenTypeItems(t)}
+                                  onClick={() => handleOpenTypeDetail(t, prod.nama)}
                                   className="px-2 py-0.5 text-[11px] font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 rounded hover:underline"
                                 >
-                                  {t.stok_tersedia ?? t.stok_total ?? 0} {prod.tipe_stok || 'unit'}
+                                  {t.mode_stok === 'roll_meter' && t.cable_summary
+                                    ? `${t.cable_summary.roll_utuh} Utuh · ${t.cable_summary.roll_terbuka} Terbuka · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m`
+                                    : `${t.stok_tersedia ?? t.stok_total ?? 0} ${t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}`}
                                 </button>
                                 {canManageCatalog && (
                                   <>
@@ -1593,19 +1671,45 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                       </span>
                                     </div>
                                     <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono block mt-0.5">
-                                      Mode: {t.mode_stok === 'per_id' ? 'Item Ber-ID' : 'Stok Jumlah (Bulk)'} · Sumber: {t.sumber_id}
+                                      Mode:{' '}
+                                      {t.mode_stok === 'roll_meter'
+                                        ? `Roll Kabel (standar ${t.roll_length_default || 1000}m)`
+                                        : t.mode_stok === 'per_id'
+                                        ? 'Item Ber-ID'
+                                        : 'Stok Jumlah (Bulk)'}{' '}
+                                      · Sumber: {t.sumber_id}
                                     </span>
+                                    {t.mode_stok === 'roll_meter' && t.cable_summary && (
+                                      <div className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300 mt-1">
+                                        {t.cable_summary.roll_utuh} roll utuh + {t.cable_summary.roll_terbuka} terbuka ={' '}
+                                        <strong className="text-emerald-700 dark:text-emerald-400">
+                                          {t.cable_summary.total_meter.toLocaleString('id-ID')} m
+                                        </strong>
+                                      </div>
+                                    )}
                                   </div>
 
                                   <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
                                     <button
                                       type="button"
-                                      onClick={() => handleOpenTypeItems(t)}
+                                      onClick={() => handleOpenTypeDetail(t, prod.nama)}
                                       className="px-2.5 py-1 text-xs font-bold rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-200 dark:hover:bg-emerald-900 transition-colors flex items-center gap-1 cursor-pointer font-mono tabular-nums"
-                                      title="Klik untuk melihat daftar ID item fisik, lokasi box, pindah, atau hapus stok"
+                                      title={
+                                        t.mode_stok === 'roll_meter'
+                                          ? 'Klik untuk melihat daftar roll kabel, riwayat meter, & koreksi sisa'
+                                          : 'Klik untuk melihat daftar ID item fisik, lokasi box, pindah, atau hapus stok'
+                                      }
                                     >
-                                      <BoxIcon className="w-3.5 h-3.5" />
-                                      <span>{t.stok_tersedia ?? t.stok_total ?? 0} {prod.tipe_stok || 'Unit'}</span>
+                                      {t.mode_stok === 'roll_meter' ? (
+                                        <Ruler className="w-3.5 h-3.5" />
+                                      ) : (
+                                        <BoxIcon className="w-3.5 h-3.5" />
+                                      )}
+                                      <span>
+                                        {t.mode_stok === 'roll_meter' && t.cable_summary
+                                          ? `${t.cable_summary.total_meter.toLocaleString('id-ID')} m`
+                                          : `${t.stok_tersedia ?? t.stok_total ?? 0} ${t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'Unit'}`}
+                                      </span>
                                       {Number(t.stok_dipesan || 0) > 0 && (
                                         <span className="ml-1 text-[10px] text-amber-700 dark:text-amber-300">
                                           (+{t.stok_dipesan} dipesan)
@@ -1731,7 +1835,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           categories={jenisList}
           products={products}
           canManageCatalog={canManageCatalog}
-          onOpenTypeDetail={handleOpenTypeItems}
+          onOpenTypeDetail={handleOpenTypeDetail}
           onOpenStockOut={(tipe) => {
             if (onOpenStockOutItem) {
               onOpenStockOutItem({ tipe_id: tipe.id });
@@ -2067,8 +2171,73 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 />
               </div>
 
-              {/* Pengaturan Aturan ID */}
+              {/* Pengaturan Mode Stok & Aturan ID */}
               <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3">
+                <div>
+                  <span className="font-bold text-slate-800 dark:text-slate-200 block mb-1.5">
+                    Tipe Stok &amp; Pelacakan Varian:
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTypeModeStok(typeSumberId === 'tanpa_id' ? 'jumlah' : 'per_id');
+                      }}
+                      className={`p-2 rounded-lg border text-left ${
+                        typeModeStok !== 'roll_meter'
+                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <span className="block text-[11px]">Standar (Unit / Qty / SN)</span>
+                      <span className="block text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                        Per item fisik ber-ID atau stok jumlah bulk
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTypeModeStok('roll_meter');
+                        if (typeSumberId === 'tanpa_id') setTypeSumberId('otomatis');
+                      }}
+                      className={`p-2 rounded-lg border text-left ${
+                        typeModeStok === 'roll_meter'
+                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1 text-[11px]">
+                        <Ruler className="w-3.5 h-3.5" />
+                        <span>Roll (meter) — Kabel</span>
+                      </span>
+                      <span className="block text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                        Lacak per roll (UTUH/TERBUKA/HABIS) &amp; sisa meter
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {typeModeStok === 'roll_meter' && (
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Panjang per Roll Standar (meter) *
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      required
+                      placeholder="1000"
+                      value={typeRollLengthDefault}
+                      onChange={e => setTypeRollLengthDefault(e.target.value)}
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono tabular-nums font-bold"
+                    />
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
+                      Contoh: 1000 (untuk Dropcore 1km), 305 (untuk UTP Cat6), 500, dst. Dapat diubah per roll saat input barang masuk.
+                    </span>
+                  </div>
+                )}
+
                 <span className="font-bold text-slate-800 dark:text-slate-200 block">
                   Aturan Identitas Fisik Item (ID Rule):
                 </span>
@@ -2078,11 +2247,15 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     <button
                       key={mode}
                       type="button"
+                      disabled={typeModeStok === 'roll_meter' && mode === 'tanpa_id'}
                       onClick={() => {
                         setTypeSumberId(mode);
+                        if (typeModeStok !== 'roll_meter') {
+                          setTypeModeStok(mode === 'tanpa_id' ? 'jumlah' : 'per_id');
+                        }
                         setTypePolaIdError(null);
                       }}
-                      className={`p-2 rounded-lg border text-left flex flex-col justify-between ${
+                      className={`p-2 rounded-lg border text-left flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed ${
                         typeSumberId === mode
                           ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold'
                           : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'
@@ -2102,11 +2275,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 {typeSumberId === 'otomatis' && (
                   <div>
                     <label className="block font-medium text-slate-600 dark:text-slate-400 mb-1">
-                      Prefix ID Otomatis (Contoh: ADP12, CAB)
+                      Prefix ID Otomatis (Contoh: {typeModeStok === 'roll_meter' ? 'CAT6, DC1K' : 'ADP12, CAB'})
                     </label>
                     <input
                       type="text"
-                      placeholder="Misal: ADP12-"
+                      placeholder={typeModeStok === 'roll_meter' ? 'Misal: CAT6' : 'Misal: ADP12-'}
                       value={typePrefixId}
                       onChange={e => setTypePrefixId(e.target.value)}
                       className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono"
@@ -2334,12 +2507,70 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Mode Stok Varian
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCorrectModeStok(correctSumberId === 'tanpa_id' ? 'jumlah' : 'per_id')}
+                    className={`py-1.5 px-2.5 rounded-lg border text-left text-[11px] ${
+                      correctModeStok !== 'roll_meter'
+                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    Standar (Ber-ID / Bulk)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCorrectModeStok('roll_meter');
+                      if (correctSumberId === 'tanpa_id') setCorrectSumberId('otomatis');
+                    }}
+                    className={`py-1.5 px-2.5 rounded-lg border text-left text-[11px] flex items-center gap-1 ${
+                      correctModeStok === 'roll_meter'
+                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <Ruler className="w-3.5 h-3.5 shrink-0" />
+                    <span>Roll (meter)</span>
+                  </button>
+                </div>
+              </div>
+
+              {correctModeStok === 'roll_meter' && (
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Panjang per Roll Standar (meter) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    required
+                    value={correctRollLengthDefault}
+                    onChange={e => setCorrectRollLengthDefault(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono tabular-nums font-bold"
+                  />
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
+                    Mengubah nilai ini hanya berlaku sebagai panjang bawaan untuk roll baru. Roll lama tidak berubah.
+                  </span>
+                </div>
+              )}
+
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Sumber ID Baru
                 </label>
                 <select
                   value={correctSumberId}
                   onChange={e => {
-                    setCorrectSumberId(e.target.value as any);
+                    const next = e.target.value as 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+                    setCorrectSumberId(next);
+                    if (correctModeStok !== 'roll_meter') {
+                      setCorrectModeStok(next === 'tanpa_id' ? 'jumlah' : 'per_id');
+                    }
                     setCorrectPolaIdError(null);
                   }}
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
@@ -2347,7 +2578,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   <option value="scan_sn">scan_sn (Barcode / SN Pabrik)</option>
                   <option value="otomatis">otomatis (Generate Nomor Seri Sistem &amp; QR)</option>
                   <option value="manual">manual (Ketik Manual Pengguna)</option>
-                  <option value="tanpa_id">tanpa_id (Mode Stok Jumlah)</option>
+                  {correctModeStok !== 'roll_meter' && (
+                    <option value="tanpa_id">tanpa_id (Mode Stok Jumlah)</option>
+                  )}
                 </select>
               </div>
 
@@ -3548,6 +3781,28 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
         onImported={async () => {
+          await Promise.all([loadData(), refreshData()]);
+        }}
+      />
+
+      {/* Modal Manajemen Roll Kabel per Varian Tipe */}
+      <CableRollsModal
+        isOpen={Boolean(selectedCableTipe)}
+        tipe={selectedCableTipe?.tipe || null}
+        produkNama={selectedCableTipe?.produkNama}
+        canManage={canManageCatalog || canManageStock}
+        onClose={() => setSelectedCableTipe(null)}
+        onSuccess={async () => {
+          await Promise.all([loadData(), refreshData()]);
+        }}
+      />
+
+      {/* Wizard Migrasi Kabel Legacy -> Roll Meter */}
+      <CableLegacyMigrationModal
+        isOpen={isCableMigrationOpen}
+        products={products}
+        onClose={() => setIsCableMigrationOpen(false)}
+        onSuccess={async () => {
           await Promise.all([loadData(), refreshData()]);
         }}
       />

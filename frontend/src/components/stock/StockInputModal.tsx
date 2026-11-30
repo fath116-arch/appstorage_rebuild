@@ -46,12 +46,15 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
   const [loadingInitial, setLoadingInitial] = useState<boolean>(false);
 
   const [currentTipe, setCurrentTipe] = useState<Tipe | null>(null);
-  const [inputMode, setInputMode] = useState<'single_scan' | 'bulk_auto' | 'quantity'>('single_scan');
+  const [inputMode, setInputMode] = useState<'single_scan' | 'bulk_auto' | 'quantity' | 'cable_roll'>('single_scan');
 
   const [singleKodeInput, setSingleKodeInput] = useState<string>('');
   const [scannedList, setScannedList] = useState<string[]>([]);
   const [autoCountInput, setAutoCountInput] = useState<string>('10');
   const [quantityInput, setQuantityInput] = useState<string>('10');
+  const [rollCountInput, setRollCountInput] = useState<string>('1');
+  const [rollLengthInput, setRollLengthInput] = useState<string>('1000');
+  const [customRollCodes, setCustomRollCodes] = useState<string>('');
   const [catatanInput, setCatatanInput] = useState<string>('');
   const [cameraErrorNotice, setCameraErrorNotice] = useState<string | null>(null);
 
@@ -104,6 +107,8 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
       setLinkedRequest(null);
       setScannedList([]);
       setSingleKodeInput('');
+      setRollCountInput('1');
+      setCustomRollCodes('');
       setCameraErrorNotice(null);
       initSelections();
     }
@@ -125,24 +130,29 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
       return;
     }
 
+    const applyInitialTipeMode = (t: Tipe) => {
+      if (t.mode_stok === 'roll_meter') {
+        setInputMode('cable_roll');
+        setRollLengthInput(String(t.roll_length_default || 1000));
+      } else if (t.sumber_id === 'tanpa_id') setInputMode('quantity');
+      else if (t.sumber_id === 'otomatis') setInputMode('bulk_auto');
+      else setInputMode('single_scan');
+    };
+
     const fromContext = contextProducts.find((p) => p.id === Number(selectedProductId));
     if (fromContext?.tipes && fromContext.tipes.length > 0) {
       const tipes = fromContext.tipes;
       setTipesForSelectedProduct(tipes);
       setSelectedTipeId(tipes[0].id);
       setCurrentTipe(tipes[0]);
-      if (tipes[0].sumber_id === 'tanpa_id') setInputMode('quantity');
-      else if (tipes[0].sumber_id === 'otomatis') setInputMode('bulk_auto');
-      else setInputMode('single_scan');
+      applyInitialTipeMode(tipes[0]);
     } else {
       catalogApi.listTipeByProduk(Number(selectedProductId)).then((tipes) => {
         setTipesForSelectedProduct(tipes);
         if (tipes.length > 0) {
           setSelectedTipeId(tipes[0].id);
           setCurrentTipe(tipes[0]);
-          if (tipes[0].sumber_id === 'tanpa_id') setInputMode('quantity');
-          else if (tipes[0].sumber_id === 'otomatis') setInputMode('bulk_auto');
-          else setInputMode('single_scan');
+          applyInitialTipeMode(tipes[0]);
         } else {
           setSelectedTipeId('');
           setCurrentTipe(null);
@@ -156,7 +166,10 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
     const t = tipesForSelectedProduct.find((item) => item.id === tipeId);
     if (t) {
       setCurrentTipe(t);
-      if (t.sumber_id === 'tanpa_id') setInputMode('quantity');
+      if (t.mode_stok === 'roll_meter') {
+        setInputMode('cable_roll');
+        setRollLengthInput(String(t.roll_length_default || 1000));
+      } else if (t.sumber_id === 'tanpa_id') setInputMode('quantity');
       else if (t.sumber_id === 'otomatis') setInputMode('bulk_auto');
       else setInputMode('single_scan');
     }
@@ -352,6 +365,35 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
           catatan: catatanInput.trim() || undefined
         });
         showToast(res.message, 'success');
+      } else if (inputMode === 'cable_roll') {
+        const parsedCustomCodes = customRollCodes
+          .split(/[\n,]+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const parsedRollCount = parsedCustomCodes.length > 0 ? parsedCustomCodes.length : parseInt(rollCountInput, 10) || 0;
+        const parsedRollLength = parseFloat(rollLengthInput) || 0;
+
+        if (parsedRollCount <= 0) {
+          showToast('Jumlah roll kabel masuk harus lebih besar dari 0.', 'warning');
+          setSubmitting(false);
+          return;
+        }
+        if (parsedRollLength <= 0) {
+          showToast('Panjang per roll (meter) harus lebih besar dari 0.', 'warning');
+          setSubmitting(false);
+          return;
+        }
+
+        const res = await stockApi.inputCableRolls({
+          ...attribution,
+          tipe_id: Number(selectedTipeId),
+          box_id: selectedBoxId,
+          roll_count: parsedRollCount,
+          roll_length_meters: parsedRollLength,
+          kode_ids: parsedCustomCodes.length > 0 ? parsedCustomCodes : undefined,
+          catatan: catatanInput.trim() || undefined
+        });
+        showToast(res.message, 'success');
       }
 
       await refreshData();
@@ -480,50 +522,67 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                     Aturan ID Tipe: <code className="text-emerald-600 dark:text-emerald-400">{currentTipe.sumber_id}</code>
                   </span>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Mode Stok: {currentTipe.mode_stok === 'per_id' ? 'Item Ber-ID Fisik' : 'Stok Jumlah (Non-SN)'}
+                    Mode Stok:{' '}
+                    {currentTipe.mode_stok === 'roll_meter'
+                      ? `Roll Kabel (${currentTipe.roll_length_default || 1000} m/roll)`
+                      : currentTipe.mode_stok === 'per_id'
+                        ? 'Item Ber-ID Fisik'
+                        : 'Stok Jumlah (Non-SN)'}
                     {currentTipe.pola_id ? ` · Regex: ${currentTipe.pola_id}` : ''}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setInputMode('single_scan')}
-                    disabled={currentTipe.sumber_id === 'tanpa_id'}
-                    className={`px-2 py-1 rounded text-[10px] font-bold ${
-                      inputMode === 'single_scan'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
-                    }`}
-                  >
-                    Scan / Manual ID
-                  </button>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {currentTipe.mode_stok === 'roll_meter' ? (
+                    <button
+                      type="button"
+                      onClick={() => setInputMode('cable_roll')}
+                      className="px-2.5 py-1 rounded text-[10px] font-bold bg-emerald-600 text-white"
+                    >
+                      Input Roll Kabel
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setInputMode('single_scan')}
+                        disabled={currentTipe.sumber_id === 'tanpa_id'}
+                        className={`px-2 py-1 rounded text-[10px] font-bold ${
+                          inputMode === 'single_scan'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
+                        }`}
+                      >
+                        Scan / Manual ID
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setInputMode('bulk_auto')}
-                    disabled={currentTipe.sumber_id !== 'otomatis'}
-                    className={`px-2 py-1 rounded text-[10px] font-bold ${
-                      inputMode === 'bulk_auto'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
-                    }`}
-                  >
-                    Auto N-Unit
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => setInputMode('bulk_auto')}
+                        disabled={currentTipe.sumber_id !== 'otomatis'}
+                        className={`px-2 py-1 rounded text-[10px] font-bold ${
+                          inputMode === 'bulk_auto'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
+                        }`}
+                      >
+                        Auto N-Unit
+                      </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setInputMode('quantity')}
-                    disabled={currentTipe.sumber_id !== 'tanpa_id'}
-                    className={`px-2 py-1 rounded text-[10px] font-bold ${
-                      inputMode === 'quantity'
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
-                    }`}
-                  >
-                    Stok Jumlah
-                  </button>
+                      <button
+                        type="button"
+                        onClick={() => setInputMode('quantity')}
+                        disabled={currentTipe.sumber_id !== 'tanpa_id'}
+                        className={`px-2 py-1 rounded text-[10px] font-bold ${
+                          inputMode === 'quantity'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
+                        }`}
+                      >
+                        Stok Jumlah
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -695,6 +754,75 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   onBlur={() => { if (!quantityInput || quantityInput === '0') setQuantityInput('10'); }}
                   className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono font-bold"
                 />
+              </div>
+            )}
+
+            {/* Mode 4: Cable Roll-Meter */}
+            {inputMode === 'cable_roll' && (
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
+                      Jumlah Roll Kabel Masuk *
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={rollCountInput}
+                      onFocus={(e) => e.target.select()}
+                      onChange={(e) => setRollCountInput(e.target.value.replace(/\D/g, ''))}
+                      onBlur={() => { if (!rollCountInput || rollCountInput === '0') setRollCountInput('1'); }}
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono font-bold tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
+                      Panjang per Roll (meter) *
+                    </label>
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={rollLengthInput}
+                      onChange={(e) => setRollLengthInput(e.target.value)}
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono font-bold tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                {(currentTipe?.sumber_id === 'manual' || currentTipe?.sumber_id === 'scan_sn') && (
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Kode / Serial Number Roll Kustom (Opsional, pisahkan koma atau baris baru)
+                    </label>
+                    <textarea
+                      rows={2}
+                      placeholder="Kosongkan untuk generate otomatis dari prefix, atau ketik SN roll (misal ROLL-001, ROLL-002)"
+                      value={customRollCodes}
+                      onChange={(e) => setCustomRollCodes(e.target.value)}
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono"
+                    />
+                  </div>
+                )}
+
+                <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between text-[11px]">
+                  <span className="text-slate-700 dark:text-slate-300 font-medium">
+                    Estimasi Total Kabel Masuk ({(() => {
+                      const customCnt = customRollCodes.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).length;
+                      const cnt = customCnt > 0 ? customCnt : parseInt(rollCountInput, 10) || 0;
+                      return `${cnt} roll @ ${parseFloat(rollLengthInput) || 0} m`;
+                    })()})
+                  </span>
+                  <span className="font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                    {(() => {
+                      const customCnt = customRollCodes.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).length;
+                      const cnt = customCnt > 0 ? customCnt : parseInt(rollCountInput, 10) || 0;
+                      const len = parseFloat(rollLengthInput) || 0;
+                      return `+${(Math.round(cnt * len * 100) / 100).toLocaleString('id-ID')} meter`;
+                    })()}
+                  </span>
+                </div>
               </div>
             )}
 

@@ -303,6 +303,28 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
     if (upper.includes('WHERE T.ID = ?') || upper.includes('WHERE ID = ?')) {
       const match = memoryStore.transaksi_v2.get(params[0]);
       list = match ? [match] : [];
+    } else if (upper.includes('WHERE T.ACTIVE_TICKET_KEY = ?') || upper.includes('WHERE ACTIVE_TICKET_KEY = ?')) {
+      const ticketKey = String(params[0] || '');
+      list = list.filter(t => t.active_ticket_key === ticketKey);
+    } else if (upper.includes('EXTERNAL_REF = ?')) {
+      const extRef = String(params[0] || '');
+      list = list.filter(t => t.external_ref === extRef);
+      if (upper.includes("SOURCE = 'TICKET'")) {
+        list = list.filter(t => t.source === 'TICKET');
+      }
+      if (upper.includes('CABLE_TIPE_ID = ?') && params[1] !== undefined) {
+        const ctId = parseInt(String(params[1]), 10);
+        list = list.filter(t => Number(t.cable_tipe_id) === ctId);
+      }
+      if (upper.includes("TX_STATUS = 'AKTIF'")) {
+        list = list.filter(t => (t.tx_status || 'AKTIF') === 'AKTIF');
+      }
+    } else if (upper.includes('T.STOK_MINUS = 1') || upper.includes('STOK_MINUS = 1')) {
+      list = list.filter(t => Number(t.stok_minus) === 1 && (t.tx_status || 'AKTIF') === 'AKTIF');
+      if (upper.includes('AND T.CABLE_TIPE_ID = ?')) {
+        const ctId = parseInt(String(params[0]), 10);
+        list = list.filter(t => Number(t.cable_tipe_id) === ctId);
+      }
     } else if (upper.includes('WHERE T.REQUEST_ID = ?') || upper.includes('WHERE REQUEST_ID = ?')) {
       const reqId = params[0];
       list = list.filter(t => t.request_id === reqId);
@@ -385,6 +407,8 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
       const uRec = memoryStore.users.get(t.recorded_by_id || t.pelaku_id);
       const uApp = t.penyetuju_id ? memoryStore.users.get(t.penyetuju_id) : null;
       const details = memoryStore.transaksi_detail_v2.filter(d => d.transaksi_id === t.id);
+      const cableTipe = t.cable_tipe_id ? memoryStore.tipe.get(Number(t.cable_tipe_id)) : null;
+      const cableProd = cableTipe ? memoryStore.produk.get(cableTipe.produk_id) : null;
       return {
         ...t,
         nama_pelaku: t.actor_nama || uActor?.name || uPelaku?.name || t.pelaku_id,
@@ -393,6 +417,8 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
         actor_nama: t.actor_nama || uActor?.name || uPelaku?.name || t.pelaku_id,
         recorded_by_nama: t.recorded_by_nama || uRec?.name || t.recorded_by_id || t.pelaku_id,
         nama_penyetuju: uApp?.name || null,
+        cable_tipe_nama: cableTipe?.nama_tipe || null,
+        cable_produk_nama: cableProd?.nama || null,
         total_items: details.length
       };
     });
@@ -411,6 +437,22 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
     return enriched;
   }
 
+  if (upper.startsWith('UPDATE TRANSAKSI SET')) {
+    const id = params[params.length - 1];
+    const tx = memoryStore.transaksi_v2.get(id);
+    if (!tx) return { affectedRows: 0 };
+    if (upper.includes("TX_STATUS = 'DIBATALKAN'")) {
+      tx.tx_status = 'DIBATALKAN';
+    }
+    if (upper.includes('ACTIVE_TICKET_KEY = NULL')) {
+      tx.active_ticket_key = null;
+    }
+    if (upper.includes('STOK_MINUS = 0')) {
+      tx.stok_minus = 0;
+    }
+    return { affectedRows: 1 };
+  }
+
   if (upper.startsWith('INSERT INTO TRANSAKSI (')) {
     const colMatch = cleanSql.match(/INSERT\s+INTO\s+transaksi\s*\(([^)]+)\)/i);
     if (colMatch && colMatch[1]) {
@@ -420,7 +462,12 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
         occurred_at: new Date().toISOString(),
         recorded_at: new Date().toISOString(),
         is_on_behalf: 0,
-        qty_total: 0
+        qty_total: 0,
+        tx_status: 'AKTIF',
+        stok_minus: 0,
+        deficit_meters: 0,
+        requested_meters: null,
+        active_ticket_key: null
       };
       // Build SQL value tokens so literal NOW() is handled alongside ? placeholders
       const valuesPart = cleanSql.slice(cleanSql.toUpperCase().indexOf('VALUES'));
@@ -434,15 +481,30 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
             const raw = params[pIdx++];
             if (col === 'waktu' || col === 'occurred_at' || col === 'recorded_at') {
               tx[col] = normalizeDbDateToIso(raw) || raw;
+            } else if (col === 'qty_total' || col === 'stok_minus' || col === 'deficit_meters' || col === 'requested_meters' || col === 'cable_tipe_id') {
+              tx[col] = raw !== null && raw !== undefined ? Number(raw) : null;
             } else {
               tx[col] = raw;
             }
+          } else if (tok && tok.toUpperCase() === 'NULL') {
+            tx[col] = null;
           } else if (tok && tok.toUpperCase().startsWith('NOW')) {
             tx[col] = new Date().toISOString();
           } else if (tok) {
             tx[col] = tok.replace(/^['"]|['"]$/g, '');
           }
         });
+      }
+      if (tx.active_ticket_key) {
+        const duplicate = Array.from(memoryStore.transaksi_v2.values()).find(
+          existing => existing.active_ticket_key === tx.active_ticket_key
+        );
+        if (duplicate) {
+          const err: any = new Error(`Duplicate entry '${tx.active_ticket_key}' for key 'uq_transaksi_active_ticket'`);
+          err.code = 'ER_DUP_ENTRY';
+          err.errno = 1062;
+          throw err;
+        }
       }
       if (!tx.actor_id) tx.actor_id = tx.pelaku_id;
       if (!tx.recorded_by_id) tx.recorded_by_id = tx.pelaku_id;
@@ -461,7 +523,7 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
       item_id: params[2] || null,
       kode_id: params[3] || null,
       nama_snapshot: params[4],
-      jumlah: params[5] || 1,
+      jumlah: params[5] !== undefined && params[5] !== null ? Number(params[5]) : 1,
       status_sebelum: params[6] || null,
       status_sesudah: params[7] || null
     };

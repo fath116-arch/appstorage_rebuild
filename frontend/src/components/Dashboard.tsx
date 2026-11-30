@@ -3,19 +3,23 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useInventory } from '../context/InventoryContext';
-import { ArrowUpRight, Wrench } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { stockApi, CableDeficitAlert } from '../services/stockApi';
+import { ArrowUpRight, Wrench, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { DashboardKpiCards } from './dashboard/DashboardKpiCards';
 import { TrendAreaChart } from './dashboard/TrendAreaChart';
 import { TopMovingBarChart } from './dashboard/TopMovingBarChart';
 import { CategoryDonutChart } from './dashboard/CategoryDonutChart';
 import {
+  formatWibDateTime,
   formatWibShortDate,
   getWibDateKey,
   getWibDaysRange,
   parseDateSafe
 } from '../utils/timezone';
+import { getErrorMessage } from '../utils/errorUtils';
 
 interface DashboardProps {
   onOpenStockIn: () => void;
@@ -27,9 +31,44 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenStockOut,
   onOpenChecklist
 }) => {
-  const { products, jenisList, transactions, heldItems, setActiveTab } = useInventory();
+  const { user } = useAuth();
+  const { products, jenisList, transactions, heldItems, setActiveTab, refreshData, showToast } = useInventory();
 
   const [timeRangeDays, setTimeRangeDays] = useState<30 | 14 | 7>(30);
+  const [deficitAlerts, setDeficitAlerts] = useState<CableDeficitAlert[]>([]);
+  const [resolvingTxId, setResolvingTxId] = useState<string | null>(null);
+
+  const canResolveDeficit = user?.role === 'admin' || user?.role === 'developer';
+
+  const loadDeficitAlerts = useCallback(async () => {
+    if (!canResolveDeficit) {
+      setDeficitAlerts([]);
+      return;
+    }
+    try {
+      const list = await stockApi.getCableDeficitAlerts();
+      setDeficitAlerts(list);
+    } catch {
+      // Non-blocking dashboard widget
+    }
+  }, [canResolveDeficit]);
+
+  useEffect(() => {
+    void loadDeficitAlerts();
+  }, [loadDeficitAlerts, transactions.length]);
+
+  const handleResolveDeficit = async (txId: string) => {
+    setResolvingTxId(txId);
+    try {
+      const res = await stockApi.resolveCableDeficitAlert(txId);
+      showToast(res.message || 'Alert defisit kabel ditandai selesai.', 'success');
+      await Promise.all([loadDeficitAlerts(), refreshData()]);
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err), 'error');
+    } finally {
+      setResolvingTxId(null);
+    }
+  };
 
   const daysRange = useMemo(() => getWibDaysRange(timeRangeDays), [timeRangeDays]);
 
@@ -243,6 +282,70 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Deficit Cable Correction Alert (Admin / Developer Only) */}
+      {canResolveDeficit && deficitAlerts.length > 0 && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-300 dark:border-amber-800/80 p-4 sm:p-5 space-y-3 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Perlu Koreksi Stok Kabel (Defisit) — {deficitAlerts.length} transaksi
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  Pemakaian kabel melebihi sisa meter tercatat. Lakukan input roll masuk atau koreksi roll lalu tandai selesai.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('catalog')}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+            >
+              Buka Katalog Roll Kabel
+            </button>
+          </div>
+
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            {deficitAlerts.map((alert) => (
+              <div
+                key={alert.id}
+                className="p-3 bg-slate-50/70 dark:bg-slate-950/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+              >
+                <div className="space-y-0.5 min-w-0">
+                  <div className="font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
+                    <span>
+                      {alert.cable_produk_nama || 'Kabel'} — {alert.cable_tipe_nama || `TIPE-${alert.cable_tipe_id}`}
+                    </span>
+                    <span className="font-mono text-rose-600 dark:text-rose-400 tabular-nums">
+                      Defisit -{Number(alert.deficit_meters).toLocaleString('id-ID')} m (Diminta {Number(alert.requested_meters).toLocaleString('id-ID')} m)
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                    {alert.id_aktivitas}
+                    {alert.external_ref ? ` · Ref: ${alert.external_ref}` : ''}
+                    {alert.actor_nama ? ` · Teknisi: ${alert.actor_nama}` : ''}
+                    {' · '}
+                    {formatWibDateTime(alert.occurred_at)} WIB
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={resolvingTxId === alert.id}
+                  onClick={() => handleResolveDeficit(alert.id)}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold flex items-center gap-1.5 self-start sm:self-auto shrink-0 whitespace-nowrap"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>{resolvingTxId === alert.id ? 'Menyimpan...' : 'Selesaikan'}</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 4 KPI Summary Cards */}
       <DashboardKpiCards

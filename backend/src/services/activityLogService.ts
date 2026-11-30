@@ -47,6 +47,15 @@ export interface CreateActivityInput {
   box_asal?: string | null;
   box_tujuan?: string | null;
   catatan?: string | null;
+  source?: string | null;
+  external_ref?: string | null;
+  cable_tipe_id?: number | null;
+  on_behalf_of_user_id?: string | null;
+  tx_status?: 'AKTIF' | 'DIBATALKAN';
+  stok_minus?: number | boolean;
+  deficit_meters?: number;
+  requested_meters?: number | null;
+  active_ticket_key?: string | null;
   details?: ActivityDetailInput[];
 }
 
@@ -123,6 +132,15 @@ export interface ActivityLogRow {
   box_asal?: string | null;
   box_tujuan?: string | null;
   catatan?: string | null;
+  source?: string | null;
+  external_ref?: string | null;
+  cable_tipe_id?: number | null;
+  on_behalf_of_user_id?: string | null;
+  tx_status?: string | null;
+  stok_minus?: number | boolean;
+  deficit_meters?: number | null;
+  requested_meters?: number | null;
+  active_ticket_key?: string | null;
   waktu: string;
   total_items: number;
 }
@@ -185,6 +203,8 @@ function inferTipeMutasi(aksi: string): 'MASUK' | 'KELUAR' | 'TRANSFER' | 'SYSTE
     case 'tambah_item':
     case 'tambah_item_massal':
     case 'tambah_stok_jumlah':
+    case 'tambah_roll_kabel':
+    case 'migrasi_kabel_legacy':
     case 'restore_item':
     case 'saldo_awal':
     case 'kembali_alat':
@@ -193,6 +213,7 @@ function inferTipeMutasi(aksi: string): 'MASUK' | 'KELUAR' | 'TRANSFER' | 'SYSTE
     case 'barang_keluar':
     case 'barang_keluar_jumlah':
     case 'barang_keluar_massal':
+    case 'pemakaian_kabel':
     case 'ambil_request':
       return 'KELUAR';
     case 'pindah_box':
@@ -313,8 +334,11 @@ export class ActivityLogService {
            recorded_by_id, recorded_by_nama, is_on_behalf, on_behalf_reason,
            penyetuju_id, request_id, correction_of_id, reference_type, reference_number,
            recipient_destination, qty_total, tipe_mutasi,
-           box_asal, box_tujuan, catatan, waktu, occurred_at, recorded_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           box_asal, box_tujuan, catatan,
+           source, external_ref, cable_tipe_id, on_behalf_of_user_id,
+           tx_status, stok_minus, deficit_meters, requested_meters, active_ticket_key,
+           waktu, occurred_at, recorded_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           transaksiId,
           idAktivitas,
@@ -337,6 +361,15 @@ export class ActivityLogService {
           input.box_asal || null,
           input.box_tujuan || null,
           input.catatan || null,
+          input.source || null,
+          input.external_ref || null,
+          input.cable_tipe_id || null,
+          input.on_behalf_of_user_id || null,
+          input.tx_status || 'AKTIF',
+          input.stok_minus ? 1 : 0,
+          Number(input.deficit_meters || 0),
+          input.requested_meters !== undefined && input.requested_meters !== null ? Number(input.requested_meters) : null,
+          input.active_ticket_key || null,
           waktuSql,
           occurredSql,
           nowUtcSql
@@ -404,6 +437,8 @@ export class ActivityLogService {
              t.reference_type, t.reference_number, t.recipient_destination,
              t.qty_total, t.tipe_mutasi,
              t.box_asal, t.box_tujuan, t.catatan,
+             t.source, t.external_ref, t.cable_tipe_id, t.on_behalf_of_user_id,
+             t.tx_status, t.stok_minus, t.deficit_meters, t.requested_meters, t.active_ticket_key,
              COALESCE(t.occurred_at, t.waktu) as occurred_at,
              COALESCE(t.recorded_at, t.waktu) as recorded_at,
              COALESCE(t.occurred_at, t.waktu) as waktu,
@@ -560,16 +595,17 @@ export class ActivityLogService {
 
       const firstDetail = details[0];
       const totalDetailQty = details.reduce((acc, d) => acc + (Number(d.jumlah) || 1), 0);
-      const quantity = Number(log.qty_total || totalDetailQty || 0);
+      const hasMeterMetric = log.requested_meters !== null && log.requested_meters !== undefined;
+      const quantity = hasMeterMetric ? Number(log.requested_meters) : Number(log.qty_total || totalDetailQty || 0);
 
       let itemName = firstDetail?.nama_snapshot || log.catatan || log.aksi;
       if (details.length > 1) {
-        itemName = `${firstDetail.nama_snapshot} (+${details.length - 1} item)`;
+        itemName = `${firstDetail.nama_snapshot} (+${details.length - 1} ${hasMeterMetric ? 'roll' : 'item'})`;
       }
       const itemSku = firstDetail?.kode_id || (firstDetail?.tipe_id ? `TIPE-${firstDetail.tipe_id}` : log.id_aktivitas);
 
-      let unit = 'unit';
-      if (firstDetail?.tipe_id) {
+      let unit = hasMeterMetric ? 'meter' : 'unit';
+      if (!hasMeterMetric && firstDetail?.tipe_id) {
         const tipeRows = await executeQuery<{ tipe_stok?: string }>(
           `SELECT p.tipe_stok FROM tipe t JOIN produk p ON t.produk_id = p.id WHERE t.id = ?`,
           [firstDetail.tipe_id]

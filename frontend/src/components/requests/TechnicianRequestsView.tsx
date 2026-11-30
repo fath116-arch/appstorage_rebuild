@@ -240,9 +240,17 @@ export const TechnicianRequestsView: React.FC = () => {
     }
 
     if (reqMode === 'beli') {
-      const qty = parseInt(reqJumlah, 10) || 0;
-      if (qty < 1) {
-        showToast('Jumlah barang yang diajukan minimal 1.', 'warning');
+      const isCablePurchase = purchaseSource === 'katalog' && selectedTipe?.mode_stok === 'roll_meter';
+      const qty = isCablePurchase
+        ? Math.round((parseFloat(reqJumlah.replace(',', '.')) || 0) * 100) / 100
+        : parseInt(reqJumlah, 10) || 0;
+      if ((isCablePurchase && (!Number.isFinite(qty) || qty <= 0)) || (!isCablePurchase && qty < 1)) {
+        showToast(
+          isCablePurchase
+            ? 'Panjang kabel yang diajukan harus lebih dari 0 meter.'
+            : 'Jumlah barang yang diajukan minimal 1.',
+          'warning'
+        );
         return;
       }
       if (purchaseSource === 'katalog' && !reqTipeId) {
@@ -317,14 +325,23 @@ export const TechnicianRequestsView: React.FC = () => {
       return;
     }
 
+    const isCableTake = selectedTipe?.mode_stok === 'roll_meter';
+    const takeQty = isCableTake
+      ? Math.round((parseFloat(reqJumlah.replace(',', '.')) || 0) * 100) / 100
+      : parseInt(reqJumlah, 10) || 1;
+    if (isCableTake && (!Number.isFinite(takeQty) || takeQty <= 0)) {
+      showToast('Panjang kabel yang dibutuhkan harus lebih dari 0 meter.', 'warning');
+      return;
+    }
+
     setCreating(true);
     try {
       await requestApi.create({
         request_type: 'ambil',
         tipe_id: Number(reqTipeId),
-        box_id: reqBoxId || undefined,
-        kode_id: reqKodeId.trim() || undefined,
-        jumlah: parseInt(reqJumlah, 10) || 1,
+        box_id: isCableTake ? undefined : (reqBoxId || undefined),
+        kode_id: isCableTake ? undefined : (reqKodeId.trim() || undefined),
+        jumlah: takeQty,
         alasan: reqAlasan.trim(),
         actor_id: isOnBehalf ? reqActorId : undefined,
         on_behalf_reason: isOnBehalf ? reqOnBehalfReason.trim() : undefined
@@ -1309,7 +1326,7 @@ export const TechnicianRequestsView: React.FC = () => {
                         >
                           {tipesForProduct.map((t) => (
                             <option key={t.id} value={t.id}>
-                              {t.nama_tipe} (Sisa: {t.stok_tersedia ?? 0})
+                              {t.nama_tipe} (Sisa: {t.mode_stok === 'roll_meter' && t.cable_summary ? `${t.cable_summary.total_meter} m` : (t.stok_tersedia ?? 0)})
                             </option>
                           ))}
                         </select>
@@ -1334,16 +1351,30 @@ export const TechnicianRequestsView: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Jumlah Diajukan *
+                        {purchaseSource === 'katalog' && selectedTipe?.mode_stok === 'roll_meter'
+                          ? 'Panjang Diajukan (meter) *'
+                          : 'Jumlah Diajukan *'}
                       </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        required
-                        value={reqJumlah}
-                        onChange={(e) => setReqJumlah(e.target.value.replace(/\D/g, ''))}
-                        className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold text-slate-900 dark:text-slate-100"
-                      />
+                      {purchaseSource === 'katalog' && selectedTipe?.mode_stok === 'roll_meter' ? (
+                        <input
+                          type="number"
+                          min={0.01}
+                          step="0.01"
+                          required
+                          value={reqJumlah}
+                          onChange={(e) => setReqJumlah(e.target.value)}
+                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums"
+                        />
+                      ) : (
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          required
+                          value={reqJumlah}
+                          onChange={(e) => setReqJumlah(e.target.value.replace(/\D/g, ''))}
+                          className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold text-slate-900 dark:text-slate-100"
+                        />
+                      )}
                     </div>
 
                     <div>
@@ -1518,7 +1549,7 @@ export const TechnicianRequestsView: React.FC = () => {
                           >
                             {tipesForProduct.map((t) => (
                               <option key={t.id} value={t.id}>
-                                {t.nama_tipe} (Tersedia: {t.stok_tersedia ?? 0})
+                                {t.nama_tipe} (Tersedia: {t.mode_stok === 'roll_meter' && t.cable_summary ? `${t.cable_summary.total_meter} m` : (t.stok_tersedia ?? 0)})
                               </option>
                             ))}
                           </select>
@@ -1548,6 +1579,44 @@ export const TechnicianRequestsView: React.FC = () => {
                               value={reqKodeId.trim() ? '1' : reqJumlah}
                               onChange={(e) => setReqJumlah(e.target.value.replace(/\D/g, ''))}
                               className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold text-slate-900 dark:text-slate-100"
+                            />
+                          </div>
+                        </div>
+                      ) : selectedTipe?.mode_stok === 'roll_meter' ? (
+                        <div className="space-y-2.5">
+                          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                              <span className="font-semibold text-slate-800 dark:text-slate-200">
+                                Ringkasan Roll Kabel Tersedia
+                              </span>
+                              <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                {selectedTipe.cable_summary
+                                  ? `${selectedTipe.cable_summary.total_meter} m (${selectedTipe.cable_summary.roll_utuh} utuh · ${selectedTipe.cable_summary.roll_terbuka} terbuka)`
+                                  : `${selectedTipe.stok_tersedia ?? 0} m`}
+                              </span>
+                            </div>
+                            {selectedTipe.cable_summary && selectedTipe.cable_summary.open_rolls.length > 0 && (
+                              <p className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
+                                Roll terbuka: {selectedTipe.cable_summary.open_rolls.map((r) => `${r.kode_id} (${r.length_remaining} m)`).join(', ')}
+                              </p>
+                            )}
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              Sistem otomatis memotong secara FIFO dari roll terbuka dengan sisa terkecil dahulu, lalu roll utuh terlama.
+                            </p>
+                          </div>
+                          <div>
+                            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                              Panjang Dibutuhkan (meter) *
+                            </label>
+                            <input
+                              type="number"
+                              min={0.01}
+                              step="0.01"
+                              required
+                              placeholder="Contoh: 85.5"
+                              value={reqJumlah}
+                              onChange={(e) => setReqJumlah(e.target.value)}
+                              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums"
                             />
                           </div>
                         </div>

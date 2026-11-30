@@ -15,7 +15,7 @@ export interface BagToolEntry {
   nama_tipe: string;
   kategori_barang?: 'Alat' | 'Barang Habis Pakai';
   tipe_stok?: string;
-  mode_stok?: 'per_id' | 'jumlah';
+  mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
   jumlah: number;
   kode_id?: string | null;
   catatan?: string | null;
@@ -74,7 +74,10 @@ export class BagService {
               ? entry.kategori_barang
               : 'Alat',
           tipe_stok: entry.tipe_stok ? String(entry.tipe_stok) : 'unit',
-          mode_stok: entry.mode_stok === 'per_id' ? 'per_id' : 'jumlah',
+          mode_stok:
+            entry.mode_stok === 'per_id' || entry.mode_stok === 'roll_meter'
+              ? entry.mode_stok
+              : 'jumlah',
           jumlah: kodeId ? 1 : qty,
           kode_id: kodeId,
           catatan: entry.catatan ? String(entry.catatan).trim() : null
@@ -90,7 +93,7 @@ export class BagService {
     nama_tipe: string;
     kategori_barang: 'Alat' | 'Barang Habis Pakai';
     tipe_stok: string;
-    mode_stok: 'per_id' | 'jumlah';
+    mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
     stok_tersedia: number;
   }>): Promise<ToolBagRecord> {
     let parsed: unknown = [];
@@ -140,7 +143,7 @@ export class BagService {
       nama_tipe: string;
       kategori_barang: 'Alat' | 'Barang Habis Pakai';
       tipe_stok: string;
-      mode_stok: 'per_id' | 'jumlah';
+      mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
       stok_tersedia: number;
     }>();
 
@@ -151,7 +154,10 @@ export class BagService {
           nama_tipe: t.nama_tipe,
           kategori_barang: p.kategori_barang === 'Alat' ? 'Alat' : 'Barang Habis Pakai',
           tipe_stok: p.tipe_stok || 'unit',
-          mode_stok: t.mode_stok === 'per_id' ? 'per_id' : 'jumlah',
+          mode_stok:
+            t.mode_stok === 'per_id' || t.mode_stok === 'roll_meter'
+              ? t.mode_stok
+              : 'jumlah',
           stok_tersedia: Number(t.stok_tersedia || 0)
         });
       }

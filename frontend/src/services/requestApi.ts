@@ -48,7 +48,7 @@ export interface RequestRecord {
   nama_produk?: string;
   kategori_barang?: 'Alat' | 'Barang Habis Pakai';
   tipe_stok?: string;
-  mode_stok?: 'per_id' | 'jumlah';
+  mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
   kode_box?: string;
   held_duration_ms?: number | null;
   request_type?: 'ambil' | 'kembalikan' | 'beli';

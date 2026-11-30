@@ -1,0 +1,729 @@
+/**
+ * Cable Ticket Integration Router (/api/integrasi/ticket/*)
+ * FieldOps IT — Integrasi Pemakaian Kabel dari Web Ticket
+ * - Autentikasi X-API-Key (SHA-256 + crypto.timingSafeEqual) terhadap tabel api_keys
+ * - Sliding-window rate limiter & audit log ticket_integration_logs
+ * - Idempoten ketat per (ticket_id, jenis_kabel):
+ *   * meter sama -> HTTP 200 { idempotent: true, duplicate: true } tanpa potong ulang
+ *   * meter berbeda -> revert potongan lama lalu potong ulang secara atomik { updated: true }
+ * - Revert pembatalan DELETE tanpa menghapus histori transaksi
+ */
+
+import crypto from 'crypto';
+import express from 'express';
+import { executeQuery, runTransaction } from '../db/database';
+import { CableStockService, toCm, withTipeLock } from '../services/cableStockService';
+import { WhatsappAlertService } from '../services/whatsappAlertService';
+import { getErrorMessage } from '../utils/errorUtils';
+import { parseToDate } from '../utils/timezone';
+
+interface ApiKeyRecord {
+  id: string;
+  name: string;
+  api_key_hash: string;
+  system_name: string;
+  allowed_actions?: string | string[] | null;
+  expires_at?: string | null;
+  rate_limit_per_min?: number | null;
+  is_active: boolean | number;
+}
+
+interface CableTipeRow {
+  id: number;
+  produk_id: number;
+  nama_tipe: string;
+  prefix_id?: string | null;
+  mode_stok: string;
+  roll_length_default?: number | null;
+  produk_nama: string;
+  tipe_stok?: string;
+  jenis_nama?: string;
+}
+
+interface UserLookupRow {
+  id: string;
+  username: string;
+  name: string;
+  email?: string;
+  role: string;
+  status: string;
+}
+
+const router = express.Router();
+const SHA256_HEX_REGEX = /^[a-f0-9]{64}$/i;
+
+// Sliding-window rate limiter (per API key rate_limit_per_min, default 60/min)
+const rateBuckets = new Map<string, number[]>();
+const RATE_WINDOW_MS = 60_000;
+
+function checkRateLimit(
+  bucketKey: string,
+  limitPerMin: number
+): { allowed: boolean; limit: number; remaining: number; retryAfterSeconds: number } {
+  const safeLimit = Math.max(1, Math.min(5000, Math.floor(Number(limitPerMin) || 60)));
+  const now = Date.now();
+  const cutoff = now - RATE_WINDOW_MS;
+  const prev = rateBuckets.get(bucketKey) || [];
+  const active = prev.filter((t) => t > cutoff);
+  if (active.length >= safeLimit) {
+    const oldest = active[0] || now;
+    const retryAfterSeconds = Math.max(1, Math.ceil((oldest + RATE_WINDOW_MS - now) / 1000));
+    rateBuckets.set(bucketKey, active);
+    return { allowed: false, limit: safeLimit, remaining: 0, retryAfterSeconds };
+  }
+  active.push(now);
+  rateBuckets.set(bucketKey, active);
+  return {
+    allowed: true,
+    limit: safeLimit,
+    remaining: Math.max(0, safeLimit - active.length),
+    retryAfterSeconds: 0
+  };
+}
+
+function parseAllowedActions(raw: string | string[] | null | undefined): string[] {
+  if (Array.isArray(raw)) return raw.map(String);
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.map(String);
+    } catch {
+      return ['tickets.consume', 'inventory.read'];
+    }
+  }
+  return ['tickets.consume', 'inventory.read'];
+}
+
+async function authenticateIntegrationKey(
+  req: express.Request,
+  res: express.Response,
+  requiredAction: 'inventory.read' | 'tickets.consume' | 'tickets.refund',
+  fallbackAction?: 'tickets.consume'
+): Promise<{
+  valid: boolean;
+  statusCode?: number;
+  code?: string;
+  eventType?: 'AUTH_FAILED' | 'RATE_LIMITED';
+  retryAfterSeconds?: number;
+  error?: string;
+  keyRecord?: ApiKeyRecord;
+}> {
+  const apiKeyHeader = req.headers['x-api-key'] || req.headers['x-app-api-key'];
+  const authHeader = req.headers['authorization'];
+  const bearerKey = typeof authHeader === 'string' && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const rawKey = String((Array.isArray(apiKeyHeader) ? apiKeyHeader[0] : apiKeyHeader) || bearerKey || '').trim();
+
+  if (!rawKey) {
+    return {
+      valid: false,
+      statusCode: 401,
+      code: 'INVALID_KEY',
+      error: 'API Key wajib disertakan pada header X-API-Key.'
+    };
+  }
+
+  const keyHash = crypto.createHash('sha256').update(rawKey).digest('hex');
+  const rows = await executeQuery<ApiKeyRecord>('SELECT * FROM api_keys WHERE api_key_hash = ?', [keyHash]);
+  const matched = rows[0];
+
+  if (!matched || !SHA256_HEX_REGEX.test(matched.api_key_hash || '')) {
+    return {
+      valid: false,
+      statusCode: 401,
+      code: 'INVALID_KEY',
+      error: 'API Key tidak valid atau telah dicabut.'
+    };
+  }
+
+  const providedBuf = Buffer.from(keyHash, 'hex');
+  const storedBuf = Buffer.from(matched.api_key_hash.toLowerCase(), 'hex');
+  if (providedBuf.length !== storedBuf.length || !crypto.timingSafeEqual(providedBuf, storedBuf)) {
+    return {
+      valid: false,
+      statusCode: 401,
+      code: 'INVALID_KEY',
+      error: 'API Key tidak valid atau telah dicabut.'
+    };
+  }
+
+  if (!matched.is_active) {
+    return {
+      valid: false,
+      statusCode: 401,
+      code: 'INVALID_KEY',
+      eventType: 'AUTH_FAILED',
+      keyRecord: matched,
+      error: 'API Key sedang dinonaktifkan.'
+    };
+  }
+
+  if (matched.expires_at) {
+    const expDate = parseToDate(matched.expires_at);
+    if (expDate && expDate.getTime() <= Date.now()) {
+      return {
+        valid: false,
+        statusCode: 401,
+        code: 'INVALID_KEY',
+        eventType: 'AUTH_FAILED',
+        keyRecord: matched,
+        error: 'API Key telah kedaluwarsa. Perpanjang atau buat kunci baru di menu API Keys.'
+      };
+    }
+  }
+
+  const rateLimitPerMin = Number(matched.rate_limit_per_min || 60);
+  const rl = checkRateLimit(`key:${matched.id}`, rateLimitPerMin);
+  res.setHeader('X-RateLimit-Limit', String(rl.limit));
+  res.setHeader('X-RateLimit-Remaining', String(rl.remaining));
+
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSeconds));
+    return {
+      valid: false,
+      statusCode: 429,
+      code: 'RATE_LIMITED',
+      eventType: 'RATE_LIMITED',
+      retryAfterSeconds: rl.retryAfterSeconds,
+      keyRecord: matched,
+      error: `Batas rate limit (${rl.limit} permintaan/menit) terlampaui. Coba lagi dalam ${rl.retryAfterSeconds} detik.`
+    };
+  }
+
+  const allowed = parseAllowedActions(matched.allowed_actions);
+  const hasPermission = allowed.includes(requiredAction) || (fallbackAction ? allowed.includes(fallbackAction) : false);
+  if (!hasPermission) {
+    return {
+      valid: false,
+      statusCode: 403,
+      code: 'FORBIDDEN',
+      eventType: 'AUTH_FAILED',
+      keyRecord: matched,
+      error: `API Key tidak memiliki izin "${requiredAction}".`
+    };
+  }
+
+  await executeQuery('UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?', [matched.id]).catch(() => {});
+
+  return { valid: true, keyRecord: matched };
+}
+
+async function logIntegrationEvent(input: {
+  eventType:
+    | 'CONSUME_SUCCESS'
+    | 'CONSUME_FAILED'
+    | 'CONSUME_IDEMPOTENT'
+    | 'REFUND_SUCCESS'
+    | 'REFUND_FAILED'
+    | 'STOCK_READ'
+    | 'AUTH_FAILED'
+    | 'RATE_LIMITED';
+  httpStatus: number;
+  ticketId?: string | null;
+  systemName?: string | null;
+  technicianName?: string | null;
+  apiKeyId?: string | null;
+  apiKeyName?: string | null;
+  actorName?: string | null;
+  activityId?: string | null;
+  items?: Array<{ sku?: string; name?: string; quantity: number; remainingQty?: number; unit?: string }> | null;
+  message: string;
+}) {
+  try {
+    const id = `tlog-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    await executeQuery(
+      `INSERT INTO ticket_integration_logs
+        (id, event_type, source, http_status, ticket_id, ticket_title, system_name, technician_name, api_key_id, api_key_name, actor_name, activity_id, items_json, message)
+       VALUES (?, ?, 'WEBHOOK', ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        input.eventType,
+        input.httpStatus,
+        input.ticketId ? String(input.ticketId).slice(0, 128) : null,
+        input.systemName ? String(input.systemName).slice(0, 128) : null,
+        input.technicianName ? String(input.technicianName).slice(0, 128) : null,
+        input.apiKeyId ? String(input.apiKeyId).slice(0, 64) : null,
+        input.apiKeyName ? String(input.apiKeyName).slice(0, 128) : null,
+        input.actorName ? String(input.actorName).slice(0, 128) : null,
+        input.activityId ? String(input.activityId).slice(0, 64) : null,
+        input.items ? JSON.stringify(input.items) : null,
+        String(input.message || '').slice(0, 1000)
+      ]
+    );
+  } catch {
+    // Non-blocking audit logging
+  }
+}
+
+async function listActiveCableTipes(): Promise<CableTipeRow[]> {
+  return await executeQuery<CableTipeRow>(
+    `SELECT t.id, t.produk_id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default,
+            p.nama as produk_nama, p.tipe_stok, j.nama as jenis_nama
+     FROM tipe t
+     JOIN produk p ON t.produk_id = p.id
+     JOIN jenis j ON p.jenis_id = j.id
+     WHERE t.aktif = 1 AND p.aktif = 1 AND t.mode_stok = 'roll_meter'
+     ORDER BY p.nama ASC, t.nama_tipe ASC`
+  );
+}
+
+async function resolveCableTipe(jenisKabel: string): Promise<CableTipeRow | null> {
+  const q = String(jenisKabel || '').trim();
+  if (!q) return null;
+  const qUpper = q.toUpperCase();
+  const list = await listActiveCableTipes();
+
+  return (
+    list.find((t) => (t.prefix_id || '').trim().toUpperCase() === qUpper) ||
+    list.find((t) => `TIPE-${t.id}` === qUpper || String(t.id) === q) ||
+    list.find((t) => t.nama_tipe.trim().toUpperCase() === qUpper) ||
+    list.find((t) => `${t.produk_nama} - ${t.nama_tipe}`.trim().toUpperCase() === qUpper) ||
+    list.find((t) => t.produk_nama.trim().toUpperCase() === qUpper) ||
+    null
+  );
+}
+
+async function resolveUserActor(identifier: string): Promise<UserLookupRow | null> {
+  const clean = String(identifier || '').trim();
+  if (!clean) return null;
+  const qLower = clean.toLowerCase();
+  const users = await executeQuery<UserLookupRow>('SELECT id, username, name, email, role, status FROM users');
+  const activeUsers = (Array.isArray(users) ? users : []).filter(
+    (u) => String(u.status || '').toUpperCase() === 'ACTIVE'
+  );
+  return (
+    activeUsers.find((u) => String(u.id).toLowerCase() === qLower) ||
+    activeUsers.find((u) => String(u.username || '').toLowerCase().trim() === qLower) ||
+    activeUsers.find((u) => String(u.email || '').toLowerCase().trim() === qLower) ||
+    activeUsers.find((u) => String(u.name || '').toLowerCase().trim() === qLower) ||
+    null
+  );
+}
+
+/**
+ * GET /api/integrasi/ticket/jenis-kabel
+ * Daftar jenis kabel aktif dengan sisa total meter, roll utuh, dan rincian roll terbuka
+ */
+router.get('/jenis-kabel', async (req, res) => {
+  try {
+    const auth = await authenticateIntegrationKey(req, res, 'inventory.read');
+    if (!auth.valid) {
+      await logIntegrationEvent({
+        eventType: auth.eventType || 'AUTH_FAILED',
+        httpStatus: auth.statusCode || 401,
+        apiKeyId: auth.keyRecord?.id,
+        apiKeyName: auth.keyRecord?.name,
+        message: auth.error || 'Autentikasi gagal.'
+      });
+      return res.status(auth.statusCode || 401).json({
+        ok: false,
+        code: auth.code,
+        message: auth.error,
+        retryable: auth.statusCode === 429,
+        ...(auth.retryAfterSeconds ? { retryAfterSeconds: auth.retryAfterSeconds } : {})
+      });
+    }
+
+    const tipes = await listActiveCableTipes();
+    const items = [];
+    for (const t of tipes) {
+      const summary = await CableStockService.getCableSummaryByTipe(t.id);
+      items.push({
+        tipe_id: t.id,
+        kode: t.prefix_id || `TIPE-${t.id}`,
+        nama: `${t.produk_nama} - ${t.nama_tipe}`,
+        produk_nama: t.produk_nama,
+        tipe_nama: t.nama_tipe,
+        jenis_nama: t.jenis_nama || '',
+        roll_length_default: t.roll_length_default ?? null,
+        total_meter: summary.total_meter,
+        roll_utuh: summary.roll_utuh,
+        roll_terbuka: summary.roll_terbuka,
+        roll_habis: summary.roll_habis,
+        open_rolls: summary.open_rolls
+      });
+    }
+
+    await logIntegrationEvent({
+      eventType: 'STOCK_READ',
+      httpStatus: 200,
+      systemName: auth.keyRecord?.system_name,
+      apiKeyId: auth.keyRecord?.id,
+      apiKeyName: auth.keyRecord?.name,
+      message: `Pembacaan daftar jenis kabel aktif (${items.length} varian).`
+    });
+
+    return res.json({ ok: true, success: true, items });
+  } catch (err) {
+    return res.status(500).json({ ok: false, code: 'INTERNAL_ERROR', message: getErrorMessage(err) });
+  }
+});
+
+/**
+ * POST /api/integrasi/ticket/pemakaian-kabel
+ * Body: { ticket_id, jenis_kabel, meter, user, catatan? }
+ */
+router.post('/pemakaian-kabel', async (req, res) => {
+  const auth = await authenticateIntegrationKey(req, res, 'tickets.consume');
+  if (!auth.valid) {
+    await logIntegrationEvent({
+      eventType: auth.eventType || 'AUTH_FAILED',
+      httpStatus: auth.statusCode || 401,
+      apiKeyId: auth.keyRecord?.id,
+      apiKeyName: auth.keyRecord?.name,
+      message: auth.error || 'Autentikasi gagal.'
+    });
+    return res.status(auth.statusCode || 401).json({
+      ok: false,
+      code: auth.code,
+      message: auth.error,
+      retryable: auth.statusCode === 429,
+      ...(auth.retryAfterSeconds ? { retryAfterSeconds: auth.retryAfterSeconds } : {})
+    });
+  }
+
+  const rawTicketId = req.body?.ticket_id;
+  const rawJenisKabel = req.body?.jenis_kabel;
+  const rawMeter = req.body?.meter;
+  const rawUser = req.body?.user;
+  const rawCatatan = req.body?.catatan;
+
+  const ticketId = typeof rawTicketId === 'string' || typeof rawTicketId === 'number' ? String(rawTicketId).trim() : '';
+  const jenisKabel = typeof rawJenisKabel === 'string' || typeof rawJenisKabel === 'number' ? String(rawJenisKabel).trim() : '';
+  const userIdent = typeof rawUser === 'string' ? rawUser.trim() : '';
+  const meterNum = Number(rawMeter);
+
+  if (!ticketId || !jenisKabel || !userIdent || !Number.isFinite(meterNum) || meterNum <= 0) {
+    const msg = 'Payload wajib memuat ticket_id, jenis_kabel, meter (> 0), dan user yang valid.';
+    await logIntegrationEvent({
+      eventType: 'CONSUME_FAILED',
+      httpStatus: 400,
+      ticketId: ticketId || null,
+      systemName: auth.keyRecord?.system_name,
+      technicianName: userIdent || null,
+      apiKeyId: auth.keyRecord?.id,
+      apiKeyName: auth.keyRecord?.name,
+      message: msg
+    });
+    return res.status(400).json({ ok: false, code: 'VALIDATION_ERROR', message: msg });
+  }
+
+  try {
+    const tipe = await resolveCableTipe(jenisKabel);
+    if (!tipe) {
+      const msg = `Jenis kabel "${jenisKabel}" tidak ditemukan atau belum dikonfigurasi dalam mode Roll (meter).`;
+      await logIntegrationEvent({
+        eventType: 'CONSUME_FAILED',
+        httpStatus: 404,
+        ticketId,
+        systemName: auth.keyRecord?.system_name,
+        technicianName: userIdent,
+        apiKeyId: auth.keyRecord?.id,
+        apiKeyName: auth.keyRecord?.name,
+        message: msg
+      });
+      return res.status(404).json({ ok: false, code: 'SKU_NOT_FOUND', message: msg });
+    }
+
+    const maxAllowedMeters = Math.max(Number(tipe.roll_length_default || 1000) * 10, 20000);
+    if (meterNum > maxAllowedMeters) {
+      const msg = `Panjang meter (${meterNum} m) melebihi batas wajar maksimum (${maxAllowedMeters} m) per tiket.`;
+      await logIntegrationEvent({
+        eventType: 'CONSUME_FAILED',
+        httpStatus: 400,
+        ticketId,
+        systemName: auth.keyRecord?.system_name,
+        technicianName: userIdent,
+        apiKeyId: auth.keyRecord?.id,
+        apiKeyName: auth.keyRecord?.name,
+        message: msg
+      });
+      return res.status(400).json({ ok: false, code: 'VALIDATION_ERROR', message: msg });
+    }
+
+    const actorUser = await resolveUserActor(userIdent);
+    if (!actorUser) {
+      const msg = `Pengguna/teknisi "${userIdent}" tidak ditemukan atau tidak aktif di sistem.`;
+      await logIntegrationEvent({
+        eventType: 'CONSUME_FAILED',
+        httpStatus: 400,
+        ticketId,
+        systemName: auth.keyRecord?.system_name,
+        technicianName: userIdent,
+        apiKeyId: auth.keyRecord?.id,
+        apiKeyName: auth.keyRecord?.name,
+        message: msg
+      });
+      return res.status(400).json({ ok: false, code: 'USER_NOT_FOUND', message: msg });
+    }
+
+    const result = await withTipeLock(tipe.id, async () => {
+          const existing = await CableStockService.findActiveTicketTransaction(ticketId, tipe.id);
+
+          if (existing) {
+            const existingCm = toCm(Number(existing.requested_meters || 0));
+            const newCm = toCm(meterNum);
+
+            if (existingCm === newCm) {
+              const summary = await CableStockService.getCableSummaryByTipe(tipe.id);
+              return {
+                httpStatus: 200,
+                payload: {
+                  ok: true,
+                  idempotent: true,
+                  duplicate: true,
+                  updated: false,
+                  message: `Pemakaian kabel tiket "${ticketId}" (${existing.requested_meters} m) sudah tercatat sebelumnya.`,
+                  ticket_id: ticketId,
+                  jenis_kabel: tipe.prefix_id || `TIPE-${tipe.id}`,
+                  tipe_id: tipe.id,
+                  transaction_id: existing.id,
+                  id_aktivitas: existing.id_aktivitas,
+                  meters_recorded: Number(existing.requested_meters),
+                  summary_after: summary
+                }
+              };
+            }
+
+            const updatedRes = await runTransaction(async (conn) => {
+              await CableStockService.revertCableUsage(existing.id, actorUser.id, {
+                conn,
+                _skipLock: true,
+                reason: `Pembaruan meter tiket #${ticketId}: membatalkan potongan lama (${existing.requested_meters} m)`
+              });
+              const consumed = await CableStockService.consumeCable(
+                {
+                  tipeId: tipe.id,
+                  meters: meterNum,
+                  userId: actorUser.id,
+                  actorId: actorUser.id,
+                  actorName: actorUser.name,
+                  recordedById: actorUser.id,
+                  recordedByName: `${auth.keyRecord?.name || 'Ticket Webhook'} -> ${actorUser.name}`,
+                  recordedByRole: actorUser.role,
+                  source: 'TICKET',
+                  externalRef: ticketId,
+                  recipientDestination: actorUser.name,
+                  catatan:
+                    typeof rawCatatan === 'string' && rawCatatan.trim()
+                      ? rawCatatan.trim()
+                      : `Pembaruan pemakaian kabel tiket #${ticketId} (${meterNum} m) oleh ${actorUser.name}`,
+                  skipWaAlert: true
+                },
+                { conn, _skipLock: true }
+              );
+              return consumed;
+            });
+
+            WhatsappAlertService.evaluateAndNotifyCable(tipe.id, {
+              stokMinus: updatedRes.stok_minus,
+              deficitMeters: updatedRes.deficit_meters,
+              triggerSource: `Pembaruan Tiket ${ticketId}`
+            }).catch(() => {});
+
+            return {
+              httpStatus: 200,
+              payload: {
+                ok: true,
+                idempotent: false,
+                duplicate: false,
+                updated: true,
+                message: `Pemakaian kabel tiket "${ticketId}" diperbarui dari ${existing.requested_meters} m menjadi ${updatedRes.requested_meters} m.`,
+                ticket_id: ticketId,
+                jenis_kabel: tipe.prefix_id || `TIPE-${tipe.id}`,
+                tipe_id: tipe.id,
+                previous_transaction_id: existing.id,
+                transaction_id: updatedRes.transaction_id,
+                id_aktivitas: updatedRes.id_aktivitas,
+                meters_recorded: updatedRes.requested_meters,
+                meters_deducted: updatedRes.meters_deducted,
+                stok_minus: updatedRes.stok_minus,
+                deficit_meters: updatedRes.deficit_meters,
+                deductions: updatedRes.deductions,
+                summary_after: updatedRes.summary_after
+              }
+            };
+          }
+
+          const createdRes = await CableStockService.consumeCable(
+            {
+              tipeId: tipe.id,
+              meters: meterNum,
+              userId: actorUser.id,
+              actorId: actorUser.id,
+              actorName: actorUser.name,
+              recordedById: actorUser.id,
+              recordedByName: `${auth.keyRecord?.name || 'Ticket Webhook'} -> ${actorUser.name}`,
+              recordedByRole: actorUser.role,
+              source: 'TICKET',
+              externalRef: ticketId,
+              recipientDestination: actorUser.name,
+              catatan:
+                typeof rawCatatan === 'string' && rawCatatan.trim()
+                  ? rawCatatan.trim()
+                  : `Pemakaian kabel tiket #${ticketId} (${meterNum} m) oleh ${actorUser.name}`,
+              skipWaAlert: true
+            },
+            { _skipLock: true }
+          );
+
+          WhatsappAlertService.evaluateAndNotifyCable(tipe.id, {
+            stokMinus: createdRes.stok_minus,
+            deficitMeters: createdRes.deficit_meters,
+            triggerSource: `Integrasi Tiket ${ticketId}`
+          }).catch(() => {});
+
+          return {
+            httpStatus: 201,
+            payload: {
+              ok: true,
+              idempotent: false,
+              duplicate: false,
+              updated: false,
+              message: `Pemakaian kabel tiket "${ticketId}" (${createdRes.requested_meters} m) berhasil dicatat.`,
+              ticket_id: ticketId,
+              jenis_kabel: tipe.prefix_id || `TIPE-${tipe.id}`,
+              tipe_id: tipe.id,
+              transaction_id: createdRes.transaction_id,
+              id_aktivitas: createdRes.id_aktivitas,
+              meters_recorded: createdRes.requested_meters,
+              meters_deducted: createdRes.meters_deducted,
+              stok_minus: createdRes.stok_minus,
+              deficit_meters: createdRes.deficit_meters,
+              deductions: createdRes.deductions,
+              summary_after: createdRes.summary_after
+            }
+          };
+        });
+
+    await logIntegrationEvent({
+      eventType: result!.payload.idempotent ? 'CONSUME_IDEMPOTENT' : 'CONSUME_SUCCESS',
+      httpStatus: result!.httpStatus,
+      ticketId,
+      systemName: auth.keyRecord?.system_name,
+      technicianName: actorUser.name,
+      apiKeyId: auth.keyRecord?.id,
+      apiKeyName: auth.keyRecord?.name,
+      actorName: actorUser.name,
+      activityId: result!.payload.id_aktivitas,
+      items: [
+        {
+          sku: tipe.prefix_id || `TIPE-${tipe.id}`,
+          name: `${tipe.produk_nama} - ${tipe.nama_tipe}`,
+          quantity: result!.payload.meters_recorded,
+          remainingQty: result!.payload.summary_after.total_meter,
+          unit: 'meter'
+        }
+      ],
+      message: result!.payload.message
+    });
+
+    return res.status(result!.httpStatus).json(result!.payload);
+  } catch (err) {
+    const msg = getErrorMessage(err, 'Gagal mencatat pemakaian kabel.');
+    await logIntegrationEvent({
+      eventType: 'CONSUME_FAILED',
+      httpStatus: 500,
+      ticketId,
+      systemName: auth.keyRecord?.system_name,
+      technicianName: userIdent,
+      apiKeyId: auth.keyRecord?.id,
+      apiKeyName: auth.keyRecord?.name,
+      message: msg
+    });
+    return res.status(500).json({ ok: false, code: 'INTERNAL_ERROR', message: msg });
+  }
+});
+
+/**
+ * DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id
+ * Membatalkan pemakaian kabel untuk tiket terkait dan mengembalikan meter ke roll asal (tanpa menghapus baris transaksi)
+ */
+router.delete('/pemakaian-kabel/:ticket_id', async (req, res) => {
+  const auth = await authenticateIntegrationKey(req, res, 'tickets.refund', 'tickets.consume');
+  if (!auth.valid) {
+    await logIntegrationEvent({
+      eventType: auth.eventType || 'AUTH_FAILED',
+      httpStatus: auth.statusCode || 401,
+      apiKeyId: auth.keyRecord?.id,
+      apiKeyName: auth.keyRecord?.name,
+      message: auth.error || 'Autentikasi gagal.'
+    });
+    return res.status(auth.statusCode || 401).json({
+      ok: false,
+      code: auth.code,
+      message: auth.error,
+      retryable: auth.statusCode === 429,
+      ...(auth.retryAfterSeconds ? { retryAfterSeconds: auth.retryAfterSeconds } : {})
+    });
+  }
+
+  const ticketId = String(req.params.ticket_id || '').trim();
+  const jenisKabelFilter = req.query.jenis_kabel ? String(req.query.jenis_kabel).trim() : req.body?.jenis_kabel ? String(req.body.jenis_kabel).trim() : '';
+  const userIdent = req.body?.user ? String(req.body.user).trim() : req.query.user ? String(req.query.user).trim() : '';
+
+  if (!ticketId) {
+    return res.status(400).json({ ok: false, code: 'VALIDATION_ERROR', message: 'ticket_id wajib diisi.' });
+  }
+
+  try {
+    let filterTipeId: number | undefined;
+    if (jenisKabelFilter) {
+      const tipe = await resolveCableTipe(jenisKabelFilter);
+      if (!tipe) {
+        return res.status(404).json({ ok: false, code: 'SKU_NOT_FOUND', message: `Jenis kabel "${jenisKabelFilter}" tidak ditemukan.` });
+      }
+      filterTipeId = tipe.id;
+    }
+
+    const activeRows = await executeQuery<{ id: string; cable_tipe_id: number; requested_meters: number; actor_id?: string; pelaku_id?: string }>(
+      `SELECT id, cable_tipe_id, requested_meters, actor_id, pelaku_id
+       FROM transaksi
+       WHERE source = 'TICKET' AND external_ref = ? AND tx_status = 'AKTIF'`,
+      [ticketId]
+    );
+
+    const matching = activeRows.filter((tx) => (filterTipeId ? Number(tx.cable_tipe_id) === filterTipeId : true));
+    if (matching.length === 0) {
+      return res.status(404).json({
+        ok: false,
+        code: 'NOT_FOUND',
+        message: `Tidak ada pemakaian kabel aktif untuk tiket "${ticketId}".`
+      });
+    }
+
+    let actorUserId = matching[0].actor_id || matching[0].pelaku_id || 'system';
+    if (userIdent) {
+      const resolved = await resolveUserActor(userIdent);
+      if (resolved) actorUserId = resolved.id;
+    }
+
+    const revertedList = [];
+    for (const tx of matching) {
+      const rev = await CableStockService.revertCableUsage(tx.id, actorUserId, {
+        reason: `Pembatalan pemakaian kabel tiket #${ticketId}`
+      });
+      revertedList.push(rev);
+    }
+
+    await logIntegrationEvent({
+      eventType: 'REFUND_SUCCESS',
+      httpStatus: 200,
+      ticketId,
+      systemName: auth.keyRecord?.system_name,
+      apiKeyId: auth.keyRecord?.id,
+      apiKeyName: auth.keyRecord?.name,
+      message: `Pembatalan pemakaian kabel tiket "${ticketId}" (${revertedList.length} transaksi dikembalikan ke roll asal).`
+    });
+
+    return res.json({
+      ok: true,
+      ticket_id: ticketId,
+      reverted_count: revertedList.length,
+      reverted_transactions: revertedList
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, code: 'INTERNAL_ERROR', message: getErrorMessage(err) });
+  }
+});
+
+export default router;

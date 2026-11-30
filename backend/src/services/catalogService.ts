@@ -8,6 +8,7 @@ import { executeQuery, runTransaction } from '../db/database';
 import { ActivityLogService } from './activityLogService';
 import { TrashService } from './trashService';
 import { ThresholdResolution, WhatsappAlertService } from './whatsappAlertService';
+import type { CableSummary } from './cableStockService';
 
 export interface AtributOpsi {
   id: number;
@@ -122,9 +123,10 @@ export interface Tipe {
   nama_tipe: string;
   catatan?: string | null;
   sumber_id: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
-  mode_stok: 'per_id' | 'jumlah';
+  mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
   prefix_id?: string | null;
   pola_id?: string | null;
+  roll_length_default?: number | null;
   id_dikunci: boolean | number;
   aktif: boolean | number;
   dibuat_pada: string;
@@ -133,6 +135,7 @@ export interface Tipe {
   stok_dipesan?: number;
   stok_rusak?: number;
   stok_per_kondisi?: TipeStockBreakdown;
+  cable_summary?: CableSummary | null;
   sebaran_box?: TipeBoxDistribution[];
   riwayat_terakhir?: TipeHistoryEntry[];
   nilai_atribut?: TipeNilaiView[];
@@ -203,7 +206,60 @@ export class CatalogService {
   /**
    * Helper tunggal untuk menghitung stok fisik, rusak, dan breakdown kondisi per tipe
    */
-  private static async computeTipeStockSummary(tipeId: number): Promise<TipeStockSummary> {
+  private static async computeTipeStockSummary(tipeId: number, modeStok?: string): Promise<TipeStockSummary> {
+    let resolvedMode = modeStok;
+    if (!resolvedMode) {
+      const modeRows = await executeQuery<{ mode_stok?: string }>(
+        'SELECT t.mode_stok FROM tipe t WHERE t.id = ?',
+        [tipeId]
+      );
+      resolvedMode = modeRows?.[0]?.mode_stok;
+    }
+
+    if (resolvedMode === 'roll_meter') {
+      const cableRows = await executeQuery<{
+        total_meter?: number | string;
+        roll_utuh?: number | string;
+        roll_terbuka?: number | string;
+        roll_habis?: number | string;
+      }>(
+        `SELECT
+           COALESCE(SUM(length_remaining), 0) as total_meter,
+           SUM(CASE WHEN roll_status = 'UTUH' AND length_remaining > 0 THEN 1 ELSE 0 END) as roll_utuh,
+           SUM(CASE WHEN roll_status = 'TERBUKA' AND length_remaining > 0 THEN 1 ELSE 0 END) as roll_terbuka,
+           SUM(CASE WHEN roll_status = 'HABIS' OR length_remaining <= 0 THEN 1 ELSE 0 END) as roll_habis
+         FROM item
+         WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')`,
+        [tipeId]
+      );
+      const totalMeter = Number((Math.round(Number(cableRows[0]?.total_meter || 0) * 100) / 100).toFixed(2));
+      const physicalRows = await executeQuery<PhysicalCountRow>(
+        `SELECT
+           COUNT(id) as total,
+           SUM(CASE WHEN kondisi = 'Rusak' THEN 1 ELSE 0 END) as rusak,
+           SUM(CASE WHEN kondisi = 'Baru' THEN 1 ELSE 0 END) as baru,
+           SUM(CASE WHEN kondisi = 'Baik' OR kondisi IS NULL THEN 1 ELSE 0 END) as baik,
+           SUM(CASE WHEN kondisi = 'Perlu Perbaikan' THEN 1 ELSE 0 END) as perlu_perbaikan
+         FROM item
+         WHERE tipe_id = ? AND status = 'aktif'`,
+        [tipeId]
+      );
+      const row = physicalRows[0] || {};
+      const countRusak = Number(row.rusak || 0);
+      return {
+        stok_tersedia: totalMeter,
+        stok_dipesan: 0,
+        stok_rusak: countRusak,
+        stok_total: totalMeter,
+        stok_per_kondisi: {
+          baru: Number(row.baru || 0),
+          baik: Number(row.baik || 0),
+          perlu_perbaikan: Number(row.perlu_perbaikan || 0),
+          rusak: countRusak
+        }
+      };
+    }
+
     const physicalRows = await executeQuery<PhysicalCountRow & { dipesan?: number | string }>(
       `SELECT
          COUNT(id) as total,
@@ -1011,17 +1067,17 @@ export class CatalogService {
       p.kategori_barang = p.kategori_barang || 'Barang Habis Pakai';
       p.tipe_stok = p.tipe_stok || 'unit';
 
-      const tipes = await executeQuery<{ id: number }>('SELECT id FROM tipe WHERE produk_id = ? AND aktif = 1', [pId]);
+      const tipes = await executeQuery<{ id: number; mode_stok?: string }>('SELECT id, mode_stok FROM tipe WHERE produk_id = ? AND aktif = 1', [pId]);
       let totalAvailable = 0;
       let totalRusak = 0;
 
       for (const t of tipes) {
-        const summary = await this.computeTipeStockSummary(Number(t.id));
+        const summary = await this.computeTipeStockSummary(Number(t.id), t.mode_stok);
         totalAvailable += summary.stok_tersedia;
         totalRusak += summary.stok_rusak;
       }
 
-      p.total_stok = totalAvailable;
+      p.total_stok = Number(totalAvailable.toFixed(2));
       p.stok_rusak = totalRusak;
       p.total_tipe = Number(p.total_tipe || tipes.length);
     }
@@ -1066,7 +1122,7 @@ export class CatalogService {
           allOutOfStock = false;
         }
 
-        if (available === 0) {
+        if (available <= 0) {
           t.status_stok = 'habis';
           hasLowStockOrOutOfStock = true;
         } else if (available <= threshold.lowStockThreshold) {
@@ -1237,7 +1293,7 @@ export class CatalogService {
       `SELECT COUNT(*) as total
        FROM item i
        JOIN tipe t ON i.tipe_id = t.id
-       WHERE t.produk_id = ? AND i.status IN ('aktif', 'dipesan')`,
+       WHERE t.produk_id = ? AND i.status IN ('aktif', 'dipesan') AND (i.roll_status IS NULL OR i.roll_status != 'HABIS')`,
       [id]
     );
     const activeItems = Number(itemRows[0]?.total || 0);
@@ -1523,12 +1579,18 @@ export class CatalogService {
       }
 
       if (includeStock) {
-        const stockSummary = await this.computeTipeStockSummary(t.id);
+        const stockSummary = await this.computeTipeStockSummary(t.id, t.mode_stok);
         t.stok_tersedia = stockSummary.stok_tersedia;
         t.stok_dipesan = stockSummary.stok_dipesan;
         t.stok_rusak = stockSummary.stok_rusak;
         t.stok_total = stockSummary.stok_total;
         t.stok_per_kondisi = stockSummary.stok_per_kondisi;
+        if (t.mode_stok === 'roll_meter') {
+          const { CableStockService } = await import('./cableStockService');
+          t.cable_summary = await CableStockService.getCableSummaryByTipe(t.id);
+        } else {
+          t.cable_summary = null;
+        }
       }
 
       if (includeBoxDistribution) {
@@ -1567,11 +1629,18 @@ export class CatalogService {
     const t = rows[0];
     t.nilai_atribut = await this.getNilaiAtributTipe(id);
 
-    const stockSummary = await this.computeTipeStockSummary(t.id);
+    const stockSummary = await this.computeTipeStockSummary(t.id, t.mode_stok);
     t.stok_tersedia = stockSummary.stok_tersedia;
+    t.stok_dipesan = stockSummary.stok_dipesan;
     t.stok_rusak = stockSummary.stok_rusak;
     t.stok_total = stockSummary.stok_total;
     t.stok_per_kondisi = stockSummary.stok_per_kondisi;
+    if (t.mode_stok === 'roll_meter') {
+      const { CableStockService } = await import('./cableStockService');
+      t.cable_summary = await CableStockService.getCableSummaryByTipe(t.id);
+    } else {
+      t.cable_summary = null;
+    }
 
     return t;
   }
@@ -1609,6 +1678,8 @@ export class CatalogService {
     nama_tipe?: string;
     catatan?: string;
     sumber_id?: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+    roll_length_default?: number | null;
     prefix_id?: string;
     pola_id?: string;
     nilai_atribut?: NilaiAtributInput[];
@@ -1668,8 +1739,25 @@ export class CatalogService {
       throw new Error(`Tipe "${finalTipeName}" sudah terdaftar untuk produk "${prod.nama}".`);
     }
 
-    const sumberId = input.sumber_id || 'manual';
-    const modeStok = sumberId === 'tanpa_id' ? 'jumlah' : 'per_id';
+    let sumberId = input.sumber_id || (input.mode_stok === 'roll_meter' ? 'otomatis' : 'manual');
+    let modeStok: 'per_id' | 'jumlah' | 'roll_meter' =
+      input.mode_stok === 'roll_meter'
+        ? 'roll_meter'
+        : sumberId === 'tanpa_id'
+        ? 'jumlah'
+        : 'per_id';
+
+    let rollLengthDefault: number | null = null;
+    if (modeStok === 'roll_meter') {
+      if (sumberId === 'tanpa_id') {
+        throw new Error('Mode stok Roll (meter) membutuhkan ID roll (gunakan Otomatis, Manual, atau Scan SN).');
+      }
+      const parsedLen = Number(input.roll_length_default);
+      if (!Number.isFinite(parsedLen) || parsedLen <= 0) {
+        throw new Error('Panjang per roll standar (meter) wajib lebih besar dari 0 untuk mode Roll (meter).');
+      }
+      rollLengthDefault = Number((Math.round(parsedLen * 100) / 100).toFixed(2));
+    }
 
     return await runTransaction(async (conn) => {
       const inactiveDup = (await conn.query(
@@ -1686,8 +1774,8 @@ export class CatalogService {
       }
 
       const res = (await conn.query(
-        `INSERT INTO tipe (produk_id, nama_tipe, catatan, sumber_id, mode_stok, prefix_id, pola_id, id_dikunci, aktif)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1)`,
+        `INSERT INTO tipe (produk_id, nama_tipe, catatan, sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci, aktif)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1)`,
         [
           input.produk_id,
           finalTipeName,
@@ -1695,7 +1783,8 @@ export class CatalogService {
           sumberId,
           modeStok,
           input.prefix_id || null,
-          input.pola_id ? input.pola_id.trim() : null
+          input.pola_id ? input.pola_id.trim() : null,
+          rollLengthDefault
         ]
       )) as InsertResultRow;
 
@@ -1732,6 +1821,8 @@ export class CatalogService {
   static async updateAturanId(tipeId: number, input: {
     nama_tipe?: string;
     sumber_id: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+    roll_length_default?: number | null;
     prefix_id?: string;
     pola_id?: string;
     alasan: string;
@@ -1765,7 +1856,41 @@ export class CatalogService {
       }
     }
 
-    const modeStok = input.sumber_id === 'tanpa_id' ? 'jumlah' : 'per_id';
+    const targetModeStok: 'per_id' | 'jumlah' | 'roll_meter' =
+      input.mode_stok === 'roll_meter'
+        ? 'roll_meter'
+        : input.mode_stok === 'per_id' || input.mode_stok === 'jumlah'
+        ? (input.sumber_id === 'tanpa_id' ? 'jumlah' : 'per_id')
+        : existing.mode_stok === 'roll_meter'
+        ? 'roll_meter'
+        : input.sumber_id === 'tanpa_id'
+        ? 'jumlah'
+        : 'per_id';
+
+    const isRollBoundaryCross =
+      Boolean(existing.id_dikunci) &&
+      (targetModeStok === 'roll_meter' || existing.mode_stok === 'roll_meter') &&
+      targetModeStok !== existing.mode_stok;
+    if (isRollBoundaryCross) {
+      throw new Error(
+        'Mode stok Roll (meter) tidak dapat diubah langsung setelah memiliki stok/transaksi. Gunakan menu Migrasi Kabel Legacy untuk konversi ke mode Roll (meter).'
+      );
+    }
+
+    let rollLengthDefault: number | null = existing.roll_length_default ?? null;
+    if (targetModeStok === 'roll_meter') {
+      if (input.sumber_id === 'tanpa_id') {
+        throw new Error('Mode stok Roll (meter) membutuhkan ID roll (gunakan Otomatis, Manual, atau Scan SN).');
+      }
+      const candidateLen =
+        input.roll_length_default !== undefined ? Number(input.roll_length_default) : Number(existing.roll_length_default);
+      if (!Number.isFinite(candidateLen) || candidateLen <= 0) {
+        throw new Error('Panjang per roll standar (meter) wajib lebih besar dari 0 untuk mode Roll (meter).');
+      }
+      rollLengthDefault = Number((Math.round(candidateLen * 100) / 100).toFixed(2));
+    } else {
+      rollLengthDefault = null;
+    }
 
     await runTransaction(async (conn) => {
       if (nextNamaTipe !== existing.nama_tipe) {
@@ -1784,15 +1909,15 @@ export class CatalogService {
       }
 
       await conn.query(
-        `UPDATE tipe SET nama_tipe = ?, sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ? WHERE id = ?`,
-        [nextNamaTipe, input.sumber_id, modeStok, input.prefix_id || null, input.pola_id ? input.pola_id.trim() : null, tipeId]
+        `UPDATE tipe SET nama_tipe = ?, sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ?, roll_length_default = ? WHERE id = ?`,
+        [nextNamaTipe, input.sumber_id, targetModeStok, input.prefix_id || null, input.pola_id ? input.pola_id.trim() : null, rollLengthDefault, tipeId]
       );
 
       const renameNote = nextNamaTipe !== existing.nama_tipe ? `Nama: "${existing.nama_tipe}" -> "${nextNamaTipe}", ` : '';
       await ActivityLogService.recordActivity({
         aksi: 'koreksi_aturan_id',
         pelaku_id: userId,
-        catatan: `Koreksi Tipe & Aturan ID (${renameNote}Sumber: ${existing.sumber_id} -> ${input.sumber_id}): ${input.alasan}`
+        catatan: `Koreksi Tipe & Aturan ID (${renameNote}Sumber: ${existing.sumber_id} -> ${input.sumber_id}, Mode: ${targetModeStok}): ${input.alasan}`
       }, conn);
     });
 
@@ -1874,7 +1999,7 @@ export class CatalogService {
     }
 
     const itemRows = await executeQuery<TotalCountRow>(
-      `SELECT COUNT(*) as total FROM item WHERE tipe_id = ? AND status IN ('aktif', 'dipesan')`,
+      `SELECT COUNT(*) as total FROM item WHERE tipe_id = ? AND status IN ('aktif', 'dipesan') AND (roll_status IS NULL OR roll_status != 'HABIS')`,
       [id]
     );
     const activeItems = Number(itemRows[0]?.total || 0);

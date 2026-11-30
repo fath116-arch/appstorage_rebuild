@@ -3,6 +3,7 @@
  */
 
 import { apiFetch } from './httpClient';
+import { CableRollSummary } from './catalogApi';
 
 export interface Box {
   id: string;
@@ -25,6 +26,11 @@ export interface BoxContentItem {
   nama_produk: string;
   kondisi?: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
   catatan_kondisi?: string | null;
+  mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+  length_initial?: number | null;
+  length_remaining?: number | null;
+  roll_status?: CableRollStatus | null;
+  opened_at?: string | null;
 }
 
 export interface BoxContentsResponse {
@@ -82,6 +88,56 @@ export interface ArchivedItemRecord {
   nama_produk?: string;
   kode_box?: string;
   dibuat_pada?: string;
+}
+
+export type CableRollStatus = 'UTUH' | 'TERBUKA' | 'HABIS';
+
+export interface CableRollRecord {
+  id: string;
+  kode_id: string;
+  tipe_id: number;
+  box_id: string;
+  box_kode?: string;
+  box_keterangan?: string | null;
+  status: string;
+  kondisi?: string;
+  length_initial: number;
+  length_remaining: number;
+  roll_status: CableRollStatus;
+  opened_at?: string | null;
+  dibuat_pada: string;
+}
+
+export interface CableRollHistoryEntry {
+  id: string;
+  transaction_id: string;
+  item_id: string;
+  meters: number;
+  created_at: string;
+  id_aktivitas: string;
+  aksi: string;
+  source?: string | null;
+  external_ref?: string | null;
+  tx_status: string;
+  catatan?: string | null;
+  occurred_at: string;
+  actor_nama?: string | null;
+  on_behalf_nama?: string | null;
+}
+
+export interface CableDeficitAlert {
+  id: string;
+  id_aktivitas: string;
+  cable_tipe_id: number | null;
+  cable_produk_nama: string | null;
+  cable_tipe_nama: string | null;
+  requested_meters: number;
+  deficit_meters: number;
+  external_ref: string | null;
+  source: string | null;
+  actor_nama: string | null;
+  occurred_at: string;
+  catatan: string | null;
 }
 
 export const stockApi = {
@@ -377,6 +433,153 @@ export const stockApi = {
       `/api/stock/types/${encodeURIComponent(String(tipeId))}/items${qs}`,
       {},
       'Gagal memuat daftar Serial Number varian.'
+    );
+  },
+
+  // CABLE ROLL-METER ENDPOINTS
+  async getCableRolls(
+    tipeId: number,
+    options?: { includeExhausted?: boolean }
+  ): Promise<{ summary: CableRollSummary; rolls: CableRollRecord[] }> {
+    const includeExhausted = options?.includeExhausted !== false;
+    return apiFetch<{ success: boolean; summary: CableRollSummary; rolls: CableRollRecord[] }>(
+      `/api/stock/cable/types/${encodeURIComponent(String(tipeId))}/rolls?include_exhausted=${includeExhausted ? 'true' : 'false'}`,
+      {},
+      'Gagal memuat daftar roll kabel.'
+    );
+  },
+
+  async getCableRollDetail(itemIdOrKode: string): Promise<{ roll: CableRollRecord; history: CableRollHistoryEntry[] }> {
+    return apiFetch<{ success: boolean; roll: CableRollRecord; history: CableRollHistoryEntry[] }>(
+      `/api/stock/cable/rolls/${encodeURIComponent(itemIdOrKode)}`,
+      {},
+      'Gagal memuat detail riwayat roll kabel.'
+    );
+  },
+
+  async inputCableRolls(
+    payload: StockAttributionPayload & {
+      tipe_id: number;
+      box_id: string;
+      roll_count?: number;
+      roll_length_meters?: number;
+      kode_ids?: string[];
+      catatan?: string;
+    }
+  ): Promise<{
+    success: boolean;
+    message: string;
+    rolls: CableRollRecord[];
+    totalRolls: number;
+    totalMetersAdded: number;
+    activityId: string;
+    transaksiId: string;
+    summary: CableRollSummary;
+  }> {
+    return apiFetch(
+      '/api/stock/cable/in',
+      { method: 'POST', body: JSON.stringify(payload) },
+      'Gagal menambah roll kabel masuk.'
+    );
+  },
+
+  async consumeCable(
+    payload: StockAttributionPayload & {
+      tipe_id: number;
+      meters: number;
+      actor_name?: string;
+      catatan?: string;
+    }
+  ): Promise<{
+    success: boolean;
+    transaction_id: string;
+    id_aktivitas: string;
+    tipe_id: number;
+    requested_meters: number;
+    meters_deducted: number;
+    stok_minus: boolean;
+    deficit_meters: number;
+    deductions: Array<{
+      item_id: string;
+      kode_id: string;
+      box_kode?: string;
+      meters: number;
+      remaining_after: number;
+      status_before: CableRollStatus;
+      status_after: CableRollStatus;
+    }>;
+    summary_after: CableRollSummary;
+  }> {
+    return apiFetch(
+      '/api/stock/cable/out',
+      { method: 'POST', body: JSON.stringify(payload) },
+      'Gagal mencatat pemakaian kabel.'
+    );
+  },
+
+  async adjustCableRoll(
+    itemId: string,
+    payload: {
+      new_remaining_meters: number;
+      reason: string;
+      confirmation_token?: string;
+    }
+  ): Promise<{
+    success: boolean;
+    message: string;
+    transaction_id: string;
+    id_aktivitas: string;
+    roll: CableRollRecord;
+  }> {
+    return apiFetch(
+      `/api/stock/cable/rolls/${encodeURIComponent(itemId)}/adjust`,
+      {
+        method: 'PUT',
+        headers: payload.confirmation_token ? { 'X-Confirmation-Token': payload.confirmation_token } : {},
+        body: JSON.stringify(payload)
+      },
+      'Gagal menyesuaikan panjang sisa roll kabel.'
+    );
+  },
+
+  async adjustMultipleCableRolls(payload: {
+    adjustments: Array<{ item_id: string; new_remaining_meters: number }>;
+    reason: string;
+    confirmation_token?: string;
+  }): Promise<{
+    success: boolean;
+    message: string;
+    transaction_id: string;
+    id_aktivitas: string;
+    adjustedCount: number;
+    rolls: CableRollRecord[];
+  }> {
+    return apiFetch(
+      '/api/stock/cable/rolls/adjust-batch',
+      {
+        method: 'POST',
+        headers: payload.confirmation_token ? { 'X-Confirmation-Token': payload.confirmation_token } : {},
+        body: JSON.stringify(payload)
+      },
+      'Gagal menyesuaikan panjang multi-roll kabel.'
+    );
+  },
+
+  async getCableDeficitAlerts(tipeId?: number): Promise<CableDeficitAlert[]> {
+    const qs = tipeId ? `?tipe_id=${encodeURIComponent(String(tipeId))}` : '';
+    const data = await apiFetch<{ alerts?: CableDeficitAlert[] }>(
+      `/api/stock/cable/alerts/deficit${qs}`,
+      {},
+      'Gagal memuat daftar alert defisit kabel.'
+    );
+    return data.alerts || [];
+  },
+
+  async resolveCableDeficitAlert(txId: string): Promise<{ success: boolean; message: string }> {
+    return apiFetch<{ success: boolean; message: string }>(
+      `/api/stock/cable/alerts/deficit/${encodeURIComponent(txId)}/resolve`,
+      { method: 'POST', body: JSON.stringify({}) },
+      'Gagal menyelesaikan alert defisit kabel.'
     );
   }
 };

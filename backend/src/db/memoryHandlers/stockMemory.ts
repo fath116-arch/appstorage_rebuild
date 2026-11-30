@@ -80,21 +80,95 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     return match ? [{ id: match.id }] : [];
   }
 
+  // CABLE_USAGE_ENTRIES
+  if (upper.startsWith('INSERT INTO CABLE_USAGE_ENTRIES')) {
+    const entry = {
+      id: params[0],
+      transaction_id: params[1],
+      item_id: params[2],
+      meters: Number(params[3] || 0),
+      created_at: params[4] ? (normalizeDbDateToIso(params[4]) || String(params[4])) : new Date().toISOString()
+    };
+    memoryStore.cable_usage_entries.push(entry);
+    return { affectedRows: 1 };
+  }
+
+  if (upper.includes('FROM CABLE_USAGE_ENTRIES')) {
+    if (upper.includes('WHERE CUE.ITEM_ID = ?')) {
+      const itemId = String(params[0]);
+      const rows = memoryStore.cable_usage_entries
+        .filter(c => c.item_id === itemId)
+        .map(c => {
+          const tx = memoryStore.transaksi_v2.get(c.transaction_id);
+          const uActor = tx ? memoryStore.users.get(tx.actor_id || tx.pelaku_id) : null;
+          const uBehalf = tx?.on_behalf_of_user_id ? memoryStore.users.get(tx.on_behalf_of_user_id) : null;
+          return {
+            ...c,
+            id_aktivitas: tx?.id_aktivitas || '',
+            aksi: tx?.aksi || '',
+            source: tx?.source || null,
+            external_ref: tx?.external_ref || null,
+            tx_status: tx?.tx_status || 'AKTIF',
+            catatan: tx?.catatan || null,
+            occurred_at: tx?.occurred_at || tx?.waktu || c.created_at,
+            actor_nama: tx?.actor_nama || uActor?.name || tx?.pelaku_id || null,
+            on_behalf_nama: uBehalf?.name || null
+          };
+        });
+      rows.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      return rows;
+    }
+    if (upper.includes('WHERE TRANSACTION_ID = ?')) {
+      const txId = String(params[0]);
+      return memoryStore.cable_usage_entries.filter(c => c.transaction_id === txId).map(c => ({ ...c }));
+    }
+    if (upper.includes('WHERE EXTERNAL_REF = ?')) {
+      const extRef = String(params[0] || '');
+      return memoryStore.cable_usage_entries.filter(c => {
+        const tx = memoryStore.transaksi_v2.get(c.transaction_id);
+        return tx && tx.external_ref === extRef && (tx.tx_status || 'AKTIF') === 'AKTIF';
+      }).map(c => ({ ...c }));
+    }
+    return memoryStore.cable_usage_entries.map(c => ({ ...c }));
+  }
+
   // ITEM
   if (upper.startsWith('INSERT INTO ITEM (')) {
+    const isCableRoll = upper.includes('LENGTH_INITIAL');
     const isNewSchema = upper.includes('KONDISI');
-    const it = {
-      id: params[0],
-      kode_id: params[1],
-      tipe_id: parseInt(String(params[2]), 10),
-      box_id: params[3],
-      status: upper.includes("'AKTIF'") || upper.includes('"AKTIF"') ? 'aktif' : (params[4] || 'aktif'),
-      kondisi: isNewSchema ? (params[4] || 'Baik') : 'Baik',
-      catatan_kondisi: isNewSchema ? (params[5] || null) : null,
-      reserved_for_request_id: null as string | null,
-      reserved_for_user_id: null as string | null,
-      dibuat_pada: new Date().toISOString()
-    };
+    const it = isCableRoll
+      ? {
+          id: params[0],
+          kode_id: params[1],
+          tipe_id: parseInt(String(params[2]), 10),
+          box_id: params[3],
+          status: 'aktif',
+          kondisi: 'Baik',
+          catatan_kondisi: upper.includes("'MIGRASI LEGACY KABEL'") ? 'Migrasi legacy kabel' : null,
+          length_initial: Number(params[4] || 0),
+          length_remaining: Number(params[5] || 0),
+          roll_status: upper.includes("'UTUH'") ? 'UTUH' : (params[6] || 'UTUH'),
+          opened_at: upper.includes("'UTUH'") ? null : (params[7] ? (normalizeDbDateToIso(params[7]) || String(params[7])) : null),
+          reserved_for_request_id: null as string | null,
+          reserved_for_user_id: null as string | null,
+          dibuat_pada: new Date().toISOString()
+        }
+      : {
+          id: params[0],
+          kode_id: params[1],
+          tipe_id: parseInt(String(params[2]), 10),
+          box_id: params[3],
+          status: upper.includes("'AKTIF'") || upper.includes('"AKTIF"') ? 'aktif' : (params[4] || 'aktif'),
+          kondisi: isNewSchema ? (params[4] || 'Baik') : 'Baik',
+          catatan_kondisi: isNewSchema ? (params[5] || null) : null,
+          length_initial: null as number | null,
+          length_remaining: null as number | null,
+          roll_status: null as string | null,
+          opened_at: null as string | null,
+          reserved_for_request_id: null as string | null,
+          reserved_for_user_id: null as string | null,
+          dibuat_pada: new Date().toISOString()
+        };
     memoryStore.item_v2.set(it.id, it);
     return { affectedRows: 1 };
   }
@@ -160,6 +234,26 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     return { affectedRows: count };
   }
 
+  if (upper.startsWith('UPDATE ITEM SET DIBUAT_PADA = ? WHERE ID = ?')) {
+    const it = memoryStore.item_v2.get(params[1]);
+    if (it) {
+      it.dibuat_pada = params[0] ? (normalizeDbDateToIso(params[0]) || String(params[0])) : it.dibuat_pada;
+      return { affectedRows: 1 };
+    }
+    return { affectedRows: 0 };
+  }
+
+  if (upper.startsWith('UPDATE ITEM SET LENGTH_REMAINING = ?, ROLL_STATUS = ?, OPENED_AT = ? WHERE ID = ?')) {
+    const it = memoryStore.item_v2.get(params[3]);
+    if (it) {
+      it.length_remaining = Number(params[0]);
+      it.roll_status = params[1];
+      it.opened_at = params[2] ? (normalizeDbDateToIso(params[2]) || String(params[2])) : null;
+      return { affectedRows: 1 };
+    }
+    return { affectedRows: 0 };
+  }
+
   if (upper.startsWith('UPDATE ITEM SET STATUS') || upper.startsWith('UPDATE ITEM SET')) {
     if (upper.includes("STATUS = 'DIPESAN'") || upper.includes('STATUS = "DIPESAN"')) {
       const it = memoryStore.item_v2.get(params[2]);
@@ -214,10 +308,12 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       }
       return { affectedRows: 0 };
     }
-    const it = memoryStore.item_v2.get(params[1]);
-    if (it) {
-      it.status = params[0];
-      return { affectedRows: 1 };
+    if (upper.includes('STATUS = ?')) {
+      const it = memoryStore.item_v2.get(params[1]);
+      if (it) {
+        it.status = params[0];
+        return { affectedRows: 1 };
+      }
     }
     return { affectedRows: 0 };
   }
@@ -314,6 +410,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
         return {
           ...i,
           nama_tipe: t ? t.nama_tipe : '',
+          mode_stok: t ? t.mode_stok : 'per_id',
           nama_produk: p ? p.nama : '',
           jenis_nama: j ? j.nama : ''
         };
@@ -405,11 +502,44 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     return Object.values(boxMap);
   }
 
+  if (upper.includes('SUM(LENGTH_REMAINING)') && upper.includes('FROM ITEM')) {
+    const tipeId = parseInt(String(params[0]), 10);
+    const rolls = Array.from(memoryStore.item_v2.values()).filter(
+      i => i.tipe_id === tipeId && i.status === 'aktif' && (i.kondisi || 'Baik') !== 'Rusak'
+    );
+    let totalMeter = 0;
+    let rollUtuh = 0;
+    let rollTerbuka = 0;
+    let rollHabis = 0;
+    for (const r of rolls) {
+      const rem = Number(r.length_remaining ?? 0);
+      if (r.roll_status === 'HABIS' || rem <= 0) {
+        rollHabis++;
+      } else if (r.roll_status === 'TERBUKA') {
+        rollTerbuka++;
+        totalMeter += rem;
+      } else {
+        rollUtuh++;
+        totalMeter += rem;
+      }
+    }
+    return [{
+      total_meter: Number((Math.round(totalMeter * 100) / 100).toFixed(2)),
+      roll_utuh: rollUtuh,
+      roll_terbuka: rollTerbuka,
+      roll_habis: rollHabis
+    }];
+  }
+
   if (upper.includes('FROM ITEM') && (upper.includes('COUNT(') || upper.includes('COUNT ('))) {
     const tipeId = parseInt(String(params[0]), 10);
     if (upper.includes("STATUS IN ('AKTIF', 'DIPESAN')") || upper.includes('STATUS IN ("AKTIF", "DIPESAN")')) {
+      const excludeHabis = upper.includes("ROLL_STATUS != 'HABIS'");
       const total = Array.from(memoryStore.item_v2.values()).filter(
-        i => i.tipe_id === tipeId && (i.status === 'aktif' || i.status === 'dipesan')
+        i =>
+          i.tipe_id === tipeId &&
+          (i.status === 'aktif' || i.status === 'dipesan') &&
+          (!excludeHabis || i.roll_status !== 'HABIS')
       ).length;
       return [{ total, count: total }];
     }
@@ -465,6 +595,18 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     const key = `${params[0]}_${params[1]}`;
     const deleted = memoryStore.stok_jumlah.delete(key);
     return { affectedRows: deleted ? 1 : 0 };
+  }
+
+  if (upper.startsWith('DELETE FROM STOK_JUMLAH WHERE TIPE_ID = ?')) {
+    const targetTipeId = parseInt(String(params[0]), 10);
+    let count = 0;
+    for (const [k, sj] of memoryStore.stok_jumlah.entries()) {
+      if (Number(sj.tipe_id) === targetTipeId) {
+        memoryStore.stok_jumlah.delete(k);
+        count++;
+      }
+    }
+    return { affectedRows: count };
   }
 
   if (upper.startsWith('SELECT') && upper.includes('FROM STOK_JUMLAH') && (upper.includes('WHERE TIPE_ID = ? AND BOX_ID = ?') || upper.includes('WHERE SJ.TIPE_ID = ? AND SJ.BOX_ID = ?'))) {
@@ -617,7 +759,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       tipe_id: parsedTipeId !== null && !isNaN(parsedTipeId) ? parsedTipeId : null,
       box_id: params[3] || null,
       kode_id: params[4] || null,
-      jumlah: parseInt(String(params[5]), 10) || 1,
+      jumlah: Number(params[5]) || 1,
       alasan: params[6],
       catatan_penolakan: null,
       status: params[7] || 'menunggu',

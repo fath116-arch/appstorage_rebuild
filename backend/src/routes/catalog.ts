@@ -4,7 +4,8 @@
  */
 
 import express from 'express';
-import { AuthenticatedRequest, requireAuth, requireFeature } from '../middleware/authMiddleware';
+import { AuthenticatedRequest, requireAuth, requireFeature, requireRole } from '../middleware/authMiddleware';
+import { CableStockService } from '../services/cableStockService';
 import { CatalogService } from '../services/catalogService';
 import { ConfirmationService } from '../services/confirmationService';
 
@@ -575,7 +576,7 @@ router.post(
   requireFeature('catalog_manage'),
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
-      const { produk_id, nama_tipe, catatan, sumber_id, prefix_id, pola_id, nilai_atribut } = req.body;
+      const { produk_id, nama_tipe, catatan, sumber_id, mode_stok, roll_length_default, prefix_id, pola_id, nilai_atribut } = req.body;
       const hasNamaTipe = typeof nama_tipe === 'string' && nama_tipe.trim().length > 0;
       const hasNilaiAtribut = Array.isArray(nilai_atribut) && nilai_atribut.length > 0;
       if (!produk_id || (!hasNamaTipe && !hasNilaiAtribut)) {
@@ -588,6 +589,8 @@ router.post(
           nama_tipe: hasNamaTipe ? String(nama_tipe).trim() : undefined,
           catatan,
           sumber_id,
+          mode_stok,
+          roll_length_default: roll_length_default !== undefined && roll_length_default !== null ? Number(roll_length_default) : undefined,
           prefix_id,
           pola_id,
           nilai_atribut: Array.isArray(nilai_atribut) ? nilai_atribut : []
@@ -609,7 +612,7 @@ router.put(
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
       const tipeId = parseInt(String(req.params.id), 10);
-      const { nama_tipe, sumber_id, prefix_id, pola_id, alasan, confirmation_token } = req.body;
+      const { nama_tipe, sumber_id, mode_stok, roll_length_default, prefix_id, pola_id, alasan, confirmation_token } = req.body;
 
       if (!alasan || String(alasan).trim().length === 0) {
         return res.status(400).json({ success: false, message: 'Alasan koreksi wajib diisi.' });
@@ -642,6 +645,8 @@ router.put(
         {
           nama_tipe: typeof nama_tipe === 'string' ? nama_tipe : undefined,
           sumber_id,
+          mode_stok,
+          roll_length_default: roll_length_default !== undefined && roll_length_default !== null ? Number(roll_length_default) : undefined,
           prefix_id,
           pola_id,
           alasan
@@ -771,5 +776,114 @@ router.get('/labels', requireAuth, async (req, res) => {
     return res.status(500).json({ success: false, message: err.message });
   }
 });
+
+router.post(
+  '/cable/migrate',
+  requireAuth,
+  requireRole(['admin', 'developer']),
+  async (req: AuthenticatedRequest, res: express.Response) => {
+    try {
+      const {
+        mappings,
+        tipe_id,
+        roll_length_default,
+        box_id,
+        prefix_id,
+        input_mode,
+        total_current_meters,
+        roll_count,
+        confirmation_token
+      } = req.body;
+
+      let parsedMappings: Array<{
+        tipeId: number;
+        rollLengthDefault: number;
+        inputMode: 'total_meters' | 'roll_count';
+        totalMeters?: number;
+        rollCount?: number;
+        boxId?: string;
+        prefixId?: string;
+      }> = [];
+
+      if (Array.isArray(mappings) && mappings.length > 0) {
+        parsedMappings = mappings.map((m: any) => {
+          const tId = parseInt(String(m.tipe_id ?? m.tipeId ?? 0), 10);
+          const mode: 'total_meters' | 'roll_count' =
+            m.input_mode === 'roll_count' || m.inputMode === 'roll_count' ? 'roll_count' : 'total_meters';
+          return {
+            tipeId: tId,
+            rollLengthDefault: Number(m.roll_length_default ?? m.rollLengthDefault),
+            inputMode: mode,
+            totalMeters:
+              m.total_current_meters !== undefined || m.totalMeters !== undefined
+                ? Number(m.total_current_meters ?? m.totalMeters)
+                : undefined,
+            rollCount:
+              m.roll_count !== undefined || m.rollCount !== undefined
+                ? Number(m.roll_count ?? m.rollCount)
+                : undefined,
+            boxId: m.box_id || m.boxId ? String(m.box_id || m.boxId) : undefined,
+            prefixId: m.prefix_id || m.prefixId ? String(m.prefix_id || m.prefixId) : undefined
+          };
+        });
+      } else {
+        const tipeId = parseInt(String(tipe_id || 0), 10);
+        if (!Number.isFinite(tipeId) || tipeId <= 0) {
+          return res.status(400).json({ success: false, message: 'tipe_id atau daftar mappings wajib dipilih.' });
+        }
+        const mode: 'total_meters' | 'roll_count' =
+          input_mode === 'roll_count' || (roll_count !== undefined && total_current_meters === undefined)
+            ? 'roll_count'
+            : 'total_meters';
+        parsedMappings = [
+          {
+            tipeId,
+            rollLengthDefault: Number(roll_length_default),
+            inputMode: mode,
+            totalMeters:
+              total_current_meters !== undefined && total_current_meters !== null
+                ? Number(total_current_meters)
+                : undefined,
+            rollCount: roll_count !== undefined && roll_count !== null ? Number(roll_count) : undefined,
+            boxId: box_id ? String(box_id) : undefined,
+            prefixId: prefix_id ? String(prefix_id) : undefined
+          }
+        ];
+      }
+
+      const targetId =
+        parsedMappings.length === 1
+          ? String(parsedMappings[0].tipeId)
+          : `batch:${parsedMappings.map((m) => String(m.tipeId)).sort().join(',')}`;
+
+      const token = (req.headers['x-confirmation-token'] as string) || confirmation_token;
+      const validation = await ConfirmationService.consumeConfirmationToken(
+        token,
+        req.user!.id,
+        'cable_migrate_legacy',
+        targetId
+      );
+      if (!validation.valid) {
+        return res.status(403).json({
+          success: false,
+          message: validation.message,
+          requiresConfirmation: true,
+          actionType: 'cable_migrate_legacy',
+          targetId
+        });
+      }
+
+      const result = await CableStockService.migrateLegacyCableStock({
+        mappings: parsedMappings,
+        userId: req.user!.id,
+        actorRole: req.user!.role,
+        actorName: req.user!.name
+      });
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+  }
+);
 
 export default router;

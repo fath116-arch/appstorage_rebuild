@@ -141,7 +141,19 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                     {item.kategoriBarang}
                   </td>
                   <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums">
-                    {item.availableStock} unit
+                    <div>
+                      {item.availableStock.toLocaleString('id-ID')} {item.isCable ? (item.unit || 'meter') : 'unit'}
+                    </div>
+                    {item.isCable && (
+                      <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                        {item.rollUtuh ?? 0} roll utuh · {item.rollTerbuka ?? 0} terbuka
+                        {item.openRolls && item.openRolls.length > 0 && (
+                          <div className="truncate max-w-[200px] ml-auto" title={item.openRolls.map((r) => `${r.kode_id}: ${r.length_remaining}m`).join(', ')}>
+                            ({item.openRolls.map((r) => `${r.kode_id}: ${r.length_remaining}m`).join(', ')})
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </td>
                   <td className="py-2.5 px-3">
                     <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
@@ -242,7 +254,9 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">Ambang Stok Menipis</label>
+                <label className="block font-semibold mb-1">
+                  Ambang Stok Menipis{editingItem.isCable ? ' (meter)' : ''}
+                </label>
                 <input
                   type="number"
                   min="1"
@@ -254,7 +268,9 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold mb-1">Ambang Peringatan Dini (Watchlist)</label>
+                <label className="block font-semibold mb-1">
+                  Ambang Peringatan Dini (Watchlist){editingItem.isCable ? ' (meter)' : ''}
+                </label>
                 <input
                   type="number"
                   min="1"

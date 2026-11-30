@@ -12,7 +12,12 @@
 import { executeQuery, memoryStore } from '../db/database';
 import { FonnteProvider, WaGatewayProviderType } from '../integrations/whatsapp/fonnte';
 import { WhatsAppProvider } from '../integrations/whatsapp/provider';
-import { formatConsolidatedStockAlertMessage, formatTestConnectionMessage } from '../integrations/whatsapp/templates';
+import {
+  ConsolidatedAlertEntry,
+  formatCableStockAlertMessage,
+  formatConsolidatedStockAlertMessage,
+  formatTestConnectionMessage
+} from '../integrations/whatsapp/templates';
 import { getErrorMessage } from '../utils/errorUtils';
 import { formatWibTimeHHmm } from '../utils/timezone';
 
@@ -99,6 +104,11 @@ export interface ThresholdMatrixEntry {
   earlyWarningSource: 'dari tipe' | 'dari produk' | 'dari global';
   isWatchlist: boolean;
   currentStatus: StockAlertStatus;
+  isCable?: boolean;
+  unit?: string;
+  rollUtuh?: number;
+  rollTerbuka?: number;
+  openRolls?: Array<{ kode_id: string; length_remaining: number }>;
 }
 
 interface WaConfigRow {
@@ -143,13 +153,14 @@ interface TipeSummaryRow {
   nama_tipe: string;
   prefix_id?: string | null;
   kode_tipe?: string;
-  mode_stok?: 'per_id' | 'jumlah';
+  mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
 }
 
 interface CountRow {
   count?: number | string;
   total?: number | string;
   rusak?: number | string;
+  total_meter?: number | string;
 }
 
 function buildDefaultGateways(primaryUrl?: string, primaryToken?: string): {
@@ -913,7 +924,33 @@ export class WhatsappAlertService {
   /**
    * 6. Hitung Stok Tersedia (Item Rusak Dikecualikan, Konsisten dengan Tabel item & stok_jumlah)
    */
-  static async getAvailableStockForTipe(tipeId: number, modeStok?: 'per_id' | 'jumlah'): Promise<number> {
+  static async getAvailableStockForTipe(tipeId: number, modeStok?: 'per_id' | 'jumlah' | 'roll_meter'): Promise<number> {
+    if (modeStok === 'roll_meter') {
+      try {
+        const cableRows = await executeQuery<CountRow>(
+          `SELECT COALESCE(SUM(length_remaining), 0) as total_meter
+           FROM item
+           WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')`,
+          [tipeId]
+        );
+        if (cableRows && cableRows.length > 0 && cableRows[0].total_meter !== undefined) {
+          return Number((Math.round(Number(cableRows[0].total_meter || 0) * 100) / 100).toFixed(2));
+        }
+      } catch {
+        // Fallback below
+      }
+      const totalCm = Array.from(memoryStore.item_v2.values())
+        .filter(
+          (it) =>
+            it.tipe_id === tipeId &&
+            it.status === 'aktif' &&
+            it.kondisi !== 'Rusak' &&
+            (it.roll_status === 'UTUH' || it.roll_status === 'TERBUKA')
+        )
+        .reduce((acc, it) => acc + Math.round(Number(it.length_remaining || 0) * 100), 0);
+      return Number((totalCm / 100).toFixed(2));
+    }
+
     if (modeStok === 'jumlah') {
       try {
         const sjRows = await executeQuery<CountRow>(
@@ -956,8 +993,46 @@ export class WhatsappAlertService {
     return items.length;
   }
 
+  private static async getCableRollBreakdown(tipeId: number): Promise<{
+    rollUtuh: number;
+    rollTerbuka: number;
+    openRolls: Array<{ kode_id: string; length_remaining: number }>;
+  }> {
+    let rows: Array<{ kode_id: string; roll_status?: string; length_remaining?: number; kondisi?: string }> = [];
+    try {
+      const dbRows = await executeQuery<any>(
+        `SELECT i.*, b.kode as box_kode
+         FROM item i
+         LEFT JOIN box b ON i.box_id = b.id
+         WHERE i.tipe_id = ? AND i.status = 'aktif' AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')`,
+        [tipeId]
+      );
+      rows = Array.isArray(dbRows) ? dbRows : [];
+    } catch {
+      rows = Array.from(memoryStore.item_v2.values()).filter(
+        (it) => it.tipe_id === tipeId && it.status === 'aktif' && it.kondisi !== 'Rusak'
+      );
+    }
+
+    let rollUtuh = 0;
+    const openRolls: Array<{ kode_id: string; length_remaining: number }> = [];
+    for (const r of rows) {
+      const rem = Number((Math.round(Number(r.length_remaining || 0) * 100) / 100).toFixed(2));
+      if (r.roll_status === 'UTUH' && rem > 0) {
+        rollUtuh++;
+      } else if (r.roll_status === 'TERBUKA' && rem > 0) {
+        openRolls.push({ kode_id: String(r.kode_id), length_remaining: rem });
+      }
+    }
+    return {
+      rollUtuh,
+      rollTerbuka: openRolls.length,
+      openRolls
+    };
+  }
+
   private static computeAlertStatus(availableStock: number, res: ThresholdResolution): StockAlertStatus {
-    if (availableStock === 0) return 'HABIS';
+    if (availableStock <= 0) return 'HABIS';
     if (availableStock <= res.lowStockThreshold) return 'MENIPIS';
     if (res.isWatchlist && availableStock <= res.earlyWarningThreshold) return 'PERINGATAN_DINI';
     return 'NORMAL';
@@ -970,6 +1045,8 @@ export class WhatsappAlertService {
     const res = await this.resolveThreshold(prod.id, tipe.id);
     const availableStock = await this.getAvailableStockForTipe(tipe.id, tipe.mode_stok);
     const currentStatus = this.computeAlertStatus(availableStock, res);
+    const isCable = tipe.mode_stok === 'roll_meter';
+    const cableBreakdown = isCable ? await this.getCableRollBreakdown(tipe.id) : null;
 
     return {
       produkId: prod.id,
@@ -984,7 +1061,12 @@ export class WhatsappAlertService {
       earlyWarningThreshold: res.earlyWarningThreshold,
       earlyWarningSource: res.earlyWarningSource,
       isWatchlist: res.isWatchlist,
-      currentStatus
+      currentStatus,
+      isCable,
+      unit: isCable ? 'meter' : 'unit',
+      rollUtuh: cableBreakdown?.rollUtuh,
+      rollTerbuka: cableBreakdown?.rollTerbuka,
+      openRolls: cableBreakdown?.openRolls
     };
   }
 
@@ -1027,17 +1109,17 @@ export class WhatsappAlertService {
    * 8. Evaluasi Status Stok dengan Anti-Duplikat Berbasis Status
    */
   static async evaluateStockAlerts(): Promise<{
-    outOfStock: Array<{ sku: string; name: string; unit?: string }>;
-    lowStock: Array<{ sku: string; name: string; quantity: number; unit?: string; threshold: number; source?: string }>;
-    earlyWarning: Array<{ sku: string; name: string; quantity: number; unit?: string; threshold: number; source?: string }>;
+    outOfStock: ConsolidatedAlertEntry[];
+    lowStock: Array<ConsolidatedAlertEntry & { quantity: number; threshold: number }>;
+    earlyWarning: Array<ConsolidatedAlertEntry & { quantity: number; threshold: number }>;
     newAlertsCount: number;
   }> {
     const matrix = await this.getDetailedThresholdMatrix();
     const config = await this.getInternalConfig();
 
-    const outOfStock: Array<{ sku: string; name: string; unit?: string }> = [];
-    const lowStock: Array<{ sku: string; name: string; quantity: number; unit?: string; threshold: number; source?: string }> = [];
-    const earlyWarning: Array<{ sku: string; name: string; quantity: number; unit?: string; threshold: number; source?: string }> = [];
+    const outOfStock: ConsolidatedAlertEntry[] = [];
+    const lowStock: Array<ConsolidatedAlertEntry & { quantity: number; threshold: number }> = [];
+    const earlyWarning: Array<ConsolidatedAlertEntry & { quantity: number; threshold: number }> = [];
     let newAlertsCount = 0;
 
     for (const item of matrix) {
@@ -1062,11 +1144,15 @@ export class WhatsappAlertService {
         statusRecord.pending = true;
         newAlertsCount++;
 
-        const entry = {
+        const entry: ConsolidatedAlertEntry = {
           sku: item.kodeTipe || `TP-${item.tipeId}`,
           name: `${item.produkNama} (${item.tipeNama})`,
           quantity: item.availableStock,
-          unit: 'unit'
+          unit: item.unit || 'unit',
+          isCable: item.isCable,
+          rollUtuh: item.rollUtuh,
+          rollTerbukaCount: item.rollTerbuka,
+          openRolls: item.openRolls
         };
 
         if (item.currentStatus === 'HABIS' && config.alertOnOutOfStock) {
@@ -1074,12 +1160,14 @@ export class WhatsappAlertService {
         } else if (item.currentStatus === 'MENIPIS' && config.alertOnLowStock) {
           lowStock.push({
             ...entry,
+            quantity: item.availableStock,
             threshold: item.lowStockThreshold,
             source: item.lowStockSource
           });
         } else if (item.currentStatus === 'PERINGATAN_DINI' && config.alertOnEarlyWarning) {
           earlyWarning.push({
             ...entry,
+            quantity: item.availableStock,
             threshold: item.earlyWarningThreshold,
             source: item.earlyWarningSource
           });
@@ -1217,6 +1305,179 @@ export class WhatsappAlertService {
     return {
       sent: true,
       message: `Berhasil mengirim pesan ringkasan alert ke ${uniqueRecipients.length} target unik.`,
+      log: logRecord
+    };
+  }
+
+  /**
+   * 9b. Evaluasi & Kirim Notifikasi WhatsApp Khusus Kabel (Roll Utuh + Roll Terbuka + Total Meter)
+   * Mematuhi cooldownMinutes (default 15 menit) agar event stok_minus berurutan tidak membanjiri WA.
+   */
+  static async evaluateAndNotifyCable(
+    tipeId: number,
+    opts?: {
+      stokMinus?: boolean;
+      deficitMeters?: number;
+      triggerSource?: string;
+      customProvider?: WhatsAppProvider;
+      force?: boolean;
+    }
+  ): Promise<{
+    sent: boolean;
+    reason?: string;
+    inCooldown?: boolean;
+    remainingSeconds?: number;
+    messageText?: string;
+    log?: WaDeliveryLogRecord;
+  }> {
+    const config = await this.getInternalConfig();
+    if (!config.isEnabled && !opts?.force) {
+      return { sent: false, reason: 'ALERT_DISABLED' };
+    }
+
+    if (config.activeHoursStart && config.activeHoursEnd && !opts?.force) {
+      const nowStr = formatWibTimeHHmm(new Date());
+      if (nowStr < config.activeHoursStart || nowStr > config.activeHoursEnd) {
+        return { sent: false, reason: 'OUTSIDE_ACTIVE_HOURS' };
+      }
+    }
+
+    const nowMs = Date.now();
+    const cooldownMs = config.cooldownMinutes * 60 * 1000;
+    if (config.lastSentAt && !opts?.force) {
+      const lastMs = new Date(config.lastSentAt).getTime();
+      const elapsed = nowMs - lastMs;
+      if (elapsed < cooldownMs) {
+        const remainingSeconds = Math.ceil((cooldownMs - elapsed) / 1000);
+        return { sent: false, inCooldown: true, remainingSeconds };
+      }
+    }
+
+    const tipeRows = await executeQuery<TipeSummaryRow & { produk_id?: number; produk_nama?: string }>(
+      `SELECT t.id, t.produk_id, t.nama_tipe, t.prefix_id, t.mode_stok, p.nama as produk_nama
+       FROM tipe t
+       JOIN produk p ON t.produk_id = p.id
+       WHERE t.id = ?`,
+      [tipeId]
+    );
+    const tipeRow = tipeRows?.[0];
+    if (!tipeRow) {
+      return { sent: false, reason: 'TIPE_NOT_FOUND' };
+    }
+
+    const totalMeter = await this.getAvailableStockForTipe(tipeId, 'roll_meter');
+    const breakdown = await this.getCableRollBreakdown(tipeId);
+    const threshold = await this.resolveThreshold(tipeRow.produk_id, tipeId);
+    const computedStatus = this.computeAlertStatus(totalMeter, threshold);
+    const isMinus = Boolean(opts?.stokMinus);
+
+    if (!isMinus && computedStatus === 'NORMAL' && !opts?.force) {
+      localAlertStatuses.set(`tipe_${tipeId}`, { current: 'NORMAL', lastSent: null, pending: false });
+      return { sent: false, reason: 'NORMAL' };
+    }
+
+    if (!isMinus && !opts?.force) {
+      if (computedStatus === 'HABIS' && !config.alertOnOutOfStock) return { sent: false, reason: 'OUT_OF_STOCK_DISABLED' };
+      if (computedStatus === 'MENIPIS' && !config.alertOnLowStock) return { sent: false, reason: 'LOW_STOCK_DISABLED' };
+      if (computedStatus === 'PERINGATAN_DINI' && !config.alertOnEarlyWarning) {
+        return { sent: false, reason: 'EARLY_WARNING_DISABLED' };
+      }
+      const existingStatus = localAlertStatuses.get(`tipe_${tipeId}`);
+      if (existingStatus && existingStatus.lastSent === computedStatus) {
+        return { sent: false, reason: 'DUPLICATE_STATUS' };
+      }
+    }
+
+    const uniqueRecipients = this.deduplicateRecipients(config.recipients);
+    if (uniqueRecipients.length === 0) {
+      return { sent: false, reason: 'NO_RECIPIENTS' };
+    }
+
+    const statusLabel = isMinus
+      ? 'STOK MINUS (DEFISIT)'
+      : computedStatus === 'HABIS'
+      ? 'STOK KABEL HABIS (0 METER)'
+      : computedStatus === 'MENIPIS'
+      ? 'STOK KABEL MENIPIS'
+      : computedStatus === 'PERINGATAN_DINI'
+      ? 'PERINGATAN DINI KABEL'
+      : 'INFO STOK KABEL';
+
+    const messageText = formatCableStockAlertMessage({
+      sku: tipeRow.prefix_id || `TIPE-${tipeId}`,
+      name: `${tipeRow.produk_nama || 'Kabel'} (${tipeRow.nama_tipe})`,
+      totalMeter,
+      rollUtuh: breakdown.rollUtuh,
+      rollTerbukaCount: breakdown.rollTerbuka,
+      openRolls: breakdown.openRolls,
+      threshold:
+        computedStatus === 'PERINGATAN_DINI'
+          ? threshold.earlyWarningThreshold
+          : threshold.lowStockThreshold,
+      thresholdSource:
+        computedStatus === 'PERINGATAN_DINI'
+          ? threshold.earlyWarningSource
+          : threshold.lowStockSource,
+      statusLabel,
+      stokMinus: isMinus,
+      deficitMeters: opts?.deficitMeters,
+      triggerSource: opts?.triggerSource || 'Mutasi Stok Kabel'
+    });
+
+    const targetStr = uniqueRecipients.join(',');
+    const dispatchRes = await this.dispatchThroughGateways(targetStr, messageText, config, opts?.customProvider);
+
+    const logRecord: WaDeliveryLogRecord = {
+      id: `walog_cbl_${Date.now()}`,
+      sent_at: new Date().toISOString(),
+      trigger_type: isMinus ? 'CABLE_STOK_MINUS' : 'CABLE_LOW_STOCK',
+      recipients: uniqueRecipients.join(', '),
+      message_snippet: messageText.slice(0, 180),
+      summary_counts: JSON.stringify({
+        tipeId,
+        rollUtuh: breakdown.rollUtuh,
+        rollTerbuka: breakdown.rollTerbuka,
+        totalMeter,
+        stokMinus: isMinus,
+        deficitMeters: opts?.deficitMeters || 0,
+        usedGateway: dispatchRes.usedGateway
+      }),
+      fonnte_status: dispatchRes.success ? 'SUCCESS' : (dispatchRes.hasAnyToken ? 'FAILED' : 'SIMULATED'),
+      fonnte_response: dispatchRes.details,
+      operator_id: 'system'
+    };
+
+    localLogs.unshift(logRecord);
+    localWaConfig.lastSentAt = new Date().toISOString();
+    localAlertStatuses.set(`tipe_${tipeId}`, {
+      current: isMinus ? 'HABIS' : computedStatus,
+      lastSent: isMinus ? 'STOK_MINUS' : computedStatus,
+      pending: false
+    });
+
+    try {
+      await executeQuery('UPDATE wa_config SET last_sent_at = CURRENT_TIMESTAMP WHERE id = "main"');
+      await executeQuery(
+        `INSERT INTO wa_delivery_logs (id, trigger_type, recipients, message_snippet, summary_counts, fonnte_status, fonnte_response, operator_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          logRecord.id,
+          logRecord.trigger_type,
+          logRecord.recipients,
+          logRecord.message_snippet,
+          logRecord.summary_counts,
+          logRecord.fonnte_status,
+          logRecord.fonnte_response,
+          logRecord.operator_id
+        ]
+      );
+    } catch {
+      // Memory store fallback
+    }
+
+    return {
+      sent: true,
+      messageText,
       log: logRecord
     };
   }

@@ -1,8 +1,22 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.3.0.2-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.3.1.0-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+---
+
+## 🚀 [v1.3.1.0] - Sistem Stok Kabel Roll & Meter (`roll_meter`), Koreksi Multi-Roll, Notifikasi WA Detail Roll & Meter, & Integrasi Tiket Dual Route - 2026-11-30
+- **1. Skema & Layanan Inti Roll Kabel (`17_v1310_cable_roll_meter.sql`, `cableStockService.ts`, `catalogService.ts`)**:
+  - Menambahkan mode stok **`roll_meter`** pada `tipe` (`roll_length_default`), kolom panjang/status roll pada `item` (`length_initial`, `length_remaining`, `roll_status`: `UTUH`/`TERBUKA`/`HABIS`, `opened_at`), tabel `cable_usage_entries`, dan kolom audit `transaksi` (`source`, `external_ref`, `cable_tipe_id`, `on_behalf_of_user_id`, `tx_status`, `stok_minus`, `deficit_meters`, `requested_meters`, `active_ticket_key`) dengan kalkulasi integer-cm presisi & `withTipeLock`.
+  - Pemotongan FIFO otomatis memprioritaskan roll `TERBUKA` paling sedikit tersisa lalu roll `UTUH` terlama; defisit meter tetap tercatat aktif (`stok_minus = 1`) dan tampil di Dashboard Admin/Developer.
+- **2. Manajemen Multi-Roll, Input/Output, & Migrasi Kabel Legacy (`CableRollsModal.tsx`, `CableLegacyMigrationModal.tsx`, `StockInputModal.tsx`, `StockInOutModal.tsx`, `TechnicianRequestsView.tsx`, `FieldTripChecklistModal.tsx`, `Dashboard.tsx`)**:
+  - Mendukung penambahan banyak roll baru sekaligus (`POST /api/stock/cable/in`), pemakaian meter desimal (`POST /api/stock/cable/out`) & Request Teknisi, penyesuaian stok **1 hingga 2+ roll sekaligus dalam 1 transaksi atomik** (`POST /api/stock/cable/rolls/adjust-batch`) dengan konfirmasi Tier-2 `"approve"`, pembatalan ke roll asal via rute tiket, serta migrasi stok kabel legacy (`POST /api/catalog/cable/migrate`).
+- **3. Notifikasi WhatsApp Kabel Berjenjang (`whatsappAlertService.ts`, `templates.ts`, `WaThresholdsTab.tsx`)**:
+  - Evaluasi ambang dalam satuan **meter** (`tipe > produk > global`, cooldown 15 menit) dengan rincian pesan WA memuat **Roll Utuh**, **daftar Roll Terbuka per meter**, dan **Total Meter Tersisa**.
+- **4. Integrasi Tiket Dual Route (`ticketIntegration.ts`, `cableTicketIntegration.ts`, `TicketIntegrationHub.tsx`)**:
+  - Mendukung `roll_meter` pada **`/api/tickets/*`** (`/stock`, `/consume`, `/refund` kembali ke roll asal) sekaligus rute khusus **`/api/integrasi/ticket/jenis-kabel`**, **`POST /api/integrasi/ticket/pemakaian-kabel`** (idempoten + upsert bila meter berubah + validasi `USER_NOT_FOUND`), dan **`DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id`**.
+- **5. Verifikasi**: `v1310CableRollMeter.test.ts` beserta seluruh suite regresi, `npm run lint`, dan `npm run build` lulus 100%.
 
 ---
 

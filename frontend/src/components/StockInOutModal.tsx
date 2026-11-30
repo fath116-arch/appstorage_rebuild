@@ -17,7 +17,8 @@ import {
   Plus,
   Trash2,
   ShoppingCart,
-  Package
+  Package,
+  Ruler
 } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
@@ -31,7 +32,7 @@ import { TransactionAttributionFields } from './stock/TransactionAttributionFiel
 
 interface OutputCartEntry {
   key: string;
-  kind: 'per_id' | 'quantity';
+  kind: 'per_id' | 'quantity' | 'cable';
   itemId?: string;
   kodeId?: string;
   tipeId: number;
@@ -85,6 +86,11 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
   const [nonSnBoxId, setNonSnBoxId] = useState<string>('');
   const [nonSnQty, setNonSnQty] = useState<string>('1');
 
+  // Cable roll-meter selector
+  const [cableProdId, setCableProdId] = useState<number | ''>('');
+  const [cableTipeId, setCableTipeId] = useState<number | ''>('');
+  const [cableMeters, setCableMeters] = useState<string>('10');
+
   // Metadata & Attribution
   const [referenceNumber, setReferenceNumber] = useState<string>('');
   const [recipientDestination, setRecipientDestination] = useState<string>('');
@@ -100,6 +106,23 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
   const quantityProducts = useMemo(() => {
     return products.filter((p) => (p.tipes || []).some((t) => t.mode_stok === 'jumlah' || t.sumber_id === 'tanpa_id'));
   }, [products]);
+
+  const cableProducts = useMemo(() => {
+    return products.filter((p) => (p.tipes || []).some((t) => t.mode_stok === 'roll_meter'));
+  }, [products]);
+
+  const selectedCableProduct = useMemo(() => {
+    return cableProducts.find((p) => p.id === Number(cableProdId)) || null;
+  }, [cableProducts, cableProdId]);
+
+  const cableTipes = useMemo(() => {
+    if (!selectedCableProduct) return [];
+    return (selectedCableProduct.tipes || []).filter((t) => t.mode_stok === 'roll_meter');
+  }, [selectedCableProduct]);
+
+  const selectedCableTipe = useMemo(() => {
+    return cableTipes.find((t) => t.id === Number(cableTipeId)) || null;
+  }, [cableTipes, cableTipeId]);
 
   const selectedNonSnProduct = useMemo(() => {
     return quantityProducts.find((p) => p.id === Number(nonSnProductId)) || null;
@@ -144,13 +167,27 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     setOccurredAtLocal(getCurrentWibDateTimeLocalInput());
     setLinkedRequest(null);
     setNonSnQty('1');
+    setCableMeters('10');
 
     if (quantityProducts.length > 0) {
       setNonSnProductId(quantityProducts[0].id);
     } else {
       setNonSnProductId('');
     }
-  }, [isOpen, initialItem?.kode_id, user?.id, quantityProducts.length]);
+    if (cableProducts.length > 0) {
+      setCableProdId(cableProducts[0].id);
+    } else {
+      setCableProdId('');
+    }
+  }, [isOpen, initialItem?.kode_id, user?.id, quantityProducts.length, cableProducts.length]);
+
+  useEffect(() => {
+    if (cableTipes.length > 0) {
+      setCableTipeId(cableTipes[0].id);
+    } else {
+      setCableTipeId('');
+    }
+  }, [selectedCableProduct?.id]);
 
   // Sync non-SN tipe & box defaults
   useEffect(() => {
@@ -381,6 +418,43 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     setNonSnQty('1');
   };
 
+  const handleAddCableToCart = () => {
+    if (!selectedCableProduct || !selectedCableTipe) {
+      showToast('Pilih Produk & Varian Kabel terlebih dahulu.', 'warning');
+      return;
+    }
+    const rawMeters = parseFloat(cableMeters);
+    const meters = Math.round((Number.isFinite(rawMeters) ? rawMeters : 0) * 100) / 100;
+    if (meters <= 0) {
+      showToast('Panjang kabel keluar (meter) harus lebih besar dari 0.', 'warning');
+      return;
+    }
+
+    const key = `cable-${selectedCableTipe.id}`;
+    setCart((prev) => {
+      const existing = prev.find((c) => c.key === key);
+      if (existing) {
+        return prev.map((c) =>
+          c.key === key ? { ...c, jumlah: Math.round((c.jumlah + meters) * 100) / 100 } : c
+        );
+      }
+      return [
+        ...prev,
+        {
+          key,
+          kind: 'cable',
+          tipeId: selectedCableTipe.id,
+          boxKode: 'FIFO Otomatis',
+          namaProduk: selectedCableProduct.nama,
+          namaTipe: selectedCableTipe.nama_tipe,
+          jumlah: meters,
+          unit: 'meter'
+        }
+      ];
+    });
+    setCableMeters('10');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) {
@@ -398,31 +472,65 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     }
 
     const occurredIso = wibLocalInputToUtcIso(occurredAtLocal);
-    const payloadItems = cart.map((c) =>
-      c.kind === 'per_id'
-        ? { itemId: c.itemId, kodeId: c.kodeId, tipeId: c.tipeId }
-        : { tipeId: c.tipeId, boxId: c.boxId, jumlah: c.jumlah }
-    );
+    const standardEntries = cart.filter((c) => c.kind !== 'cable');
+    const cableEntries = cart.filter((c) => c.kind === 'cable');
 
     setSubmitting(true);
     try {
-      const res = await stockApi.outBulk({
-        items: payloadItems,
-        actor_id: actorId || user?.id,
-        on_behalf_reason: isOnBehalf ? onBehalfReason.trim() : undefined,
-        occurred_at: occurredIso,
-        request_id: linkedRequest?.id,
-        reference_number: referenceNumber.trim() || undefined,
-        recipient_destination: recipientDestination.trim() || 'Pekerjaan Lapangan',
-        catatan: notes.trim() || undefined
-      });
+      let lastActivityId = '';
+      let anyAlert = false;
+      const messages: string[] = [];
 
-      showToast(res.message || 'Barang keluar berhasil dicatat.', res.lowStockAlert ? 'warning' : 'success');
+      if (standardEntries.length > 0) {
+        const payloadItems = standardEntries.map((c) =>
+          c.kind === 'per_id'
+            ? { itemId: c.itemId, kodeId: c.kodeId, tipeId: c.tipeId }
+            : { tipeId: c.tipeId, boxId: c.boxId, jumlah: c.jumlah }
+        );
+        const res = await stockApi.outBulk({
+          items: payloadItems,
+          actor_id: actorId || user?.id,
+          on_behalf_reason: isOnBehalf ? onBehalfReason.trim() : undefined,
+          occurred_at: occurredIso,
+          request_id: linkedRequest?.id,
+          reference_number: referenceNumber.trim() || undefined,
+          recipient_destination: recipientDestination.trim() || 'Pekerjaan Lapangan',
+          catatan: notes.trim() || undefined
+        });
+        if (res.activityId) lastActivityId = res.activityId;
+        if (res.lowStockAlert) anyAlert = true;
+        if (res.message) messages.push(res.message);
+      }
+
+      for (const ce of cableEntries) {
+        const res = await stockApi.consumeCable({
+          tipe_id: ce.tipeId,
+          meters: ce.jumlah,
+          actor_id: actorId || user?.id,
+          on_behalf_reason: isOnBehalf ? onBehalfReason.trim() : undefined,
+          occurred_at: occurredIso,
+          request_id: linkedRequest?.id,
+          reference_number: referenceNumber.trim() || undefined,
+          recipient_destination: recipientDestination.trim() || 'Pekerjaan Lapangan',
+          catatan: notes.trim() || undefined
+        });
+        if (res.id_aktivitas) lastActivityId = res.id_aktivitas;
+        if (res.stok_minus) {
+          anyAlert = true;
+          messages.push(
+            `Pemakaian ${ce.namaProduk} - ${ce.namaTipe} (${res.requested_meters} m) dicatat dengan DEFISIT -${res.deficit_meters} m.`
+          );
+        } else {
+          messages.push(`Pemakaian ${ce.namaProduk} - ${ce.namaTipe} (${res.requested_meters} m) berhasil dipotong FIFO.`);
+        }
+      }
+
+      showToast(messages.join(' ') || 'Barang keluar berhasil dicatat.', anyAlert ? 'warning' : 'success');
       await refreshData();
 
       if (onSuccessPrint) {
         const first = cart[0];
-        const totalQty = cart.reduce((s, c) => s + c.jumlah, 0);
+        const totalQty = Math.round(cart.reduce((s, c) => s + c.jumlah, 0) * 100) / 100;
         const actorName = actorId && actorId !== user?.id ? recipientDestination || actorId : user?.name || 'Petugas IT';
         onSuccessPrint({
           type: 'OUT',
@@ -430,7 +538,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
           itemSku: cart.length === 1 ? (first.kodeId || `TIPE-${first.tipeId}`) : `BULK-${cart.length}`,
           quantity: totalQty,
           unit: first.unit,
-          referenceNumber: referenceNumber.trim() || res.activityId || '-',
+          referenceNumber: referenceNumber.trim() || lastActivityId || '-',
           recipientOrDestination: recipientDestination.trim() || 'Lokasi Lapangan',
           performedBy: actorName,
           notes: notes.trim(),
@@ -719,12 +827,107 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             </div>
           )}
 
+          {/* Cable Roll-Meter Selector (FIFO Automatic) */}
+          {cableProducts.length > 0 && (
+            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <Ruler className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>Pemakaian Kabel (Roll / Meter · FIFO Otomatis)</span>
+                </span>
+                {selectedCableTipe?.cable_summary && (
+                  <span className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                    {selectedCableTipe.cable_summary.roll_utuh} roll utuh · {selectedCableTipe.cable_summary.roll_terbuka} terbuka ·{' '}
+                    <strong className="text-emerald-700 dark:text-emerald-400">
+                      {selectedCableTipe.cable_summary.total_meter.toLocaleString('id-ID')} m
+                    </strong>
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+                <div>
+                  <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Produk Kabel</label>
+                  <select
+                    value={cableProdId}
+                    onChange={(e) => setCableProdId(Number(e.target.value))}
+                    className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                  >
+                    {cableProducts.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nama}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Varian Jenis Kabel</label>
+                  <select
+                    value={cableTipeId}
+                    onChange={(e) => setCableTipeId(Number(e.target.value))}
+                    className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                  >
+                    {cableTipes.map((t) => {
+                      const totalM = t.cable_summary?.total_meter ?? Number(t.stok_tersedia || 0);
+                      return (
+                        <option key={t.id} value={t.id}>
+                          {t.nama_tipe} ({totalM} m)
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <div className="flex-1">
+                    <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                      Panjang Terpakai (m)
+                    </label>
+                    <input
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      value={cableMeters}
+                      onChange={(e) => setCableMeters(e.target.value)}
+                      className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold tabular-nums text-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddCableToCart}
+                    className="mt-4 px-2.5 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shrink-0"
+                  >
+                    + Keranjang
+                  </button>
+                </div>
+              </div>
+
+              {selectedCableTipe && (
+                <div className="text-[11px] space-y-1">
+                  <p className="text-slate-500 dark:text-slate-400">
+                    Sistem memotong otomatis dari roll terbuka terkecil terlebih dahulu, lalu roll utuh terlama (FIFO).
+                  </p>
+                  {(parseFloat(cableMeters) || 0) >
+                    (selectedCableTipe.cable_summary?.total_meter ?? Number(selectedCableTipe.stok_tersedia || 0)) && (
+                    <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>
+                        Panjang melebihi sisa stok saat ini. Transaksi tetap dicatat sebagai defisit (<code className="font-mono">stok_minus = true</code>) &amp; memicu alert koreksi admin.
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Keranjang Keluar */}
           <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 tabular-nums">
                 <ShoppingCart className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Keranjang Keluar ({cart.length} baris · Total {cart.reduce((s, c) => s + c.jumlah, 0)} unit)</span>
+                <span>Keranjang Keluar ({cart.length} baris)</span>
               </span>
               {cart.length > 0 && (
                 <button
@@ -750,7 +953,9 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                         {entry.namaProduk} — {entry.namaTipe}
                       </div>
                       <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                        {entry.kodeId ? `SN: ${entry.kodeId}` : `Stok Jumlah`} · Box {entry.boxKode} · Qty: {entry.jumlah} {entry.unit}
+                        {entry.kind === 'cable'
+                          ? `Kabel Roll (FIFO Otomatis) · ${entry.jumlah} meter`
+                          : `${entry.kodeId ? `SN: ${entry.kodeId}` : `Stok Jumlah`} · Box ${entry.boxKode} · Qty: ${entry.jumlah} ${entry.unit}`}
                       </div>
                     </div>
                     <button
@@ -838,7 +1043,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-40 rounded-lg flex items-center gap-1.5"
             >
               <FileCheck className="w-4 h-4" />
-              <span>{submitting ? 'Memproses...' : `Catat Keluar (${cart.reduce((s, c) => s + c.jumlah, 0)} unit)`}</span>
+              <span>{submitting ? 'Memproses...' : `Catat Keluar (${cart.length} item)`}</span>
             </button>
           </div>
         </form>

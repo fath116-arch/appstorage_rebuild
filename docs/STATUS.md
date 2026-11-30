@@ -1,4 +1,4 @@
-# STATUS.md — FieldOps IT Inventory (v1.3.0.2)
+# STATUS.md — FieldOps IT Inventory (v1.3.1.0)
 
 Perbarui di akhir setiap fitur atau rilis. Agent membaca file ini bersama `AGENTS.md` sebelum bekerja.
 
@@ -10,14 +10,16 @@ Perbarui di akhir setiap fitur atau rilis. Agent membaca file ini bersama `AGENT
 - [x] v1.2.8 — Login-Only & Tutup Registrasi Publik, Peleburan Role `admin`, Izin Fitur Slider ON/OFF (Developer), Dual WA Gateway, Hapus Massal + `"delete"`, Impor Excel/Google Sheet, & Istilah "Data Barang" Complete
 - [x] v1.2.8.5 — Silent Production Auto-Update & Anti-Cache PWA/Proxy, Pemisahan Log Aktivitas User ke Kartu Kelola User, & Kompatibilitas Start Production Complete
 - [x] v1.2.9 — Hapus Langsung Stok Non-SN, Rename & Penamaan Manual Tipe, Impor Multi-Tipe, Pindah Storage/Kategori/Tipe, 4-Kartu Pengaturan Katalog & Keanggotaan Kategori Manual, & Hapus Kategori Move/Cascade Complete (`v129CatalogAndStock.test.ts` 17/17 PASS)
-- [x] **v1.2.10 — Mode Data Display & Batch Katalog 10/25/50/100, Audit & Perbaikan Integrasi Tiket Eksternal (Idempotensi, Refund, SN Opsional, BoxKode, Expiry & Rate Limit), Endpoint Cek Stok, Log Aktivitas Persisten, & Panduan API Eksternal** (`v1210TicketAndCatalog.test.ts`, `v1211TicketEnhancements.test.ts`, `docs/INTEGRASI_TIKET.md`, `15_v1210_ticket_integration_logs.sql`, `16_v1211_ticket_integration_enhancements.sql`)
-- [x] **v1.3.0.1 — Idempotensi `ticket_consumptions`, Aturan Ketat Serial Number, Kontrak JSON Baru (`ok`, `duplicate`, `tracking`), Kode Galat Semantik (`400`/`401`/`403`/`404`/`409`/`429`), & Keamanan SHA-256 + `timingSafeEqual`** (`16_v1211_ticket_idempotency.sql`, `ticketIntegration.ts`)
-- [x] **v1.3.0.2 — Perbaikan Pencarian Stok Multi-Token (`?search=modem/zte`, `?q=`), Paritas `migrator.ts` & Memori (`ticket_consumptions`), Sinkronisasi UI Simulator SN + Kode Galat, & Pembaruan Versi Web `v1.3.0.2`** (`v1210TicketAndCatalog.test.ts` 30/30 PASS, `v1211TicketEnhancements.test.ts` 22/22 PASS)
+- [x] v1.2.10 — Mode Data Display & Batch Katalog 10/25/50/100, Audit & Perbaikan Integrasi Tiket Eksternal (`v1210TicketAndCatalog.test.ts`, `v1211TicketEnhancements.test.ts`, `docs/INTEGRASI_TIKET.md`)
+- [x] v1.3.0.1 — Idempotensi `ticket_consumptions`, Aturan Ketat Serial Number, Kontrak JSON Baru (`ok`, `duplicate`, `tracking`), Kode Galat Semantik (`400`/`401`/`403`/`404`/`409`/`429`), & Keamanan SHA-256 + `timingSafeEqual`
+- [x] v1.3.0.2 — Perbaikan Pencarian Stok Multi-Token (`?search=modem/zte`, `?q=`), Paritas `migrator.ts` & Memori (`ticket_consumptions`), Sinkronisasi UI Simulator SN + Kode Galat, & Pembaruan Versi Web `v1.3.0.2`
+- [x] **v1.3.1.0 — Sistem Stok Kabel Berbasis Roll & Meter (`roll_meter`), Koreksi Multi-Roll Simultan, Notifikasi WA Detail Roll Utuh/Terbuka/Total Meter, Migrasi Kabel Legacy, & Integrasi Tiket Dual Route (`/api/tickets/*` & `/api/integrasi/ticket/*`)** (`17_v1310_cable_roll_meter.sql`, `cableStockService.ts`, `cableTicketIntegration.ts`, `v1310CableRollMeter.test.ts`)
 
 ## Sedang dikerjakan
-- Rilis **v1.3.0.2** menyelesaikan sinkronisasi penuh kontrak integrasi tiket `v1.3.0.1` + perbaikan pencarian produk Modem/ZTE:
-  1. **Pencarian Stok Multi-Token (`GET /api/tickets/stock`)**: Memecah query `?search=` / `?q=` pada pemisah `/[\s/,|-]+/` agar kueri lintas bidang (misal `modem/zte`) cocok terhadap `sku`, `TIPE-<id>`, nama produk, nama varian, kategori, `catatan`, `boxKode`, maupun Serial Number aktif (`kode_id`).
-  2. **Paritas Migrasi, Memori, & UI Simulator (`TicketIntegrationHub.tsx`, `version.ts`, `legacyMemory.ts`)**: Mendaftarkan `16_v1211_ticket_idempotency.sql` pada `migrator.ts`, menambahkan store `ticket_consumptions` + `crypto.timingSafeEqual` di memori, menyelaraskan respons `ok`/`duplicate`/`code`, auto-load picker SN aktif & kunci `qty=1` untuk varian `serial` di Simulator, serta memperbarui versi web & `/api/health` menjadi `v1.3.0.2`.
+- Rilis **v1.3.1.0** melengkapi pengelolaan kabel roll & meter terpadu:
+  1. **Model Data & Penguncian Atomik (`17_v1310_cable_roll_meter.sql`, `cableStockService.ts`)**: Varian `mode_stok = 'roll_meter'`, roll `item` dengan `length_initial`, `length_remaining`, `roll_status` (`UTUH`/`TERBUKA`/`HABIS`), `cable_usage_entries`, kalkulasi integer-cm presisi, pemotongan FIFO (roll `TERBUKA` sisa terkecil dahulu lalu roll `UTUH` terlama), pencatatan defisit `stok_minus`/`deficit_meters`, serta koreksi multi-roll sekaligus (`POST /api/stock/cable/rolls/adjust-batch`).
+  2. **Notifikasi WA & Peringatan Defisit (`whatsappAlertService.ts`, `templates.ts`, `Dashboard.tsx`, `WaThresholdsTab.tsx`)**: Evaluasi ambang dalam total meter dengan format pesan memuat jumlah roll utuh, rincian roll terbuka per meter, dan total meter tersisa; peringatan defisit di Dashboard Admin/Developer.
+  3. **Integrasi Tiket Dual Route (`ticketIntegration.ts`, `cableTicketIntegration.ts`, `TicketIntegrationHub.tsx`)**: Dukungan `roll_meter` penuh di `/api/tickets/*` (termasuk refund ke roll asal) sekaligus rute khusus `/api/integrasi/ticket/jenis-kabel`, `POST /pemakaian-kabel` (idempoten + upsert saat meter berubah), dan `DELETE /pemakaian-kabel/:ticket_id`.
 
 ## Keputusan penting
 - **Satu Model Data Kanonik Tunggal & Auto-Refresh Senyap 5 Menit**: Pemisahan v1/v2 dihilangkan sepenuhnya; Katalog, Input, Output, Request, Riwayat Transaksi, Dashboard, dan Laporan membaca sumber tunggal (`jenis → produk → tipe → item / stok_jumlah → transaksi / transaksi_detail → request`), dengan `InventoryContext.refreshData()` otomatis pasca-mutasi maupun sinkronisasi senyap latar belakang setiap 5 menit (`visibilitychange`-aware).
@@ -54,8 +56,8 @@ Perbarui di akhir setiap fitur atau rilis. Agent membaca file ini bersama `AGENT
 | **Log Aktivitas Append-Only** | Append-only, ID harian (`AKT-YYYYMMDD-NNNN`), koreksi via `correction_of_id` | `ActivityLogService` mencatat log & koreksi append-only tanpa endpoint hapus | **Sesuai** | Pertahankan |
 
 ## Masalah terbuka
-- Tidak ada. Seluruh rangkaian pengujian otomatis (`v1210TicketAndCatalog.test.ts` 30/30 PASS, `v1211TicketEnhancements.test.ts` 22/22 PASS, serta suite `v1.2.0` s/d `v1.2.9`), `npm run lint`, dan `npm run build` lulus 100%.
+- Tidak ada. Seluruh rangkaian pengujian otomatis (`v1310CableRollMeter.test.ts`, `v1210TicketAndCatalog.test.ts`, `v1211TicketEnhancements.test.ts`, serta suite `v1.2.0` s/d `v1.2.9`), `npm run lint`, dan `npm run build` diverifikasi lulus 100%.
 
 ## Catatan kontributor
-- Seluruh rangkaian fitur dan dokumentasi hingga Versi **v1.3.0.2** telah disinkronkan di root (`CHANGELOG.md`, `package.json`), `frontend/` (`version.ts`, `package.json`, `TicketIntegrationHub.tsx`), `backend/` (`server.ts`, `ticketIntegration.ts`, `package.json`), dan `docs/` (`INTEGRASI_TIKET.md`, `DATA.md`, `DEPLOY.md`, `STATUS.md`, `CHANGELOG.md`).
+- Seluruh rangkaian fitur dan dokumentasi hingga Versi **v1.3.1.0** telah disinkronkan di root (`CHANGELOG.md`, `package.json`), `frontend/` (`version.ts`, `package.json`, komponen stok/katalog/request/WA/integrasi tiket), `backend/` (`server.ts`, `cableStockService.ts`, `cableTicketIntegration.ts`, `ticketIntegration.ts`, `package.json`), dan `docs/` (`INTEGRASI_TIKET.md`, `DATA.md`, `DEPLOY.md`, `STATUS.md`, `CHANGELOG.md`).
 - Dokumen historis di `docs/v1.2.0/`, `docs/LEGACY_AUDIT.md`, dan `AUDIT_REPORT.md` dipertahankan sebagai arsip perjalanan rilis terdahulu.

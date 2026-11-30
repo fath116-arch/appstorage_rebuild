@@ -178,7 +178,8 @@ const DATE_COLUMNS = new Set([
   'dicabut_pada',
   'aktivitas_terakhir',
   'kedaluwarsa_mutlak',
-  'last_used_at'
+  'last_used_at',
+  'opened_at'
 ]);
 
 function normalizeRowDates<T>(rows: T): T {

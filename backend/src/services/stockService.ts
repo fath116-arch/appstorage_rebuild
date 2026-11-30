@@ -37,6 +37,11 @@ export interface ItemFisik {
   kode_box?: string;
   kategori_barang?: 'Alat' | 'Barang Habis Pakai';
   tipe_stok?: string;
+  mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+  length_initial?: number | null;
+  length_remaining?: number | null;
+  roll_status?: 'UTUH' | 'TERBUKA' | 'HABIS' | null;
+  opened_at?: string | null;
 }
 
 export interface StokJumlah {
@@ -115,6 +120,19 @@ export class StockService {
    * Rumus: SUM(GREATEST(0, stok_jumlah.jumlah - reserved_qty)) + COUNT(item status='aktif' AND kondisi != 'Rusak')
    */
   static async getStock(tipeId: number): Promise<number> {
+    const tipeRows = await executeQuery<{ mode_stok?: string }>(
+      'SELECT t.mode_stok FROM tipe t WHERE t.id = ?',
+      [tipeId]
+    );
+    if (tipeRows?.[0]?.mode_stok === 'roll_meter') {
+      const cableRows = await executeQuery<{ total_meter?: number | string }>(
+        `SELECT COALESCE(SUM(length_remaining), 0) as total_meter
+         FROM item
+         WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')`,
+        [tipeId]
+      );
+      return Number((Math.round(Number(cableRows[0]?.total_meter || 0) * 100) / 100).toFixed(2));
+    }
     const sjRows = await executeQuery<TotalCountRow>(
       'SELECT COALESCE(SUM(GREATEST(0, jumlah - COALESCE(reserved_qty, 0))), 0) as total FROM stok_jumlah WHERE tipe_id = ?',
       [tipeId]
@@ -298,7 +316,7 @@ export class StockService {
     }
 
     const items = await executeQuery<BoxItemDetailRow>(
-      `SELECT i.*, t.nama_tipe, p.nama as nama_produk, j.nama as jenis_nama
+      `SELECT i.*, t.nama_tipe, t.mode_stok, p.nama as nama_produk, j.nama as jenis_nama
        FROM item i
        JOIN tipe t ON i.tipe_id = t.id
        JOIN produk p ON t.produk_id = p.id
@@ -905,6 +923,9 @@ export class StockService {
       if (item.kondisi === 'Rusak') {
         throw new Error(`Item "${item.kode_id}" dalam kondisi RUSAK dan tidak dapat dikeluarkan.`);
       }
+      if (item.roll_status) {
+        throw new Error(`Item "${item.kode_id}" adalah roll kabel. Gunakan form Barang Keluar Kabel (meter) untuk memotong panjang kabel.`);
+      }
 
       const targetItem = item;
       return await runTransaction(async (conn) => {
@@ -957,9 +978,40 @@ export class StockService {
           transaksiId: txLog.transaksiId
         };
       });
-    } else if (input.tipeId && input.boxId && input.jumlah && input.jumlah > 0) {
+    } else if (input.tipeId && input.jumlah && input.jumlah > 0) {
       const tipe = await CatalogService.getTipeById(input.tipeId);
       if (!tipe) throw new Error(`Tipe #${input.tipeId} tidak ditemukan.`);
+
+      if (tipe.mode_stok === 'roll_meter') {
+        const { CableStockService } = await import('./cableStockService');
+        const res = await CableStockService.consumeCable({
+          tipeId: input.tipeId,
+          meters: Number(input.jumlah),
+          userId: input.userId,
+          source: input.requestId ? 'REQUEST' : 'MANUAL',
+          actorId: input.actorId || input.userId,
+          actorName: input.actorName,
+          recordedById: input.recordedById || input.userId,
+          recordedByName: input.recordedByName,
+          recordedByRole: input.recordedByRole,
+          onBehalfReason: input.onBehalfReason,
+          occurredAt: input.occurredAt,
+          requestId: input.requestId || null,
+          recipientDestination: input.recipientDestination,
+          catatan: input.catatan
+        });
+        return {
+          success: true,
+          message: `Berhasil mengeluarkan ${res.requested_meters} m (${tipe.produk_nama} - ${tipe.nama_tipe}).`,
+          activityId: res.id_aktivitas,
+          transaksiId: res.transaction_id,
+          cableResult: res
+        };
+      }
+
+      if (!input.boxId) {
+        throw new Error('Box ID asal wajib dipilih untuk barang keluar non-kabel.');
+      }
 
       const box = await this.getBoxById(input.boxId);
       if (!box) throw new Error(`Box ID "${input.boxId}" tidak ditemukan.`);
@@ -1066,6 +1118,7 @@ export class StockService {
     const seenItemIds = new Set<string>();
     const validatedIdItems: DuplicateItemRow[] = [];
     const validatedQtyItems: Array<{ tipeId: number; boxId: string; boxKode: string; namaSnapshot: string; jumlah: number }> = [];
+    const validatedCableItems: Array<{ tipeId: number; meters: number }> = [];
 
     for (const entry of input.items) {
       if (entry.kodeId || entry.itemId) {
@@ -1100,14 +1153,26 @@ export class StockService {
         if (found.kondisi === 'Rusak') {
           throw new Error(`Item "${found.kode_id}" berstatus RUSAK dan tidak boleh dikeluarkan.`);
         }
+        if (found.roll_status) {
+          throw new Error(`Item "${found.kode_id}" adalah roll kabel. Gunakan form Barang Keluar Kabel (meter).`);
+        }
         if (seenItemIds.has(found.id)) {
           throw new Error(`Item "${found.kode_id}" duplikat di daftar barang keluar.`);
         }
         seenItemIds.add(found.id);
         validatedIdItems.push(found);
-      } else if (entry.tipeId && entry.boxId && entry.jumlah && entry.jumlah > 0) {
+      } else if (entry.tipeId && entry.jumlah && entry.jumlah > 0) {
         const tipe = await CatalogService.getTipeById(entry.tipeId);
         if (!tipe) throw new Error(`Tipe #${entry.tipeId} tidak ditemukan.`);
+
+        if (tipe.mode_stok === 'roll_meter') {
+          validatedCableItems.push({ tipeId: entry.tipeId, meters: Number(entry.jumlah) });
+          continue;
+        }
+
+        if (!entry.boxId) {
+          throw new Error(`Box wajib dipilih untuk barang keluar "${tipe.produk_nama} - ${tipe.nama_tipe}".`);
+        }
         const box = await this.getBoxById(entry.boxId);
         if (!box) throw new Error(`Box "${entry.boxId}" tidak ditemukan.`);
 
@@ -1133,11 +1198,69 @@ export class StockService {
       }
     }
 
+    if (validatedIdItems.length === 0 && validatedQtyItems.length === 0 && validatedCableItems.length > 0) {
+      const { CableStockService } = await import('./cableStockService');
+      const results = [];
+      for (const cEntry of validatedCableItems) {
+        const res = await CableStockService.consumeCable({
+          tipeId: cEntry.tipeId,
+          meters: cEntry.meters,
+          userId: input.userId,
+          source: input.requestId ? 'REQUEST' : 'MANUAL',
+          actorId: input.actorId || input.userId,
+          actorName: input.actorName,
+          recordedById: input.recordedById || input.userId,
+          recordedByName: input.recordedByName,
+          recordedByRole: input.recordedByRole,
+          onBehalfReason: input.onBehalfReason,
+          occurredAt: input.occurredAt,
+          requestId: input.requestId || null,
+          recipientDestination: input.recipientDestination,
+          catatan: input.catatan
+        });
+        results.push(res);
+      }
+      const last = results[results.length - 1];
+      return {
+        success: true,
+        message: `Berhasil mengeluarkan ${results.reduce((s, r) => s + r.requested_meters, 0)} meter kabel.`,
+        totalCount: results.reduce((s, r) => s + r.requested_meters, 0),
+        activityId: last.id_aktivitas,
+        transaksiId: last.transaction_id,
+        cableResults: results
+      };
+    }
+
     return await runTransaction(async (conn) => {
       const detailsPayload: ActivityDetailInput[] = [];
       let totalOutCount = 0;
       const boxCodes = new Set<string>();
       const allocatedIds: string[] = [];
+
+      if (validatedCableItems.length > 0) {
+        const { CableStockService } = await import('./cableStockService');
+        for (const cEntry of validatedCableItems) {
+          await CableStockService.consumeCable(
+            {
+              tipeId: cEntry.tipeId,
+              meters: cEntry.meters,
+              userId: input.userId,
+              source: input.requestId ? 'REQUEST' : 'MANUAL',
+              actorId: input.actorId || input.userId,
+              actorName: input.actorName,
+              recordedById: input.recordedById || input.userId,
+              recordedByName: input.recordedByName,
+              recordedByRole: input.recordedByRole,
+              onBehalfReason: input.onBehalfReason,
+              occurredAt: input.occurredAt,
+              requestId: input.requestId || null,
+              recipientDestination: input.recipientDestination,
+              catatan: input.catatan
+            },
+            { conn, _skipLock: true }
+          );
+        }
+      }
 
       for (const item of validatedIdItems) {
         await conn.query('UPDATE item SET status = "keluar" WHERE id = ?', [item.id]);
@@ -1427,6 +1550,14 @@ export class StockService {
         canDelete: false,
         existing,
         message: `Item "${existing.kode_id}" sudah berstatus KELUAR / di arsip. Hanya item aktif di gudang yang dapat dihapus.`
+      };
+    }
+
+    if (existing.roll_status === 'TERBUKA' && Number(existing.length_remaining || 0) > 0) {
+      return {
+        canDelete: false,
+        existing,
+        message: `Roll kabel "${existing.kode_id}" berstatus TERBUKA (${existing.length_remaining} m). Sesuaikan sisa meter ke 0 terlebih dahulu jika ingin menonaktifkannya.`
       };
     }
 
@@ -1766,9 +1897,9 @@ export class StockService {
     // Cabang 1: Item Fisik Ber-ID (Single / Bulk Multi-Select)
     if (Array.isArray(input.itemIds) && input.itemIds.length > 0) {
       const uniqueIds = Array.from(new Set(input.itemIds.map(s => String(s).trim()).filter(Boolean)));
-      if (tipeTujuan && tipeTujuan.mode_stok === 'jumlah') {
+      if (tipeTujuan && (tipeTujuan.mode_stok === 'jumlah' || tipeTujuan.mode_stok === 'roll_meter')) {
         throw new Error(
-          `Item fisik ber-ID tidak dapat dipindahkan ke varian tipe "${tipeTujuan.nama_tipe}" karena bertipe Tanpa ID (stok jumlah).`
+          `Item fisik ber-ID tidak dapat dipindahkan ke varian tipe "${tipeTujuan.nama_tipe}" (${tipeTujuan.mode_stok}).`
         );
       }
 
@@ -1786,6 +1917,9 @@ export class StockService {
         const it = rows[0];
         if (!it || it.status !== 'aktif') {
           throw new Error(`Item "${idOrKode}" tidak berstatus aktif di gudang dan tidak dapat dipindahkan.`);
+        }
+        if (it.roll_status && tipeTujuan && tipeTujuan.id !== it.tipe_id) {
+          throw new Error(`Roll kabel "${it.kode_id}" tidak dapat dipindahkan ke varian tipe lain.`);
         }
         targetItems.push(it);
       }

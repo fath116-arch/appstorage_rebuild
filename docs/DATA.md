@@ -1,12 +1,12 @@
-# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.3.0.2)
+# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.3.1.0)
 
-Dokumen ini menjelaskan model data relasional **tunggal (kanonik)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi `16_v1211_ticket_integration_enhancements.sql` dan `16_v1211_ticket_idempotency.sql`, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`) dari feed mutasi barang, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), mekanisme **Reservasi, Pengembalian, Pengajuan Pembelian, Multi-Tas & Status Selesai**, **Izin Fitur Per Akun**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori/Tipe, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.3.0.2`)**.
+Dokumen ini menjelaskan model data relasional **tunggal (kanonik)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi `17_v1310_cable_roll_meter.sql`, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`) dari feed mutasi barang, sistem stok kabel **Roll & Meter (`roll_meter`)** beserta `cable_usage_entries`, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), mekanisme **Reservasi, Pengembalian, Pengajuan Pembelian, Multi-Tas & Status Selesai**, **Izin Fitur Per Akun**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori/Tipe, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.3.1.0`)**.
 
 ---
 
 ## 🗄️ 1. Skema Database Relasional MariaDB 11.4 LTS
 
-Penyimpanan sistem menggunakan database relasional **MariaDB 11.4 LTS** on-premises (UTC) yang terbagi ke dalam beberapa kelompok skema migrasi (`01` s/d `16`):
+Penyimpanan sistem menggunakan database relasional **MariaDB 11.4 LTS** on-premises (UTC) yang terbagi ke dalam beberapa kelompok skema migrasi (`01` s/d `17`):
 
 ### A. Skema Akun Pengguna (`01_auth_schema.sql` & `14_v128_rbac_wa2_and_features.sql`)
 
@@ -117,6 +117,10 @@ Mencatat seluruh mutasi dan aktivitas audit secara append-only (`04` & `12_unify
 | `qty_total` / `tipe_mutasi` | `INT` / `VARCHAR(16)` | Total kuantitas & jenis mutasi (`MASUK`, `KELUAR`, `TRANSFER`, `SYSTEM`) |
 | `box_asal` / `box_tujuan` | `VARCHAR(32) NULL` | Kode box penyimpanan asal & tujuan |
 | `catatan` | `TEXT NULL` | Keterangan pekerjaan / tiket / pemasangan pelanggan |
+| `source` / `external_ref` | `VARCHAR(32)` / `VARCHAR(128) NULL` | Sumber mutasi kabel (`MANUAL`, `REQUEST`, `TICKET`, `MIGRASI`) & nomor tiket eksternal |
+| `cable_tipe_id` / `on_behalf_of_user_id` | `INT UNSIGNED NULL` / `VARCHAR(36) NULL` | ID varian kabel `roll_meter` & ID pengguna lapangan penerima pemakaian kabel |
+| `tx_status` / `active_ticket_key` | `VARCHAR(24)` / `VARCHAR(190) NULL` | Status transaksi (`'AKTIF'` \| `'DIBATALKAN'`) & kunci unik anti-duplikat `(external_ref + cable_tipe_id)` selama `AKTIF` *(migrasi `17`)* |
+| `stok_minus` / `deficit_meters` / `requested_meters` | `TINYINT(1)` / `DECIMAL(12,2)` | Penanda & selisih defisit meter saat pemakaian melebihi stok roll aktif serta total meter diminta *(migrasi `17`)* |
 | `waktu` | `TIMESTAMP` | Timestamp kompatibilitas (selaras `occurred_at` UTC) |
 
 #### 4. Tabel `sampah_hapus` (Retensi 14 Hari)
@@ -146,16 +150,17 @@ Hierarki kanonik: **`jenis` (Kategori)** → **`atribut` / `atribut_opsi`** → 
 | `catatan`, `aktif`, `dibuat_oleh`, `dibuat_pada` | Metadata produk & status soft-delete (`aktif = 0`) |
 
 4. **`tipe` & `tipe_nilai`**:
-   - `tipe`: `id`, `produk_id` (dapat dipindahkan antar produk via `POST /api/catalog/types/:id/move`), `nama_tipe` (input manual maupun rename langsung via `PUT /api/catalog/types/:id/id-rule`), `catatan`, `sumber_id`, `mode_stok` (`per_id` / `jumlah`), `prefix_id`, `pola_id`, `id_dikunci`, `aktif`. Dapat dihapus ke Kotak Sampah (`DELETE /api/catalog/types/:id` & `/types/bulk`) saat kosong stok/request.
+   - `tipe`: `id`, `produk_id` (dapat dipindahkan antar produk via `POST /api/catalog/types/:id/move`), `nama_tipe` (input manual maupun rename langsung via `PUT /api/catalog/types/:id/id-rule`), `catatan`, `sumber_id`, `mode_stok` (`per_id` / `jumlah` / `roll_meter`), `prefix_id`, `pola_id`, `roll_length_default` (`DECIMAL(10,2) NULL` — panjang default roll baru dalam meter, migrasi `17`), `id_dikunci`, `aktif`. Dapat dihapus ke Kotak Sampah (`DELETE /api/catalog/types/:id` & `/types/bulk`) saat kosong stok/request.
    - `tipe_nilai`: Nilai EAV opsional (`tipe_id`, `atribut_id`, `nilai_angka`, `opsi_id`, `nilai_teks`).
 
 ---
 
-### E. Skema Box, Item Fisik & Stok Jumlah (`06_v2_stock_schema.sql`, `08`, `12`)
+### E. Skema Box, Item Fisik, Roll Kabel, & Stok Jumlah (`06_v2_stock_schema.sql`, `08`, `12`, `17`)
 
 1. **`box`**: `id`, `kode` (misal `BOX-A-01`), `keterangan`, `aktif`, `dibuat_pada`. Penghapusan (`DELETE /api/boxes/:id`) ditolak jika masih berisi stok aktif/dipesan atau request terbuka.
-2. **`item`** (Unit Fisik Ber-ID Unik): `id`, `kode_id` (unik global), `tipe_id`, `box_id`, `status` (`'aktif'`, `'dipesan'`, `'keluar'`), `kondisi` (`'Baru'`, `'Baik'`, `'Perlu Perbaikan'`, `'Rusak'`), `catatan_kondisi`, `reserved_for_request_id`, `reserved_for_user_id`, `dibuat_pada` (UTC). Item berkondisi `Rusak` tidak masuk stok tersedia; item berstatus `aktif` dapat dipindahkan antar Box dan/atau Tipe ber-ID (`POST /api/stock/move`).
-3. **`stok_jumlah`** (Mode `tanpa_id`): Composite PK (`tipe_id`, `box_id`), `jumlah`, `reserved_qty`. Sejak `v1.2.9` mendukung hapus langsung parsial/penuh/massal (`DELETE /api/stock/quantity` & `/quantity/bulk` dengan menjaga `reserved_qty` -> `sampah_hapus`) dan pemindahan antar Box dan/atau Tipe `jumlah` (`POST /api/stock/move`).
+2. **`item`** (Unit Fisik Ber-ID & Roll Kabel): `id`, `kode_id` (unik global), `tipe_id`, `box_id`, `status` (`'aktif'`, `'dipesan'`, `'keluar'`), `kondisi` (`'Baru'`, `'Baik'`, `'Perlu Perbaikan'`, `'Rusak'`), `catatan_kondisi`, `reserved_for_request_id`, `reserved_for_user_id`, `dibuat_pada` (UTC), serta kolom roll kabel *(migrasi `17`)*: `length_initial` (`DECIMAL(10,2) NULL`), `length_remaining` (`DECIMAL(10,2) NULL`), `roll_status` (`'UTUH'` \| `'TERBUKA'` \| `'HABIS'`), `opened_at` (`DATETIME(3) NULL`). Item berkondisi `Rusak` tidak masuk stok tersedia; unit `per_id` `aktif` dapat dipindahkan antar Box/Tipe (`POST /api/stock/move`).
+3. **`cable_usage_entries`** *(migrasi `17_v1310_cable_roll_meter.sql`)*: `id`, `transaction_id`, `item_id` (FK ke roll `item.id`), `meters` (`DECIMAL(10,2)`, positif saat pemotongan/penyesuaian turun dan negatif saat pengembalian/penyesuaian naik), `created_at` (UTC) — menyimpan jejak persis roll mana saja yang terpotong agar `revertCableUsage` dan `/api/tickets/refund` memulihkan meter ke roll asal secara akurat.
+4. **`stok_jumlah`** (Mode `tanpa_id`): Composite PK (`tipe_id`, `box_id`), `jumlah`, `reserved_qty`. Sejak `v1.2.9` mendukung hapus langsung parsial/penuh/massal (`DELETE /api/stock/quantity` & `/quantity/bulk` dengan menjaga `reserved_qty` -> `sampah_hapus`) dan pemindahan antar Box dan/atau Tipe `jumlah` (`POST /api/stock/move`).
 
 ---
 

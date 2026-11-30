@@ -104,6 +104,11 @@ export interface ThresholdMatrixItem {
   earlyWarningSource: 'dari tipe' | 'dari produk' | 'dari global';
   isWatchlist: boolean;
   currentStatus: 'NORMAL' | 'PERINGATAN_DINI' | 'MENIPIS' | 'HABIS';
+  isCable?: boolean;
+  unit?: string;
+  rollUtuh?: number;
+  rollTerbuka?: number;
+  openRolls?: Array<{ kode_id: string; length_remaining: number }>;
 }
 
 export interface WaLogItem {

@@ -13,6 +13,7 @@ import { authenticate, requireAuth, requireFeature } from './middleware/authMidd
 import authRoutes from './routes/auth';
 import activitiesRoutes from './routes/activities';
 import ticketRoutes from './routes/ticketIntegration';
+import cableTicketRoutes from './routes/cableTicketIntegration';
 import checklistRoutes from './routes/checklist';
 import reportRoutes from './routes/reports';
 import whatsappRoutes from './routes/whatsapp';
@@ -84,7 +85,7 @@ async function startServer() {
     res.json({
       status: 'healthy',
       app: 'FieldOps IT Inventory',
-      version: '1.3.0.2',
+      version: '1.3.1.0',
       buildId: buildMeta.buildId,
       builtAt: buildMeta.builtAt || null,
       database: 'MariaDB 11.x (Single Canonical Model, UTC)',
@@ -97,6 +98,7 @@ async function startServer() {
   app.use('/api/auth', authRoutes);
   app.use('/api/activities', activitiesRoutes);
   app.use('/api/tickets', ticketRoutes);
+  app.use('/api/integrasi/ticket', cableTicketRoutes);
   app.use('/api/checklists', checklistRoutes);
   app.use('/api/reports', reportRoutes);
   app.use('/api/whatsapp', whatsappRoutes);

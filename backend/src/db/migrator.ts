@@ -28,7 +28,8 @@ const MIGRATION_FILES = [
   '14_v128_rbac_wa2_and_features.sql',
   '15_v1210_ticket_integration_logs.sql',
   '16_v1211_ticket_integration_enhancements.sql',
-  '16_v1211_ticket_idempotency.sql'
+  '16_v1211_ticket_idempotency.sql',
+  '17_v1310_cable_roll_meter.sql'
 ];
 
 /**

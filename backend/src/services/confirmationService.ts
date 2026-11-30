@@ -39,9 +39,16 @@ export class ConfirmationService {
     if (tiers && typeof tiers[actionType] === 'number') {
       return tiers[actionType];
     }
-    // Default tier jika tidak terdaftar: aksi penghapusan default ke Tier 3, lainnya ke Tier 1
+    // Default tier jika tidak terdaftar: aksi penghapusan default ke Tier 3, penyesuaian/migrasi kabel ke Tier 2, lainnya ke Tier 1
     if (actionType.startsWith('delete') || actionType.includes('permanent')) {
       return 3;
+    }
+    if (
+      actionType === 'cable_adjust_roll' ||
+      actionType === 'cable_bulk_adjust' ||
+      actionType === 'cable_migrate_legacy'
+    ) {
+      return 2;
     }
     return 1;
   }

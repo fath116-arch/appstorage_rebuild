@@ -518,7 +518,9 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                                       {t.nama_tipe}
                                     </span>
                                     <span className="font-mono tabular-nums text-[10px] text-slate-500">
-                                      ({t.stok_tersedia ?? t.stok_total ?? 0})
+                                      {t.mode_stok === 'roll_meter' && t.cable_summary
+                                        ? `(${t.cable_summary.roll_utuh} Utuh · ${t.cable_summary.roll_terbuka} Terbuka · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m)`
+                                        : `(${t.stok_tersedia ?? t.stok_total ?? 0}${t.mode_stok === 'roll_meter' ? ' m' : ''})`}
                                     </span>
                                   </div>
                                   {canManageCatalog && (
@@ -641,7 +643,9 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                                 {t.nama_tipe}
                               </span>
                               <span className="text-[10px] font-mono tabular-nums text-slate-500">
-                                ({t.stok_tersedia ?? t.stok_total ?? 0})
+                                {t.mode_stok === 'roll_meter' && t.cable_summary
+                                  ? `(${t.cable_summary.roll_utuh}U · ${t.cable_summary.roll_terbuka}T · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m)`
+                                  : `(${t.stok_tersedia ?? t.stok_total ?? 0}${t.mode_stok === 'roll_meter' ? ' m' : ''})`}
                               </span>
                             </div>
                             {canManageCatalog && (
@@ -751,9 +755,13 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                               </span>
                               <span className="text-[11px] text-slate-500 font-mono tabular-nums flex items-center gap-1">
                                 {t.id_dikunci ? <Lock className="w-3 h-3 text-amber-500" /> : <Unlock className="w-3 h-3 text-slate-400" />}
-                                <span>{t.sumber_id}</span>
+                                <span>{t.mode_stok === 'roll_meter' ? `Roll (${t.roll_length_default || 1000}m)` : t.sumber_id}</span>
                                 <span aria-hidden="true">·</span>
-                                <span>{t.stok_tersedia ?? t.stok_total ?? 0} {prod.tipe_stok || 'unit'}</span>
+                                <span>
+                                  {t.mode_stok === 'roll_meter' && t.cable_summary
+                                    ? `${t.cable_summary.roll_utuh} Utuh · ${t.cable_summary.roll_terbuka} Terbuka · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m`
+                                    : `${t.stok_tersedia ?? t.stok_total ?? 0} ${t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}`}
+                                </span>
                               </span>
                             </div>
 

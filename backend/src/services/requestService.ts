@@ -49,7 +49,7 @@ export interface RequestRecord {
   nama_produk?: string;
   kategori_barang?: 'Alat' | 'Barang Habis Pakai';
   tipe_stok?: string;
-  mode_stok?: 'per_id' | 'jumlah';
+  mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
   kode_box?: string;
   held_duration_ms?: number | null;
   request_type?: 'ambil' | 'kembalikan' | 'beli';
@@ -303,7 +303,10 @@ export class RequestService {
       }
     }
 
-    const qty = input.jumlah && input.jumlah > 0 ? input.jumlah : 1;
+    const rawQty = input.jumlah && Number(input.jumlah) > 0 ? Number(input.jumlah) : 1;
+    const qty = tipe.mode_stok === 'roll_meter'
+      ? Number((Math.round(rawQty * 100) / 100).toFixed(2))
+      : Math.floor(rawQty);
     const requestId = `req-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
 
     await executeQuery(
@@ -334,7 +337,7 @@ export class RequestService {
       tipe_mutasi: 'SYSTEM',
       reference_type: 'REQUEST_CREATE',
       reference_number: requestId,
-      catatan: `Membuat permohonan barang: ${tipe.produk_nama} - ${tipe.nama_tipe} (${qty} unit)`
+      catatan: `Membuat permohonan barang: ${tipe.produk_nama} - ${tipe.nama_tipe} (${qty} ${tipe.mode_stok === 'roll_meter' ? 'meter' : 'unit'})`
     });
 
     const created = await this.getRequestById(requestId);
@@ -709,7 +712,14 @@ export class RequestService {
           throw new Error('Data tipe katalog tidak ditemukan pada permohonan ambil barang ini.');
         }
         const tipeItems = await StockService.getItemsByTipe(req.tipe_id, { excludeRusak: true });
-        if (req.mode_stok === 'per_id' || (tipeItems.items && tipeItems.items.length > 0 && req.jumlah <= tipeItems.items.length)) {
+        if (req.mode_stok === 'roll_meter') {
+          const availMeters = await StockService.getStock(req.tipe_id);
+          if (availMeters < Number(req.jumlah || 0)) {
+            throw new Error(
+              `Sisa kabel "${req.nama_produk} - ${req.nama_tipe}" tidak mencukupi (Tersedia: ${availMeters} m, Diminta: ${req.jumlah} m).`
+            );
+          }
+        } else if (req.mode_stok === 'per_id' || (tipeItems.items && tipeItems.items.length > 0 && req.jumlah <= tipeItems.items.length)) {
           const candidates = usedBoxId
             ? tipeItems.items.filter(i => i.box_id === usedBoxId)
             : tipeItems.items;
@@ -823,11 +833,54 @@ export class RequestService {
       throw new Error(timeCheck.message || 'Waktu pengambilan tidak valid.');
     }
 
-    return await runTransaction(async (conn) => {
+    const execPickup = async () => {
+      const txResult = await runTransaction(async (conn) => {
       const targetActorId = req.actor_id || req.pemohon_id;
       const allocatedIds: string[] = req.allocated_item_ids
         ? (typeof req.allocated_item_ids === 'string' ? JSON.parse(req.allocated_item_ids) : req.allocated_item_ids)
         : [];
+
+      if (req.mode_stok === 'roll_meter' && req.tipe_id) {
+        const { CableStockService } = await import('./cableStockService');
+        const cableRes = await CableStockService.consumeCable(
+          {
+            tipeId: req.tipe_id,
+            meters: Number(req.jumlah || 0),
+            userId: input.recordedById,
+            source: 'REQUEST',
+            actorId: targetActorId,
+            actorName: req.nama_pemohon,
+            recordedById: input.recordedById,
+            recordedByName: input.recordedByName,
+            recordedByRole: input.recordedByRole,
+            onBehalfReason: targetActorId !== input.recordedById ? `Penyerahan kabel Request #${req.id} kepada teknisi` : undefined,
+            occurredAt: timeCheck.utcIso,
+            requestId: req.id,
+            recipientDestination: req.nama_pemohon || targetActorId,
+            catatan: input.catatan || `Pengambilan kabel Request #${req.id} (${req.nama_produk} - ${req.nama_tipe}: ${req.jumlah} m) oleh ${req.nama_pemohon}`
+          },
+          { conn, _skipLock: true }
+        );
+
+        await conn.query(
+          `UPDATE request SET status = 'diambil', taken_at = ?, transaction_out_id = ?, allocated_item_ids = ? WHERE id = ?`,
+          [
+            timeCheck.mysqlDatetimeUtc,
+            cableRes.transaction_id,
+            null,
+            req.id
+          ]
+        );
+
+        return {
+          success: true,
+          message: `Kabel Request #${req.id} (${cableRes.requested_meters} m) telah diserahkan dan kini berstatus DIAMBIL.`,
+          requestId: req.id,
+          activityId: cableRes.id_aktivitas,
+          transaksiId: cableRes.transaction_id,
+          cableResult: cableRes
+        };
+      }
 
       const detailsPayload: ActivityDetailInput[] = [];
       let boxKode: string | null = req.kode_box || null;
@@ -914,7 +967,26 @@ export class RequestService {
         activityId: txLog.idAktivitas,
         transaksiId: txLog.transaksiId
       };
-    });
+      });
+
+      if (req.mode_stok === 'roll_meter' && req.tipe_id && (txResult as any).cableResult) {
+        const cableRes = (txResult as any).cableResult;
+        const { WhatsappAlertService } = await import('./whatsappAlertService');
+        WhatsappAlertService.evaluateAndNotifyCable(req.tipe_id, {
+          stokMinus: cableRes.stok_minus,
+          deficitMeters: cableRes.deficit_meters,
+          triggerSource: `Pengambilan Request #${req.id}`
+        }).catch(() => {});
+      }
+
+      return txResult;
+    };
+
+    if (req.mode_stok === 'roll_meter' && req.tipe_id) {
+      const { withTipeLock } = await import('./cableStockService');
+      return await withTipeLock(req.tipe_id, execPickup);
+    }
+    return await execPickup();
   }
 
   /**

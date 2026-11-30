@@ -58,7 +58,7 @@ export interface BagToolEntry {
   nama_tipe: string;
   kategori_barang?: 'Alat' | 'Barang Habis Pakai';
   tipe_stok?: string;
-  mode_stok?: 'per_id' | 'jumlah';
+  mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
   jumlah: number;
   kode_id?: string | null;
   catatan?: string | null;

@@ -1,8 +1,25 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.3.0.2-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.3.1.0-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+## 🚀 [v1.3.1.0] - Sistem Stok Kabel Berbasis Roll & Meter (`roll_meter`), Koreksi Multi-Roll, Notifikasi WA Detail Roll & Total Meter, & Integrasi Tiket Dual Route - 2026-11-30
+- **1. Model Stok Kabel Roll & Meter (`17_v1310_cable_roll_meter.sql`, `cableStockService.ts`, `catalogService.ts`)**:
+  - Menambahkan mode pelacakan ke-3 **`roll_meter`** pada varian `tipe` (`tipe.mode_stok = 'roll_meter'`, `roll_length_default`) dan atribut roll per `item` (`length_initial`, `length_remaining`, `roll_status`: `UTUH` | `TERBUKA` | `HABIS`, `opened_at`) bersama tabel rincian `cable_usage_entries` serta kolom pelacakan transaksi (`source`, `external_ref`, `cable_tipe_id`, `on_behalf_of_user_id`, `tx_status`, `stok_minus`, `deficit_meters`, `requested_meters`, `active_ticket_key`) dengan aritmetika integer-sentimeter presisi bebas galat floating-point dan penguncian per varian (`withTipeLock`).
+  - Pemakaian kabel memotong otomatis secara FIFO (**roll `TERBUKA` dengan `length_remaining` terkecil terlebih dahulu**, lalu roll `UTUH` terlama), menjaga status roll tanpa menimbun negatif pada `item`, serta mencatat defisit (`stok_minus = 1`, `deficit_meters`) pada `transaksi` agar muncul di panel koreksi Dashboard bila stok meter tidak mencukupi.
+  - Perubahan `roll_length_default` pada varian hanya berlaku bagi roll baru yang dimasukkan setelahnya dan tidak mengubah panjang roll yang sudah tersimpan.
+- **2. Koreksi Multi-Roll Simultan, Daftar Roll, & Migrasi Kabel Legacy (`CableRollsModal.tsx`, `CableLegacyMigrationModal.tsx`, `routes/stock.ts`, `routes/catalog.ts`)**:
+  - Menambahkan endpoint `/api/stock/cable/types/:tipeId/rolls`, `/api/stock/cable/rolls/:itemId`, `POST /api/stock/cable/in`, `POST /api/stock/cable/out`, `PUT /api/stock/cable/rolls/:itemId/adjust`, `POST /api/stock/cable/rolls/adjust-batch` (penyesuaian **1 maupun 2+ roll sekaligus secara atomik** dengan alasan wajib & konfirmasi Tier-2 `"approve"`), `GET /api/stock/cable/alerts/deficit`, `POST /api/stock/cable/alerts/deficit/:txId/resolve`, dan `POST /api/catalog/cable/migrate`.
+  - Memperbarui antarmuka Katalog, Input/Output Stok (`StockInputModal.tsx`, `StockInOutModal.tsx`, `BoxContentModal.tsx`), Request Teknisi (`TechnicianRequestsView.tsx`), Checklist Tas (`FieldTripChecklistModal.tsx`), dan Dashboard (`Dashboard.tsx`) agar mendukung varian kabel `roll_meter` dan input meter desimal.
+- **3. Notifikasi WhatsApp Detail Roll Utuh, Roll Terbuka, & Total Meter (`whatsappAlertService.ts`, `templates.ts`, `WaThresholdsTab.tsx`)**:
+  - Ambang stok kabel dihitung dalam satuan **total meter** (`tipe > produk > global`, cooldown 15 menit) dan pesan WhatsApp otomatis mencantumkan jumlah **Roll Utuh**, **daftar Roll Terbuka beserta sisa meter per roll**, serta **Total Meter Tersisa** (dan penanda khusus bila terjadi defisit/`stok_minus`).
+- **4. Integrasi Tiket Eksternal Dual Route (`routes/cableTicketIntegration.ts`, `routes/ticketIntegration.ts`, `TicketIntegrationHub.tsx`)**:
+  - Mendukung varian `roll_meter` pada rute **`/api/tickets/*`** (`GET /stock` mengekspos `cableSummary` & `tracking: "roll_meter"`, `POST /consume` memotong FIFO meter desimal, dan `POST /refund` otomatis mengembalikan meter ke roll asal `HABIS → TERBUKA → UTUH`).
+  - Menambahkan rute khusus **`/api/integrasi/ticket/jenis-kabel`**, **`POST /api/integrasi/ticket/pemakaian-kabel`** (idempoten untuk `(ticket_id, jenis_kabel, meter)` identik -> `200 duplicate: true`; otomatis membatalkan potongan lama & memotong ulang saat meter berubah -> `200 updated: true`; validasi user aktif `USER_NOT_FOUND`), dan **`DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id`** (mengembalikan meter ke roll asal tanpa menghapus histori ledger, `tx_status = 'DIBATALKAN'`).
+- **5. Sinkronisasi Versi & Verifikasi**: Memperbarui versi menjadi **`v1.3.1.0`** (`version.ts`, `/api/health`, `package.json`, dan seluruh dokumentasi `docs/`), memverifikasi `v1310CableRollMeter.test.ts` beserta seluruh suite regresi, `npm run lint`, dan `npm run build`.
+
+---
 
 ## 🚀 [v1.3.0.2] - Perbaikan Pencarian Stok Multi-Token (`?search=modem/zte`) & Sinkronisasi Penuh Kontrak Integrasi Tiket - 2026-11-29
 - **1. Perbaikan Pencarian Multi-Token `GET /api/tickets/stock` (`ticketIntegration.ts`)**:

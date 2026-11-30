@@ -33,6 +33,7 @@ export class MemoryDbStore {
   item_v2: Map<string, any> = new Map();
   stok_jumlah: Map<string, any> = new Map();
   request: Map<string, any> = new Map();
+  cable_usage_entries: any[] = [];
 }
 
 export const memoryStore = new MemoryDbStore();

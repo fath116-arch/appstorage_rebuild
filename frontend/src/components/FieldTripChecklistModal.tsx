@@ -68,7 +68,7 @@ interface BagDraftItem {
   nama_tipe: string;
   kategori_barang: 'Alat' | 'Barang Habis Pakai';
   tipe_stok: string;
-  mode_stok: 'per_id' | 'jumlah';
+  mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
   jumlah: number;
   kode_id?: string | null;
 }
@@ -152,7 +152,7 @@ export const FieldTripChecklistModal: React.FC<FieldTripChecklistModalProps> = (
       nama_tipe: string;
       kategori_barang: 'Alat' | 'Barang Habis Pakai';
       tipe_stok: string;
-      mode_stok: 'per_id' | 'jumlah';
+      mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
       stok_tersedia: number;
     }> = [];
 
@@ -162,14 +162,18 @@ export const FieldTripChecklistModal: React.FC<FieldTripChecklistModalProps> = (
       for (const t of p.tipes || []) {
         const label = `${p.nama} ${t.nama_tipe}`.toLowerCase();
         if (q && !label.includes(q)) continue;
+        const resolvedMode: 'per_id' | 'jumlah' | 'roll_meter' =
+          t.mode_stok === 'roll_meter' ? 'roll_meter' : t.mode_stok === 'per_id' ? 'per_id' : 'jumlah';
         list.push({
           tipe_id: t.id,
           nama_produk: p.nama,
           nama_tipe: t.nama_tipe,
           kategori_barang: katBarang,
-          tipe_stok: p.tipe_stok || 'unit',
-          mode_stok: t.mode_stok === 'per_id' ? 'per_id' : 'jumlah',
-          stok_tersedia: Number(t.stok_tersedia || 0)
+          tipe_stok: resolvedMode === 'roll_meter' ? 'meter' : (p.tipe_stok || 'unit'),
+          mode_stok: resolvedMode,
+          stok_tersedia: resolvedMode === 'roll_meter' && t.cable_summary
+            ? Number(t.cable_summary.total_meter || 0)
+            : Number(t.stok_tersedia || 0)
         });
       }
     }
@@ -277,7 +281,7 @@ export const FieldTripChecklistModal: React.FC<FieldTripChecklistModalProps> = (
         nama_tipe: it.nama_tipe,
         kategori_barang: it.kategori_barang || 'Alat',
         tipe_stok: it.tipe_stok || 'unit',
-        mode_stok: it.mode_stok === 'per_id' ? 'per_id' : 'jumlah',
+        mode_stok: it.mode_stok === 'roll_meter' ? 'roll_meter' : it.mode_stok === 'per_id' ? 'per_id' : 'jumlah',
         jumlah: it.jumlah || 1,
         kode_id: it.kode_id || null
       }))
@@ -294,7 +298,10 @@ export const FieldTripChecklistModal: React.FC<FieldTripChecklistModalProps> = (
       showToast('Pilih produk & tipe alat dari katalog terlebih dahulu.', 'warning');
       return;
     }
-    const qty = Math.max(1, parseInt(pickQty, 10) || 1);
+    const isCable = matched.mode_stok === 'roll_meter';
+    const qty = isCable
+      ? Math.max(0.01, Math.round((parseFloat(pickQty.replace(',', '.')) || 1) * 100) / 100)
+      : Math.max(1, parseInt(pickQty, 10) || 1);
     const cleanKode = pickKodeId.trim() || null;
 
     setBagDraftItems(prev => {
@@ -747,16 +754,25 @@ export const FieldTripChecklistModal: React.FC<FieldTripChecklistModalProps> = (
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                        Jumlah
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={pickQty}
-                        onChange={e => setPickQty(e.target.value)}
-                        className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono text-slate-900 dark:text-slate-100 tabular-nums"
-                      />
+                      {(() => {
+                        const pickedOpt = catalogTipeOptions.find(o => o.tipe_id === Number(pickTipeId));
+                        const isCablePick = pickedOpt?.mode_stok === 'roll_meter';
+                        return (
+                          <>
+                            <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                              {isCablePick ? 'Panjang (m)' : 'Jumlah'}
+                            </label>
+                            <input
+                              type="number"
+                              min={isCablePick ? 0.01 : 1}
+                              step={isCablePick ? '0.01' : 1}
+                              value={pickQty}
+                              onChange={e => setPickQty(e.target.value)}
+                              className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono text-slate-900 dark:text-slate-100 tabular-nums"
+                            />
+                          </>
+                        );
+                      })()}
                     </div>
 
                     <div className="sm:col-span-4 flex gap-2">

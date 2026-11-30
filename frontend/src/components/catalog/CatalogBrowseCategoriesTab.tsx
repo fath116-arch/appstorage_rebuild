@@ -502,7 +502,9 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                                   <span className="text-slate-800 dark:text-slate-200 font-medium">
                                     {tipe.nama_tipe}{' '}
                                     <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                                      ({tipe.stok_tersedia ?? 0})
+                                      {tipe.mode_stok === 'roll_meter' && tipe.cable_summary
+                                        ? `(${tipe.cable_summary.roll_utuh}U · ${tipe.cable_summary.roll_terbuka}T · ${tipe.cable_summary.total_meter.toLocaleString('id-ID')} m)`
+                                        : `(${tipe.stok_tersedia ?? 0}${tipe.mode_stok === 'roll_meter' ? ' m' : ''})`}
                                     </span>
                                   </span>
                                   <div className="flex items-center gap-1 shrink-0">
@@ -581,7 +583,10 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                           <div className="min-w-0">
                             <span className="font-semibold text-slate-800 dark:text-slate-200">{tipe.nama_tipe}</span>
                             <span className="text-slate-500 font-mono tabular-nums">
-                              {' '}· Tersedia {tipe.stok_tersedia ?? 0}
+                              {' '}·{' '}
+                              {tipe.mode_stok === 'roll_meter' && tipe.cable_summary
+                                ? `${tipe.cable_summary.roll_utuh} Utuh + ${tipe.cable_summary.roll_terbuka} Terbuka (${tipe.cable_summary.total_meter.toLocaleString('id-ID')} m)`
+                                : `Tersedia ${tipe.stok_tersedia ?? 0} ${tipe.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}`}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -679,9 +684,23 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                                   ) : null}
                                 </div>
 
-                                <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+                                <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
                                   <span className="font-mono tabular-nums">
-                                    Tersedia: <strong className="text-slate-800 dark:text-slate-200 font-bold">{tipe.stok_tersedia ?? 0}</strong>
+                                    {tipe.mode_stok === 'roll_meter' && tipe.cable_summary ? (
+                                      <>
+                                        <strong className="text-slate-800 dark:text-slate-200 font-bold">
+                                          {tipe.cable_summary.total_meter.toLocaleString('id-ID')} m
+                                        </strong>{' '}
+                                        ({tipe.cable_summary.roll_utuh} Utuh · {tipe.cable_summary.roll_terbuka} Terbuka)
+                                      </>
+                                    ) : (
+                                      <>
+                                        Tersedia:{' '}
+                                        <strong className="text-slate-800 dark:text-slate-200 font-bold">
+                                          {tipe.stok_tersedia ?? 0} {tipe.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}
+                                        </strong>
+                                      </>
+                                    )}
                                   </span>
                                   {tipe.sebaran_box && tipe.sebaran_box.length > 0 && (
                                     <>

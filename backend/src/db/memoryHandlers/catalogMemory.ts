@@ -389,6 +389,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
   // TIPE
   if (upper.startsWith('INSERT INTO TIPE (')) {
     const nextId = nextNumericId(memoryStore.tipe);
+    const hasRollLength = upper.includes('ROLL_LENGTH_DEFAULT') && params.length >= 8;
     const t = {
       id: nextId,
       produk_id: parseInt(String(params[0]), 10),
@@ -398,6 +399,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
       mode_stok: params[4] || 'per_id',
       prefix_id: params[5] || null,
       pola_id: params[6] || null,
+      roll_length_default: hasRollLength && params[7] !== null && params[7] !== undefined ? Number(params[7]) : null,
       id_dikunci: 0,
       aktif: 1,
       dibuat_pada: new Date().toISOString()
@@ -428,7 +430,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
   }
 
   if (upper.startsWith('UPDATE TIPE SET NAMA_TIPE = ?, SUMBER_ID =')) {
-    const id = parseInt(String(params[5]), 10);
+    const id = parseInt(String(params[params.length - 1]), 10);
     const t = memoryStore.tipe.get(id);
     if (t) {
       t.nama_tipe = params[0];
@@ -436,6 +438,9 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
       t.mode_stok = params[2];
       t.prefix_id = params[3] || null;
       t.pola_id = params[4] || null;
+      if (upper.includes('ROLL_LENGTH_DEFAULT') && params.length >= 7) {
+        t.roll_length_default = params[5] !== null && params[5] !== undefined ? Number(params[5]) : null;
+      }
       return { affectedRows: 1 };
     }
     return { affectedRows: 0 };
@@ -449,6 +454,25 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
       t.mode_stok = params[1];
       t.prefix_id = params[2] || null;
       t.pola_id = params[3] || null;
+      if (upper.includes('ROLL_LENGTH_DEFAULT') && params.length >= 6) {
+        t.roll_length_default = params[4] !== null && params[4] !== undefined ? Number(params[4]) : null;
+      }
+      return { affectedRows: 1 };
+    }
+    return { affectedRows: 0 };
+  }
+
+  if (upper.startsWith('UPDATE TIPE SET MODE_STOK = ?')) {
+    const id = parseInt(String(params[params.length - 1]), 10);
+    const t = memoryStore.tipe.get(id);
+    if (t) {
+      t.mode_stok = params[0];
+      if (upper.includes('ROLL_LENGTH_DEFAULT')) {
+        t.roll_length_default = params[1] !== null && params[1] !== undefined ? Number(params[1]) : null;
+      }
+      if (upper.includes('ID_DIKUNCI = 1')) {
+        t.id_dikunci = 1;
+      }
       return { affectedRows: 1 };
     }
     return { affectedRows: 0 };
@@ -570,6 +594,25 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
         .map(t => ({ id: t.id, produk_id: t.produk_id, nama_tipe: t.nama_tipe }));
     }
 
+    if (upper.includes("T.MODE_STOK = 'ROLL_METER'") || upper.includes('T.MODE_STOK = "ROLL_METER"')) {
+      const list = Array.from(memoryStore.tipe.values())
+        .filter(t => (t.aktif === 1 || t.aktif === true) && t.mode_stok === 'roll_meter')
+        .map(t => {
+          const prod = memoryStore.produk.get(t.produk_id);
+          if (!prod || (prod.aktif !== 1 && prod.aktif !== true)) return null;
+          const jenis = memoryStore.jenis.get(prod.jenis_id);
+          return {
+            ...t,
+            produk_nama: prod.nama,
+            tipe_stok: prod.tipe_stok || 'meter',
+            jenis_nama: jenis ? jenis.nama : ''
+          };
+        })
+        .filter(Boolean) as any[];
+      list.sort((a, b) => a.produk_nama.localeCompare(b.produk_nama) || a.nama_tipe.localeCompare(b.nama_tipe));
+      return list;
+    }
+
     if (upper.includes('FROM TIPE T') && upper.includes('JOIN PRODUK P') && upper.includes("CONCAT('TIPE-', T.ID)")) {
       const q = String(params[0] || '').trim().toUpperCase();
       if (!q) return [];
@@ -591,6 +634,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
         nama_tipe: t.nama_tipe,
         prefix_id: t.prefix_id || null,
         mode_stok: t.mode_stok || 'per_id',
+        roll_length_default: t.roll_length_default ?? null,
         produk_nama: prod.nama,
         tipe_stok: prod.tipe_stok || 'unit'
       }];
@@ -637,7 +681,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
     const prodId = parseInt(String(params[0]), 10);
     const tipeIds = new Set(Array.from(memoryStore.tipe.values()).filter(t => t.produk_id === prodId).map(t => t.id));
     const total = Array.from(memoryStore.item_v2.values()).filter(
-      i => tipeIds.has(i.tipe_id) && (i.status === 'aktif' || i.status === 'dipesan')
+      i => tipeIds.has(i.tipe_id) && (i.status === 'aktif' || i.status === 'dipesan') && i.roll_status !== 'HABIS'
     ).length;
     return [{ total }];
   }

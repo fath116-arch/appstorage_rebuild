@@ -570,6 +570,11 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                         />
                                       )}
                                       <span className="font-bold text-slate-900 dark:text-white">{it.kode_id}</span>
+                                      {(it.mode_stok === 'roll_meter' || it.roll_status) && (
+                                        <span className="text-[10px] font-mono tabular-nums text-emerald-700 dark:text-emerald-300 font-semibold">
+                                          {it.roll_status || 'UTUH'} · {Number(it.length_remaining ?? 0)}/{Number(it.length_initial ?? 0)} m
+                                        </span>
+                                      )}
                                       <button
                                         type="button"
                                         onClick={() => setEditingConditionItem(it)}

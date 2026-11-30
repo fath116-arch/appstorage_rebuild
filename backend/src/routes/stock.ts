@@ -4,7 +4,8 @@
  */
 
 import express from 'express';
-import { AuthenticatedRequest, requireAuth, requireFeature } from '../middleware/authMiddleware';
+import { AuthenticatedRequest, requireAuth, requireFeature, requireRole } from '../middleware/authMiddleware';
+import { CableStockService } from '../services/cableStockService';
 import { ConfirmationService } from '../services/confirmationService';
 import { StockService } from '../services/stockService';
 import { isFeatureEnabled } from '../utils/permissions';
@@ -568,6 +569,259 @@ router.post(
         recordedByRole: req.user!.role,
         catatan: catatan ? String(catatan) : undefined
       });
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+  }
+);
+
+// ============================================================================
+// CABLE STOCK MANAGEMENT (MODE_STOK = 'roll_meter')
+// ============================================================================
+
+router.get('/cable/types/:tipeId/rolls', requireAuth, async (req, res) => {
+  try {
+    const tipeId = parseInt(String(req.params.tipeId), 10);
+    if (!Number.isFinite(tipeId) || tipeId <= 0) {
+      return res.status(400).json({ success: false, message: 'tipeId tidak valid.' });
+    }
+    const includeExhausted =
+      req.query.include_exhausted !== undefined
+        ? req.query.include_exhausted === 'true'
+        : req.query.include_habis !== undefined
+          ? req.query.include_habis === 'true'
+          : true;
+    const data = await CableStockService.listCableRollsByTipe(tipeId, { includeExhausted });
+    return res.json({ success: true, ...data });
+  } catch (err: any) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+router.get('/cable/rolls/:itemId', requireAuth, async (req, res) => {
+  try {
+    const itemId = String(req.params.itemId || '').trim();
+    const detail = await CableStockService.getRollDetailWithHistory(itemId);
+    return res.json({ success: true, ...detail });
+  } catch (err: any) {
+    return res.status(404).json({ success: false, message: err.message });
+  }
+});
+
+router.post(
+  '/cable/in',
+  requireAuth,
+  requireFeature('stock_in_out'),
+  async (req: AuthenticatedRequest, res: express.Response) => {
+    try {
+      const {
+        tipe_id,
+        box_id,
+        roll_count,
+        roll_length_meters,
+        roll_length,
+        kode_ids,
+        catatan,
+        actor_id,
+        on_behalf_reason,
+        occurred_at
+      } = req.body;
+      if (!tipe_id || !box_id) {
+        return res.status(400).json({ success: false, message: 'tipe_id dan box_id wajib diisi.' });
+      }
+      const parsedLength =
+        roll_length_meters !== undefined && roll_length_meters !== null
+          ? Number(roll_length_meters)
+          : roll_length !== undefined && roll_length !== null
+            ? Number(roll_length)
+            : undefined;
+      const result = await CableStockService.addCableRolls({
+        tipeId: Number(tipe_id),
+        boxId: String(box_id),
+        rollCount: roll_count ? Number(roll_count) : undefined,
+        rollLength: parsedLength,
+        kodeIds: Array.isArray(kode_ids) ? kode_ids.map(String) : undefined,
+        userId: req.user!.id,
+        actorId: actor_id ? String(actor_id) : undefined,
+        actorName: req.user!.name,
+        recordedById: req.user!.id,
+        recordedByName: req.user!.name,
+        recordedByRole: req.user!.role,
+        onBehalfReason: on_behalf_reason ? String(on_behalf_reason) : undefined,
+        occurredAt: occurred_at ? String(occurred_at) : undefined,
+        catatan: catatan ? String(catatan) : undefined
+      });
+      return res.status(201).json(result);
+    } catch (err: any) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+  }
+);
+
+router.post(
+  '/cable/out',
+  requireAuth,
+  requireFeature('stock_in_out'),
+  async (req: AuthenticatedRequest, res: express.Response) => {
+    try {
+      const {
+        tipe_id,
+        meters,
+        catatan,
+        actor_id,
+        actor_name,
+        on_behalf_reason,
+        occurred_at,
+        recipient_destination,
+        request_id
+      } = req.body;
+      if (!tipe_id || !meters || Number(meters) <= 0) {
+        return res.status(400).json({ success: false, message: 'tipe_id dan panjang meter (> 0) wajib diisi.' });
+      }
+      const result = await CableStockService.consumeCable({
+        tipeId: Number(tipe_id),
+        meters: Number(meters),
+        userId: req.user!.id,
+        actorId: actor_id ? String(actor_id) : req.user!.id,
+        actorName: actor_name ? String(actor_name) : req.user!.name,
+        recordedById: req.user!.id,
+        recordedByName: req.user!.name,
+        recordedByRole: req.user!.role,
+        onBehalfReason: on_behalf_reason ? String(on_behalf_reason) : undefined,
+        occurredAt: occurred_at ? String(occurred_at) : undefined,
+        requestId: request_id ? String(request_id) : null,
+        recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
+        catatan: catatan ? String(catatan) : undefined,
+        source: request_id ? 'REQUEST' : 'MANUAL'
+      });
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+  }
+);
+
+router.put(
+  '/cable/rolls/:itemId/adjust',
+  requireAuth,
+  requireRole(['admin', 'developer']),
+  async (req: AuthenticatedRequest, res: express.Response) => {
+    try {
+      const itemId = String(req.params.itemId || '').trim();
+      const rawNewRemaining = req.body?.new_remaining_meters ?? req.body?.new_remaining;
+      const { reason, confirmation_token } = req.body;
+      if (rawNewRemaining === undefined || rawNewRemaining === null || isNaN(Number(rawNewRemaining))) {
+        return res.status(400).json({ success: false, message: 'new_remaining_meters wajib berupa angka valid (>= 0).' });
+      }
+      if (!reason || String(reason).trim().length < 3) {
+        return res.status(400).json({ success: false, message: 'Alasan penyesuaian panjang roll wajib diisi (minimal 3 karakter).' });
+      }
+
+      const token = (req.headers['x-confirmation-token'] as string) || confirmation_token;
+      const validation = await ConfirmationService.consumeConfirmationToken(
+        token,
+        req.user!.id,
+        'cable_adjust_roll',
+        itemId
+      );
+      if (!validation.valid) {
+        return res.status(403).json({
+          success: false,
+          message: validation.message,
+          requiresConfirmation: true,
+          actionType: 'cable_adjust_roll',
+          targetId: itemId
+        });
+      }
+
+      const result = await CableStockService.adjustRollRemaining({
+        itemId,
+        newRemaining: Number(rawNewRemaining),
+        reason: String(reason),
+        userId: req.user!.id,
+        actorName: req.user!.name,
+        actorRole: req.user!.role
+      });
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+  }
+);
+
+router.post(
+  '/cable/rolls/adjust-batch',
+  requireAuth,
+  requireRole(['admin', 'developer']),
+  async (req: AuthenticatedRequest, res: express.Response) => {
+    try {
+      const { adjustments, reason, confirmation_token } = req.body;
+      if (!Array.isArray(adjustments) || adjustments.length === 0) {
+        return res.status(400).json({ success: false, message: 'Daftar penyesuaian roll tidak boleh kosong.' });
+      }
+      if (!reason || String(reason).trim().length < 3) {
+        return res.status(400).json({ success: false, message: 'Alasan penyesuaian roll wajib diisi (minimal 3 karakter).' });
+      }
+
+      const parsedAdjustments = adjustments.map((a: any) => ({
+        itemId: String(a.item_id || a.itemId || '').trim(),
+        newRemaining: Number(a.new_remaining_meters ?? a.newRemainingMeters ?? a.new_remaining ?? a.newRemaining)
+      }));
+
+      const targetId = `batch:${parsedAdjustments
+        .map((a) => a.itemId)
+        .sort()
+        .join(',')}`;
+      const token = (req.headers['x-confirmation-token'] as string) || confirmation_token;
+      const validation = await ConfirmationService.consumeConfirmationToken(
+        token,
+        req.user!.id,
+        'cable_bulk_adjust',
+        targetId
+      );
+      if (!validation.valid) {
+        return res.status(403).json({
+          success: false,
+          message: validation.message,
+          requiresConfirmation: true,
+          actionType: 'cable_bulk_adjust',
+          targetId
+        });
+      }
+
+      const result = await CableStockService.adjustMultipleRolls({
+        adjustments: parsedAdjustments,
+        reason: String(reason),
+        userId: req.user!.id,
+        actorName: req.user!.name,
+        actorRole: req.user!.role
+      });
+      return res.json({ ...result, adjusted_count: result.adjustedCount });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+  }
+);
+
+router.get('/cable/alerts/deficit', requireAuth, async (req, res) => {
+  try {
+    const tipeId = req.query.tipe_id ? parseInt(String(req.query.tipe_id), 10) : undefined;
+    const alerts = await CableStockService.listDeficitAlerts(tipeId);
+    return res.json({ success: true, alerts });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post(
+  '/cable/alerts/deficit/:txId/resolve',
+  requireAuth,
+  requireRole(['admin', 'developer']),
+  async (req: AuthenticatedRequest, res: express.Response) => {
+    try {
+      const txId = String(req.params.txId || '').trim();
+      const result = await CableStockService.resolveDeficitAlert(txId, req.user!.id, req.user!.role);
       return res.json(result);
     } catch (err: any) {
       return res.status(400).json({ success: false, message: err.message });
