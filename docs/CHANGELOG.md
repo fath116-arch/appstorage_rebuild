@@ -1,8 +1,19 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.3.0.1-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.3.0.2-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+---
+
+## 🚀 [v1.3.0.2] - Perbaikan Pencarian Stok Multi-Token (`?search=modem/zte`), Paritas Adapter Memori, & Sinkronisasi UI/Web `v1.3.0.2` - 2026-11-29
+- **1. Perbaikan Pencarian Stok Multi-Token (`GET /api/tickets/stock`)**:
+  - Memecah query `?search=` dan alias `?q=` berdasarkan pemisah `/[\s/,|-]+/` agar pencarian lintas kolom seperti `modem/zte` cocok terhadap `sku`, `TIPE-<id>`, nama produk, nama varian, kategori, catatan, kode `boxKode`, maupun Serial Number aktif (`kode_id`).
+- **2. Paritas Migrasi, Memori, & Simulator (`migrator.ts`, `memoryStore.ts`, `legacyMemory.ts`, `ticketIntegration.ts`)**:
+  - Mendaftarkan `16_v1211_ticket_idempotency.sql` pada `MIGRATION_FILES`, menambah store `ticket_consumptions` + `crypto.timingSafeEqual` SHA-256 pada `legacyMemory.ts`, dan mencegah log ganda saat replay idempoten di `/api/tickets/simulate`.
+- **3. Sinkronisasi UI, Tampilan Versi Web, & Dokumentasi (`TicketIntegrationHub.tsx`, `version.ts`, `docs/`)**:
+  - Memperbarui pengecekan respons `ok`/`duplicate`, pemilihan SN aktif otomatis & kunci `quantity = 1` pada Simulator, tampilan versi web `v1.3.0.2` di `version.ts` & `/api/health`, serta memperbarui `docs/INTEGRASI_TIKET.md`, `docs/DATA.md`, `docs/STATUS.md`, dan `docs/DEPLOY.md`.
+- **4. Verifikasi**: `v1210TicketAndCatalog.test.ts` (**30/30 LULUS**), `v1211TicketEnhancements.test.ts` (**22/22 LULUS**), `npm run lint`, & `npm run build` lulus 100%.
 
 ---
 

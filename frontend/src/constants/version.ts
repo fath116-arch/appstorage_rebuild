@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export const APP_VERSION = '1.3.0.1';
-export const APP_VERSION_TAG = 'v1.3.0.1';
-export const APP_RELEASE_NAME = 'v1.3.0.1 (Idempotensi Integrasi Tiket Eksternal, Aturan Ketat Serial Number, Kontrak JSON Baru, & Kode Galat Semantik)';
+export const APP_VERSION = '1.3.0.2';
+export const APP_VERSION_TAG = 'v1.3.0.2';
+export const APP_RELEASE_NAME = 'v1.3.0.2 (Perbaikan Pencarian Multi-Token Modem & Sinkronisasi Kontrak Integrasi Tiket Eksternal)';
 export const APP_BUILD_DATE = '2026-11-29';
 
 export const SYSTEM_METADATA = {

@@ -1,4 +1,4 @@
-# STATUS.md — FieldOps IT Inventory (v1.2.10)
+# STATUS.md — FieldOps IT Inventory (v1.3.0.2)
 
 Perbarui di akhir setiap fitur atau rilis. Agent membaca file ini bersama `AGENTS.md` sebelum bekerja.
 
@@ -11,11 +11,13 @@ Perbarui di akhir setiap fitur atau rilis. Agent membaca file ini bersama `AGENT
 - [x] v1.2.8.5 — Silent Production Auto-Update & Anti-Cache PWA/Proxy, Pemisahan Log Aktivitas User ke Kartu Kelola User, & Kompatibilitas Start Production Complete
 - [x] v1.2.9 — Hapus Langsung Stok Non-SN, Rename & Penamaan Manual Tipe, Impor Multi-Tipe, Pindah Storage/Kategori/Tipe, 4-Kartu Pengaturan Katalog & Keanggotaan Kategori Manual, & Hapus Kategori Move/Cascade Complete (`v129CatalogAndStock.test.ts` 17/17 PASS)
 - [x] **v1.2.10 — Mode Data Display & Batch Katalog 10/25/50/100, Audit & Perbaikan Integrasi Tiket Eksternal (Idempotensi, Refund, SN Opsional, BoxKode, Expiry & Rate Limit), Endpoint Cek Stok, Log Aktivitas Persisten, & Panduan API Eksternal** (`v1210TicketAndCatalog.test.ts`, `v1211TicketEnhancements.test.ts`, `docs/INTEGRASI_TIKET.md`, `15_v1210_ticket_integration_logs.sql`, `16_v1211_ticket_integration_enhancements.sql`)
+- [x] **v1.3.0.1 — Idempotensi `ticket_consumptions`, Aturan Ketat Serial Number, Kontrak JSON Baru (`ok`, `duplicate`, `tracking`), Kode Galat Semantik (`400`/`401`/`403`/`404`/`409`/`429`), & Keamanan SHA-256 + `timingSafeEqual`** (`16_v1211_ticket_idempotency.sql`, `ticketIntegration.ts`)
+- [x] **v1.3.0.2 — Perbaikan Pencarian Stok Multi-Token (`?search=modem/zte`, `?q=`), Paritas `migrator.ts` & Memori (`ticket_consumptions`), Sinkronisasi UI Simulator SN + Kode Galat, & Pembaruan Versi Web `v1.3.0.2`** (`v1210TicketAndCatalog.test.ts` 30/30 PASS, `v1211TicketEnhancements.test.ts` 22/22 PASS)
 
 ## Sedang dikerjakan
-- Rilis **v1.2.10** menyelesaikan dua paket pembaruan utama:
-  1. **Mode Data Display (Kartu / Tabel Padat / Daftar Ringkas) & Batch Data (10 / 25 / 50 / 100)** di seluruh 4 tab Katalog (`Produk & Varian`, `Jelajah Kategori`, `Storage Box`, & `Kelola & Pengaturan`).
-  2. **Integrasi Tiket Eksternal Terverifikasi End-to-End**: `PATCH/DELETE /api/tickets/keys/:id` (termasuk `expiresAt` & `rateLimitPerMin` + `HTTP 429`), `GET /api/tickets/stock?includeSn=true` (limit hingga `1000`), `POST /api/tickets/consume` (idempoten `ticketId` & pilih `boxKode`), `POST /api/tickets/refund` & `POST /api/tickets/simulate-refund` (`tickets.refund`), `POST /api/tickets/simulate`, paritas memori (`legacyMemory.ts`, `catalogMemory.ts`, `stockMemory.ts`, retensi `5000` log), log aktivitas persisten `ticket_integration_logs` (`GET /api/tickets/logs`, maks `1000`) langsung di UI `TicketIntegrationHub.tsx`, serta dokumentasi integrasi eksternal lengkap di [`docs/INTEGRASI_TIKET.md`](./INTEGRASI_TIKET.md).
+- Rilis **v1.3.0.2** menyelesaikan sinkronisasi penuh kontrak integrasi tiket `v1.3.0.1` + perbaikan pencarian produk Modem/ZTE:
+  1. **Pencarian Stok Multi-Token (`GET /api/tickets/stock`)**: Memecah query `?search=` / `?q=` pada pemisah `/[\s/,|-]+/` agar kueri lintas bidang (misal `modem/zte`) cocok terhadap `sku`, `TIPE-<id>`, nama produk, nama varian, kategori, `catatan`, `boxKode`, maupun Serial Number aktif (`kode_id`).
+  2. **Paritas Migrasi, Memori, & UI Simulator (`TicketIntegrationHub.tsx`, `version.ts`, `legacyMemory.ts`)**: Mendaftarkan `16_v1211_ticket_idempotency.sql` pada `migrator.ts`, menambahkan store `ticket_consumptions` + `crypto.timingSafeEqual` di memori, menyelaraskan respons `ok`/`duplicate`/`code`, auto-load picker SN aktif & kunci `qty=1` untuk varian `serial` di Simulator, serta memperbarui versi web & `/api/health` menjadi `v1.3.0.2`.
 
 ## Keputusan penting
 - **Satu Model Data Kanonik Tunggal & Auto-Refresh Senyap 5 Menit**: Pemisahan v1/v2 dihilangkan sepenuhnya; Katalog, Input, Output, Request, Riwayat Transaksi, Dashboard, dan Laporan membaca sumber tunggal (`jenis → produk → tipe → item / stok_jumlah → transaksi / transaksi_detail → request`), dengan `InventoryContext.refreshData()` otomatis pasca-mutasi maupun sinkronisasi senyap latar belakang setiap 5 menit (`visibilitychange`-aware).
@@ -52,8 +54,8 @@ Perbarui di akhir setiap fitur atau rilis. Agent membaca file ini bersama `AGENT
 | **Log Aktivitas Append-Only** | Append-only, ID harian (`AKT-YYYYMMDD-NNNN`), koreksi via `correction_of_id` | `ActivityLogService` mencatat log & koreksi append-only tanpa endpoint hapus | **Sesuai** | Pertahankan |
 
 ## Masalah terbuka
-- Tidak ada. Seluruh rangkaian pengujian otomatis (`v1.2.0` s/d `v1.2.9`, termasuk `v129CatalogAndStock.test.ts` 17/17 PASS, `userLogsAndCache.test.ts` 24/24 PASS, & `v128Updates.test.ts` 41/41 PASS), `npm run lint`, dan `npm run build` lulus 100%.
+- Tidak ada. Seluruh rangkaian pengujian otomatis (`v1210TicketAndCatalog.test.ts` 30/30 PASS, `v1211TicketEnhancements.test.ts` 22/22 PASS, serta suite `v1.2.0` s/d `v1.2.9`), `npm run lint`, dan `npm run build` lulus 100%.
 
 ## Catatan kontributor
-- Seluruh rangkaian fitur dan dokumentasi hingga Versi **v1.2.9** telah disinkronkan di root (`README.md`, `DOCUMENTATION.md`, `CHANGELOG.md`, `package.json`) dan `docs/` (`ARCHITECTURE.md`, `DATA.md`, `DEPLOY.md`, `PERAN_DAN_AKSES.md`, `PROGRESS.md`, `STATUS.md`, `CHANGELOG.md`, `SKRIP_CLI.md`, `TEMA_DAN_DESAIN.md`).
+- Seluruh rangkaian fitur dan dokumentasi hingga Versi **v1.3.0.2** telah disinkronkan di root (`CHANGELOG.md`, `package.json`), `frontend/` (`version.ts`, `package.json`, `TicketIntegrationHub.tsx`), `backend/` (`server.ts`, `ticketIntegration.ts`, `package.json`), dan `docs/` (`INTEGRASI_TIKET.md`, `DATA.md`, `DEPLOY.md`, `STATUS.md`, `CHANGELOG.md`).
 - Dokumen historis di `docs/v1.2.0/`, `docs/LEGACY_AUDIT.md`, dan `AUDIT_REPORT.md` dipertahankan sebagai arsip perjalanan rilis terdahulu.

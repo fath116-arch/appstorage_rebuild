@@ -1,8 +1,21 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.3.0.1-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.3.0.2-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+## 🚀 [v1.3.0.2] - Perbaikan Pencarian Stok Multi-Token (`?search=modem/zte`) & Sinkronisasi Penuh Kontrak Integrasi Tiket - 2026-11-29
+- **1. Perbaikan Pencarian Multi-Token `GET /api/tickets/stock` (`ticketIntegration.ts`)**:
+  - Memperbaiki kegagalan pencarian lintas kolom (seperti `?search=modem/zte` atau `?q=...`) yang sebelumnya mengembalikan daftar kosong (`items: []`) saat memfilter produk Modem/ZTE dari aplikasi tiket eksternal.
+  - Kueri pencarian kini dipecah menjadi token multi-pemisah (`/[\s/,|-]+/`) dan mencocokkan seluruh token terhadap `sku`, `TIPE-<id>`, `nama_produk`, `nama_tipe`, `kategori`, `catatan` produk/tipe, kode `boxKode`, serta Serial Number aktif (`item.kode_id` non-`Rusak`) yang otomatis dimuat ketika `includeSn`, `search`, atau `sku` aktif.
+- **2. Sinkronisasi Migrasi, Adapter Memori, & Deduplikasi Log Simulator (`migrator.ts`, `memoryStore.ts`, `legacyMemory.ts`, `ticketIntegration.ts`)**:
+  - Mendaftarkan `16_v1211_ticket_idempotency.sql` pada `MIGRATION_FILES` di `migrator.ts` dan menambahkan paritas `ticket_consumptions` beserta verifikasi `crypto.timingSafeEqual` SHA-256 di `memoryStore.ts` & `legacyMemory.ts`.
+  - Mencegah duplikasi log `SIMULATOR` saat terjadi replay idempoten pada `POST /api/tickets/simulate`.
+- **3. Sinkronisasi UI Simulator, Kode Galat, & Pembaruan Versi Web `v1.3.0.2` (`TicketIntegrationHub.tsx`, `version.ts`, `server.ts`, `docs/`)**:
+  - Menyelaraskan seluruh panggilan UI `TicketIntegrationHub.tsx` ke kontrak `{ ok, duplicate, code, retryable }`, menambahkan dropdown SN aktif otomatis + kunci `quantity = 1` untuk varian `serial` di Simulator, badge `DUPLICATE · IDEMPOTENT` & kode error di **Live Response Inspector**, serta memperbarui contoh kode API.
+  - Memperbarui label versi tampilan web (`APP_VERSION = '1.3.0.2'`), `/api/health`, `package.json`, dan seluruh dokumentasi (`docs/INTEGRASI_TIKET.md`, `docs/DATA.md`, `docs/STATUS.md`, `docs/DEPLOY.md`, `docs/CHANGELOG.md`).
+
+---
 
 ## 🚀 [v1.3.0.1] - Peningkatan Integrasi Tiket Eksternal: Idempotensi (`ticketId`), Aturan Ketat Serial Number, Kontrak JSON Baru (`ok`, `tracking`, `duplicate`), & Kode Galat Semantik - 2026-11-29
 - **1. Idempotensi Konsumsi Tiket (`16_v1211_ticket_idempotency.sql`, `ticketIntegration.ts`, `legacyMemory.ts`)**:

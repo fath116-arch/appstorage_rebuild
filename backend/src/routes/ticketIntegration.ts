@@ -1,5 +1,5 @@
 /**
- * Ticket Integration Router (v1.3.0.1 Contract)
+ * Ticket Integration Router (v1.3.0.2 Contract)
  * - Auto-Deduct & Refund with Per-Ticket Mutex, ticket_consumptions / ticket_idempotency, & 2-Phase Atomic Transactions
  * - Pure SHA-256 + crypto.timingSafeEqual API Key Auth, Expiry, Sliding Rate Limit (429)
  * - Tokenized Stock Search (including "modem/zte", SN, notes, boxes), Optional SN Listing, & Semantic Error Codes

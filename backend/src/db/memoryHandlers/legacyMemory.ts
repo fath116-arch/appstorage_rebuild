@@ -89,7 +89,7 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
     return { affectedRows: deleted ? 1 : 0 };
   }
 
-  // TICKET_CONSUMPTIONS (v1.3.0.1 atomic idempotency table)
+  // TICKET_CONSUMPTIONS (v1.3.0.1 / v1.3.0.2 atomic idempotency table)
   if (upper.startsWith('SELECT') && upper.includes('FROM TICKET_CONSUMPTIONS')) {
     const ticketId = String(params[0] || '').trim().toUpperCase();
     const found = memoryStore.ticket_consumptions.get(ticketId);

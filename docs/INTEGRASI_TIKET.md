@@ -1,4 +1,4 @@
-# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.3.0.1)
+# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.3.0.2)
 
 Dokumen ini ditujukan bagi tim pengembang dan administrator IT untuk menghubungkan aplikasi helpdesk, ticketing, atau portal web internal (seperti **Jira Service Management**, **Zendesk**, **GLPI**, **ServiceNow**, **Laravel/PHP**, **Node.js**, maupun skrip Python) ke **FieldOps IT**.
 

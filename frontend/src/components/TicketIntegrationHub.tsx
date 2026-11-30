@@ -12,6 +12,7 @@ import { apiFetch, requestJson } from '../services/httpClient';
 import { stockApi } from '../services/stockApi';
 import { getErrorMessage } from '../utils/errorUtils';
 import { formatWibDate, formatWibDateTime, getCurrentWibYear, parseDateSafe } from '../utils/timezone';
+import { APP_VERSION } from '../constants/version';
 import {
   CATALOG_BATCH_OPTIONS,
   CatalogBatchSize,
@@ -1020,6 +1021,8 @@ $data = json_decode($response, true);
               <span>REST API &amp; Webhook Gateway</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono text-slate-600 dark:text-slate-300">Idempotent &amp; Rate-Limited</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">v{APP_VERSION}</span>
             </div>
             <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight mt-1">
               Koneksi Sistem Tiket Eksternal &amp; API Gateway
