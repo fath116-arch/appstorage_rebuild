@@ -368,6 +368,21 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     }
   }
 
+  if (upper.includes("WHERE I.STATUS = 'AKTIF'") && upper.includes('JOIN BOX B ON I.BOX_ID = B.ID') && upper.includes('I.KODE_ID, I.TIPE_ID')) {
+    return Array.from(memoryStore.item_v2.values())
+      .filter(i => i.status === 'aktif' && i.kondisi !== 'Rusak')
+      .sort((a, b) => String(a.kode_id || '').localeCompare(String(b.kode_id || '')))
+      .map(i => {
+        const b = memoryStore.box.get(i.box_id);
+        return {
+          kode_id: i.kode_id,
+          tipe_id: i.tipe_id,
+          kondisi: i.kondisi || 'Baik',
+          box_kode: b ? b.kode : ''
+        };
+      });
+  }
+
   if (upper.includes('SELECT B.ID AS BOX_ID, B.KODE AS BOX_KODE') && upper.includes('FROM ITEM')) {
     const tipeId = parseInt(String(params[0]), 10);
     let list = Array.from(memoryStore.item_v2.values()).filter(i => i.tipe_id === tipeId && i.status === 'aktif');

@@ -3,7 +3,17 @@
  * (api_keys, checklists, whatsapp_config, whatsapp_logs, plus startup consolidation readbacks)
  */
 
+import crypto from 'crypto';
 import { memoryStore } from '../memoryStore';
+
+function safeSha256HexEquals(stored: unknown, targetHex: string): boolean {
+  const a = String(stored || '').trim().toLowerCase();
+  const b = String(targetHex || '').trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(a) || !/^[a-f0-9]{64}$/.test(b)) {
+    return false;
+  }
+  return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+}
 
 export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params: any[]): any {
   // Startup read fallback for DataConsolidationService (legacy snapshot check)
@@ -22,8 +32,9 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
   if (upper.startsWith('SELECT') && upper.includes('FROM API_KEYS')) {
     if (upper.includes('WHERE API_KEY_HASH = ?')) {
       const requireActive = upper.includes('IS_ACTIVE = TRUE') || upper.includes('IS_ACTIVE = 1');
+      const targetHash = String(params[0] || '');
       const match = Array.from(memoryStore.api_keys.values()).find(
-        k => k.api_key_hash === params[0] && (!requireActive || Boolean(k.is_active))
+        k => safeSha256HexEquals(k.api_key_hash, targetHash) && (!requireActive || Boolean(k.is_active))
       );
       return match ? [{ ...match }] : [];
     }
@@ -61,43 +72,83 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
     return { affectedRows: 0 };
   }
 
+  if (upper.startsWith('UPDATE API_KEYS SET IS_ACTIVE = ?, EXPIRES_AT = ?, RATE_LIMIT_PER_MIN = ? WHERE ID = ?')) {
+    const row = memoryStore.api_keys.get(params[3]);
+    if (row) {
+      row.is_active = Boolean(params[0]);
+      row.expires_at = params[1] || null;
+      row.rate_limit_per_min = Number(params[2] || 60);
+      return { affectedRows: 1 };
+    }
+    return { affectedRows: 0 };
+  }
+
   // DELETE api_keys
   if (upper.startsWith('DELETE FROM API_KEYS WHERE ID = ?')) {
     const deleted = memoryStore.api_keys.delete(params[0]);
     return { affectedRows: deleted ? 1 : 0 };
   }
 
-  // TICKET_CONSUMPTIONS (Idempotensi Konsumsi Tiket)
+  // TICKET_CONSUMPTIONS (v1.3.0.1 atomic idempotency table)
   if (upper.startsWith('SELECT') && upper.includes('FROM TICKET_CONSUMPTIONS')) {
-    if (upper.includes('WHERE TICKET_ID = ?')) {
-      const ticketId = String(params[0] || '');
-      const row = memoryStore.ticket_consumptions.get(ticketId);
-      return row ? [{ ...row }] : [];
-    }
-    return Array.from(memoryStore.ticket_consumptions.values()).map(r => ({ ...r }));
+    const ticketId = String(params[0] || '').trim().toUpperCase();
+    const found = memoryStore.ticket_consumptions.get(ticketId);
+    return found ? [{ ...found }] : [];
   }
 
   if (upper.startsWith('INSERT') && upper.includes('INTO TICKET_CONSUMPTIONS')) {
-    const ticketId = String(params[0] || '');
+    const ticketId = String(params[0] || '').trim();
+    const key = ticketId.toUpperCase();
     const isIgnore = upper.startsWith('INSERT IGNORE');
-    if (memoryStore.ticket_consumptions.has(ticketId)) {
+    if (memoryStore.ticket_consumptions.has(key)) {
       if (isIgnore) {
         return { affectedRows: 0 };
       }
-      const dupErr: any = new Error(`Duplicate entry '${ticketId}' for key 'PRIMARY'`);
+      const dupErr = new Error(`Duplicate entry '${ticketId}' for key 'PRIMARY'`) as Error & {
+        code?: string;
+        errno?: number;
+      };
       dupErr.code = 'ER_DUP_ENTRY';
       dupErr.errno = 1062;
       throw dupErr;
     }
-    memoryStore.ticket_consumptions.set(ticketId, {
+    memoryStore.ticket_consumptions.set(key, {
       ticket_id: ticketId,
       source: params[1] || 'WEBHOOK',
       system_name: params[2] || null,
       technician_name: params[3] || null,
       activity_ids_json: params[4] || null,
-      response_json: params[5] || '{}',
+      response_json: params[5],
       created_at: new Date().toISOString()
     });
+    return { affectedRows: 1 };
+  }
+
+  // TICKET_IDEMPOTENCY
+  if (upper.startsWith('SELECT') && upper.includes('FROM TICKET_IDEMPOTENCY')) {
+    const actionType = String(params[0] || '').toUpperCase();
+    const ticketId = String(params[1] || '').trim().toUpperCase();
+    const key = `${actionType}::${ticketId}`;
+    const found = memoryStore.ticket_idempotency.get(key);
+    return found ? [{ ...found }] : [];
+  }
+
+  if (upper.startsWith('INSERT INTO TICKET_IDEMPOTENCY')) {
+    const actionType = String(params[1] || '').toUpperCase();
+    const ticketId = String(params[2] || '').trim();
+    const key = `${actionType}::${ticketId.toUpperCase()}`;
+    if (!memoryStore.ticket_idempotency.has(key)) {
+      memoryStore.ticket_idempotency.set(key, {
+        id: params[0],
+        action_type: actionType,
+        ticket_id: ticketId,
+        system_name: params[3] || null,
+        api_key_id: params[4] || null,
+        activity_ids_json: params[5] || null,
+        response_json: params[6],
+        created_at: new Date().toISOString()
+      });
+    }
     return { affectedRows: 1 };
   }
 
@@ -121,8 +172,8 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
       created_at: new Date().toISOString()
     };
     memoryStore.ticket_integration_logs.unshift(entry);
-    if (memoryStore.ticket_integration_logs.length > 1000) {
-      memoryStore.ticket_integration_logs.length = 1000;
+    if (memoryStore.ticket_integration_logs.length > 5000) {
+      memoryStore.ticket_integration_logs.length = 5000;
     }
     return { affectedRows: 1 };
   }
@@ -224,12 +275,15 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
   // Legacy mutation branches removed (all mutations now flow through canonical tables)
 
   if (upper.startsWith('INSERT INTO API_KEYS')) {
+    const hasExtended = upper.includes('EXPIRES_AT');
     memoryStore.api_keys.set(params[0], {
       id: params[0],
       name: params[1],
       api_key_hash: params[2],
       system_name: params[3],
       allowed_actions: typeof params[4] === 'string' ? JSON.parse(params[4]) : params[4],
+      expires_at: hasExtended ? (params[5] || null) : null,
+      rate_limit_per_min: hasExtended ? Number(params[6] || 60) : 60,
       is_active: true,
       created_at: new Date().toISOString(),
       last_used_at: null
