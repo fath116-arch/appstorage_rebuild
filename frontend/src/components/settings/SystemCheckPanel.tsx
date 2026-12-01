@@ -16,16 +16,19 @@ import {
   Clock,
   ShieldCheck,
   Eye,
-  EyeOff
+  EyeOff,
+  Layers
 } from 'lucide-react';
 import {
   CliScriptEntry,
+  DemoModeStatusResponse,
   LoginDiagnosticResult,
   SystemCheckReport,
   SystemMaskedSettings,
   setupApi
 } from '../../services/setupApi';
 import { useToast } from '../../context/ToastContext';
+import { useInventory } from '../../context/InventoryContext';
 
 interface SystemCheckPanelProps {
   settings: SystemMaskedSettings | null;
@@ -43,6 +46,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
   onRunCheck
 }) => {
   const { showToast } = useToast();
+  const { refreshData } = useInventory();
   const [publicUrlInput, setPublicUrlInput] = useState(settings?.tunnel.publicUrl || '');
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
   const [testUsername, setTestUsername] = useState('developer');
@@ -50,6 +54,51 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
   const [showTestPassword, setShowTestPassword] = useState(false);
   const [isTestingLogin, setIsTestingLogin] = useState(false);
   const [loginDiag, setLoginDiag] = useState<LoginDiagnosticResult | null>(null);
+  const [demoStatus, setDemoStatus] = useState<DemoModeStatusResponse | null>(null);
+  const [isLoadingDemo, setIsLoadingDemo] = useState(false);
+  const [isTogglingDemo, setIsTogglingDemo] = useState(false);
+
+  React.useEffect(() => {
+    let active = true;
+    setIsLoadingDemo(true);
+    setupApi
+      .getDemoMode()
+      .then((res) => {
+        if (active) setDemoStatus(res);
+      })
+      .catch(() => {
+        // Non-fatal
+      })
+      .finally(() => {
+        if (active) setIsLoadingDemo(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleToggleDemoMode = async () => {
+    const currentEnabled = demoStatus?.enabled ?? settings?.app.demoMode ?? true;
+    const nextEnabled = !currentEnabled;
+    setIsTogglingDemo(true);
+    try {
+      const res = await setupApi.setDemoMode(nextEnabled);
+      setDemoStatus(res);
+      await refreshData({ silent: true });
+      showToast(
+        res.message ||
+          (nextEnabled
+            ? 'Mode Data Demo diaktifkan kembali.'
+            : 'Mode Data Demo dinonaktifkan; data demo disembunyikan tanpa dihapus.'),
+        'success'
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Gagal mengubah Mode Data Demo.';
+      showToast(msg, 'error');
+    } finally {
+      setIsTogglingDemo(false);
+    }
+  };
 
   const handleRunLoginDiagnostic = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -239,6 +288,89 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
               )}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Mode Data Demo (DEMO_MODE) Isolation Control */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <Layers className="w-4 h-4 text-sky-600 dark:text-sky-400 mt-0.5 shrink-0" />
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Isolasi &amp; Visibilitas Data Demo (<code className="font-mono">DEMO_MODE</code>)
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Menyembunyikan atau menampilkan seluruh data contoh bertanda <code className="font-mono">is_demo = 1</code> di katalog, stok, request, ledger, &amp; tiket tanpa menghapusnya dari database.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleDemoMode}
+            disabled={isTogglingDemo || isLoadingDemo}
+            className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-colors shrink-0 disabled:opacity-60 ${
+              (demoStatus?.enabled ?? settings?.app.demoMode ?? true)
+                ? 'bg-amber-600 hover:bg-amber-500 text-white'
+                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+            }`}
+          >
+            {(demoStatus?.enabled ?? settings?.app.demoMode ?? true) ? (
+              <EyeOff className="w-3.5 h-3.5" />
+            ) : (
+              <Eye className="w-3.5 h-3.5" />
+            )}
+            <span>
+              {isTogglingDemo
+                ? 'Menyimpan...'
+                : (demoStatus?.enabled ?? settings?.app.demoMode ?? true)
+                ? 'Sembunyikan Data Demo (OFF)'
+                : 'Tampilkan Data Demo (ON)'}
+            </span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">Status DEMO_MODE</div>
+            <div className="font-bold text-slate-900 dark:text-slate-100 mt-1">
+              {(demoStatus?.enabled ?? settings?.app.demoMode ?? true)
+                ? 'Aktif (Data Demo Ditampilkan)'
+                : 'Nonaktif (Data Demo Disembunyikan)'}
+            </div>
+          </div>
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">Jumlah Entitas Demo (is_demo=1)</div>
+            <div className="font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
+              {demoStatus ? `${demoStatus.counts.demo.total} baris` : isLoadingDemo ? 'Memuat...' : '—'}
+            </div>
+            {demoStatus && (
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
+                Katalog: {demoStatus.counts.demo.jenis + demoStatus.counts.demo.produk + demoStatus.counts.demo.tipe} · Stok/Box: {demoStatus.counts.demo.box + demoStatus.counts.demo.item + demoStatus.counts.demo.stok_jumlah} · Request/Log: {demoStatus.counts.demo.request + demoStatus.counts.demo.ticket_integration_logs}
+              </div>
+            )}
+          </div>
+          <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">Data Asli Terlindungi (is_demo=0)</div>
+            <div className="font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 mt-1">
+              {demoStatus ? `${demoStatus.counts.real.total} baris` : isLoadingDemo ? 'Memuat...' : '—'}
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              Tidak pernah tersentuh oleh demo:clean
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+          <span>
+            Kelola permanen via terminal: <code className="font-mono text-slate-700 dark:text-slate-200">npm run demo:seed</code> atau pratinjau hapus <code className="font-mono text-slate-700 dark:text-slate-200">npm run demo:clean -- --dry-run</code>.
+          </span>
+          {demoStatus?.productionAssessment.isProduction && (
+            <span className="text-amber-700 dark:text-amber-400 font-semibold">
+              Proteksi Produksi Aktif ({demoStatus.productionAssessment.reasons[0]})
+            </span>
+          )}
         </div>
       </div>
 

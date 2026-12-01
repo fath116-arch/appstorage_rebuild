@@ -1,8 +1,21 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.3.1.0-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.3.1.5-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+## 🚀 [v1.3.1.5] - Penyelarasan Isolasi Data Demo (`DEMO_MODE`), Data Demo Kabel Roll & Meter, & Skrip `demo:seed` / `demo:clean` - 2026-12-01
+- **1. Migrasi `18_v1315_demo_mode_isolation.sql` (`migrator.ts`, `memoryStore.ts`)**:
+  - Menambahkan kolom penanda `is_demo TINYINT(1) NOT NULL DEFAULT 0` beserta indeks pada seluruh tabel katalog (`jenis`, `produk`, `tipe`), box & stok (`box`, `item`, `stok_jumlah`), `request`, ledger (`transaksi`, `transaksi_detail`, `cable_usage_entries`), serta integrasi tiket (`api_keys`, `ticket_consumptions`, `ticket_idempotency`, `ticket_integration_logs`) secara kompatibel di atas migrasi `17_v1310_cable_roll_meter.sql`.
+- **2. Isolasi Lintas Layanan & Dual Integrasi Tiket Kabel (`DEMO_MODE`, `cableStockService.ts`, `cableTicketIntegration.ts`, `ticketIntegration.ts`)**:
+  - Toggle `DEMO_MODE` (`GET/POST /api/setup/demo-mode`, tab **Setting → Status Sistem**, dan `.env`) menyembunyikan atau menampilkan kembali seluruh entitas `is_demo = 1` tanpa menghapus datanya — mencakup katalog, box, item/roll kabel (`roll_meter`), detail/riwayat roll, alert defisit kabel, request, ledger transaksi, API Key demo, serta rute `/api/tickets/*` maupun `/api/integrasi/ticket/*`.
+  - Mutasi atau pembatalan kabel pada varian bertanda `is_demo = 1` otomatis menandai `transaksi`, `transaksi_detail`, dan `cable_usage_entries` sebagai `is_demo = 1` agar tetap terisolasi dan bersih saat `demo:clean`.
+- **3. Skrip `npm run demo:seed` & `npm run demo:clean` dengan Data Demo Kabel Roll (`DemoDataService`, `demoSeed.ts`, `demoClean.ts`)**:
+  - Seed idempoten kini menyertakan produk **`Dropcore FTTH 1 Core [DEMO]` / `Precon / Roll 1000m [DEMO]`** (`DM-KBL1C`, 1 roll `UTUH` 1000m + 1 roll `TERBUKA` 750m), catatan pemakaian `cable_usage_entries`, serta log integrasi tiket kabel `DEMO-KBL-001`.
+  - `demo:clean` mendukung MariaDB maupun Mode Memori dengan pratinjau *dry-run*, konfirmasi wajib (`--yes` untuk non-interaktif), proteksi otomatis database produksi (`--allow-production` wajib eksplisit), dan pembersihan selektif hanya entitas `is_demo = 1`.
+- **4. Sinkronisasi Versi & Verifikasi**: Memperbarui versi aplikasi & web menjadi **`v1.3.1.5`** (`package.json`, `version.ts`, `/api/health`, `docs/`) dan memverifikasi `demoModeAndScripts.test.ts`, `v1310CableRollMeter.test.ts`, suite regresi, `npm run lint`, dan `npm run build`.
+
+---
 
 ## 🚀 [v1.3.1.0] - Sistem Stok Kabel Berbasis Roll & Meter (`roll_meter`), Koreksi Multi-Roll, Notifikasi WA Detail Roll & Total Meter, & Integrasi Tiket Dual Route - 2026-11-30
 - **1. Model Stok Kabel Roll & Meter (`17_v1310_cable_roll_meter.sql`, `cableStockService.ts`, `catalogService.ts`)**:
@@ -31,6 +44,11 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 - **3. Sinkronisasi UI Simulator, Kode Galat, & Pembaruan Versi Web `v1.3.0.2` (`TicketIntegrationHub.tsx`, `version.ts`, `server.ts`, `docs/`)**:
   - Menyelaraskan seluruh panggilan UI `TicketIntegrationHub.tsx` ke kontrak `{ ok, duplicate, code, retryable }`, menambahkan dropdown SN aktif otomatis + kunci `quantity = 1` untuk varian `serial` di Simulator, badge `DUPLICATE · IDEMPOTENT` & kode error di **Live Response Inspector**, serta memperbarui contoh kode API.
   - Memperbarui label versi tampilan web (`APP_VERSION = '1.3.0.2'`), `/api/health`, `package.json`, dan seluruh dokumentasi (`docs/INTEGRASI_TIKET.md`, `docs/DATA.md`, `docs/STATUS.md`, `docs/DEPLOY.md`, `docs/CHANGELOG.md`).
+- **4. Isolasi Data Demo (`DEMO_MODE`), Skrip `demo:seed` & `demo:clean`, Pembersihan & Modularisasi Kode**:
+  - **Migrasi `17_v1302_demo_mode_isolation.sql` & `DemoDataService`**: Menambahkan kolom penanda `is_demo TINYINT(1) DEFAULT 0` beserta indeks pada seluruh tabel katalog, box/stok, request, ledger transaksi, dan integrasi tiket (`api_keys`, `ticket_consumptions`, `ticket_idempotency`, `ticket_integration_logs`).
+  - **Toggle `DEMO_MODE` (`demoMode.ts`, `/api/setup/demo-mode`, `SystemCheckPanel.tsx`, `.env.example`)**: Menyembunyikan atau menampilkan seluruh data bertanda `is_demo = 1` secara lintas modul (termasuk penolakan API Key demo saat `DEMO_MODE=false`) tanpa menghapus barisnya di database.
+  - **Skrip CLI `npm run demo:seed` & `npm run demo:clean` (`demoSeed.ts`, `demoClean.ts`)**: Mendukung **MariaDB** maupun **Mode Memori**; `demo:clean` selalu menampilkan pratinjau *dry-run*, mewajibkan konfirmasi interaktif (`--yes` untuk non-interaktif), menolak eksekusi otomatis di lingkungan produksi tanpa `--allow-production`, dan hanya menghapus entitas `is_demo = 1` beserta log terkaitnya tanpa menyentuh data asli (`is_demo = 0`).
+  - **Modularisasi 5 Berkas Terpanjang & Pembersihan Aset Tidak Terpakai**: Memecah modul besar (`StockService`, `TicketIntegration`, `CatalogV2Manager`, `SystemSetupPanel`, `WeeklyReport`) menjadi sub-modul helper yang ringkas tanpa mengubah fungsionalitas, serta menghapus berkas/aset tak terpakai setelah verifikasi.
 
 ---
 

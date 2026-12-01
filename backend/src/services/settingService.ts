@@ -19,6 +19,7 @@ export class SettingService {
     REAUTH_MENIT: '15',                 // Minta password ulang untuk aksi tingkat 3 jika lewat 15 menit
     RETENSI_SAMPAH_HARI: '14',          // Retensi hapus permanen 14 hari
     CONFIRMATION_TOKEN_TTL_DETIK: '120',// Token konfirmasi sekali pakai (120 detik)
+    DEMO_MODE: 'true',                  // Tampilkan data bertanda demo (is_demo = 1)
     CONFIRMATION_TIERS: JSON.stringify({
       stock_move_single: 0,
       notes_update: 0,
@@ -38,6 +39,14 @@ export class SettingService {
       change_id_rule: 3
     })
   };
+
+  static clearCache(key?: string): void {
+    if (key) {
+      this.cache.delete(key);
+    } else {
+      this.cache.clear();
+    }
+  }
 
   /**
    * Mengambil nilai konfigurasi string
@@ -59,16 +68,20 @@ export class SettingService {
       // Fallback jika database belum termigrasi
     }
 
-    // Cek environment variables
+    // Cek environment variables (jangan cache DEMO_MODE dari env agar override runtime/test langsung aktif)
     const envVal = process.env[key];
     if (envVal !== undefined && envVal !== '') {
-      this.cache.set(key, { value: envVal, timestamp: Date.now() });
+      if (key !== 'DEMO_MODE') {
+        this.cache.set(key, { value: envVal, timestamp: Date.now() });
+      }
       return envVal;
     }
 
     // Default fallback
     const defaultVal = this.DEFAULTS[key] ?? '';
-    this.cache.set(key, { value: defaultVal, timestamp: Date.now() });
+    if (key !== 'DEMO_MODE') {
+      this.cache.set(key, { value: defaultVal, timestamp: Date.now() });
+    }
     return defaultVal;
   }
 

@@ -203,7 +203,19 @@ function normalizeRowDates<T>(rows: T): T {
 /**
  * Inisialisasi Database & Eksekusi Migrasi Skema
  */
-export async function initDatabase(): Promise<{ isMariaDb: boolean }> {
+export async function initDatabase(options?: { forceMemory?: boolean }): Promise<{ isMariaDb: boolean }> {
+  if (options?.forceMemory) {
+    isMariaDbActive = false;
+    await seedMemoryDb();
+    try {
+      const { DataConsolidationService } = await import('../services/dataConsolidationService');
+      await DataConsolidationService.consolidateAll();
+    } catch (migErr: unknown) {
+      console.warn('[FieldOps Database] Warning saat konsolidasi data lokal:', getErrorMessage(migErr));
+    }
+    return { isMariaDb: false };
+  }
+
   try {
     const testPool = mysql.createPool(dbConfig);
     testPool.on('connection', (connection) => {

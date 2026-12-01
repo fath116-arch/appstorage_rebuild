@@ -4,6 +4,7 @@
  */
 
 import { memoryStore } from '../memoryStore';
+import { hasNoDemoFilter, isNotDemoRow } from './memoryUtils';
 
 function nextNumericId(map: Map<number, any>): number {
   let maxId = 0;
@@ -24,6 +25,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
       sumber_id_bawaan: params[1] || 'manual',
       prefix_id_bawaan: params[2] || null,
       aktif: 1,
+      is_demo: 0,
       dibuat_pada: new Date().toISOString()
     };
     memoryStore.jenis.set(nextId, j);
@@ -53,10 +55,13 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
   }
 
   if (upper.startsWith('SELECT J.*') && upper.includes('FROM JENIS J')) {
+    const filterNoDemo = hasNoDemoFilter(upper);
     const list = Array.from(memoryStore.jenis.values())
-      .filter(j => j.aktif === 1 || j.aktif === true)
+      .filter(j => (j.aktif === 1 || j.aktif === true) && (!filterNoDemo || isNotDemoRow(j)))
       .map(j => {
-        const prodCount = Array.from(memoryStore.produk.values()).filter(p => p.jenis_id === j.id && (p.aktif === 1 || p.aktif === true)).length;
+        const prodCount = Array.from(memoryStore.produk.values()).filter(
+          p => p.jenis_id === j.id && (p.aktif === 1 || p.aktif === true) && (!filterNoDemo || isNotDemoRow(p))
+        ).length;
         return { ...j, total_produk: prodCount };
       });
     list.sort((a, b) => a.nama.localeCompare(b.nama));
@@ -222,6 +227,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
           tipe_stok: params[4] || 'unit',
           catatan: params[5] || null,
           aktif: 1,
+          is_demo: 0,
           dibuat_oleh: params[6] || null,
           dibuat_pada: new Date().toISOString()
         }
@@ -234,6 +240,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
           tipe_stok: 'unit',
           catatan: params[3] || null,
           aktif: 1,
+          is_demo: 0,
           dibuat_oleh: params[4] || null,
           dibuat_pada: new Date().toISOString()
         };
@@ -314,7 +321,10 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
   }
 
   if (upper.startsWith('SELECT P.*') && upper.includes('FROM PRODUK P')) {
-    let list = Array.from(memoryStore.produk.values()).filter(p => p.aktif === 1 || p.aktif === true);
+    const filterNoDemo = hasNoDemoFilter(upper);
+    let list = Array.from(memoryStore.produk.values()).filter(
+      p => (p.aktif === 1 || p.aktif === true) && (!filterNoDemo || isNotDemoRow(p))
+    );
 
     let paramIdx = 0;
     if (upper.includes('AND P.JENIS_ID = ?')) {
@@ -342,7 +352,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
     const mapped = list.map(p => {
       const j = memoryStore.jenis.get(p.jenis_id);
       const totalTipe = Array.from(memoryStore.tipe.values())
-        .filter(t => t.produk_id === p.id && (t.aktif === 1 || t.aktif === true)).length;
+        .filter(t => t.produk_id === p.id && (t.aktif === 1 || t.aktif === true) && (!filterNoDemo || isNotDemoRow(t))).length;
       return {
         ...p,
         jenis_nama: j ? j.nama : '',
@@ -402,6 +412,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
       roll_length_default: hasRollLength && params[7] !== null && params[7] !== undefined ? Number(params[7]) : null,
       id_dikunci: 0,
       aktif: 1,
+      is_demo: 0,
       dibuat_pada: new Date().toISOString()
     };
     memoryStore.tipe.set(nextId, t);
@@ -574,8 +585,9 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
 
     if (upper.includes('FROM TIPE') && upper.includes('PRODUK_ID = ?') && upper.includes('AKTIF = 1')) {
       const prodId = parseInt(String(params[0]), 10);
+      const filterNoDemo = hasNoDemoFilter(upper);
       const list = Array.from(memoryStore.tipe.values())
-        .filter(t => t.produk_id === prodId && (t.aktif === 1 || t.aktif === true));
+        .filter(t => t.produk_id === prodId && (t.aktif === 1 || t.aktif === true) && (!filterNoDemo || isNotDemoRow(t)));
       list.sort((a, b) => a.nama_tipe.localeCompare(b.nama_tipe));
       return list.map(t => {
         const prod = memoryStore.produk.get(t.produk_id);
@@ -595,12 +607,14 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
     }
 
     if (upper.includes("T.MODE_STOK = 'ROLL_METER'") || upper.includes('T.MODE_STOK = "ROLL_METER"')) {
+      const filterNoDemo = hasNoDemoFilter(upper);
       const list = Array.from(memoryStore.tipe.values())
-        .filter(t => (t.aktif === 1 || t.aktif === true) && t.mode_stok === 'roll_meter')
+        .filter(t => (t.aktif === 1 || t.aktif === true) && t.mode_stok === 'roll_meter' && (!filterNoDemo || isNotDemoRow(t)))
         .map(t => {
           const prod = memoryStore.produk.get(t.produk_id);
-          if (!prod || (prod.aktif !== 1 && prod.aktif !== true)) return null;
+          if (!prod || (prod.aktif !== 1 && prod.aktif !== true) || (filterNoDemo && !isNotDemoRow(prod))) return null;
           const jenis = memoryStore.jenis.get(prod.jenis_id);
+          if (filterNoDemo && jenis && !isNotDemoRow(jenis)) return null;
           return {
             ...t,
             produk_nama: prod.nama,
@@ -616,10 +630,11 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
     if (upper.includes('FROM TIPE T') && upper.includes('JOIN PRODUK P') && upper.includes("CONCAT('TIPE-', T.ID)")) {
       const q = String(params[0] || '').trim().toUpperCase();
       if (!q) return [];
+      const filterNoDemo = hasNoDemoFilter(upper);
       const activePairs = Array.from(memoryStore.tipe.values())
-        .filter(t => t.aktif === 1 || t.aktif === true)
+        .filter(t => (t.aktif === 1 || t.aktif === true) && (!filterNoDemo || isNotDemoRow(t)))
         .map(t => ({ t, prod: memoryStore.produk.get(t.produk_id) }))
-        .filter(({ prod }) => prod && (prod.aktif === 1 || prod.aktif === true));
+        .filter(({ prod }) => prod && (prod.aktif === 1 || prod.aktif === true) && (!filterNoDemo || isNotDemoRow(prod)));
 
       const matchEntry =
         activePairs.find(({ t }) => (t.prefix_id || '').trim().toUpperCase() === q) ||
@@ -635,6 +650,7 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
         prefix_id: t.prefix_id || null,
         mode_stok: t.mode_stok || 'per_id',
         roll_length_default: t.roll_length_default ?? null,
+        is_demo: t.is_demo || 0,
         produk_nama: prod.nama,
         tipe_stok: prod.tipe_stok || 'unit'
       }];

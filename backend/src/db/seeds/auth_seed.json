@@ -10,7 +10,7 @@
     "password_hash": "4a5af6f928233286ff52082bf48f1fd19f4f50ffabe3f4db05cc2b0581bbf32a",
     "salt": "salt_dev_001",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.110Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-admin-01",
@@ -23,7 +23,7 @@
     "password_hash": "5b33a6f24f21e02c31d7c118df482f273e19bb14d6d9510409e197a3a9fe3b3d",
     "salt": "salt_master_001",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.110Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-wh-01",
@@ -36,7 +36,7 @@
     "password_hash": "13b8afcff2144c70abd6fd6ca006db240fa7e626eaf47fc27de7279a1f096c62",
     "salt": "salt_gudang_001",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.110Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-tech-01",
@@ -49,7 +49,7 @@
     "password_hash": "c38362670918f0ca205fab85bed40ea45e41b251e0bd50ab803c6d2dcf599f92",
     "salt": "salt_tech_001",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.110Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "updated_at": "2026-11-06T03:38:25.901Z"
   },
   {
@@ -63,7 +63,7 @@
     "password_hash": "f7c2adac1bf263488d635f08cf3226497b2d5932b398ec6ca1b0f69c88af0b0a",
     "salt": "8a715c856c1dd342108e5173a12b53e2",
     "status": "PENDING_APPROVAL",
-    "created_at": "2026-11-30T09:23:00.110Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-1793936279680",
@@ -76,7 +76,7 @@
     "password_hash": "f0a33cdb2dc4f9b2979ac92220ba5dfc1a2b554280d66443d66495c169842673",
     "salt": "c85fa1073cc973a150fb4c5efe40610e",
     "status": "PENDING_APPROVAL",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "user-tester-1794110651003",
@@ -87,7 +87,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -99,7 +99,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -111,7 +111,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -123,7 +123,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -135,7 +135,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -147,7 +147,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -159,7 +159,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -171,7 +171,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -183,7 +183,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -195,7 +195,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -207,7 +207,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -219,7 +219,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -231,7 +231,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -243,7 +243,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -255,7 +255,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -267,7 +267,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -279,7 +279,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -291,7 +291,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -303,7 +303,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -315,7 +315,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -327,7 +327,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -339,7 +339,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -351,7 +351,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -363,7 +363,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -375,7 +375,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -387,7 +387,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -399,7 +399,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -412,7 +412,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "user-op-1794205395217",
@@ -423,7 +423,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -435,7 +435,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -447,7 +447,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -459,7 +459,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -471,7 +471,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -483,7 +483,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -495,7 +495,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -507,7 +507,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -519,7 +519,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -531,7 +531,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -545,7 +545,7 @@
     "password_hash": "11cd8ae54d749ce276dff870c79af45fa6787e96ed45a39f1b482880c42203ad",
     "salt": "cebc854ec3ae1c132cb77784ea029515",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-v128-688201",
@@ -558,7 +558,7 @@
     "password_hash": "11cd8ae54d749ce276dff870c79af45fa6787e96ed45a39f1b482880c42203ad",
     "salt": "cebc854ec3ae1c132cb77784ea029515",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-tek-v128-688201",
@@ -571,7 +571,7 @@
     "password_hash": "11cd8ae54d749ce276dff870c79af45fa6787e96ed45a39f1b482880c42203ad",
     "salt": "cebc854ec3ae1c132cb77784ea029515",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-wh-v128-688201",
@@ -584,7 +584,7 @@
     "password_hash": "11cd8ae54d749ce276dff870c79af45fa6787e96ed45a39f1b482880c42203ad",
     "salt": "cebc854ec3ae1c132cb77784ea029515",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-dev-v128-702852",
@@ -597,7 +597,7 @@
     "password_hash": "2fe4790221abbe79fd927222d3c64e7ccee3bb88128fc60ec38567d5c3835461",
     "salt": "1c20abdb0cf725575553a00fcad55fa0",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-v128-702852",
@@ -610,7 +610,7 @@
     "password_hash": "2fe4790221abbe79fd927222d3c64e7ccee3bb88128fc60ec38567d5c3835461",
     "salt": "1c20abdb0cf725575553a00fcad55fa0",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-24T01:28:23.029Z"
   },
@@ -625,7 +625,7 @@
     "password_hash": "2fe4790221abbe79fd927222d3c64e7ccee3bb88128fc60ec38567d5c3835461",
     "salt": "1c20abdb0cf725575553a00fcad55fa0",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-24T01:28:23.032Z"
   },
@@ -640,7 +640,7 @@
     "password_hash": "2fe4790221abbe79fd927222d3c64e7ccee3bb88128fc60ec38567d5c3835461",
     "salt": "1c20abdb0cf725575553a00fcad55fa0",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-1795483702978",
@@ -653,7 +653,7 @@
     "password_hash": "a0241f8206283cea0e7a25e655b3a9920ec790b77a9ef6294b50ea6e6e4df7a0",
     "salt": "0fdd271e85157a717c538d69e1d5ec58",
     "status": "PENDING_APPROVAL",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-dev-v128-748465",
@@ -666,7 +666,7 @@
     "password_hash": "13b9a839edc0b4375d3788de480662e5192af32f101f1ec2a07b50d220905d38",
     "salt": "4d89b456a017f255ad5b89f00a7fa4e5",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-v128-748465",
@@ -679,7 +679,7 @@
     "password_hash": "13b9a839edc0b4375d3788de480662e5192af32f101f1ec2a07b50d220905d38",
     "salt": "4d89b456a017f255ad5b89f00a7fa4e5",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-24T01:29:08.673Z"
   },
@@ -694,7 +694,7 @@
     "password_hash": "13b9a839edc0b4375d3788de480662e5192af32f101f1ec2a07b50d220905d38",
     "salt": "4d89b456a017f255ad5b89f00a7fa4e5",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-24T01:29:08.678Z"
   },
@@ -709,7 +709,7 @@
     "password_hash": "13b9a839edc0b4375d3788de480662e5192af32f101f1ec2a07b50d220905d38",
     "salt": "4d89b456a017f255ad5b89f00a7fa4e5",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-1795483748604",
@@ -722,7 +722,7 @@
     "password_hash": "73f18f22ac972d6859d554c53be2c349d27b990b02b23e92017fc6985d473cf2",
     "salt": "50d564b42ae656c1d468a8860d9fbe4a",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "updated_at": "2026-11-24T01:29:08.629Z"
   },
   {
@@ -734,7 +734,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -748,7 +748,7 @@
     "password_hash": "7a186074f88cf04cea3bf34fe7e277825d587694025150d68246539583a34bc9",
     "salt": "57431ec0dc83fff814890cae8c67cde4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-v128-785353",
@@ -761,7 +761,7 @@
     "password_hash": "7a186074f88cf04cea3bf34fe7e277825d587694025150d68246539583a34bc9",
     "salt": "57431ec0dc83fff814890cae8c67cde4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-24T01:29:45.543Z"
   },
@@ -776,7 +776,7 @@
     "password_hash": "7a186074f88cf04cea3bf34fe7e277825d587694025150d68246539583a34bc9",
     "salt": "57431ec0dc83fff814890cae8c67cde4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-24T01:29:45.546Z"
   },
@@ -791,7 +791,7 @@
     "password_hash": "7a186074f88cf04cea3bf34fe7e277825d587694025150d68246539583a34bc9",
     "salt": "57431ec0dc83fff814890cae8c67cde4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-1795483785486",
@@ -804,7 +804,7 @@
     "password_hash": "d0124576328022b41c27923ce2497ee5d3859a0c48e62caf274838b11a2697cc",
     "salt": "e5a5fd745abd2d399d253758c814cae3",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "updated_at": "2026-11-24T01:29:45.510Z"
   },
   {
@@ -816,7 +816,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "role": "technician"
   },
   {
@@ -830,7 +830,7 @@
     "password_hash": "8c58303028c5b215120bb9fcc0e133ef11afb589b2212d2e46a6ea15713c480e",
     "salt": "620cf5bf15b880319b23b6381b55b5cb",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-v128-847565",
@@ -843,7 +843,7 @@
     "password_hash": "8c58303028c5b215120bb9fcc0e133ef11afb589b2212d2e46a6ea15713c480e",
     "salt": "620cf5bf15b880319b23b6381b55b5cb",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-24T01:30:47.764Z"
   },
@@ -858,7 +858,7 @@
     "password_hash": "8c58303028c5b215120bb9fcc0e133ef11afb589b2212d2e46a6ea15713c480e",
     "salt": "620cf5bf15b880319b23b6381b55b5cb",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-24T01:30:47.768Z"
   },
@@ -873,7 +873,7 @@
     "password_hash": "8c58303028c5b215120bb9fcc0e133ef11afb589b2212d2e46a6ea15713c480e",
     "salt": "620cf5bf15b880319b23b6381b55b5cb",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-1795483847703",
@@ -886,7 +886,7 @@
     "password_hash": "bd51f797094a8e180515d49ec25b016e9ac7611c164415b202934f2f56104414",
     "salt": "7aa3d3b565021e43130e03a2fce16230",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "updated_at": "2026-11-24T01:30:47.726Z"
   },
   {
@@ -900,7 +900,7 @@
     "password_hash": "323cbb106716a58010fdc58dea025cce002e481e706d309b9d3a65142f15dea1",
     "salt": "8e60f9b57b99d74510cc89130bdc255d",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-log-758697",
@@ -913,7 +913,7 @@
     "password_hash": "323cbb106716a58010fdc58dea025cce002e481e706d309b9d3a65142f15dea1",
     "salt": "8e60f9b57b99d74510cc89130bdc255d",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-tek-log-758697",
@@ -926,7 +926,7 @@
     "password_hash": "323cbb106716a58010fdc58dea025cce002e481e706d309b9d3a65142f15dea1",
     "salt": "8e60f9b57b99d74510cc89130bdc255d",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-dev-log-829948",
@@ -939,7 +939,7 @@
     "password_hash": "088aa783d3517c4db01b1fdce3ff681d2d336b8a956c000c6c49561362b5978e",
     "salt": "fefa0d1c233b30bde415f58f83056a41",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-log-829948",
@@ -952,7 +952,7 @@
     "password_hash": "088aa783d3517c4db01b1fdce3ff681d2d336b8a956c000c6c49561362b5978e",
     "salt": "fefa0d1c233b30bde415f58f83056a41",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-tek-log-829948",
@@ -965,7 +965,7 @@
     "password_hash": "088aa783d3517c4db01b1fdce3ff681d2d336b8a956c000c6c49561362b5978e",
     "salt": "fefa0d1c233b30bde415f58f83056a41",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-dev-v128-832353",
@@ -978,7 +978,7 @@
     "password_hash": "5a09a3d1c3cc1a012d5c1ab0b348aad6a7dd162b1249e8c0f8c2c672eaac0c12",
     "salt": "47a230ad44ac04903d63ded604785b65",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-v128-832353",
@@ -991,7 +991,7 @@
     "password_hash": "5a09a3d1c3cc1a012d5c1ab0b348aad6a7dd162b1249e8c0f8c2c672eaac0c12",
     "salt": "47a230ad44ac04903d63ded604785b65",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-26T04:53:52.558Z"
   },
@@ -1006,7 +1006,7 @@
     "password_hash": "5a09a3d1c3cc1a012d5c1ab0b348aad6a7dd162b1249e8c0f8c2c672eaac0c12",
     "salt": "47a230ad44ac04903d63ded604785b65",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-26T04:53:52.562Z"
   },
@@ -1021,7 +1021,7 @@
     "password_hash": "5a09a3d1c3cc1a012d5c1ab0b348aad6a7dd162b1249e8c0f8c2c672eaac0c12",
     "salt": "47a230ad44ac04903d63ded604785b65",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-1795668832491",
@@ -1034,7 +1034,7 @@
     "password_hash": "8d971d274e308887d4b73d375a7397800009a1387974af6e852b42a6be6a59c0",
     "salt": "ae0443166c9bff8a397910096bf90bb9",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "updated_at": "2026-11-26T04:53:52.518Z"
   },
   {
@@ -1048,7 +1048,7 @@
     "password_hash": "6ba5726bb443531ae15faf413533f1ffec575ccd88c6ad313d4b98cb5106a886",
     "salt": "f827a511317a70f266b0055d53fcba74",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-log-943299",
@@ -1061,7 +1061,7 @@
     "password_hash": "6ba5726bb443531ae15faf413533f1ffec575ccd88c6ad313d4b98cb5106a886",
     "salt": "f827a511317a70f266b0055d53fcba74",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-tek-log-943299",
@@ -1074,7 +1074,7 @@
     "password_hash": "6ba5726bb443531ae15faf413533f1ffec575ccd88c6ad313d4b98cb5106a886",
     "salt": "f827a511317a70f266b0055d53fcba74",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-dev-v128-945649",
@@ -1087,7 +1087,7 @@
     "password_hash": "94f5eb791a0c8681cef0729470df46c9a3297673a36158448d08b39991f28c7a",
     "salt": "301c4fa3658189fff73129cbfec6ba00",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-v128-945649",
@@ -1100,7 +1100,7 @@
     "password_hash": "94f5eb791a0c8681cef0729470df46c9a3297673a36158448d08b39991f28c7a",
     "salt": "301c4fa3658189fff73129cbfec6ba00",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-26T07:42:25.852Z"
   },
@@ -1115,7 +1115,7 @@
     "password_hash": "94f5eb791a0c8681cef0729470df46c9a3297673a36158448d08b39991f28c7a",
     "salt": "301c4fa3658189fff73129cbfec6ba00",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-26T07:42:25.855Z"
   },
@@ -1130,7 +1130,7 @@
     "password_hash": "94f5eb791a0c8681cef0729470df46c9a3297673a36158448d08b39991f28c7a",
     "salt": "301c4fa3658189fff73129cbfec6ba00",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-1795678945791",
@@ -1143,7 +1143,7 @@
     "password_hash": "bf1d68c55d360850e98901cd3146c676694f157ebf986adc47823c1925153e28",
     "salt": "15793b53f9d767cec2b1231070d72f00",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "updated_at": "2026-11-26T07:42:25.816Z"
   },
   {
@@ -1157,7 +1157,7 @@
     "password_hash": "d32ea99d9a2967bde3216960ef41509b8cad563d92d2c2931c311d630cc72fc2",
     "salt": "a5d78d8b794093996c6615ad4d37f2ad",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-v128-201690",
@@ -1170,7 +1170,7 @@
     "password_hash": "d32ea99d9a2967bde3216960ef41509b8cad563d92d2c2931c311d630cc72fc2",
     "salt": "a5d78d8b794093996c6615ad4d37f2ad",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-27T05:10:01.920Z"
   },
@@ -1185,7 +1185,7 @@
     "password_hash": "d32ea99d9a2967bde3216960ef41509b8cad563d92d2c2931c311d630cc72fc2",
     "salt": "a5d78d8b794093996c6615ad4d37f2ad",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-27T05:10:01.925Z"
   },
@@ -1200,7 +1200,7 @@
     "password_hash": "d32ea99d9a2967bde3216960ef41509b8cad563d92d2c2931c311d630cc72fc2",
     "salt": "a5d78d8b794093996c6615ad4d37f2ad",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-1795756201840",
@@ -1213,7 +1213,7 @@
     "password_hash": "bf1455ebd9ea210af4a0afc662604ceb5cbc04cc8dfab9c09378478188271cb7",
     "salt": "dc2ea0022b31c9e2b161c620650748f4",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "updated_at": "2026-11-27T05:10:01.875Z"
   },
   {
@@ -1227,7 +1227,7 @@
     "password_hash": "75ceb17adaece940bfe57b5ab45a4b0a769c2858ca7a5ee86c75fc5240aa2dd2",
     "salt": "c9fdb95676292f07235492c3f2e04664",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.491Z"
   },
   {
     "id": "usr-adm-v128-231345",
@@ -1240,7 +1240,7 @@
     "password_hash": "75ceb17adaece940bfe57b5ab45a4b0a769c2858ca7a5ee86c75fc5240aa2dd2",
     "salt": "c9fdb95676292f07235492c3f2e04664",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-27T05:10:31.589Z"
   },
@@ -1255,7 +1255,7 @@
     "password_hash": "75ceb17adaece940bfe57b5ab45a4b0a769c2858ca7a5ee86c75fc5240aa2dd2",
     "salt": "c9fdb95676292f07235492c3f2e04664",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.491Z",
     "feature_permissions": null,
     "updated_at": "2026-11-27T05:10:31.593Z"
   },
@@ -1270,7 +1270,7 @@
     "password_hash": "75ceb17adaece940bfe57b5ab45a4b0a769c2858ca7a5ee86c75fc5240aa2dd2",
     "salt": "c9fdb95676292f07235492c3f2e04664",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-1795756231501",
@@ -1283,7 +1283,7 @@
     "password_hash": "736cea766a5b81317ebe02d2618bc5ee7e5d677777d923f7254b3a6399f60c45",
     "salt": "3df20cea41ba09a2b724ad082f564b56",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "updated_at": "2026-11-27T05:10:31.534Z"
   },
   {
@@ -1297,7 +1297,7 @@
     "password_hash": "01a532ae6e872193a72f7f0e56b7829054c2ea4bf320f70cef0d6c59c56ef04a",
     "salt": "4f5b657b1221d45ac706a223a74e9b11",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-log-233245",
@@ -1310,7 +1310,7 @@
     "password_hash": "01a532ae6e872193a72f7f0e56b7829054c2ea4bf320f70cef0d6c59c56ef04a",
     "salt": "4f5b657b1221d45ac706a223a74e9b11",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-tek-log-233245",
@@ -1323,7 +1323,7 @@
     "password_hash": "01a532ae6e872193a72f7f0e56b7829054c2ea4bf320f70cef0d6c59c56ef04a",
     "salt": "4f5b657b1221d45ac706a223a74e9b11",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-288675",
@@ -1335,7 +1335,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-305972",
@@ -1347,7 +1347,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-331717",
@@ -1359,7 +1359,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-360848",
@@ -1372,7 +1372,7 @@
     "password_hash": "2300ceb8002410667878389e5cedfe3d1df6a13c6bd0c61e6d32e525450577de",
     "salt": "d307ebacc3b7b1de5f913a3ac1773486",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-383651",
@@ -1385,7 +1385,7 @@
     "password_hash": "d1f1b0bfb405601f3a5500a027a319a5fee90eb6f32c32af91bebb61b7666804",
     "salt": "18bf51c1e191db3f331016497b2c6c26",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-517797",
@@ -1398,7 +1398,7 @@
     "password_hash": "40c00b804b7d1b79cc517bba81b34c1e1f1ad108e87fb2f67fe86efb6cf6a3d7",
     "salt": "eb8ea39a47becf7efe139d689db09f33",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-555537",
@@ -1411,7 +1411,7 @@
     "password_hash": "580ef350f05877f44425ae0919a63cabc3698722d8902b6fce89dd42ae5d16fd",
     "salt": "4cb4d5118b3a2e2d1a0e5197596ee10e",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v128-569858",
@@ -1424,7 +1424,7 @@
     "password_hash": "631381dbba2aeb7b485d3ef3cb36e063f0d2342df84a85f3d1ef441f15af8df0",
     "salt": "dca4e66401b7d5251a56ce94d0f43494",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-v128-569858",
@@ -1437,7 +1437,7 @@
     "password_hash": "631381dbba2aeb7b485d3ef3cb36e063f0d2342df84a85f3d1ef441f15af8df0",
     "salt": "dca4e66401b7d5251a56ce94d0f43494",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "feature_permissions": null,
     "updated_at": "2026-11-27T05:16:10.052Z"
   },
@@ -1452,7 +1452,7 @@
     "password_hash": "631381dbba2aeb7b485d3ef3cb36e063f0d2342df84a85f3d1ef441f15af8df0",
     "salt": "dca4e66401b7d5251a56ce94d0f43494",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "feature_permissions": null,
     "updated_at": "2026-11-27T05:16:10.058Z"
   },
@@ -1467,7 +1467,7 @@
     "password_hash": "631381dbba2aeb7b485d3ef3cb36e063f0d2342df84a85f3d1ef441f15af8df0",
     "salt": "dca4e66401b7d5251a56ce94d0f43494",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-1795756569989",
@@ -1480,7 +1480,7 @@
     "password_hash": "dbfb443b06920100da864612f98bcde4b87e7fb49ff48b8e87d7a777377420ec",
     "salt": "fa2d0d23a9268ec3be260d5965565164",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "updated_at": "2026-11-27T05:16:10.013Z"
   },
   {
@@ -1494,7 +1494,7 @@
     "password_hash": "53c64430909216a4d4955f1442761b875717e00a9b45a4db3209fc3e9a077c4b",
     "salt": "4ca523239564f9818c212014ca7d5602",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-log-571564",
@@ -1507,7 +1507,7 @@
     "password_hash": "53c64430909216a4d4955f1442761b875717e00a9b45a4db3209fc3e9a077c4b",
     "salt": "4ca523239564f9818c212014ca7d5602",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-tek-log-571564",
@@ -1520,7 +1520,7 @@
     "password_hash": "53c64430909216a4d4955f1442761b875717e00a9b45a4db3209fc3e9a077c4b",
     "salt": "4ca523239564f9818c212014ca7d5602",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-700187",
@@ -1533,7 +1533,7 @@
     "password_hash": "793c96cc7b9641485f9ae295873b6ea224dd7f767b64aa4b5d26f1bf30ebca93",
     "salt": "ca9cba449683b0d75e5528de72f7b07b",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v128-702511",
@@ -1546,7 +1546,7 @@
     "password_hash": "584e583e154ac3702c2e5ae9f80dadfc9e4791e64ccc48b21301ea181187d701",
     "salt": "56db8d3bacf8044501104cc8815edc4d",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-v128-702511",
@@ -1559,7 +1559,7 @@
     "password_hash": "584e583e154ac3702c2e5ae9f80dadfc9e4791e64ccc48b21301ea181187d701",
     "salt": "56db8d3bacf8044501104cc8815edc4d",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "feature_permissions": null,
     "updated_at": "2026-11-27T05:18:22.727Z"
   },
@@ -1574,7 +1574,7 @@
     "password_hash": "584e583e154ac3702c2e5ae9f80dadfc9e4791e64ccc48b21301ea181187d701",
     "salt": "56db8d3bacf8044501104cc8815edc4d",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "feature_permissions": null,
     "updated_at": "2026-11-27T05:18:22.732Z"
   },
@@ -1589,7 +1589,7 @@
     "password_hash": "584e583e154ac3702c2e5ae9f80dadfc9e4791e64ccc48b21301ea181187d701",
     "salt": "56db8d3bacf8044501104cc8815edc4d",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-1795756702645",
@@ -1602,7 +1602,7 @@
     "password_hash": "d81dad454d245119daf6f824788eda4f270e878964c0408fcb8be838b922e3b2",
     "salt": "b991954b7f54599bdaf15db880c34ad1",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "updated_at": "2026-11-27T05:18:22.681Z"
   },
   {
@@ -1616,7 +1616,7 @@
     "password_hash": "0fd52e7ac56d423c0355865baa1c9b6fc499f4fd345687f05deaef257d5f463f",
     "salt": "ced35ef0edfa8485251fec086734ed6c",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-log-704839",
@@ -1629,7 +1629,7 @@
     "password_hash": "0fd52e7ac56d423c0355865baa1c9b6fc499f4fd345687f05deaef257d5f463f",
     "salt": "ced35ef0edfa8485251fec086734ed6c",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-tek-log-704839",
@@ -1642,7 +1642,7 @@
     "password_hash": "0fd52e7ac56d423c0355865baa1c9b6fc499f4fd345687f05deaef257d5f463f",
     "salt": "ced35ef0edfa8485251fec086734ed6c",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1210-726820",
@@ -1655,7 +1655,7 @@
     "password_hash": "90009672a05379f7ecf1be22c4e35ae3402525854638e7f64ef7d5153e8db066",
     "salt": "41a3c52f4c61ec5ebc285c5652ab290b",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1210-746297",
@@ -1668,7 +1668,7 @@
     "password_hash": "e24297011075645a9a27ea3aad9cb7e99080b76552e91dafcd30db7ca4e6f7a0",
     "salt": "6ddad273e3087b01a1d10859603fc6cc",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1210-759623",
@@ -1681,7 +1681,7 @@
     "password_hash": "dfea6ca9cc3c431f12e1020f9f151caad0ae6d1740924c324e7a00f4d8dc1265",
     "salt": "0209e0b257253cb866c24b0f47751cc3",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-762142",
@@ -1694,7 +1694,7 @@
     "password_hash": "0cc49600fe4fdf3ab1b832b494228df40eb540654823751239fcc7d3327f9ed6",
     "salt": "90eca5fcad7fd2688f63e031d3982b09",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-log-763947",
@@ -1707,7 +1707,7 @@
     "password_hash": "771dac198322ad22a24932f01f2e6acb40fcd31f7373e368bb6b05bf8089576a",
     "salt": "c527432d3203a748f9b198373532e52a",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-log-763947",
@@ -1720,7 +1720,7 @@
     "password_hash": "771dac198322ad22a24932f01f2e6acb40fcd31f7373e368bb6b05bf8089576a",
     "salt": "c527432d3203a748f9b198373532e52a",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-tek-log-763947",
@@ -1733,7 +1733,7 @@
     "password_hash": "771dac198322ad22a24932f01f2e6acb40fcd31f7373e368bb6b05bf8089576a",
     "salt": "c527432d3203a748f9b198373532e52a",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v128-766316",
@@ -1746,7 +1746,7 @@
     "password_hash": "d6c0c64781ce7812c67359ba88af68595ce67a79d6bb0e147ad04b0744671b2f",
     "salt": "a72c6d0a3d5beb38a0aeb739993151d4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-v128-766316",
@@ -1759,7 +1759,7 @@
     "password_hash": "d6c0c64781ce7812c67359ba88af68595ce67a79d6bb0e147ad04b0744671b2f",
     "salt": "a72c6d0a3d5beb38a0aeb739993151d4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "feature_permissions": null,
     "updated_at": "2026-11-29T12:02:46.529Z"
   },
@@ -1774,7 +1774,7 @@
     "password_hash": "d6c0c64781ce7812c67359ba88af68595ce67a79d6bb0e147ad04b0744671b2f",
     "salt": "a72c6d0a3d5beb38a0aeb739993151d4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "feature_permissions": null,
     "updated_at": "2026-11-29T12:02:46.532Z"
   },
@@ -1789,7 +1789,7 @@
     "password_hash": "d6c0c64781ce7812c67359ba88af68595ce67a79d6bb0e147ad04b0744671b2f",
     "salt": "a72c6d0a3d5beb38a0aeb739993151d4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-1795953766456",
@@ -1802,7 +1802,7 @@
     "password_hash": "e084f850ba7e2403f0cf069146e4ce1a9c0246f1f895ec112b3efe508f0d84c2",
     "salt": "fe6c5f75f55c7f146bc4835d8d7c29d7",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "updated_at": "2026-11-29T12:02:46.486Z"
   },
   {
@@ -1816,7 +1816,7 @@
     "password_hash": "0aad8821e139d79a28ac581cd5255858ff60537ab067da5944815a6f557c37ee",
     "salt": "4ffc36154c60a0a0d322c01d8fd0e212",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-290142",
@@ -1829,7 +1829,7 @@
     "password_hash": "71cd0762404cc7795b3445c97eab1493108a74a913c7e366101e97681f023983",
     "salt": "840e401e6d403a6dc26daf6aec467a1c",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-317485",
@@ -1842,7 +1842,7 @@
     "password_hash": "f0c41463b101c9171cf2452ca30a1f0d58d62c035ace4ea225b8e3dda563882f",
     "salt": "a80d1e62e6111e63431f9b40579f6d06",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-358280",
@@ -1855,7 +1855,7 @@
     "password_hash": "ac23200d9ff6b77282de07c56d61ad98879892334fe848c7d27782eeca17f55a",
     "salt": "8b6dfcbfada32acf9274aaebe393338c",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1210-359931",
@@ -1868,7 +1868,7 @@
     "password_hash": "ef719cfca86b111dc7208778e847a6ee7b721c4daa76f341d2c3138763a814a7",
     "salt": "6570c7312e0e6429e0d9679cfb5b2526",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-362155",
@@ -1881,7 +1881,7 @@
     "password_hash": "ac7e3e05a1c2a52aff4b27c94216b6863d4f3630582ddccd10443a3c96b5af34",
     "salt": "1a587469c7a7b8b15efc8fe671f7b9a1",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-log-363846",
@@ -1894,7 +1894,7 @@
     "password_hash": "62a14134ba8f2de3b16c40224624ae6cf3a291028b642853ae141f14fc6836e4",
     "salt": "ad6d7f019bc74800291fc303304cddb4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-log-363846",
@@ -1907,7 +1907,7 @@
     "password_hash": "62a14134ba8f2de3b16c40224624ae6cf3a291028b642853ae141f14fc6836e4",
     "salt": "ad6d7f019bc74800291fc303304cddb4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-tek-log-363846",
@@ -1920,7 +1920,7 @@
     "password_hash": "62a14134ba8f2de3b16c40224624ae6cf3a291028b642853ae141f14fc6836e4",
     "salt": "ad6d7f019bc74800291fc303304cddb4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v128-366147",
@@ -1933,7 +1933,7 @@
     "password_hash": "81ac0e4ed5d4aef34bd1a89521b84a6444147bd7883073ee3f698d8646f40e6d",
     "salt": "165fd9128d1bb7ebdd8f9ad41aa66c09",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-v128-366147",
@@ -1946,7 +1946,7 @@
     "password_hash": "81ac0e4ed5d4aef34bd1a89521b84a6444147bd7883073ee3f698d8646f40e6d",
     "salt": "165fd9128d1bb7ebdd8f9ad41aa66c09",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "feature_permissions": null,
     "updated_at": "2026-11-30T04:19:26.341Z"
   },
@@ -1961,7 +1961,7 @@
     "password_hash": "81ac0e4ed5d4aef34bd1a89521b84a6444147bd7883073ee3f698d8646f40e6d",
     "salt": "165fd9128d1bb7ebdd8f9ad41aa66c09",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "feature_permissions": null,
     "updated_at": "2026-11-30T04:19:26.344Z"
   },
@@ -1976,7 +1976,7 @@
     "password_hash": "81ac0e4ed5d4aef34bd1a89521b84a6444147bd7883073ee3f698d8646f40e6d",
     "salt": "165fd9128d1bb7ebdd8f9ad41aa66c09",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-1796012366277",
@@ -1989,7 +1989,7 @@
     "password_hash": "b49551c0864aa4d0f8681310bcf27539c05fcbc7b631c58a81f11d21f5ae4f48",
     "salt": "b74e3c11f48e7bdbb63a33be67f3d525",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "updated_at": "2026-11-30T04:19:26.302Z"
   },
   {
@@ -2003,7 +2003,7 @@
     "password_hash": "ef9741064ee86e9290546a9a8dacab32e3eeb8916b3a79362608d36ed59be145",
     "salt": "c9e4cf36da14766c1da3438ab3634549",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1210-373748",
@@ -2016,7 +2016,7 @@
     "password_hash": "6c93e56f65de049793c9e886a70a6a32a2e5dedb79c19c594f23553ff2fa2fba",
     "salt": "0cb552ee9244c2837db1afa8a93a8b83",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-865498",
@@ -2029,7 +2029,7 @@
     "password_hash": "5857e45cb5c8da59b8a5d3097a17e81354bf37be125dce37394d1658aba963ab",
     "salt": "1ca59fbfe48ecb2eb6463bd6d5b38896",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-audit-15646",
@@ -2041,7 +2041,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-audit-53339",
@@ -2053,7 +2053,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-audit-78826",
@@ -2065,7 +2065,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-audit-95968",
@@ -2077,7 +2077,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-audit-13548",
@@ -2089,7 +2089,7 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-audit-34105",
@@ -2102,7 +2102,7 @@
     "password_hash": "1bbcc05a8575df0423402e149ab4e818fa1f60fbccf2ceea8366c3c874875b0a",
     "salt": "9c19c533fe7f571d9bc44eb59ed8a27e",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-aud-47737",
@@ -2115,7 +2115,7 @@
     "password_hash": "34f8369c72e0271d58308ec305e6f1fd379a664c13a22f178fb44424794ce067",
     "salt": "5e340cfafbd12fe8953b99f78fead91c",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-746961",
@@ -2128,7 +2128,7 @@
     "password_hash": "e0eb5ae87767281c58485cf8794a6c593d72b989562cf84c814108582006fe27",
     "salt": "17e26f5e2f6666d160be27f72e86af04",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-793002",
@@ -2141,7 +2141,7 @@
     "password_hash": "296efb620c5e9b638829ee9cfe844b2a457d5c4033602be337510a1a81331577",
     "salt": "92efa1a7320816012010dc75c842450b",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-794922",
@@ -2154,7 +2154,7 @@
     "password_hash": "0501f871b9094ab280f01e49164ec75fea439df0527d2db6a56a85bc62f6d6ca",
     "salt": "185511bdac3a6bfe6d69e7b7245ce621",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-987767",
@@ -2167,7 +2167,7 @@
     "password_hash": "351fb6f73edc91eb3f86c1769a053e82a98814227a7c32ca3325428936c33894",
     "salt": "e47923bef3e45e771e8bdfd4749bc6df",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-989384",
@@ -2180,7 +2180,7 @@
     "password_hash": "2e6a6d2feec92dc1eb8185c2b16318ad0bf21328de5f7a975961da856565a4fd",
     "salt": "9e0cab52e8d0a186cd722d696027a715",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-219691",
@@ -2193,7 +2193,7 @@
     "password_hash": "de9fe26d9f09a73bc5bcc51db62dd2c9824512122e54842ab28e896a4b81429c",
     "salt": "3c2d14935d04727a82fe0ec8d9fac0ca",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-221210",
@@ -2206,7 +2206,7 @@
     "password_hash": "2913d7732d0030897905be0e538620add5da89e99d5fd1087c316df645d53241",
     "salt": "96852e9ab4c98c08adf0ee8b156d18ad",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-cbl-312700",
@@ -2219,7 +2219,7 @@
     "password_hash": "43ca70511c4d628e25ea62a84a47cf2993a3e5125721eff77ea8f4c140743db5",
     "salt": "9c49300d17fbfcf64edd26c11f3e923f",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-cbl-312700",
@@ -2232,7 +2232,7 @@
     "password_hash": "43ca70511c4d628e25ea62a84a47cf2993a3e5125721eff77ea8f4c140743db5",
     "salt": "9c49300d17fbfcf64edd26c11f3e923f",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-tech-cbl-312700",
@@ -2245,7 +2245,7 @@
     "password_hash": "43ca70511c4d628e25ea62a84a47cf2993a3e5125721eff77ea8f4c140743db5",
     "salt": "9c49300d17fbfcf64edd26c11f3e923f",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-cbl-401141",
@@ -2258,7 +2258,7 @@
     "password_hash": "b61caf0c00eec0b1d6625a1d8c3065a2b759238945e5eb5003474e9d8c88529a",
     "salt": "4d9e605c8c0ca9736608b9510d865d8c",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-cbl-401141",
@@ -2271,7 +2271,7 @@
     "password_hash": "b61caf0c00eec0b1d6625a1d8c3065a2b759238945e5eb5003474e9d8c88529a",
     "salt": "4d9e605c8c0ca9736608b9510d865d8c",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-tech-cbl-401141",
@@ -2284,7 +2284,7 @@
     "password_hash": "b61caf0c00eec0b1d6625a1d8c3065a2b759238945e5eb5003474e9d8c88529a",
     "salt": "4d9e605c8c0ca9736608b9510d865d8c",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-cbl-420076",
@@ -2297,7 +2297,7 @@
     "password_hash": "d20b1149161600dda9a35efa86b9f11b30a794d420f7e6c1d6d23168fdc99052",
     "salt": "00523e0a0d3f719e71850306b7cf8001",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-cbl-420076",
@@ -2310,7 +2310,7 @@
     "password_hash": "d20b1149161600dda9a35efa86b9f11b30a794d420f7e6c1d6d23168fdc99052",
     "salt": "00523e0a0d3f719e71850306b7cf8001",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-tech-cbl-420076",
@@ -2323,7 +2323,7 @@
     "password_hash": "d20b1149161600dda9a35efa86b9f11b30a794d420f7e6c1d6d23168fdc99052",
     "salt": "00523e0a0d3f719e71850306b7cf8001",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-cbl-435463",
@@ -2336,7 +2336,7 @@
     "password_hash": "92da35fcb959b524361129c39eac519102f7f6e126cfddc5ec15f751e51410c0",
     "salt": "2ab275364cf606d13f8dbc84ffcdea02",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-cbl-435463",
@@ -2349,7 +2349,7 @@
     "password_hash": "92da35fcb959b524361129c39eac519102f7f6e126cfddc5ec15f751e51410c0",
     "salt": "2ab275364cf606d13f8dbc84ffcdea02",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-tech-cbl-435463",
@@ -2362,7 +2362,7 @@
     "password_hash": "92da35fcb959b524361129c39eac519102f7f6e126cfddc5ec15f751e51410c0",
     "salt": "2ab275364cf606d13f8dbc84ffcdea02",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-445980",
@@ -2375,7 +2375,7 @@
     "password_hash": "4af77ef7f69ef17f4cabc483015120bf261917cc5cf676b2e53b8f1ca648bc37",
     "salt": "f57a32587c2ffad058f417efe41d17f9",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-447951",
@@ -2388,7 +2388,7 @@
     "password_hash": "54e32dc91cf994ea4aed0cf16d12fcc4a696a4384dac5c570180bc26d99c99eb",
     "salt": "1400ed0f3ea3c93ad35fe075811fdaf4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-450512",
@@ -2401,7 +2401,7 @@
     "password_hash": "e4a62d9c70f00f8c495b7a66fc043c452a0599a72cec1061a61a35586057f02d",
     "salt": "3eefd18f7880439f84c10d86766b665f",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-476185",
@@ -2414,7 +2414,7 @@
     "password_hash": "11edb21140799b7b123623744f193f17cc33f6a22f2642b05981e5da2aa7e4f8",
     "salt": "11309315a32fe2d7522226436b5123c4",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-log-478164",
@@ -2427,7 +2427,7 @@
     "password_hash": "ba6c9351840ae4531ce777bbc40b5b32e1c10c22166d1de636284fc6b286394f",
     "salt": "af61461f8ce174fc4822b8158cf6ef42",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-log-478164",
@@ -2440,7 +2440,7 @@
     "password_hash": "ba6c9351840ae4531ce777bbc40b5b32e1c10c22166d1de636284fc6b286394f",
     "salt": "af61461f8ce174fc4822b8158cf6ef42",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-tek-log-478164",
@@ -2453,7 +2453,7 @@
     "password_hash": "ba6c9351840ae4531ce777bbc40b5b32e1c10c22166d1de636284fc6b286394f",
     "salt": "af61461f8ce174fc4822b8158cf6ef42",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v128-480843",
@@ -2466,7 +2466,7 @@
     "password_hash": "f2a2a4e3ccb2ed72916e86b691b565d33113d3c4672584d7dd26442384b03e17",
     "salt": "763d6f9013f9e093b44137f8098e60ad",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-v128-480843",
@@ -2479,7 +2479,7 @@
     "password_hash": "f2a2a4e3ccb2ed72916e86b691b565d33113d3c4672584d7dd26442384b03e17",
     "salt": "763d6f9013f9e093b44137f8098e60ad",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "feature_permissions": null,
     "updated_at": "2026-11-30T09:21:21.223Z"
   },
@@ -2494,7 +2494,7 @@
     "password_hash": "f2a2a4e3ccb2ed72916e86b691b565d33113d3c4672584d7dd26442384b03e17",
     "salt": "763d6f9013f9e093b44137f8098e60ad",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "feature_permissions": null,
     "updated_at": "2026-11-30T09:21:21.227Z"
   },
@@ -2509,7 +2509,7 @@
     "password_hash": "f2a2a4e3ccb2ed72916e86b691b565d33113d3c4672584d7dd26442384b03e17",
     "salt": "763d6f9013f9e093b44137f8098e60ad",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-1796030481076",
@@ -2522,7 +2522,7 @@
     "password_hash": "0e5cf7aa1e2f82fd599eaa9fc538cf6742d83510c191392e4ba55db0eae9fee4",
     "salt": "b212f4b3db743752a9ef08b324296778",
     "status": "admin",
-    "created_at": "2026-11-30T09:23:00.111Z",
+    "created_at": "2026-12-01T08:04:41.492Z",
     "updated_at": "2026-11-30T09:21:21.179Z"
   },
   {
@@ -2536,7 +2536,7 @@
     "password_hash": "4fc5aaeb36a892a1ba6e462760704f79593fa3697b263fe9c1bf4981b01ba33c",
     "salt": "352bbb47b677482af1858fac9bdfd6cb",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-adm-cbl-564998",
@@ -2549,7 +2549,7 @@
     "password_hash": "4fc5aaeb36a892a1ba6e462760704f79593fa3697b263fe9c1bf4981b01ba33c",
     "salt": "352bbb47b677482af1858fac9bdfd6cb",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-tech-cbl-564998",
@@ -2562,7 +2562,7 @@
     "password_hash": "4fc5aaeb36a892a1ba6e462760704f79593fa3697b263fe9c1bf4981b01ba33c",
     "salt": "352bbb47b677482af1858fac9bdfd6cb",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v129-576603",
@@ -2575,7 +2575,7 @@
     "password_hash": "4318d8d392618b26857cd9e7504d542e86bdceb6bc3051df90514b4ee616345a",
     "salt": "27cb14a63c4f889965f000b268a71e7f",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-578357",
@@ -2588,7 +2588,7 @@
     "password_hash": "df50c78ec3cdd0c214442cbfc90e01d847140f0b61cbe74e06551fcafd24a599",
     "salt": "76b2d95a3a820fbab8c5e2e8acc841f6",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.111Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
   },
   {
     "id": "usr-dev-v1211-580134",
@@ -2601,6 +2601,162 @@
     "password_hash": "2a0817b40b1f886877140a47ca45f193ed18961525592c911685f38d9c03065f",
     "salt": "8b6b0794ebd3ca587e1aba4b83e17e55",
     "status": "ACTIVE",
-    "created_at": "2026-11-30T09:23:00.190Z"
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-dev-cbl-185369",
+    "username": "dev_cbl_185369",
+    "name": "Dev Cable 185369",
+    "email": "dev_cbl_185369@test.local",
+    "role": "developer",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "034645ce768493f856a1b9824795c373a0df93b6d7b43fa8d13422b9167284ec",
+    "salt": "e40ff80ff726f246b6d70cda2e2afbec",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-adm-cbl-185369",
+    "username": "adm_cbl_185369",
+    "name": "Admin Cable 185369",
+    "email": "adm_cbl_185369@test.local",
+    "role": "admin",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "034645ce768493f856a1b9824795c373a0df93b6d7b43fa8d13422b9167284ec",
+    "salt": "e40ff80ff726f246b6d70cda2e2afbec",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-tech-cbl-185369",
+    "username": "tech_cbl_185369",
+    "name": "Teknisi Cable 185369",
+    "email": "tech_cbl_185369@test.local",
+    "role": "technician",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "034645ce768493f856a1b9824795c373a0df93b6d7b43fa8d13422b9167284ec",
+    "salt": "e40ff80ff726f246b6d70cda2e2afbec",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-demo-test-187161",
+    "username": "dev_demo_187161",
+    "name": "DevDemo_187161",
+    "email": "dev_demo_187161@test.local",
+    "role": "developer",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "00c91a72dff51e511bacdca6e9967552976587faf83337e193b14acb22af81a9",
+    "salt": "8ad4adb1d0fac15a073467fb9c8b7c3a",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-demo-test-213037",
+    "username": "dev_demo_213037",
+    "name": "DevDemo_213037",
+    "email": "dev_demo_213037@test.local",
+    "role": "developer",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "8722ee34e29c0ce3666e13767ce3a2fe61c3c5b51bfa73048c157c539af472d9",
+    "salt": "4669b0ca022457f4921cd36caaa1a851",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-dev-cbl-267935",
+    "username": "dev_cbl_267935",
+    "name": "Dev Cable 267935",
+    "email": "dev_cbl_267935@test.local",
+    "role": "developer",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "5c26d820d5472ec120a3e374fee8059dc34549149e370a044054411f562c652c",
+    "salt": "7f715e35f46b9e1d07fc7116fd4d3121",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-adm-cbl-267935",
+    "username": "adm_cbl_267935",
+    "name": "Admin Cable 267935",
+    "email": "adm_cbl_267935@test.local",
+    "role": "admin",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "5c26d820d5472ec120a3e374fee8059dc34549149e370a044054411f562c652c",
+    "salt": "7f715e35f46b9e1d07fc7116fd4d3121",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-tech-cbl-267935",
+    "username": "tech_cbl_267935",
+    "name": "Teknisi Cable 267935",
+    "email": "tech_cbl_267935@test.local",
+    "role": "technician",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "5c26d820d5472ec120a3e374fee8059dc34549149e370a044054411f562c652c",
+    "salt": "7f715e35f46b9e1d07fc7116fd4d3121",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-demo-test-269819",
+    "username": "dev_demo_269819",
+    "name": "DevDemo_269819",
+    "email": "dev_demo_269819@test.local",
+    "role": "developer",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "f02b8bceae3d610cf5aa49f420c10e2ca4748dfd29c18f25472863ffae6dfb4d",
+    "salt": "ebd98ceb74e7cd99c3d1d8bf85d51ee4",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-dev-v1211-277732",
+    "username": "dev_v1211_277732",
+    "name": "Dev1211_277732",
+    "email": "dev_v1211_277732@test.local",
+    "role": "developer",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "ffc5f0498629a950e78a66f8169d3820328ed4b19ac9649a4b08406fd8e27921",
+    "salt": "a39504a099a048da178b97d51c8f9782",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-dev-v1211-279348",
+    "username": "dev_v1211_279348",
+    "name": "Dev1211_279348",
+    "email": "dev_v1211_279348@test.local",
+    "role": "developer",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "9dac9c11cdcf3907858dc248e43988ba1e73cf64a9bc4712ee98041f423112da",
+    "salt": "47852e06531038096a2efd9e29e973ab",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.492Z"
+  },
+  {
+    "id": "usr-dev-v129-281512",
+    "username": "dev_v129_281512",
+    "name": "Dev129_281512",
+    "email": "dev_v129_281512@test.local",
+    "role": "developer",
+    "department": "Dev & Master System Engineering",
+    "phone": "",
+    "password_hash": "2e884bb582eb7ec97b09defff6f02e593512e49fdd0b9597445f633152d506b3",
+    "salt": "1147aff4c2cad8cf42f93e961cd393f4",
+    "status": "ACTIVE",
+    "created_at": "2026-12-01T08:04:41.531Z"
   }
 ]

@@ -1,6 +1,6 @@
 {
   "name": "fieldops-backend",
-  "version": "1.3.1.0",
+  "version": "1.3.1.5",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,7 +17,9 @@
     "setup:list": "tsx src/scripts/setupHelp.ts",
     "sampah": "tsx src/scripts/sampahCli.ts",
     "test:backup": "tsx src/scripts/testBackupRestore.ts",
-    "migrate": "tsx src/db/migrate.ts"
+    "migrate": "tsx src/db/migrate.ts",
+    "demo:seed": "tsx src/scripts/demoSeed.ts",
+    "demo:clean": "tsx src/scripts/demoClean.ts"
   },
   "dependencies": {
     "dotenv": "^17.2.3",

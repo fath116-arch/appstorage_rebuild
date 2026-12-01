@@ -1,12 +1,12 @@
-# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.3.1.0)
+# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.3.1.5)
 
-Dokumen ini menjelaskan model data relasional **tunggal (kanonik)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi `17_v1310_cable_roll_meter.sql`, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`) dari feed mutasi barang, sistem stok kabel **Roll & Meter (`roll_meter`)** beserta `cable_usage_entries`, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), mekanisme **Reservasi, Pengembalian, Pengajuan Pembelian, Multi-Tas & Status Selesai**, **Izin Fitur Per Akun**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori/Tipe, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.3.1.0`)**.
+Dokumen ini menjelaskan model data relasional **tunggal (kanonik)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi `18_v1315_demo_mode_isolation.sql`, isolasi data demo (`is_demo` & toggle `DEMO_MODE`), isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`) dari feed mutasi barang, sistem stok kabel **Roll & Meter (`roll_meter`)** beserta `cable_usage_entries`, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), mekanisme **Reservasi, Pengembalian, Pengajuan Pembelian, Multi-Tas & Status Selesai**, **Izin Fitur Per Akun**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori/Tipe, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.3.1.5`)**.
 
 ---
 
 ## 🗄️ 1. Skema Database Relasional MariaDB 11.4 LTS
 
-Penyimpanan sistem menggunakan database relasional **MariaDB 11.4 LTS** on-premises (UTC) yang terbagi ke dalam beberapa kelompok skema migrasi (`01` s/d `17`):
+Penyimpanan sistem menggunakan database relasional **MariaDB 11.4 LTS** on-premises (UTC) yang terbagi ke dalam beberapa kelompok skema migrasi (`01` s/d `18`):
 
 ### A. Skema Akun Pengguna (`01_auth_schema.sql` & `14_v128_rbac_wa2_and_features.sql`)
 
@@ -159,8 +159,9 @@ Hierarki kanonik: **`jenis` (Kategori)** → **`atribut` / `atribut_opsi`** → 
 
 1. **`box`**: `id`, `kode` (misal `BOX-A-01`), `keterangan`, `aktif`, `dibuat_pada`. Penghapusan (`DELETE /api/boxes/:id`) ditolak jika masih berisi stok aktif/dipesan atau request terbuka.
 2. **`item`** (Unit Fisik Ber-ID & Roll Kabel): `id`, `kode_id` (unik global), `tipe_id`, `box_id`, `status` (`'aktif'`, `'dipesan'`, `'keluar'`), `kondisi` (`'Baru'`, `'Baik'`, `'Perlu Perbaikan'`, `'Rusak'`), `catatan_kondisi`, `reserved_for_request_id`, `reserved_for_user_id`, `dibuat_pada` (UTC), serta kolom roll kabel *(migrasi `17`)*: `length_initial` (`DECIMAL(10,2) NULL`), `length_remaining` (`DECIMAL(10,2) NULL`), `roll_status` (`'UTUH'` \| `'TERBUKA'` \| `'HABIS'`), `opened_at` (`DATETIME(3) NULL`). Item berkondisi `Rusak` tidak masuk stok tersedia; unit `per_id` `aktif` dapat dipindahkan antar Box/Tipe (`POST /api/stock/move`).
-3. **`cable_usage_entries`** *(migrasi `17_v1310_cable_roll_meter.sql`)*: `id`, `transaction_id`, `item_id` (FK ke roll `item.id`), `meters` (`DECIMAL(10,2)`, positif saat pemotongan/penyesuaian turun dan negatif saat pengembalian/penyesuaian naik), `created_at` (UTC) — menyimpan jejak persis roll mana saja yang terpotong agar `revertCableUsage` dan `/api/tickets/refund` memulihkan meter ke roll asal secara akurat.
-4. **`stok_jumlah`** (Mode `tanpa_id`): Composite PK (`tipe_id`, `box_id`), `jumlah`, `reserved_qty`. Sejak `v1.2.9` mendukung hapus langsung parsial/penuh/massal (`DELETE /api/stock/quantity` & `/quantity/bulk` dengan menjaga `reserved_qty` -> `sampah_hapus`) dan pemindahan antar Box dan/atau Tipe `jumlah` (`POST /api/stock/move`).
+3. **`cable_usage_entries`** *(migrasi `17_v1310_cable_roll_meter.sql` & `18_v1315_demo_mode_isolation.sql`)*: `id`, `transaction_id`, `item_id` (FK ke roll `item.id`), `meters` (`DECIMAL(10,2)`, positif saat pemotongan/penyesuaian turun dan negatif saat pengembalian/penyesuaian naik), `is_demo` (`TINYINT(1) DEFAULT 0`), `created_at` (UTC) — menyimpan jejak persis roll mana saja yang terpotong agar `revertCableUsage` dan `/api/tickets/refund` memulihkan meter ke roll asal secara akurat serta terisolasi saat `DEMO_MODE=false`.
+4. **`stok_jumlah`** (Mode `tanpa_id`): Composite PK (`tipe_id`, `box_id`), `jumlah`, `reserved_qty`, `is_demo` *(migrasi `18`)*. Sejak `v1.2.9` mendukung hapus langsung parsial/penuh/massal (`DELETE /api/stock/quantity` & `/quantity/bulk` dengan menjaga `reserved_qty` -> `sampah_hapus`) dan pemindahan antar Box dan/atau Tipe `jumlah` (`POST /api/stock/move`).
+5. **Isolasi Data Demo (`18_v1315_demo_mode_isolation.sql`)**: Seluruh tabel operasional utama (`jenis`, `produk`, `tipe`, `box`, `item`, `stok_jumlah`, `request`, `transaksi`, `transaksi_detail`, `cable_usage_entries`, `api_keys`, `ticket_consumptions`, `ticket_idempotency`, `ticket_integration_logs`) memiliki kolom penanda `is_demo TINYINT(1) NOT NULL DEFAULT 0` beserta indeks; kunci `pengaturan.DEMO_MODE` mengatur visibilitas tanpa penghapusan.
 
 ---
 

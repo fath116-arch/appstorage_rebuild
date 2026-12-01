@@ -7,6 +7,9 @@
 import { Router, Response } from 'express';
 import { AuthenticatedRequest, requireAuth, requireFeature, requireRole } from '../middleware/authMiddleware';
 import { SystemSetupService } from '../services/systemSetupService';
+import { DemoDataService } from '../services/demoDataService';
+import { ActivityLogService } from '../services/activityLogService';
+import { isDemoModeEnabled, setDemoModeEnabled } from '../utils/demoMode';
 import { getErrorMessage } from '../utils/errorUtils';
 
 const router = Router();
@@ -193,6 +196,87 @@ router.post('/test-login', requireFeature('setup_check'), async (req: Authentica
     res.status(500).json({
       success: false,
       message: getErrorMessage(err, 'Gagal menjalankan diagnostik login akun.')
+    });
+  }
+});
+
+/**
+ * GET /api/setup/demo-mode
+ * Membaca status DEMO_MODE aktif serta ringkasan jumlah data demo vs data asli
+ */
+router.get('/demo-mode', requireFeature('setup_check'), async (_req: AuthenticatedRequest, res: Response) => {
+  try {
+    const [enabled, counts] = await Promise.all([
+      isDemoModeEnabled(),
+      DemoDataService.getDemoDataCounts()
+    ]);
+    const productionAssessment = DemoDataService.assessProductionEnvironment();
+
+    res.json({
+      success: true,
+      enabled,
+      counts,
+      productionAssessment
+    });
+  } catch (err: unknown) {
+    res.status(500).json({
+      success: false,
+      message: getErrorMessage(err, 'Gagal membaca status DEMO_MODE.')
+    });
+  }
+});
+
+/**
+ * POST /api/setup/demo-mode
+ * Mengubah status DEMO_MODE (true = tampilkan data is_demo=1, false = sembunyikan tanpa menghapus)
+ */
+router.post('/demo-mode', requireFeature('setup_check'), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    if (typeof req.body?.enabled !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        message: 'Parameter "enabled" wajib berupa boolean (true/false).'
+      });
+    }
+
+    const targetEnabled = req.body.enabled;
+    const syncRes = await setDemoModeEnabled(targetEnabled);
+    const counts = await DemoDataService.getDemoDataCounts();
+    const productionAssessment = DemoDataService.assessProductionEnvironment();
+
+    try {
+      await ActivityLogService.recordActivity({
+        aksi: 'ubah_pengaturan',
+        pelaku_id: req.user!.id,
+        actor_id: req.user!.id,
+        actor_nama: req.user!.name,
+        recorded_by_id: req.user!.id,
+        recorded_by_nama: req.user!.name,
+        tipe_mutasi: 'SYSTEM',
+        reference_type: 'DEMO_MODE',
+        reference_number: targetEnabled ? 'ON' : 'OFF',
+        catatan: targetEnabled
+          ? 'Mengaktifkan DEMO_MODE: data bertanda is_demo=1 ditampilkan kembali.'
+          : 'Menonaktifkan DEMO_MODE: data bertanda is_demo=1 disembunyikan tanpa dihapus.'
+      });
+    } catch {
+      // Non-fatal audit log
+    }
+
+    res.json({
+      success: true,
+      enabled: syncRes.enabled,
+      envSynced: syncRes.envSynced,
+      counts,
+      productionAssessment,
+      message: targetEnabled
+        ? 'Mode Data Demo (DEMO_MODE) diaktifkan. Data demo kembali ditampilkan.'
+        : 'Mode Data Demo (DEMO_MODE) dinonaktifkan. Data demo disembunyikan tanpa menghapusnya.'
+    });
+  } catch (err: unknown) {
+    res.status(500).json({
+      success: false,
+      message: getErrorMessage(err, 'Gagal mengubah pengaturan DEMO_MODE.')
     });
   }
 });

@@ -30,6 +30,7 @@ export interface SystemMaskedSettings {
     appTitle: string;
     secretKey: MaskedSecretInfo;
     secretKeyStrong: boolean;
+    demoMode?: boolean;
   };
   database: {
     host: string;
@@ -136,6 +137,49 @@ export interface SetupStatusResponse {
   cliScripts: CliScriptEntry[];
 }
 
+export interface DemoEntityCounts {
+  jenis: number;
+  atribut: number;
+  atribut_opsi: number;
+  produk: number;
+  tipe: number;
+  tipe_nilai: number;
+  box: number;
+  item: number;
+  stok_jumlah: number;
+  request: number;
+  transaksi: number;
+  transaksi_detail: number;
+  api_keys: number;
+  ticket_consumptions: number;
+  ticket_idempotency: number;
+  ticket_integration_logs: number;
+  total: number;
+}
+
+export interface DemoDataCountSummary {
+  runtimeMode: 'mariadb' | 'memory';
+  demo: DemoEntityCounts;
+  real: DemoEntityCounts;
+}
+
+export interface ProductionAssessment {
+  isProduction: boolean;
+  reasons: string[];
+  runtimeMode: 'mariadb' | 'memory';
+  targetDatabase: string;
+  targetHost: string;
+}
+
+export interface DemoModeStatusResponse {
+  success: boolean;
+  enabled: boolean;
+  envSynced?: boolean;
+  counts: DemoDataCountSummary;
+  productionAssessment: ProductionAssessment;
+  message?: string;
+}
+
 export const setupApi = {
   getStatus: () =>
     apiFetch<SetupStatusResponse>('/api/setup/status', {}, 'Gagal memuat status konfigurasi sistem.'),
@@ -234,5 +278,18 @@ export const setupApi = {
         body: JSON.stringify(payload)
       },
       'Gagal menjalankan diagnostik tes login akun.'
+    ),
+
+  getDemoMode: () =>
+    apiFetch<DemoModeStatusResponse>('/api/setup/demo-mode', {}, 'Gagal memuat status Mode Data Demo.'),
+
+  setDemoMode: (enabled: boolean) =>
+    apiFetch<DemoModeStatusResponse>(
+      '/api/setup/demo-mode',
+      {
+        method: 'POST',
+        body: JSON.stringify({ enabled })
+      },
+      'Gagal mengubah status Mode Data Demo.'
     )
 };

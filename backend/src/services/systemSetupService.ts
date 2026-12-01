@@ -26,6 +26,7 @@ import { AuthService, normalizeUserRole } from './authService';
 import { WhatsappAlertService } from './whatsappAlertService';
 import { getErrorMessage } from '../utils/errorUtils';
 import { toMysqlUtcSeconds } from '../utils/timezone';
+import { parseDemoBoolean } from '../utils/demoMode';
 
 export interface MaskedSecretInfo {
   hasValue: boolean;
@@ -52,6 +53,7 @@ export interface SystemMaskedSettings {
     appTitle: string;
     secretKey: MaskedSecretInfo;
     secretKeyStrong: boolean;
+    demoMode: boolean;
   };
   database: {
     host: string;
@@ -432,7 +434,8 @@ export class SystemSetupService {
         nodeEnv: getEffectiveEnvValue('NODE_ENV', maps, 'development'),
         appTitle: getEffectiveEnvValue('VITE_APP_TITLE', maps, 'FieldOps IT Inventory'),
         secretKey: maskSecret(secretVal),
-        secretKeyStrong: secretVal.length >= 16
+        secretKeyStrong: secretVal.length >= 16,
+        demoMode: parseDemoBoolean(getEffectiveEnvValue('DEMO_MODE', maps, 'true'), true)
       },
       database: {
         host: getEffectiveEnvValue('DB_HOST', maps, dbRuntime.host),
@@ -1145,6 +1148,18 @@ export class SystemSetupService {
         command: 'npm run test:backup',
         category: 'maintenance',
         summary: 'Menguji integritas backup JSON inventori bebas kredensial akun beserta simulasi pemulihan data.'
+      },
+      {
+        command: 'npm run demo:seed',
+        category: 'maintenance',
+        summary: 'Mengisi data demo terisolasi (is_demo = 1) untuk katalog, box/stok, request, mutasi ledger, & integrasi tiket secara idempoten.',
+        flags: '-- --memory | --json'
+      },
+      {
+        command: 'npm run demo:clean',
+        category: 'maintenance',
+        summary: 'Menghapus HANYA data demo bertanda is_demo = 1 & log terkaitnya dengan pratinjau dry-run, konfirmasi, dan proteksi produksi.',
+        flags: '-- --dry-run | --yes | --allow-production | --memory'
       },
       {
         command: 'npm run dev',

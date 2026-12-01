@@ -1,7 +1,7 @@
 {
   "name": "fieldops-it-inventory",
   "private": true,
-  "version": "1.3.1.0",
+  "version": "1.3.1.5",
   "type": "module",
   "scripts": {
     "dev": "tsx backend/src/server.ts",
@@ -21,7 +21,9 @@
     "setup:help": "tsx backend/src/scripts/setupHelp.ts",
     "setup:list": "tsx backend/src/scripts/setupHelp.ts",
     "test:backup": "tsx backend/src/scripts/testBackupRestore.ts",
-    "sampah": "tsx backend/src/scripts/sampahCli.ts"
+    "sampah": "tsx backend/src/scripts/sampahCli.ts",
+    "demo:seed": "tsx backend/src/scripts/demoSeed.ts",
+    "demo:clean": "tsx backend/src/scripts/demoClean.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

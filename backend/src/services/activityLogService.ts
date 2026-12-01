@@ -7,6 +7,7 @@
 
 import crypto from 'crypto';
 import { DbTxConnection, executeQuery, runTransaction } from '../db/database';
+import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
 import { canActOnBehalf } from '../utils/permissions';
 import {
   getWibCompactDate,
@@ -56,6 +57,7 @@ export interface CreateActivityInput {
   deficit_meters?: number;
   requested_meters?: number | null;
   active_ticket_key?: string | null;
+  is_demo?: number | boolean;
   details?: ActivityDetailInput[];
 }
 
@@ -337,8 +339,8 @@ export class ActivityLogService {
            box_asal, box_tujuan, catatan,
            source, external_ref, cable_tipe_id, on_behalf_of_user_id,
            tx_status, stok_minus, deficit_meters, requested_meters, active_ticket_key,
-           waktu, occurred_at, recorded_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           is_demo, waktu, occurred_at, recorded_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           transaksiId,
           idAktivitas,
@@ -370,6 +372,7 @@ export class ActivityLogService {
           Number(input.deficit_meters || 0),
           input.requested_meters !== undefined && input.requested_meters !== null ? Number(input.requested_meters) : null,
           input.active_ticket_key || null,
+          input.is_demo ? 1 : 0,
           waktuSql,
           occurredSql,
           nowUtcSql
@@ -379,8 +382,8 @@ export class ActivityLogService {
       if (input.details && input.details.length > 0) {
         for (const d of input.details) {
           await c.query(
-            `INSERT INTO transaksi_detail (transaksi_id, tipe_id, item_id, kode_id, nama_snapshot, jumlah, status_sebelum, status_sesudah)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO transaksi_detail (transaksi_id, tipe_id, item_id, kode_id, nama_snapshot, jumlah, status_sebelum, status_sesudah, is_demo)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               transaksiId,
               d.tipe_id || null,
@@ -389,7 +392,8 @@ export class ActivityLogService {
               d.nama_snapshot,
               d.jumlah || 1,
               d.status_sebelum || null,
-              d.status_sesudah || null
+              d.status_sesudah || null,
+              input.is_demo ? 1 : 0
             ]
           );
         }
@@ -419,6 +423,7 @@ export class ActivityLogService {
     limit?: number;
     offset?: number;
   }): Promise<ActivityLogRow[]> {
+    const showDemo = await isDemoModeEnabled();
     const limit = filters.limit || 50;
     const offset = filters.offset || 0;
 
@@ -448,7 +453,7 @@ export class ActivityLogService {
       LEFT JOIN users ur ON COALESCE(t.recorded_by_id, t.pelaku_id) = ur.id
       LEFT JOIN users up ON t.penyetuju_id = up.id
       LEFT JOIN transaksi_detail td ON t.id = td.transaksi_id
-      WHERE 1=1
+      WHERE 1=1${demoModeSqlPredicate('t', showDemo)}
     `;
     const params: unknown[] = [];
 

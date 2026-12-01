@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export const APP_VERSION = '1.3.1.0';
-export const APP_VERSION_TAG = 'v1.3.1.0';
-export const APP_RELEASE_NAME = 'v1.3.1.0 (Sistem Stok Kabel Roll & Meter, Notifikasi WA Detail Roll, & Dual Integrasi Tiket)';
-export const APP_BUILD_DATE = '2026-11-30';
+export const APP_VERSION = '1.3.1.5';
+export const APP_VERSION_TAG = 'v1.3.1.5';
+export const APP_RELEASE_NAME = 'v1.3.1.5 (Sistem Stok Kabel Roll & Meter, Isolasi Data Demo, & Dual Integrasi Tiket)';
+export const APP_BUILD_DATE = '2026-12-01';
 
 export const SYSTEM_METADATA = {
   version: APP_VERSION,

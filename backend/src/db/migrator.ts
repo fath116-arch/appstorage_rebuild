@@ -29,7 +29,8 @@ const MIGRATION_FILES = [
   '15_v1210_ticket_integration_logs.sql',
   '16_v1211_ticket_integration_enhancements.sql',
   '16_v1211_ticket_idempotency.sql',
-  '17_v1310_cable_roll_meter.sql'
+  '17_v1310_cable_roll_meter.sql',
+  '18_v1315_demo_mode_isolation.sql'
 ];
 
 /**
@@ -94,6 +95,7 @@ export async function runMigrations(dbPool: mysql.Pool): Promise<void> {
         // Ignore index already exists error or fk already dropped error
         if (
           !message.includes('Duplicate key name') &&
+          !message.includes('Duplicate column name') &&
           !message.includes("Can't DROP") &&
           !message.includes('check that column/key exists')
         ) {

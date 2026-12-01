@@ -1,12 +1,12 @@
 # Panduan Lengkap Skrip CLI & Setup Sistem (`SKRIP_CLI.md`)
 
-**Aplikasi**: FieldOps IT Inventory (`v1.2.9`)  
+**Aplikasi**: FieldOps IT Inventory (`v1.3.1.5`)  
 **Cakupan**: Seluruh skrip NPM (`package.json`) dan utilitas CLI di `backend/src/scripts/`
 
-Dokumen ini menjadi referensi resmi seluruh perintah terminal yang tersedia di **FieldOps IT**, baik untuk instalasi awal server, konfigurasi integrasi (MariaDB, Cloudflare Tunnel, WhatsApp Fonnte), pemeriksaan kesehatan sistem, pemulihan Kotak Sampah 14 hari, maupun kompilasi & runtime aplikasi.
+Dokumen ini menjadi referensi resmi seluruh perintah terminal yang tersedia di **FieldOps IT**, baik untuk instalasi awal server, konfigurasi integrasi (MariaDB, Cloudflare Tunnel, WhatsApp Fonnte), pemeriksaan kesehatan sistem, pemulihan Kotak Sampah 14 hari, manajemen data demo (`demo:seed` / `demo:clean`), maupun kompilasi & runtime aplikasi.
 
 > **Lokasi Menjalankan Perintah & Berkas `.env`**:
-> - **Bisa dijalankan dari Root maupun `backend/`**: Seluruh skrip `setup:*`, `sampah`, dan `test:backup` kini terdaftar di `package.json` **root** maupun `backend/package.json`.
+> - **Bisa dijalankan dari Root maupun `backend/`**: Seluruh skrip `setup:*`, `sampah`, `demo:*`, dan `test:backup` kini terdaftar di `package.json` **root** maupun `backend/package.json`.
 > - **Berkas `.env` yang Dipakai**: Berkas **`.env` utama selalu berada di root proyek** (`/.env`), sekaligus menjadi target penyimpanan otomatis saat menjalankan `setup:*` atau menyimpan dari tab **Setting**. Jika Anda sudah memiliki `backend/.env`, sistem membacanya otomatis sebagai **fallback** untuk variabel yang belum diisi di `.env` root (tanpa menimpa nilai root).
 
 ---
@@ -36,6 +36,8 @@ Seluruh skrip setup mendukung **mode interaktif** (tanya-jawab di terminal) seka
 | :--- | :--- | :--- |
 | `npm run sampah` | `backend/src/scripts/sampahCli.ts` | Mengelola Kotak Sampah retensi 14 hari (`sampah_hapus`): melihat daftar item terhapus permanen, simulasi pemulihan (*dry-run*), memulihkan data kembali ke sistem aktif, atau membersihkan entri kedaluwarsa. |
 | `npm run test:backup` | `backend/src/scripts/testBackupRestore.ts` | Menguji end-to-end proses pembuatan backup JSON inventaris, memverifikasi bebas kredensial akun (*Zero Account Leakage*), serta menguji pemulihan data tanpa merusak tabel `users`. |
+| `npm run demo:seed` | `backend/src/scripts/demoSeed.ts` | Mengisi dataset demo terisolasi (`is_demo = 1`) untuk katalog, box/stok (termasuk **Kabel Roll & Meter `DM-KBL1C`**), request (beserta catatan/komentar), mutasi ledger/`cable_usage_entries`, dan integrasi tiket secara idempoten (mendukung MariaDB & mode memori). |
+| `npm run demo:clean` | `backend/src/scripts/demoClean.ts` | Menghapus **hanya** entitas bertanda `is_demo = 1` beserta log & riwayat kabel terkaitnya dengan pratinjau *dry-run*, konfirmasi wajib, dan penolakan otomatis pada database produksi tanpa `--allow-production`. |
 
 ---
 
@@ -192,6 +194,33 @@ Menjalankan skrip verifikasi otomatis untuk memastikan file backup inventaris JS
 ```bash
 npm run test:backup
 ```
+
+### 9. `npm run demo:seed` & `npm run demo:clean` — Manajemen Data Demo Terisolasi (`is_demo = 1`)
+Mengisi contoh data siap demo (katalog, box & stok SN/jumlah/Kabel Roll & Meter `DM-KBL1C`, request teknisi beserta catatan, transaksi ledger/`cable_usage_entries`, serta API Key/log integrasi tiket termasuk `DEMO-KBL-001`) atau membersihkannya secara selektif tanpa menyentuh data asli (`is_demo = 0`).
+
+- **Seed Data Demo (Idempoten)**:
+  ```bash
+  npm run demo:seed
+  npm run demo:seed -- --memory        # Paksa mode memori lokal
+  npm run demo:seed -- --json          # Keluaran JSON
+  ```
+- **Bersihkan Data Demo (`demo:clean`) dengan Aturan Keamanan**:
+  1. Selalu menampilkan **pratinjau *dry-run*** jumlah baris `is_demo = 1` per tabel sebelum aksi.
+  2. Meminta konfirmasi interaktif di terminal (atau flag eksplisit `--yes` / `-y` setelah cek `--dry-run`).
+  3. **Menolak eksekusi otomatis** jika target database terdeteksi sebagai produksi (`NODE_ENV=production`, nama DB berpola `prod`/`production`/`live`, atau host MariaDB remote) kecuali disertai `--allow-production`.
+  ```bash
+  # 1. Tinjau jumlah data is_demo=1 yang akan dihapus (tanpa mengubah data)
+  npm run demo:clean -- --dry-run
+
+  # 2. Jalankan interaktif dengan konfirmasi Y/N
+  npm run demo:clean
+
+  # 3. Mode non-interaktif / mode memori / override produksi eksplisit
+  npm run demo:clean -- --yes
+  npm run demo:clean -- --memory --dry-run
+  npm run demo:clean -- --allow-production --yes
+  ```
+- **Sembunyikan Tanpa Menghapus (`DEMO_MODE`)**: Atur `DEMO_MODE=false` di `.env` atau gunakan tombol toggle di **Setting → Status Sistem** (`GET/POST /api/setup/demo-mode`).
 
 ---
 

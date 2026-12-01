@@ -17,6 +17,7 @@ import { StockService } from './stockService';
 import { WhatsappAlertService } from './whatsappAlertService';
 import { normalizeRole } from '../utils/permissions';
 import { toMysqlUtcDatetime } from '../utils/timezone';
+import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
 
 export type RollStatus = 'UTUH' | 'TERBUKA' | 'HABIS';
 
@@ -199,11 +200,12 @@ export class CableStockService {
     conn?: DbTxConnection,
     forUpdate = false
   ): Promise<CableRollRecord[]> {
+    const showDemo = await isDemoModeEnabled();
     const sql = `
       SELECT i.*, b.kode as box_kode, b.keterangan as box_keterangan
       FROM item i
       LEFT JOIN box b ON i.box_id = b.id
-      WHERE i.tipe_id = ? AND i.status = 'aktif'
+      WHERE i.tipe_id = ? AND i.status = 'aktif'${demoModeSqlPredicate('i', showDemo)}
       ORDER BY i.dibuat_pada ASC, i.id ASC
       ${forUpdate ? 'FOR UPDATE' : ''}
     `;
@@ -295,12 +297,13 @@ export class CableStockService {
     roll: CableRollRecord;
     history: CableRollHistoryEntry[];
   }> {
+    const showDemo = await isDemoModeEnabled();
     const clean = String(itemIdOrKode || '').trim();
     const rows = await executeQuery<any>(
       `SELECT i.*, b.kode as box_kode, b.keterangan as box_keterangan
        FROM item i
        LEFT JOIN box b ON i.box_id = b.id
-       WHERE i.id = ? OR UPPER(i.kode_id) = UPPER(?)`,
+       WHERE (i.id = ? OR UPPER(i.kode_id) = UPPER(?))${demoModeSqlPredicate('i', showDemo)}`,
       [clean, clean]
     );
     if (!rows || rows.length === 0) {
@@ -318,7 +321,7 @@ export class CableStockService {
        LEFT JOIN transaksi t ON cue.transaction_id = t.id
        LEFT JOIN users u ON COALESCE(t.actor_id, t.pelaku_id) = u.id
        LEFT JOIN users uo ON t.on_behalf_of_user_id = uo.id
-       WHERE cue.item_id = ?
+       WHERE cue.item_id = ?${demoModeSqlPredicate('cue', showDemo)}${demoModeSqlPredicate('t', showDemo)}
        ORDER BY cue.created_at DESC`,
       [roll.id]
     );
@@ -465,12 +468,13 @@ export class CableStockService {
         const details: ActivityDetailInput[] = [];
         const namaSnapshot = `${tipe.produk_nama} - ${tipe.nama_tipe}`;
 
+        const isDemoTipe = Number(tipe.is_demo || 0) === 1 ? 1 : 0;
         for (const kode of finalCodes) {
           const itemId = `item-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
           await conn.query(
-            `INSERT INTO item (id, kode_id, tipe_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at)
-             VALUES (?, ?, ?, ?, 'aktif', 'Baik', NULL, ?, ?, 'UTUH', NULL)`,
-            [itemId, kode, tipe.id, box.id, rollLength, rollLength]
+            `INSERT INTO item (id, kode_id, tipe_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at, is_demo)
+             VALUES (?, ?, ?, ?, 'aktif', 'Baik', NULL, ?, ?, 'UTUH', NULL, ?)`,
+            [itemId, kode, tipe.id, box.id, rollLength, rollLength, isDemoTipe]
           );
 
           createdRolls.push({
@@ -522,6 +526,7 @@ export class CableStockService {
             cable_tipe_id: tipe.id,
             tx_status: 'AKTIF',
             box_tujuan: box.kode,
+            is_demo: isDemoTipe,
             catatan:
               input.catatan ||
               `Input ${rollCount} roll kabel (${rollLength} m/roll, total ${totalMetersAdded} m) ke ${box.kode}`,
@@ -709,6 +714,7 @@ export class CableStockService {
             deficit_meters: deficitMeters,
             requested_meters: requestedMeters,
             active_ticket_key: activeTicketKey,
+            is_demo: Number(tipe.is_demo || 0) === 1 ? 1 : 0,
             catatan:
               input.catatan ||
               `Pemakaian kabel ${namaSnapshot}: ${requestedMeters} m (${rollSummaryNote})${minusNote}`,
@@ -717,12 +723,13 @@ export class CableStockService {
           conn
         );
 
+        const isDemoFlag = Number(tipe.is_demo || 0) === 1 ? 1 : 0;
         for (const d of deductions) {
           const entryId = `cue-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
           await conn.query(
-            `INSERT INTO cable_usage_entries (id, transaction_id, item_id, meters, created_at)
-             VALUES (?, ?, ?, ?, ?)`,
-            [entryId, txLog.transaksiId, d.item_id, d.meters, toMysqlUtcDatetime(nowIso)]
+            `INSERT INTO cable_usage_entries (id, transaction_id, item_id, meters, created_at, is_demo)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [entryId, txLog.transaksiId, d.item_id, d.meters, toMysqlUtcDatetime(nowIso), isDemoFlag]
           );
         }
 
@@ -868,6 +875,7 @@ export class CableStockService {
             cable_tipe_id: inferTipeId || null,
             requested_meters: fromCm(restoredCmTotal),
             qty_total: Math.max(0, Math.round(fromCm(restoredCmTotal))),
+            is_demo: Number(currentTx.is_demo || 0) === 1 ? 1 : 0,
             catatan:
               options?.reason ||
               `Membatalkan pemakaian kabel ${existingTx.id_aktivitas || transactionId} (+${fromCm(restoredCmTotal)} m dikembalikan)`,
@@ -1029,6 +1037,7 @@ export class CableStockService {
           .map((u, idx) => `${u.kode_id}: ${preloadedRolls[idx].roll.length_remaining}m -> ${u.length_remaining}m`)
           .join('; ');
 
+        const isDemoAdjust = preloadedRolls.some((p) => Number((p.roll as any).is_demo || 0) === 1) ? 1 : 0;
         const txLog = await ActivityLogService.recordActivity(
           {
             aksi: 'koreksi_roll_kabel',
@@ -1045,6 +1054,7 @@ export class CableStockService {
             cable_tipe_id: involvedTipeIds[0] || null,
             requested_meters: fromCm(netAbsCm),
             qty_total: updatedRolls.length,
+            is_demo: isDemoAdjust,
             catatan: `Koreksi ${updatedRolls.length} roll (${summaryText}) · Alasan: ${reason}`,
             details
           },
@@ -1054,9 +1064,9 @@ export class CableStockService {
         for (const cue of cueToInsert) {
           const entryId = `cue-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
           await conn.query(
-            `INSERT INTO cable_usage_entries (id, transaction_id, item_id, meters, created_at)
-             VALUES (?, ?, ?, ?, ?)`,
-            [entryId, txLog.transaksiId, cue.itemId, cue.meters, nowUtcSql]
+            `INSERT INTO cable_usage_entries (id, transaction_id, item_id, meters, created_at, is_demo)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [entryId, txLog.transaksiId, cue.itemId, cue.meters, nowUtcSql, isDemoAdjust]
           );
         }
 
@@ -1094,22 +1104,24 @@ export class CableStockService {
   }
 
   static async findActiveTicketTransaction(ticketId: string, tipeId: number) {
+    const showDemo = await isDemoModeEnabled();
     const activeTicketKey = `${ticketId.trim()}::${tipeId}`;
     const rows = await executeQuery<any>(
-      'SELECT * FROM transaksi WHERE active_ticket_key = ? LIMIT 1',
+      `SELECT * FROM transaksi WHERE active_ticket_key = ?${demoModeSqlPredicate(undefined, showDemo)} LIMIT 1`,
       [activeTicketKey]
     );
     return rows && rows.length > 0 ? rows[0] : null;
   }
 
   static async listDeficitAlerts(tipeId?: number) {
+    const showDemo = await isDemoModeEnabled();
     const hasFilter = Number.isFinite(tipeId) && Number(tipeId) > 0;
     const rows = await executeQuery<any>(
       `SELECT t.*, p.nama as cable_produk_nama, tp.nama_tipe as cable_tipe_nama
        FROM transaksi t
        LEFT JOIN tipe tp ON t.cable_tipe_id = tp.id
        LEFT JOIN produk p ON tp.produk_id = p.id
-       WHERE t.stok_minus = 1 AND t.tx_status = 'AKTIF'${hasFilter ? ' AND t.cable_tipe_id = ?' : ''}
+       WHERE t.stok_minus = 1 AND t.tx_status = 'AKTIF'${hasFilter ? ' AND t.cable_tipe_id = ?' : ''}${demoModeSqlPredicate('t', showDemo)}
        ORDER BY COALESCE(t.occurred_at, t.waktu) DESC`,
       hasFilter ? [Number(tipeId)] : []
     );
@@ -1150,6 +1162,7 @@ export class CableStockService {
       source: 'KOREKSI',
       tipe_mutasi: 'SYSTEM',
       cable_tipe_id: rows[0].cable_tipe_id ? Number(rows[0].cable_tipe_id) : null,
+      is_demo: Number(rows[0].is_demo || 0) === 1 ? 1 : 0,
       catatan: `Menandai alert stok minus ${rows[0].id_aktivitas || transactionId} telah diselesaikan`
     });
 

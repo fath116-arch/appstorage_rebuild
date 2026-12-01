@@ -1,4 +1,4 @@
-# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.3.1.0)
+# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.3.1.5)
 
 Dokumen ini ditujukan bagi tim pengembang dan administrator IT untuk menghubungkan aplikasi helpdesk, ticketing, atau portal web internal (seperti **Jira Service Management**, **Zendesk**, **GLPI**, **ServiceNow**, **Laravel/PHP**, **Node.js**, maupun skrip Python) ke **FieldOps IT**.
 
@@ -426,3 +426,4 @@ print(consume_resp.status_code, consume_resp.json())
   - Percobaan otentikasi gagal/kedaluwarsa (`AUTH_FAILED`) serta penolakan rate limit (`RATE_LIMITED`, `429`)
   - Pembuatan, aktif/nonaktif, pembaruan konfigurasi, dan penghapusan API Key (`API_KEY_CREATED` / `API_KEY_TOGGLED` / `API_KEY_UPDATED` / `API_KEY_DELETED`)
 - **Riwayat Transaksi & Laporan Mingguan**: Pemotongan yang berhasil tercatat di `transaksi` dengan `reference_type = 'EXTERNAL_TICKET'` (`KELUAR`), sedangkan pengembalian stok tercatat dengan `reference_type = 'EXTERNAL_TICKET_REFUND'` (`MASUK`).
+- **Isolasi Data Demo (`DEMO_MODE`)**: Saat `DEMO_MODE=false`, seluruh API Key bertanda `is_demo = 1` otomatis ditolak (`HTTP 401`) dan barang/roll kabel/log demo disembunyikan dari `GET /api/tickets/stock`, `GET /api/integrasi/ticket/jenis-kabel`, serta `GET /api/tickets/logs`.

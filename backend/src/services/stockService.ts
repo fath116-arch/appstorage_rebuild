@@ -9,6 +9,7 @@ import { CatalogService } from './catalogService';
 import { ConfirmationService } from './confirmationService';
 import { TrashService } from './trashService';
 import { toMysqlUtcDatetime } from '../utils/timezone';
+import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
 import crypto from 'crypto';
 
 export interface Box {
@@ -120,6 +121,7 @@ export class StockService {
    * Rumus: SUM(GREATEST(0, stok_jumlah.jumlah - reserved_qty)) + COUNT(item status='aktif' AND kondisi != 'Rusak')
    */
   static async getStock(tipeId: number): Promise<number> {
+    const showDemo = await isDemoModeEnabled();
     const tipeRows = await executeQuery<{ mode_stok?: string }>(
       'SELECT t.mode_stok FROM tipe t WHERE t.id = ?',
       [tipeId]
@@ -128,17 +130,17 @@ export class StockService {
       const cableRows = await executeQuery<{ total_meter?: number | string }>(
         `SELECT COALESCE(SUM(length_remaining), 0) as total_meter
          FROM item
-         WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')`,
+         WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')${demoModeSqlPredicate(undefined, showDemo)}`,
         [tipeId]
       );
       return Number((Math.round(Number(cableRows[0]?.total_meter || 0) * 100) / 100).toFixed(2));
     }
     const sjRows = await executeQuery<TotalCountRow>(
-      'SELECT COALESCE(SUM(GREATEST(0, jumlah - COALESCE(reserved_qty, 0))), 0) as total FROM stok_jumlah WHERE tipe_id = ?',
+      `SELECT COALESCE(SUM(GREATEST(0, jumlah - COALESCE(reserved_qty, 0))), 0) as total FROM stok_jumlah WHERE tipe_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
       [tipeId]
     );
     const itemRows = await executeQuery<TotalCountRow>(
-      `SELECT COUNT(*) as total FROM item WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')`,
+      `SELECT COUNT(*) as total FROM item WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')${demoModeSqlPredicate(undefined, showDemo)}`,
       [tipeId]
     );
     const totalSj = Number(sjRows[0]?.total || 0);
@@ -151,12 +153,13 @@ export class StockService {
   // ============================================================================
 
   static async listBoxes(): Promise<Box[]> {
+    const showDemo = await isDemoModeEnabled();
     const list = await executeQuery<Box>(
       `SELECT b.*,
-        (SELECT COUNT(i.id) FROM item i WHERE i.box_id = b.id AND i.status IN ('aktif', 'dipesan')) +
-        (SELECT COALESCE(SUM(sj.jumlah), 0) FROM stok_jumlah sj WHERE sj.box_id = b.id) as total_item
+        (SELECT COUNT(i.id) FROM item i WHERE i.box_id = b.id AND i.status IN ('aktif', 'dipesan')${demoModeSqlPredicate('i', showDemo)}) +
+        (SELECT COALESCE(SUM(sj.jumlah), 0) FROM stok_jumlah sj WHERE sj.box_id = b.id${demoModeSqlPredicate('sj', showDemo)}) as total_item
        FROM box b
-       WHERE b.aktif = 1
+       WHERE b.aktif = 1${demoModeSqlPredicate('b', showDemo)}
        ORDER BY b.kode ASC`
     );
     return list;
@@ -310,6 +313,7 @@ export class StockService {
    * Mengambil seluruh isi box (dikelompokkan per produk dan tipe)
    */
   static async getBoxContents(boxId: string) {
+    const showDemo = await isDemoModeEnabled();
     const box = await this.getBoxById(boxId);
     if (!box) {
       throw new Error(`Box ID "${boxId}" tidak ditemukan.`);
@@ -321,7 +325,7 @@ export class StockService {
        JOIN tipe t ON i.tipe_id = t.id
        JOIN produk p ON t.produk_id = p.id
        JOIN jenis j ON p.jenis_id = j.id
-       WHERE i.box_id = ? AND i.status = 'aktif'
+       WHERE i.box_id = ? AND i.status = 'aktif'${demoModeSqlPredicate('i', showDemo)}
        ORDER BY p.nama ASC, t.nama_tipe ASC, i.kode_id ASC`,
       [boxId]
     );
@@ -332,7 +336,7 @@ export class StockService {
        JOIN tipe t ON sj.tipe_id = t.id
        JOIN produk p ON t.produk_id = p.id
        JOIN jenis j ON p.jenis_id = j.id
-       WHERE sj.box_id = ? AND sj.jumlah > 0
+       WHERE sj.box_id = ? AND sj.jumlah > 0${demoModeSqlPredicate('sj', showDemo)}
        ORDER BY p.nama ASC, t.nama_tipe ASC`,
       [boxId]
     );
@@ -488,6 +492,7 @@ export class StockService {
    * Mengembalikan semua kandidat yang cocok dengan flag `selectable` dan `unselectableReason` yang jelas.
    */
   static async searchStockItems(query: string): Promise<SearchStockItemResult[]> {
+    const showDemo = await isDemoModeEnabled();
     const cleanQ = (query || '').trim();
     const pattern = `%${cleanQ}%`;
 
@@ -499,7 +504,7 @@ export class StockService {
        JOIN tipe t ON i.tipe_id = t.id
        JOIN produk p ON t.produk_id = p.id
        JOIN jenis j ON p.jenis_id = j.id
-       WHERE p.aktif = 1 AND t.aktif = 1
+       WHERE p.aktif = 1 AND t.aktif = 1${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}${demoModeSqlPredicate('p', showDemo)}${demoModeSqlPredicate('t', showDemo)}
          AND (
            UPPER(i.kode_id) LIKE UPPER(?)
            OR UPPER(p.nama) LIKE UPPER(?)
@@ -855,10 +860,11 @@ export class StockService {
    * Mengambil daftar ID item fisik aktif dan stok jumlah untuk satu Tipe
    */
   static async getItemsByTipe(tipeId: number, options?: { excludeRusak?: boolean }) {
+    const showDemo = await isDemoModeEnabled();
     let itemQuery = `SELECT i.*, b.kode as box_kode, b.keterangan as box_keterangan
        FROM item i
        JOIN box b ON i.box_id = b.id
-       WHERE i.tipe_id = ? AND i.status = 'aktif'`;
+       WHERE i.tipe_id = ? AND i.status = 'aktif'${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}`;
 
     if (options?.excludeRusak) {
       itemQuery += ` AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')`;
@@ -872,7 +878,7 @@ export class StockService {
       `SELECT sj.*, b.kode as box_kode, b.keterangan as box_keterangan
        FROM stok_jumlah sj
        JOIN box b ON sj.box_id = b.id
-       WHERE sj.tipe_id = ? AND sj.jumlah > 0
+       WHERE sj.tipe_id = ? AND sj.jumlah > 0${demoModeSqlPredicate('sj', showDemo)}${demoModeSqlPredicate('b', showDemo)}
        ORDER BY b.kode ASC`,
       [tipeId]
     );
@@ -1347,6 +1353,7 @@ export class StockService {
    * Menampilkan Daftar Arsip Barang Keluar
    */
   static async listArsip(filters?: { search?: string }): Promise<ArchiveItemRow[]> {
+    const showDemo = await isDemoModeEnabled();
     let sql = `
       SELECT i.*, b.kode as kode_box, t.nama_tipe, p.nama as nama_produk, j.nama as jenis_nama
       FROM item i
@@ -1354,7 +1361,7 @@ export class StockService {
       JOIN tipe t ON i.tipe_id = t.id
       JOIN produk p ON t.produk_id = p.id
       JOIN jenis j ON p.jenis_id = j.id
-      WHERE i.status = 'keluar'
+      WHERE i.status = 'keluar'${demoModeSqlPredicate('i', showDemo)}
     `;
     const params: unknown[] = [];
 

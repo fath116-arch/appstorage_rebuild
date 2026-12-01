@@ -1,8 +1,19 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.3.1.0-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.3.1.5-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+---
+
+## 🚀 [v1.3.1.5] - Isolasi Data Demo (`DEMO_MODE`), Data Demo Kabel Roll & Meter, & Skrip `demo:seed` / `demo:clean` - 2026-12-01
+- **1. Migrasi `18_v1315_demo_mode_isolation.sql` (`migrator.ts`, `memoryHandlers/`)**:
+  - Menambahkan kolom `is_demo TINYINT(1) NOT NULL DEFAULT 0` beserta indeks pada tabel katalog, stok/box, `request`, `transaksi`, `transaksi_detail`, `cable_usage_entries`, dan integrasi tiket (`api_keys`, `ticket_consumptions`, `ticket_idempotency`, `ticket_integration_logs`) setelah migrasi `17_v1310_cable_roll_meter.sql`.
+- **2. Isolasi Penuh `DEMO_MODE` Hingga Sistem Kabel Roll & Meter (`cableStockService.ts`, `cableTicketIntegration.ts`, `ticketIntegration.ts`)**:
+  - Menyaring entitas `is_demo = 1` saat `DEMO_MODE=false` di seluruh layanan katalog, stok, roll kabel (`roll_meter`), alert defisit, request, ledger, `/api/tickets/*`, dan `/api/integrasi/ticket/*`, sekaligus mempropagandakan penanda `is_demo` ke transaksi/`cable_usage_entries` ketika memproses varian kabel demo.
+- **3. Seed & Clean Data Demo Kabel Roll (`DemoDataService`, `demoSeed.ts`, `demoClean.ts`)**:
+  - Menambahkan data demo varian kabel **`Dropcore FTTH 1 Core [DEMO]` / `Precon / Roll 1000m [DEMO]`** (`DM-KBL1C`), 2 roll (`UTUH` 1000m & `TERBUKA` 750m), entri `cable_usage_entries`, dan log tiket `DEMO-KBL-001` serta pembersihannya dengan guard produksi & preview dry-run.
+- **4. Sinkronisasi Versi & Verifikasi**: Memperbarui versi web & API ke **`v1.3.1.5`**, memverifikasi `demoModeAndScripts.test.ts`, `v1310CableRollMeter.test.ts`, suite regresi, `npm run lint`, dan `npm run build`.
 
 ---
 
@@ -26,8 +37,12 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 - **2. Paritas Migrasi, Memori, & Simulator (`migrator.ts`, `memoryStore.ts`, `legacyMemory.ts`, `ticketIntegration.ts`)**:
   - Mendaftarkan `16_v1211_ticket_idempotency.sql` pada `MIGRATION_FILES`, menambah store `ticket_consumptions` + `crypto.timingSafeEqual` SHA-256 pada `legacyMemory.ts`, dan mencegah log ganda saat replay idempoten di `/api/tickets/simulate`.
 - **3. Sinkronisasi UI, Tampilan Versi Web, & Dokumentasi (`TicketIntegrationHub.tsx`, `version.ts`, `docs/`)**:
-  - Memperbarui pengecekan respons `ok`/`duplicate`, pemilihan SN aktif otomatis & kunci `quantity = 1` pada Simulator, tampilan versi web `v1.3.0.2` di `version.ts` & `/api/health`, serta memperbarui `docs/INTEGRASI_TIKET.md`, `docs/DATA.md`, `docs/STATUS.md`, dan `docs/DEPLOY.md`.
-- **4. Verifikasi**: `v1210TicketAndCatalog.test.ts` (**30/30 LULUS**), `v1211TicketEnhancements.test.ts` (**22/22 LULUS**), `npm run lint`, & `npm run build` lulus 100%.
+  - Memperbarui pengecekan respons `ok`/`duplicate`, pemilihan SN aktif otomatis & kunci `quantity = 1` pada Simulator, tampilan versi web `v1.3.0.2` di `version.ts` & `/api/health`, serta memperbarui `docs/INTEGRASI_TIKET.md`, `docs/DATA.md`, `docs/STATUS.md`, `docs/SKRIP_CLI.md`, dan `docs/DEPLOY.md`.
+- **4. Isolasi `DEMO_MODE`, Skrip `demo:seed` & `demo:clean`, & Modularisasi Kode (`17_v1302_demo_mode_isolation.sql`, `DemoDataService`, `demoMode.ts`)**:
+  - Menambahkan kolom `is_demo` di seluruh tabel operasional (katalog, stok/box, request, ledger, & tiket) bersama toggle `DEMO_MODE` (`GET/POST /api/setup/demo-mode` + kartu kontrol di **Setting → Status Sistem**).
+  - Menambahkan `npm run demo:seed` dan `npm run demo:clean` (MariaDB + Memori) dengan pratinjau *dry-run*, konfirmasi wajib, proteksi lingkungan produksi (`--allow-production`), serta pembersihan selektif khusus `is_demo = 1` & log terkaitnya.
+  - Memecah 5 berkas terpanjang menjadi sub-modul ringkas dan membersihkan berkas/aset tak terpakai.
+- **5. Verifikasi**: `demoModeAndScripts.test.ts` (**43/43 LULUS**), `v1210TicketAndCatalog.test.ts` (**30/30 LULUS**), `v1211TicketEnhancements.test.ts` (**22/22 LULUS**), `v129CatalogAndStock.test.ts` (**17/17 LULUS**), `systemSetup.test.ts`, `npm run lint`, & `npm run build` lulus 100%.
 
 ---
 

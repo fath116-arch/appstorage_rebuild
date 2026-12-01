@@ -10,6 +10,7 @@ import { CatalogService } from './catalogService';
 import { StockService } from './stockService';
 import { ConfirmationService } from './confirmationService';
 import { canActOnBehalf, isWarehouseManager } from '../utils/permissions';
+import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
 import { toMysqlUtcDatetime, validateOccurredAt } from '../utils/timezone';
 import { BagService } from './bagService';
 import crypto from 'crypto';
@@ -499,6 +500,7 @@ export class RequestService {
     status?: RequestStatus | 'all';
     search?: string;
   }): Promise<RequestRecord[]> {
+    const showDemo = await isDemoModeEnabled();
     let sql = `
       SELECT r.*,
              u1.name as nama_pemohon, u1.username as username_pemohon,
@@ -512,7 +514,7 @@ export class RequestService {
       LEFT JOIN produk p ON t.produk_id = p.id
       LEFT JOIN box b ON r.box_id = b.id
       LEFT JOIN box rb ON r.return_box_id = rb.id
-      WHERE 1=1
+      WHERE 1=1${demoModeSqlPredicate('r', showDemo)}
     `;
 
     const params: any[] = [];
@@ -547,6 +549,7 @@ export class RequestService {
    * Daftar request aktif/terbuka untuk teknisi tertentu (untuk 1-klik "Hubungkan ke Request" saat Output atas nama)
    */
   static async listOpenRequestsForActor(actorId: string): Promise<RequestRecord[]> {
+    const showDemo = await isDemoModeEnabled();
     const sql = `
       SELECT r.*,
              u1.name as nama_pemohon, u1.username as username_pemohon,
@@ -561,7 +564,7 @@ export class RequestService {
       LEFT JOIN box b ON r.box_id = b.id
       WHERE (r.pemohon_id = ? OR r.actor_id = ?)
         AND COALESCE(r.request_type, 'ambil') = 'ambil'
-        AND r.status IN ('menunggu', 'diajukan', 'disetujui')
+        AND r.status IN ('menunggu', 'diajukan', 'disetujui')${demoModeSqlPredicate('r', showDemo)}
       ORDER BY r.dibuat_pada DESC
     `;
     const list = await executeQuery<RequestRecord>(sql, [actorId, actorId]);
@@ -572,6 +575,7 @@ export class RequestService {
    * Daftar "Barang di Tangan Teknisi" (request berstatus 'diambil')
    */
   static async listHeldByTechnicians(filters?: { actorId?: string }): Promise<RequestRecord[]> {
+    const showDemo = await isDemoModeEnabled();
     let sql = `
       SELECT r.*,
              u1.name as nama_pemohon, u1.username as username_pemohon,
@@ -584,7 +588,7 @@ export class RequestService {
       LEFT JOIN tipe t ON r.tipe_id = t.id
       LEFT JOIN produk p ON t.produk_id = p.id
       LEFT JOIN box b ON r.box_id = b.id
-      WHERE r.status = 'diambil'
+      WHERE r.status = 'diambil'${demoModeSqlPredicate('r', showDemo)}
     `;
     const params: any[] = [];
     if (filters?.actorId) {
@@ -596,7 +600,7 @@ export class RequestService {
     const pendingReturns = await executeQuery<{ transaction_out_id: string }>(
       `SELECT transaction_out_id FROM request
        WHERE transaction_out_id LIKE 'req-%'
-         AND status IN ('diajukan', 'menunggu', 'disetujui')`
+         AND status IN ('diajukan', 'menunggu', 'disetujui')${demoModeSqlPredicate(undefined, showDemo)}`
     );
     const pendingOriginIds = new Set(pendingReturns.map(r => r.transaction_out_id));
     return list.map(r => ({

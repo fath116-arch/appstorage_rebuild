@@ -5,6 +5,7 @@
 
 import crypto from 'crypto';
 import { memoryStore } from '../memoryStore';
+import { hasNoDemoFilter, isNotDemoRow } from './memoryUtils';
 
 function safeSha256HexEquals(stored: unknown, targetHex: string): boolean {
   const a = String(stored || '').trim().toLowerCase();
@@ -30,11 +31,12 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
 
   // SELECT api_keys
   if (upper.startsWith('SELECT') && upper.includes('FROM API_KEYS')) {
+    const filterNoDemo = hasNoDemoFilter(upper);
     if (upper.includes('WHERE API_KEY_HASH = ?')) {
       const requireActive = upper.includes('IS_ACTIVE = TRUE') || upper.includes('IS_ACTIVE = 1');
       const targetHash = String(params[0] || '');
       const match = Array.from(memoryStore.api_keys.values()).find(
-        k => safeSha256HexEquals(k.api_key_hash, targetHash) && (!requireActive || Boolean(k.is_active))
+        k => safeSha256HexEquals(k.api_key_hash, targetHash) && (!requireActive || Boolean(k.is_active)) && (!filterNoDemo || isNotDemoRow(k))
       );
       return match ? [{ ...match }] : [];
     }
@@ -43,11 +45,13 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
       return match ? [{ ...match }] : [];
     }
     const selectAll = upper.startsWith('SELECT *');
-    const list = Array.from(memoryStore.api_keys.values()).map(k => {
-      if (selectAll) return { ...k };
-      const { api_key_hash: _omitted, ...safe } = k;
-      return safe;
-    });
+    const list = Array.from(memoryStore.api_keys.values())
+      .filter(k => !filterNoDemo || isNotDemoRow(k))
+      .map(k => {
+        if (selectAll) return { ...k };
+        const { api_key_hash: _omitted, ...safe } = k;
+        return safe;
+      });
     list.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
     return list;
   }
@@ -119,6 +123,7 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
       technician_name: params[3] || null,
       activity_ids_json: params[4] || null,
       response_json: params[5],
+      is_demo: 0,
       created_at: new Date().toISOString()
     });
     return { affectedRows: 1 };
@@ -146,6 +151,7 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
         api_key_id: params[4] || null,
         activity_ids_json: params[5] || null,
         response_json: params[6],
+        is_demo: 0,
         created_at: new Date().toISOString()
       });
     }
@@ -169,6 +175,7 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
       activity_id: params[11] || null,
       items_json: params[12] || null,
       message: params[13] || '',
+      is_demo: params.length >= 15 ? (params[14] ? 1 : 0) : 0,
       created_at: new Date().toISOString()
     };
     memoryStore.ticket_integration_logs.unshift(entry);
@@ -179,7 +186,10 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
   }
 
   if (upper.startsWith('SELECT') && upper.includes('FROM TICKET_INTEGRATION_LOGS')) {
-    let list = [...memoryStore.ticket_integration_logs];
+    const filterNoDemo = hasNoDemoFilter(upper);
+    let list = filterNoDemo
+      ? memoryStore.ticket_integration_logs.filter(isNotDemoRow)
+      : [...memoryStore.ticket_integration_logs];
     let pIdx = 0;
 
     if (upper.includes('SOURCE = ?')) {
@@ -285,6 +295,7 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
       expires_at: hasExtended ? (params[5] || null) : null,
       rate_limit_per_min: hasExtended ? Number(params[6] || 60) : 60,
       is_active: true,
+      is_demo: 0,
       created_at: new Date().toISOString(),
       last_used_at: null
     });

@@ -237,7 +237,6 @@ File static akan berada di folder \`dist/\`.
     '/src/main.tsx',
     '/src/App.tsx',
     '/src/index.css',
-    '/src/types/inventory.ts',
     '/src/context/InventoryContext.tsx',
     '/src/utils/security.ts',
     '/src/utils/timezone.ts',

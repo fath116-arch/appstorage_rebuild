@@ -16,6 +16,7 @@ import { CableStockService, toCm, withTipeLock } from '../services/cableStockSer
 import { WhatsappAlertService } from '../services/whatsappAlertService';
 import { getErrorMessage } from '../utils/errorUtils';
 import { parseToDate } from '../utils/timezone';
+import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
 
 interface ApiKeyRecord {
   id: string;
@@ -26,6 +27,7 @@ interface ApiKeyRecord {
   expires_at?: string | null;
   rate_limit_per_min?: number | null;
   is_active: boolean | number;
+  is_demo?: boolean | number;
 }
 
 interface CableTipeRow {
@@ -35,6 +37,7 @@ interface CableTipeRow {
   prefix_id?: string | null;
   mode_stok: string;
   roll_length_default?: number | null;
+  is_demo?: boolean | number;
   produk_nama: string;
   tipe_stok?: string;
   jenis_nama?: string;
@@ -146,6 +149,17 @@ async function authenticateIntegrationKey(
     };
   }
 
+  if (Number(matched.is_demo || 0) === 1 && !(await isDemoModeEnabled())) {
+    return {
+      valid: false,
+      statusCode: 401,
+      code: 'INVALID_KEY',
+      eventType: 'AUTH_FAILED',
+      keyRecord: matched,
+      error: 'API Key demo sedang disembunyikan karena DEMO_MODE nonaktif.'
+    };
+  }
+
   if (!matched.is_active) {
     return {
       valid: false,
@@ -227,13 +241,14 @@ async function logIntegrationEvent(input: {
   activityId?: string | null;
   items?: Array<{ sku?: string; name?: string; quantity: number; remainingQty?: number; unit?: string }> | null;
   message: string;
+  isDemo?: boolean | number;
 }) {
   try {
     const id = `tlog-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
     await executeQuery(
       `INSERT INTO ticket_integration_logs
-        (id, event_type, source, http_status, ticket_id, ticket_title, system_name, technician_name, api_key_id, api_key_name, actor_name, activity_id, items_json, message)
-       VALUES (?, ?, 'WEBHOOK', ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, event_type, source, http_status, ticket_id, ticket_title, system_name, technician_name, api_key_id, api_key_name, actor_name, activity_id, items_json, message, is_demo)
+       VALUES (?, ?, 'WEBHOOK', ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         input.eventType,
@@ -246,7 +261,8 @@ async function logIntegrationEvent(input: {
         input.actorName ? String(input.actorName).slice(0, 128) : null,
         input.activityId ? String(input.activityId).slice(0, 64) : null,
         input.items ? JSON.stringify(input.items) : null,
-        String(input.message || '').slice(0, 1000)
+        String(input.message || '').slice(0, 1000),
+        input.isDemo ? 1 : 0
       ]
     );
   } catch {
@@ -255,13 +271,14 @@ async function logIntegrationEvent(input: {
 }
 
 async function listActiveCableTipes(): Promise<CableTipeRow[]> {
+  const showDemo = await isDemoModeEnabled();
   return await executeQuery<CableTipeRow>(
-    `SELECT t.id, t.produk_id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default,
+    `SELECT t.id, t.produk_id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default, t.is_demo,
             p.nama as produk_nama, p.tipe_stok, j.nama as jenis_nama
      FROM tipe t
      JOIN produk p ON t.produk_id = p.id
      JOIN jenis j ON p.jenis_id = j.id
-     WHERE t.aktif = 1 AND p.aktif = 1 AND t.mode_stok = 'roll_meter'
+     WHERE t.aktif = 1 AND p.aktif = 1 AND t.mode_stok = 'roll_meter'${demoModeSqlPredicate('t', showDemo)}${demoModeSqlPredicate('p', showDemo)}${demoModeSqlPredicate('j', showDemo)}
      ORDER BY p.nama ASC, t.nama_tipe ASC`
   );
 }
@@ -349,6 +366,7 @@ router.get('/jenis-kabel', async (req, res) => {
       systemName: auth.keyRecord?.system_name,
       apiKeyId: auth.keyRecord?.id,
       apiKeyName: auth.keyRecord?.name,
+      isDemo: Number(auth.keyRecord?.is_demo || 0) === 1,
       message: `Pembacaan daftar jenis kabel aktif (${items.length} varian).`
     });
 
@@ -614,6 +632,7 @@ router.post('/pemakaian-kabel', async (req, res) => {
           unit: 'meter'
         }
       ],
+      isDemo: Number(auth.keyRecord?.is_demo || 0) === 1 || Number(tipe.is_demo || 0) === 1,
       message: result!.payload.message
     });
 
@@ -628,6 +647,7 @@ router.post('/pemakaian-kabel', async (req, res) => {
       technicianName: userIdent,
       apiKeyId: auth.keyRecord?.id,
       apiKeyName: auth.keyRecord?.name,
+      isDemo: Number(auth.keyRecord?.is_demo || 0) === 1,
       message: msg
     });
     return res.status(500).json({ ok: false, code: 'INTERNAL_ERROR', message: msg });
@@ -675,10 +695,11 @@ router.delete('/pemakaian-kabel/:ticket_id', async (req, res) => {
       filterTipeId = tipe.id;
     }
 
+    const showDemo = await isDemoModeEnabled();
     const activeRows = await executeQuery<{ id: string; cable_tipe_id: number; requested_meters: number; actor_id?: string; pelaku_id?: string }>(
       `SELECT id, cable_tipe_id, requested_meters, actor_id, pelaku_id
        FROM transaksi
-       WHERE source = 'TICKET' AND external_ref = ? AND tx_status = 'AKTIF'`,
+       WHERE source = 'TICKET' AND external_ref = ? AND tx_status = 'AKTIF'${demoModeSqlPredicate(undefined, showDemo)}`,
       [ticketId]
     );
 
@@ -712,6 +733,7 @@ router.delete('/pemakaian-kabel/:ticket_id', async (req, res) => {
       systemName: auth.keyRecord?.system_name,
       apiKeyId: auth.keyRecord?.id,
       apiKeyName: auth.keyRecord?.name,
+      isDemo: Number(auth.keyRecord?.is_demo || 0) === 1,
       message: `Pembatalan pemakaian kabel tiket "${ticketId}" (${revertedList.length} transaksi dikembalikan ke roll asal).`
     });
 

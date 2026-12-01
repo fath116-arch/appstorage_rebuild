@@ -1,6 +1,6 @@
 # PANDUAN DEPLOYMENT & OPERASIONAL SERVER (DEPLOY.MD)
 
-**Aplikasi**: FieldOps IT Inventory (Rilis Versi 1.3.1.0)  
+**Aplikasi**: FieldOps IT Inventory (Rilis Versi 1.3.1.5)  
 **Infrastruktur**: Docker Container (Ubuntu Server / Windows Docker Desktop) / Native Node.js  
 **Database**: MariaDB 11.4 LTS (Container Terisolasi / Standalone)  
 **Akses Jarak Jauh**: Cloudflare Tunnel (HTTPS Tanpa Buka Port Router)
@@ -318,12 +318,12 @@ Jika PC atau server kantor **tidak dapat menjalankan Docker** (karena keterbatas
 
 ---
 
-## 🌐 8. Daftar Endpoint API Kanonik Aktif (v1.3.1.0)
+## 🌐 8. Daftar Endpoint API Kanonik Aktif (v1.3.1.5)
 
 | Prefix Route | Endpoint Terverifikasi | Keterangan |
 | :--- | :--- | :--- |
-| `/api/health` | `GET /` | Status kesehatan server, versi `1.3.1.0`, `buildId` & `builtAt` sinkronisasi anti-cache production (`no-store`), & status UTC MariaDB |
-| `/api/setup` | `GET /status`, `POST /check`, `POST /database`, `POST /tunnel`, `POST /whatsapp`, `POST /test-login` | Diagnostik koneksi sistem (`.env`, DB, Admin, WA, Cloudflare Tunnel), tes login 6 tahap, simpan konfigurasi ke `.env`, reload pool DB, & katalog CLI (`developer` melalui `requireFeature`) |
+| `/api/health` | `GET /` | Status kesehatan server, versi `1.3.1.5`, `buildId` & `builtAt` sinkronisasi anti-cache production (`no-store`), & status UTC MariaDB |
+| `/api/setup` | `GET /status`, `POST /check`, `POST /database`, `POST /tunnel`, `POST /whatsapp`, `POST /test-login`, `GET/POST /demo-mode` | Diagnostik koneksi sistem (`.env`, DB, Admin, WA, Cloudflare Tunnel), tes login 6 tahap, simpan konfigurasi ke `.env`, reload pool DB, toggle `DEMO_MODE`, & katalog CLI (`developer` melalui `requireFeature`) |
 | `/api/auth` | `POST /login`, `/register` *(403 Closed)*, `/refresh`, `/logout`, `/reset-password`, `/confirm-token`; `GET /me`, `/actors`, `/user-logs` *(Admin/Developer `users_manage`)*; `GET/POST/DELETE /users`, `PUT /users/:id/features` *(Developer)*, `POST /users/:id/(approve\|reject\|status\|reset-password\|revoke-sessions)`; `GET /settings`, `PUT /settings/:key`; `GET /activity-logs`, `/activity-logs/:id/details`; `GET /trash`, `POST /trash/purge` | Autentikasi cookie HTTP-only 30 hari, registrasi publik ditutup (`403`), RBAC 3 peran + izin fitur per akun (`feature_permissions`/`featurePermissions`), log terpisah login/logout/sesi/manajemen akun, konfirmasi Tier 2/3 (`"delete"` untuk penghapusan), & tempat sampah 14 hari |
 | `/api/catalog` | `GET /jenis`, `/jenis/:id`, `POST/PUT/DELETE /jenis/:id` *(opsi `mode: move_products\|cascade`)*, `DELETE /jenis/bulk`; `GET /jenis/:id/attributes`, `POST/PUT/DELETE /attributes/:id`, `DELETE /attributes/bulk`, `POST /attributes/:id/options`; `GET /tipe-stok-suggestions`; `GET/POST/PUT/DELETE /products/:id`, `POST /products/move`, `DELETE /products/bulk`; `GET /products/:id/types`, `POST /types` *(termasuk `mode_stok: roll_meter` & `roll_length_default`)*, `PUT /types/:id/id-rule`, `POST /types/:id/move`, `DELETE /types/:id`, `DELETE /types/bulk`; `POST /cable/migrate`; `GET /labels` | Manajemen penuh, pemindahan produk antar kategori & tipe antar produk, rename varian tipe, dukungan & migrasi mode stok kabel `roll_meter`, hapus kategori opsi pindah/cascade, hapus tunggal/massal terproteksi Kategori, Produk, & Tipe, aturan ID (`id_dikunci`), serta data cetak label A4 |
 | `/api/import` | `GET /template`, `POST /preview`, `POST /commit` | Unduh template `.xlsx` multi-tipe dengan kolom `Pola_ID` terpisah per tipe, pratinjau validasi dari file Excel/CSV atau URL Google Spreadsheet publik, & impor atomik Katalog + Box + Stok Awal (`catalog_import`) |

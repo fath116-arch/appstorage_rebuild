@@ -16,6 +16,7 @@ import { StockService } from '../services/stockService';
 import { WhatsappAlertService } from '../services/whatsappAlertService';
 import { getErrorMessage } from '../utils/errorUtils';
 import { parseToDate, toMysqlUtcDatetime, toMysqlUtcSeconds } from '../utils/timezone';
+import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
 
 export type TicketErrorCode =
   | 'INVALID_KEY'
@@ -86,6 +87,7 @@ interface ApiKeyRecord {
   expires_at?: string | null;
   rate_limit_per_min?: number | null;
   is_active: boolean | number;
+  is_demo?: boolean | number;
   created_at?: string;
   last_used_at?: string | null;
 }
@@ -150,6 +152,7 @@ interface RecordTicketLogInput {
     boxKode?: string | null;
   }> | null;
   message: string;
+  isDemo?: boolean | number;
 }
 
 const VALID_ALLOWED_ACTIONS = new Set<string>(['tickets.consume', 'tickets.refund', 'inventory.read']);
@@ -235,8 +238,8 @@ async function recordTicketIntegrationLog(input: RecordTicketLogInput): Promise<
     const itemsJson = input.items ? JSON.stringify(input.items) : null;
     await executeQuery(
       `INSERT INTO ticket_integration_logs
-        (id, event_type, source, http_status, ticket_id, ticket_title, system_name, technician_name, api_key_id, api_key_name, actor_name, activity_id, items_json, message)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, event_type, source, http_status, ticket_id, ticket_title, system_name, technician_name, api_key_id, api_key_name, actor_name, activity_id, items_json, message, is_demo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         input.eventType,
@@ -251,7 +254,8 @@ async function recordTicketIntegrationLog(input: RecordTicketLogInput): Promise<
         input.actorName ? String(input.actorName).slice(0, 128) : null,
         input.activityId ? String(input.activityId).slice(0, 64) : null,
         itemsJson,
-        String(input.message || '').slice(0, 1000)
+        String(input.message || '').slice(0, 1000),
+        input.isDemo ? 1 : 0
       ]
     );
   } catch {
@@ -316,6 +320,17 @@ async function authenticateApiKey(
     };
   }
 
+  if (Number(matched.is_demo || 0) === 1 && !(await isDemoModeEnabled())) {
+    return {
+      valid: false,
+      statusCode: 401,
+      errorCode: 'INVALID_KEY',
+      eventType: 'AUTH_FAILED',
+      keyRecord: matched,
+      error: 'API Key demo sedang disembunyikan karena DEMO_MODE nonaktif.'
+    };
+  }
+
   if (!matched.is_active) {
     return {
       valid: false,
@@ -377,12 +392,14 @@ async function authenticateApiKey(
 }
 
 async function getStockInTx(conn: DbTxConnection, tipeId: number): Promise<number> {
+  const showDemo = await isDemoModeEnabled();
+  const demoFilter = demoModeSqlPredicate(undefined, showDemo);
   const sjRows = (await conn.query(
-    'SELECT COALESCE(SUM(GREATEST(0, jumlah - COALESCE(reserved_qty, 0))), 0) as total FROM stok_jumlah WHERE tipe_id = ?',
+    `SELECT COALESCE(SUM(GREATEST(0, jumlah - COALESCE(reserved_qty, 0))), 0) as total FROM stok_jumlah WHERE tipe_id = ?${demoFilter}`,
     [tipeId]
   )) as Array<{ total?: number | string }>;
   const itemRows = (await conn.query(
-    `SELECT COUNT(*) as total FROM item WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')`,
+    `SELECT COUNT(*) as total FROM item WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')${demoFilter}`,
     [tipeId]
   )) as Array<{ total?: number | string }>;
   return Number(sjRows?.[0]?.total || 0) + Number(itemRows?.[0]?.total || 0);
@@ -486,6 +503,7 @@ interface LockedSnItemRow {
   nama_tipe?: string;
   nama_produk?: string;
   tipe_stok?: string;
+  is_demo?: boolean | number;
 }
 
 interface LockedTipeRow {
@@ -494,6 +512,7 @@ interface LockedTipeRow {
   prefix_id?: string | null;
   mode_stok?: string;
   roll_length_default?: number | null;
+  is_demo?: boolean | number;
   produk_nama?: string;
   tipe_stok?: string;
 }
@@ -611,6 +630,7 @@ async function executeTicketConsumption(
         }
 
         // 2. PHASE 1 — Validate & Lock ALL items BEFORE any stock mutation
+        const showDemo = await isDemoModeEnabled();
         const plannedOps: PlannedConsumeOp[] = [];
         const usedSnIds = new Set<string>();
         const usedBoxQty = new Map<string, number>();
@@ -626,7 +646,7 @@ async function executeTicketConsumption(
              JOIN box b ON i.box_id = b.id
              JOIN tipe t ON i.tipe_id = t.id
              JOIN produk p ON t.produk_id = p.id
-             WHERE UPPER(i.kode_id) = UPPER(?)
+             WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('t', showDemo)}${demoModeSqlPredicate('p', showDemo)}
              FOR UPDATE`,
             [sku]
           )) as LockedSnItemRow[];
@@ -668,10 +688,10 @@ async function executeTicketConsumption(
 
           // 2b. Match variant SKU (prefix_id / nama_tipe / TIPE-<id> / produk.nama)
           const tipeRows = (await conn.query(
-            `SELECT t.id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default, p.nama as produk_nama, p.tipe_stok
+            `SELECT t.id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default, t.is_demo, p.nama as produk_nama, p.tipe_stok
              FROM tipe t
              JOIN produk p ON t.produk_id = p.id
-             WHERE t.aktif = 1 AND p.aktif = 1
+             WHERE t.aktif = 1 AND p.aktif = 1${demoModeSqlPredicate('t', showDemo)}${demoModeSqlPredicate('p', showDemo)}
                AND (UPPER(t.prefix_id) = UPPER(?) OR UPPER(t.nama_tipe) = UPPER(?) OR CONCAT('TIPE-', t.id) = UPPER(?) OR UPPER(p.nama) = UPPER(?))
              LIMIT 1
              FOR UPDATE`,
@@ -1199,6 +1219,7 @@ async function executeTicketRefund(
       }
 
       // PHASE 1 — Validate all refund items before mutating anything
+      const showDemo = await isDemoModeEnabled();
       const plannedOps: PlannedRefundOp[] = [];
       const seenSnIds = new Set<string>();
 
@@ -1213,7 +1234,7 @@ async function executeTicketRefund(
            JOIN box b ON i.box_id = b.id
            JOIN tipe t ON i.tipe_id = t.id
            JOIN produk p ON t.produk_id = p.id
-           WHERE UPPER(i.kode_id) = UPPER(?)
+           WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('t', showDemo)}${demoModeSqlPredicate('p', showDemo)}
            FOR UPDATE`,
           [sku]
         )) as LockedSnItemRow[];
@@ -1246,10 +1267,10 @@ async function executeTicketRefund(
 
         // 2. Match variant tipe
         const tipeRows = (await conn.query(
-          `SELECT t.id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default, p.nama as produk_nama, p.tipe_stok
+          `SELECT t.id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default, t.is_demo, p.nama as produk_nama, p.tipe_stok
            FROM tipe t
            JOIN produk p ON t.produk_id = p.id
-           WHERE t.aktif = 1 AND p.aktif = 1
+           WHERE t.aktif = 1 AND p.aktif = 1${demoModeSqlPredicate('t', showDemo)}${demoModeSqlPredicate('p', showDemo)}
              AND (UPPER(t.prefix_id) = UPPER(?) OR UPPER(t.nama_tipe) = UPPER(?) OR CONCAT('TIPE-', t.id) = UPPER(?) OR UPPER(p.nama) = UPPER(?))
            LIMIT 1
            FOR UPDATE`,
@@ -1834,6 +1855,7 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
     const limit = Number.isFinite(limitRaw) ? Math.min(1000, Math.max(1, limitRaw)) : 50;
     const offset = Number.isFinite(offsetRaw) ? Math.max(0, offsetRaw) : 0;
 
+    const showDemo = await isDemoModeEnabled();
     // Fetch active non-Rusak SNs whenever includeSn OR search OR skuFilter is requested so SN/box searches always match
     const snByTipe = new Map<number, Array<{ kodeId: string; boxKode: string; kondisi: string }>>();
     if (includeSn || Boolean(search) || Boolean(skuFilter)) {
@@ -1846,7 +1868,7 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
         `SELECT i.kode_id, i.tipe_id, i.kondisi, b.kode AS box_kode
          FROM item i
          JOIN box b ON i.box_id = b.id
-         WHERE i.status = 'aktif' AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')
+         WHERE i.status = 'aktif' AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}
          ORDER BY i.kode_id ASC`
       );
       for (const sn of snRows) {
@@ -2006,6 +2028,7 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
       systemName: authRes.keyRecord?.system_name || null,
       apiKeyId: authRes.keyRecord?.id || null,
       apiKeyName: authRes.keyRecord?.name || null,
+      isDemo: Number(authRes.keyRecord?.is_demo || 0) === 1,
       message: `Query stok katalog (${items.length} dari ${total} varian${includeSn ? ', dengan SN' : ''}${skuFilter ? `, filter SKU: ${skuFilter}` : search ? `, pencarian: "${search}"` : ''})`
     });
 
@@ -2074,6 +2097,7 @@ router.post('/consume', async (req: express.Request, res: express.Response) => {
       apiKeyId: authRes.keyRecord?.id || null,
       apiKeyName: authRes.keyRecord?.name || null,
       activityId: publicResult.activityIds?.[0] || null,
+      isDemo: Number(authRes.keyRecord?.is_demo || 0) === 1,
       items: Array.isArray(publicResult.processedItems)
         ? publicResult.processedItems.map((p: any) => ({
             sku: p.sku,
@@ -2166,6 +2190,7 @@ router.post('/refund', async (req: express.Request, res: express.Response) => {
       apiKeyId: authRes.keyRecord?.id || null,
       apiKeyName: authRes.keyRecord?.name || null,
       activityId: publicResult.activityIds?.[0] || null,
+      isDemo: Number(authRes.keyRecord?.is_demo || 0) === 1,
       items: Array.isArray(publicResult.refundedItems)
         ? publicResult.refundedItems.map((r: any) => ({
             sku: r.sku,
@@ -2343,8 +2368,12 @@ router.post('/simulate-refund', requireAuth, requireFeature('integration_tickets
 // GET /api/tickets/keys
 router.get('/keys', requireAuth, requireFeature('integration_tickets'), async (_req, res) => {
   try {
+    const showDemo = await isDemoModeEnabled();
     const keys = await executeQuery<Omit<ApiKeyRecord, 'api_key_hash'>>(
-      'SELECT id, name, system_name, allowed_actions, expires_at, rate_limit_per_min, is_active, created_at, last_used_at FROM api_keys ORDER BY created_at DESC'
+      `SELECT id, name, system_name, allowed_actions, expires_at, rate_limit_per_min, is_active, is_demo, created_at, last_used_at
+       FROM api_keys
+       WHERE 1=1${demoModeSqlPredicate(undefined, showDemo)}
+       ORDER BY created_at DESC`
     );
     const normalized = keys.map(k => ({
       id: k.id,
@@ -2354,6 +2383,7 @@ router.get('/keys', requireAuth, requireFeature('integration_tickets'), async (_
       expires_at: k.expires_at ? (parseToDate(k.expires_at)?.toISOString() || null) : null,
       rate_limit_per_min: Number(k.rate_limit_per_min || 60),
       is_active: Boolean(k.is_active),
+      is_demo: Boolean(k.is_demo),
       created_at: k.created_at,
       last_used_at: k.last_used_at || null
     }));
@@ -2593,8 +2623,13 @@ router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (r
     const limit = Number.isFinite(limitRaw) ? Math.min(1000, Math.max(1, limitRaw)) : 100;
     const offset = Number.isFinite(offsetRaw) ? Math.max(0, offsetRaw) : 0;
 
+    const showDemo = await isDemoModeEnabled();
     const conditions: string[] = [];
     const params: unknown[] = [];
+
+    if (!showDemo) {
+      conditions.push('COALESCE(is_demo, 0) = 0');
+    }
 
     if (source && source !== 'ALL') {
       conditions.push('source = ?');
