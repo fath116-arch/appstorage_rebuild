@@ -806,22 +806,26 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   </div>
                 )}
 
-                <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between text-[11px]">
+                <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between gap-2 text-[11px]">
                   <span className="text-slate-700 dark:text-slate-300 font-medium">
-                    Estimasi Total Kabel Masuk ({(() => {
-                      const customCnt = customRollCodes.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).length;
-                      const cnt = customCnt > 0 ? customCnt : parseInt(rollCountInput, 10) || 0;
-                      return `${cnt} roll @ ${parseFloat(rollLengthInput) || 0} m`;
-                    })()})
+                    Estimasi Stok Kabel Masuk
                   </span>
-                  <span className="font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
-                    {(() => {
-                      const customCnt = customRollCodes.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).length;
-                      const cnt = customCnt > 0 ? customCnt : parseInt(rollCountInput, 10) || 0;
-                      const len = parseFloat(rollLengthInput) || 0;
-                      return `+${(Math.round(cnt * len * 100) / 100).toLocaleString('id-ID')} meter`;
-                    })()}
-                  </span>
+                  {(() => {
+                    const customCnt = customRollCodes.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).length;
+                    const cnt = customCnt > 0 ? customCnt : parseInt(rollCountInput, 10) || 0;
+                    const len = parseFloat(rollLengthInput) || 0;
+                    const totalM = Math.round(cnt * len * 100) / 100;
+                    return (
+                      <div className="text-right font-mono tabular-nums">
+                        <div className="font-bold text-emerald-700 dark:text-emerald-400">
+                          +{cnt} roll
+                        </div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                          +{totalM.toLocaleString('id-ID')} m · {len.toLocaleString('id-ID')} m/roll
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             )}

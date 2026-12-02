@@ -71,6 +71,7 @@ const AppContent: React.FC = () => {
       itemSku: tx.item_sku || '-',
       quantity: tx.quantity,
       unit: tx.item_unit || 'unit',
+      subInfo: tx.sub_info ?? null,
       referenceNumber: tx.reference_number || tx.id_aktivitas,
       recipientOrDestination: tx.recipient_destination || '-',
       performedBy: tx.is_on_behalf

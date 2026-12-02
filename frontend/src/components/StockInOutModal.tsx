@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
-import { SearchStockItemResult, stockApi } from '../services/stockApi';
+import { CableRollRecord, SearchStockItemResult, stockApi } from '../services/stockApi';
 import { RequestRecord } from '../services/requestApi';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { extractSNFromBarcode } from '../utils/scannerUtils';
@@ -32,7 +32,8 @@ import { TransactionAttributionFields } from './stock/TransactionAttributionFiel
 
 interface OutputCartEntry {
   key: string;
-  kind: 'per_id' | 'quantity' | 'cable';
+  kind: 'per_id' | 'quantity' | 'cable' | 'cable_roll';
+  rollMode?: 'auto_count' | 'specific';
   itemId?: string;
   kodeId?: string;
   tipeId: number;
@@ -41,6 +42,7 @@ interface OutputCartEntry {
   namaProduk: string;
   namaTipe: string;
   jumlah: number;
+  totalMeters?: number;
   unit: string;
 }
 
@@ -54,6 +56,7 @@ interface StockInOutModalProps {
     itemSku: string;
     quantity: number;
     unit: string;
+    subInfo?: string | null;
     referenceNumber: string;
     recipientOrDestination: string;
     performedBy: string;
@@ -86,10 +89,16 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
   const [nonSnBoxId, setNonSnBoxId] = useState<string>('');
   const [nonSnQty, setNonSnQty] = useState<string>('1');
 
-  // Cable roll-meter selector
+  // Cable roll-meter selector (Dual mode: Whole UTUH Roll vs Meter FIFO)
   const [cableProdId, setCableProdId] = useState<number | ''>('');
   const [cableTipeId, setCableTipeId] = useState<number | ''>('');
+  const [cableOutMode, setCableOutMode] = useState<'whole_roll' | 'meter_fifo'>('whole_roll');
   const [cableMeters, setCableMeters] = useState<string>('10');
+  const [cableRollBoxId, setCableRollBoxId] = useState<string>('');
+  const [cableRollCountInput, setCableRollCountInput] = useState<string>('1');
+  const [cableRollsList, setCableRollsList] = useState<CableRollRecord[]>([]);
+  const [loadingCableRolls, setLoadingCableRolls] = useState<boolean>(false);
+  const [selectedRollIds, setSelectedRollIds] = useState<string[]>([]);
 
   // Metadata & Attribution
   const [referenceNumber, setReferenceNumber] = useState<string>('');
@@ -168,6 +177,9 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     setLinkedRequest(null);
     setNonSnQty('1');
     setCableMeters('10');
+    setCableRollCountInput('1');
+    setCableRollBoxId('');
+    setSelectedRollIds([]);
 
     if (quantityProducts.length > 0) {
       setNonSnProductId(quantityProducts[0].id);
@@ -175,19 +187,97 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
       setNonSnProductId('');
     }
     if (cableProducts.length > 0) {
-      setCableProdId(cableProducts[0].id);
+      const matchedCableProd = initialItem?.tipe_id
+        ? cableProducts.find((p) => (p.tipes || []).some((t) => t.id === initialItem.tipe_id && t.mode_stok === 'roll_meter'))
+        : null;
+      setCableProdId((matchedCableProd || cableProducts[0]).id);
     } else {
       setCableProdId('');
     }
-  }, [isOpen, initialItem?.kode_id, user?.id, quantityProducts.length, cableProducts.length]);
+  }, [isOpen, initialItem?.kode_id, initialItem?.tipe_id, user?.id, quantityProducts.length, cableProducts.length]);
 
   useEffect(() => {
     if (cableTipes.length > 0) {
-      setCableTipeId(cableTipes[0].id);
+      const matched = initialItem?.tipe_id
+        ? cableTipes.find((t) => t.id === initialItem.tipe_id)
+        : null;
+      setCableTipeId((matched || cableTipes[0]).id);
     } else {
       setCableTipeId('');
     }
-  }, [selectedCableProduct?.id]);
+    setCableRollBoxId('');
+    setSelectedRollIds([]);
+  }, [selectedCableProduct?.id, initialItem?.tipe_id]);
+
+  // Load UTUH cable rolls when whole_roll mode is active
+  useEffect(() => {
+    if (!isOpen || !cableTipeId || cableOutMode !== 'whole_roll') {
+      setCableRollsList([]);
+      return;
+    }
+    let active = true;
+    setLoadingCableRolls(true);
+    setSelectedRollIds([]);
+    stockApi
+      .getCableRolls(Number(cableTipeId), { includeExhausted: false })
+      .then((res) => {
+        if (active) setCableRollsList(res.rolls || []);
+      })
+      .catch(() => {
+        if (active) setCableRollsList([]);
+      })
+      .finally(() => {
+        if (active) setLoadingCableRolls(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, cableTipeId, cableOutMode]);
+
+  const cartSpecificRollIds = useMemo(
+    () => new Set(cart.filter((c) => c.kind === 'cable_roll' && c.itemId).map((c) => c.itemId!)),
+    [cart]
+  );
+
+  const allActiveUtuhRolls = useMemo(() => {
+    return cableRollsList.filter(
+      (r) =>
+        r.status === 'aktif' &&
+        r.kondisi !== 'Rusak' &&
+        r.roll_status === 'UTUH' &&
+        Number(r.length_remaining || 0) > 0 &&
+        !cartSpecificRollIds.has(r.id)
+    );
+  }, [cableRollsList, cartSpecificRollIds]);
+
+  const utuhBoxOptions = useMemo(() => {
+    const map = new Map<string, { boxId: string; boxKode: string; count: number }>();
+    for (const r of allActiveUtuhRolls) {
+      const existing = map.get(r.box_id);
+      if (existing) existing.count += 1;
+      else map.set(r.box_id, { boxId: r.box_id, boxKode: r.box_kode || r.box_id, count: 1 });
+    }
+    return Array.from(map.values());
+  }, [allActiveUtuhRolls]);
+
+  const availableUtuhRolls = useMemo(() => {
+    return cableRollBoxId
+      ? allActiveUtuhRolls.filter((r) => r.box_id === cableRollBoxId)
+      : allActiveUtuhRolls;
+  }, [allActiveUtuhRolls, cableRollBoxId]);
+
+  const queuedAutoRollCountForSelection = useMemo(() => {
+    if (!selectedCableTipe) return 0;
+    return cart
+      .filter(
+        (c) =>
+          c.kind === 'cable_roll' &&
+          c.rollMode === 'auto_count' &&
+          c.tipeId === selectedCableTipe.id &&
+          (c.boxId || '') === cableRollBoxId
+      )
+      .reduce((s, c) => s + c.jumlah, 0);
+  }, [cart, selectedCableTipe, cableRollBoxId]);
 
   // Sync non-SN tipe & box defaults
   useEffect(() => {
@@ -233,9 +323,37 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
       return;
     }
 
-    const key = `id-${item.id}`;
-    if (cart.some((c) => c.key === key)) {
-      showToast(`SN [${item.kode_id}] sudah ada di Keranjang Keluar.`, 'warning');
+    const isCableRoll = item.mode_stok === 'roll_meter' || item.roll_status === 'UTUH';
+    const key = isCableRoll ? `cblroll-${item.id}` : `id-${item.id}`;
+    if (cart.some((c) => c.itemId === item.id || c.key === key)) {
+      showToast(`[${item.kode_id}] sudah ada di Keranjang Keluar.`, 'warning');
+      return;
+    }
+
+    if (isCableRoll) {
+      const meters = Number(item.length_remaining || 0);
+      setCart((prev) => [
+        ...prev,
+        {
+          key,
+          kind: 'cable_roll',
+          rollMode: 'specific',
+          itemId: item.id,
+          kodeId: item.kode_id,
+          tipeId: item.tipe_id,
+          boxId: item.box_id,
+          boxKode: item.box_kode || item.kode_box,
+          namaProduk: item.nama_produk,
+          namaTipe: item.nama_tipe,
+          jumlah: 1,
+          totalMeters: meters,
+          unit: 'roll'
+        }
+      ]);
+      setScanFeedback({
+        type: 'success',
+        message: `Roll utuh [${item.kode_id}] (${meters.toLocaleString('id-ID')} m) ditambahkan ke Keranjang Keluar.`
+      });
       return;
     }
 
@@ -248,7 +366,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
         kodeId: item.kode_id,
         tipeId: item.tipe_id,
         boxId: item.box_id,
-        boxKode: item.box_kode,
+        boxKode: item.box_kode || item.kode_box,
         namaProduk: item.nama_produk,
         namaTipe: item.nama_tipe,
         jumlah: 1,
@@ -423,6 +541,64 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
       showToast('Pilih Produk & Varian Kabel terlebih dahulu.', 'warning');
       return;
     }
+
+    if (cableOutMode === 'whole_roll') {
+      const count = Math.floor(Number(cableRollCountInput) || 0);
+      if (count <= 0) {
+        showToast('Jumlah roll utuh minimal 1 roll.', 'warning');
+        return;
+      }
+      const maxRemaining = Math.max(0, availableUtuhRolls.length - queuedAutoRollCountForSelection);
+      if (count > maxRemaining) {
+        showToast(
+          `Stok roll UTUH tersisa untuk pilihan ini hanya ${maxRemaining} roll.`,
+          'error'
+        );
+        return;
+      }
+      const estMeters = Math.round(
+        availableUtuhRolls
+          .slice(queuedAutoRollCountForSelection, queuedAutoRollCountForSelection + count)
+          .reduce((s, r) => s + Number(r.length_remaining || 0), 0) * 100
+      ) / 100;
+      const boxObj = boxes.find((b) => b.id === cableRollBoxId);
+      const boxLabel = boxObj?.kode || (cableRollBoxId ? cableRollBoxId : 'Semua Box (FIFO)');
+      const key = `cblroll-auto-${selectedCableTipe.id}-${cableRollBoxId || 'all'}`;
+
+      setCart((prev) => {
+        const existing = prev.find((c) => c.key === key);
+        if (existing) {
+          return prev.map((c) =>
+            c.key === key
+              ? {
+                  ...c,
+                  jumlah: c.jumlah + count,
+                  totalMeters: Math.round(((c.totalMeters || 0) + estMeters) * 100) / 100
+                }
+              : c
+          );
+        }
+        return [
+          ...prev,
+          {
+            key,
+            kind: 'cable_roll',
+            rollMode: 'auto_count',
+            tipeId: selectedCableTipe.id,
+            boxId: cableRollBoxId || undefined,
+            boxKode: boxLabel,
+            namaProduk: selectedCableProduct.nama,
+            namaTipe: selectedCableTipe.nama_tipe,
+            jumlah: count,
+            totalMeters: estMeters,
+            unit: 'roll'
+          }
+        ];
+      });
+      setCableRollCountInput('1');
+      return;
+    }
+
     const rawMeters = parseFloat(cableMeters);
     const meters = Math.round((Number.isFinite(rawMeters) ? rawMeters : 0) * 100) / 100;
     if (meters <= 0) {
@@ -455,6 +631,43 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     setCableMeters('10');
   };
 
+  const handleToggleSpecificRoll = (rollId: string) => {
+    setSelectedRollIds((prev) =>
+      prev.includes(rollId) ? prev.filter((id) => id !== rollId) : [...prev, rollId]
+    );
+  };
+
+  const handleAddSelectedUtuhRollsToCart = () => {
+    if (!selectedCableProduct || !selectedCableTipe || selectedRollIds.length === 0) return;
+    const chosenRolls = availableUtuhRolls.filter((r) => selectedRollIds.includes(r.id));
+    if (chosenRolls.length === 0) return;
+
+    setCart((prev) => {
+      const next = [...prev];
+      for (const roll of chosenRolls) {
+        const key = `cblroll-${roll.id}`;
+        if (next.some((c) => c.key === key || c.itemId === roll.id)) continue;
+        next.push({
+          key,
+          kind: 'cable_roll',
+          rollMode: 'specific',
+          itemId: roll.id,
+          kodeId: roll.kode_id,
+          tipeId: selectedCableTipe.id,
+          boxId: roll.box_id,
+          boxKode: roll.box_kode || roll.box_id,
+          namaProduk: selectedCableProduct.nama,
+          namaTipe: selectedCableTipe.nama_tipe,
+          jumlah: 1,
+          totalMeters: Number(roll.length_remaining || 0),
+          unit: 'roll'
+        });
+      }
+      return next;
+    });
+    setSelectedRollIds([]);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) {
@@ -472,8 +685,10 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     }
 
     const occurredIso = wibLocalInputToUtcIso(occurredAtLocal);
-    const standardEntries = cart.filter((c) => c.kind !== 'cable');
-    const cableEntries = cart.filter((c) => c.kind === 'cable');
+    const standardEntries = cart.filter((c) => c.kind === 'per_id' || c.kind === 'quantity');
+    const cableMeterEntries = cart.filter((c) => c.kind === 'cable');
+    const cableSpecificRollEntries = cart.filter((c) => c.kind === 'cable_roll' && c.rollMode === 'specific' && c.itemId);
+    const cableAutoRollEntries = cart.filter((c) => c.kind === 'cable_roll' && c.rollMode !== 'specific');
 
     setSubmitting(true);
     try {
@@ -502,7 +717,39 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
         if (res.message) messages.push(res.message);
       }
 
-      for (const ce of cableEntries) {
+      if (cableSpecificRollEntries.length > 0) {
+        const res = await stockApi.issueCableRolls({
+          item_ids: cableSpecificRollEntries.map((e) => e.itemId!),
+          actor_id: actorId || user?.id,
+          on_behalf_reason: isOnBehalf ? onBehalfReason.trim() : undefined,
+          occurred_at: occurredIso,
+          request_id: linkedRequest?.id,
+          reference_number: referenceNumber.trim() || undefined,
+          recipient_destination: recipientDestination.trim() || 'Pekerjaan Lapangan',
+          catatan: notes.trim() || undefined
+        });
+        if (res.activityId) lastActivityId = res.activityId;
+        if (res.message) messages.push(res.message);
+      }
+
+      for (const ce of cableAutoRollEntries) {
+        const res = await stockApi.issueCableRolls({
+          tipe_id: ce.tipeId,
+          box_id: ce.boxId || undefined,
+          roll_count: ce.jumlah,
+          actor_id: actorId || user?.id,
+          on_behalf_reason: isOnBehalf ? onBehalfReason.trim() : undefined,
+          occurred_at: occurredIso,
+          request_id: linkedRequest?.id,
+          reference_number: referenceNumber.trim() || undefined,
+          recipient_destination: recipientDestination.trim() || 'Pekerjaan Lapangan',
+          catatan: notes.trim() || undefined
+        });
+        if (res.activityId) lastActivityId = res.activityId;
+        if (res.message) messages.push(res.message);
+      }
+
+      for (const ce of cableMeterEntries) {
         const res = await stockApi.consumeCable({
           tipe_id: ce.tipeId,
           meters: ce.jumlah,
@@ -530,14 +777,17 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
       if (onSuccessPrint) {
         const first = cart[0];
+        const allSameKindRoll = cart.every((c) => c.kind === 'cable_roll');
         const totalQty = Math.round(cart.reduce((s, c) => s + c.jumlah, 0) * 100) / 100;
+        const totalRollMeters = Math.round(cart.reduce((s, c) => s + (c.totalMeters || 0), 0) * 100) / 100;
         const actorName = actorId && actorId !== user?.id ? recipientDestination || actorId : user?.name || 'Petugas IT';
         onSuccessPrint({
           type: 'OUT',
           itemName: cart.length === 1 ? `${first.namaProduk} - ${first.namaTipe}` : `${cart.length} Item Data Barang`,
           itemSku: cart.length === 1 ? (first.kodeId || `TIPE-${first.tipeId}`) : `BULK-${cart.length}`,
           quantity: totalQty,
-          unit: first.unit,
+          unit: allSameKindRoll ? 'roll' : first.unit,
+          subInfo: allSameKindRoll && totalRollMeters > 0 ? `${totalRollMeters.toLocaleString('id-ID')} m` : null,
           referenceNumber: referenceNumber.trim() || lastActivityId || '-',
           recipientOrDestination: recipientDestination.trim() || 'Lokasi Lapangan',
           performedBy: actorName,
@@ -700,8 +950,13 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                         <div className="flex items-center gap-2">
                           <span className="font-mono font-bold text-slate-900 dark:text-white">{item.kode_id}</span>
                           <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                            · Box {item.box_kode}
+                            · Box {item.box_kode || item.kode_box}
                           </span>
+                          {(item.mode_stok === 'roll_meter' || item.roll_status) && (
+                            <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">
+                              · {item.roll_status || 'UTUH'} ({Number(item.length_remaining ?? 0).toLocaleString('id-ID')} m)
+                            </span>
+                          )}
                           <span
                             className={`text-[10px] font-mono font-bold ${
                               item.selectable
@@ -827,25 +1082,66 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             </div>
           )}
 
-          {/* Cable Roll-Meter Selector (FIFO Automatic) */}
+          {/* Cable Roll-Meter Selector (Dual Mode: Whole UTUH Roll vs Meter FIFO) */}
           {cableProducts.length > 0 && (
-            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40 space-y-2.5">
+            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                   <Ruler className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Pemakaian Kabel (Roll / Meter · FIFO Otomatis)</span>
+                  <span>Pengeluaran Kabel (Roll Utuh / Meter FIFO)</span>
                 </span>
-                {selectedCableTipe?.cable_summary && (
-                  <span className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
-                    {selectedCableTipe.cable_summary.roll_utuh} roll utuh · {selectedCableTipe.cable_summary.roll_terbuka} terbuka ·{' '}
-                    <strong className="text-emerald-700 dark:text-emerald-400">
-                      {selectedCableTipe.cable_summary.total_meter.toLocaleString('id-ID')} m
-                    </strong>
-                  </span>
-                )}
+                <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => setCableOutMode('whole_roll')}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                      cableOutMode === 'whole_roll'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    Keluarkan Roll Utuh
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCableOutMode('meter_fifo')}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                      cableOutMode === 'meter_fifo'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    Meter FIFO
+                  </button>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+              {selectedCableTipe && (
+                <div className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-2">
+                  <span>
+                    Stok Tersedia:{' '}
+                    <strong className="text-slate-900 dark:text-white">
+                      {Number(selectedCableTipe.stok_tersedia || 0)} roll
+                    </strong>
+                  </span>
+                  <span>·</span>
+                  <span>{selectedCableTipe.cable_summary?.roll_utuh ?? 0} utuh</span>
+                  <span>·</span>
+                  <span>{selectedCableTipe.cable_summary?.roll_terbuka ?? 0} terbuka</span>
+                  <span>·</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                    {(selectedCableTipe.cable_summary?.total_meter ?? 0).toLocaleString('id-ID')} m
+                  </span>
+                  {selectedCableTipe.roll_length_default ? (
+                    <>
+                      <span>·</span>
+                      <span>{Number(selectedCableTipe.roll_length_default).toLocaleString('id-ID')} m/roll</span>
+                    </>
+                  ) : null}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <div>
                   <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Produk Kabel</label>
                   <select
@@ -869,52 +1165,150 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                     className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
                   >
                     {cableTipes.map((t) => {
-                      const totalM = t.cable_summary?.total_meter ?? Number(t.stok_tersedia || 0);
+                      const totalRolls = t.cable_summary
+                        ? t.cable_summary.roll_utuh + t.cable_summary.roll_terbuka
+                        : Number(t.stok_tersedia || 0);
+                      const totalM = t.cable_summary?.total_meter ?? 0;
+                      const perRoll = t.roll_length_default ?? t.cable_summary?.roll_length_default;
                       return (
                         <option key={t.id} value={t.id}>
-                          {t.nama_tipe} ({totalM} m)
+                          {t.nama_tipe} ({totalRolls} roll · {totalM.toLocaleString('id-ID')} m
+                          {perRoll ? ` · ${Number(perRoll).toLocaleString('id-ID')} m/roll` : ''})
                         </option>
                       );
                     })}
                   </select>
                 </div>
-
-                <div className="flex items-center gap-1.5">
-                  <div className="flex-1">
-                    <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
-                      Panjang Terpakai (m)
-                    </label>
-                    <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      value={cableMeters}
-                      onChange={(e) => setCableMeters(e.target.value)}
-                      className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold tabular-nums text-slate-900 dark:text-white"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAddCableToCart}
-                    className="mt-4 px-2.5 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shrink-0"
-                  >
-                    + Keranjang
-                  </button>
-                </div>
               </div>
 
-              {selectedCableTipe && (
-                <div className="text-[11px] space-y-1">
-                  <p className="text-slate-500 dark:text-slate-400">
-                    Sistem memotong otomatis dari roll terbuka terkecil terlebih dahulu, lalu roll utuh terlama (FIFO).
-                  </p>
-                  {(parseFloat(cableMeters) || 0) >
-                    (selectedCableTipe.cable_summary?.total_meter ?? Number(selectedCableTipe.stok_tersedia || 0)) && (
-                    <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        Panjang melebihi sisa stok saat ini. Transaksi tetap dicatat sebagai defisit (<code className="font-mono">stok_minus = true</code>) &amp; memicu alert koreksi admin.
+              {cableOutMode === 'whole_roll' ? (
+                <div className="space-y-2.5 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+                    <div>
+                      <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                        Lokasi Box Roll UTUH
+                      </label>
+                      <select
+                        value={cableRollBoxId}
+                        onChange={(e) => setCableRollBoxId(e.target.value)}
+                        className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono text-slate-900 dark:text-slate-100"
+                      >
+                        <option value="">Semua Box ({allActiveUtuhRolls.length} roll utuh)</option>
+                        {utuhBoxOptions.map((opt) => (
+                          <option key={opt.boxId} value={opt.boxId}>
+                            {opt.boxKode} ({opt.count} roll utuh)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                        Jumlah Roll Utuh (Maks {Math.max(0, availableUtuhRolls.length - queuedAutoRollCountForSelection)})
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={cableRollCountInput}
+                        onChange={(e) => setCableRollCountInput(e.target.value.replace(/\D/g, ''))}
+                        className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold tabular-nums text-slate-900 dark:text-white"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAddCableToCart}
+                      disabled={Math.max(0, availableUtuhRolls.length - queuedAutoRollCountForSelection) <= 0}
+                      className="px-3 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 rounded-lg whitespace-nowrap shrink-0"
+                    >
+                      + Tambah Roll Utuh
+                    </button>
+                  </div>
+
+                  {/* Specific UTUH rolls picker */}
+                  <div className="border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/70 dark:bg-slate-950/60 p-2.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">
+                        Atau Pilih Kode Roll UTUH Spesifik ({availableUtuhRolls.length} tersedia)
                       </span>
+                      {selectedRollIds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleAddSelectedUtuhRollsToCart}
+                          className="px-2.5 py-1 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-md whitespace-nowrap shrink-0"
+                        >
+                          + Keranjang ({selectedRollIds.length} roll)
+                        </button>
+                      )}
+                    </div>
+
+                    {loadingCableRolls ? (
+                      <div className="py-2 text-center text-[11px] text-slate-500">Memuat daftar roll UTUH...</div>
+                    ) : availableUtuhRolls.length === 0 ? (
+                      <div className="py-2 text-center text-[11px] text-slate-500 dark:text-slate-400">
+                        Tidak ada roll berstatus UTUH tersisa pada filter ini. Gunakan mode <strong>Meter FIFO</strong> untuk memotong roll terbuka.
+                      </div>
+                    ) : (
+                      <div className="max-h-28 overflow-y-auto flex flex-wrap gap-1.5">
+                        {availableUtuhRolls.map((roll) => {
+                          const checked = selectedRollIds.includes(roll.id);
+                          return (
+                            <button
+                              key={roll.id}
+                              type="button"
+                              onClick={() => handleToggleSpecificRoll(roll.id)}
+                              className={`px-2.5 py-1 rounded-md border text-[11px] font-mono tabular-nums transition-colors whitespace-nowrap shrink-0 ${
+                                checked
+                                  ? 'bg-emerald-600 text-white border-emerald-600 font-bold'
+                                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-emerald-500'
+                              }`}
+                            >
+                              {roll.kode_id} · {roll.box_kode || '-'} · {Number(roll.length_remaining).toLocaleString('id-ID')} m
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-end gap-2">
+                    <div className="flex-1">
+                      <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                        Panjang Terpakai (meter)
+                      </label>
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={cableMeters}
+                        onChange={(e) => setCableMeters(e.target.value)}
+                        className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold tabular-nums text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddCableToCart}
+                      className="px-3 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg whitespace-nowrap shrink-0"
+                    >
+                      + Tambah Meter
+                    </button>
+                  </div>
+
+                  {selectedCableTipe && (
+                    <div className="text-[11px] space-y-1">
+                      <p className="text-slate-500 dark:text-slate-400">
+                        Sistem memotong otomatis dari roll terbuka terkecil terlebih dahulu, lalu roll utuh terlama (FIFO).
+                      </p>
+                      {(parseFloat(cableMeters) || 0) > (selectedCableTipe.cable_summary?.total_meter ?? 0) && (
+                        <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            Panjang melebihi sisa meter stok saat ini. Transaksi tetap dicatat sebagai defisit (<code className="font-mono">stok_minus = true</code>) &amp; memicu alert koreksi admin.
+                          </span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -953,9 +1347,11 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                         {entry.namaProduk} — {entry.namaTipe}
                       </div>
                       <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                        {entry.kind === 'cable'
-                          ? `Kabel Roll (FIFO Otomatis) · ${entry.jumlah} meter`
-                          : `${entry.kodeId ? `SN: ${entry.kodeId}` : `Stok Jumlah`} · Box ${entry.boxKode} · Qty: ${entry.jumlah} ${entry.unit}`}
+                        {entry.kind === 'cable_roll'
+                          ? `Kabel Roll Utuh (${entry.kodeId ? entry.kodeId : `Box ${entry.boxKode}`}) · ${entry.jumlah} roll${entry.totalMeters ? ` (${entry.totalMeters.toLocaleString('id-ID')} m)` : ''}`
+                          : entry.kind === 'cable'
+                            ? `Kabel Roll (Meter FIFO) · ${entry.jumlah.toLocaleString('id-ID')} meter`
+                            : `${entry.kodeId ? `SN: ${entry.kodeId}` : `Stok Jumlah`} · Box ${entry.boxKode} · Qty: ${entry.jumlah} ${entry.unit}`}
                       </div>
                     </div>
                     <button

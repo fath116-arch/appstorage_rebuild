@@ -16,7 +16,10 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 - **4. Akuntansi Stok Utama Kabel Berbasis Roll (`UTUH + TERBUKA`) & Sub-Info Meter (`catalogService.ts`, `stockService.ts`, `whatsappAlertService.ts`, UI)**:
   - Stok utama varian `roll_meter` di Katalog, Dashboard, Box (`total_item`, `total_items`, `sebaran_box`), Laporan Mingguan, dan evaluasi ambang **WhatsApp Alert** kini menghitung **jumlah Roll aktif (`UTUH + TERBUKA`, mengecualikan `HABIS` dan `Rusak`)**, sementara total sisa meter (`total_meter`), rincian roll terbuka, dan panjang per roll (`roll_length_default m/roll`) ditampilkan sebagai **sub-info** di bawah angka utama (tanpa memutasi data stok lama).
   - Alur permintaan teknisi (`BagService`, `RequestService`) dan integrasi tiket (`/api/tickets/*`, `/api/integrasi/ticket/*`) tetap menggunakan satuan **meter** (konsumsi/pengembalian FIFO presisi sentimeter).
-- **5. Sinkronisasi Versi & Verifikasi**: Memperbarui versi aplikasi & web menjadi **`v1.3.1.5`** (`package.json`, `version.ts`, `/api/health`, `docs/`) dan memverifikasi `demoModeAndScripts.test.ts`, `v1310CableRollMeter.test.ts` (termasuk Skenario 12), suite regresi, `npm run lint`, dan `npm run build`.
+- **5. Pengeluaran Roll Utuh (`keluar_roll_kabel`), Normalisasi Bacaan Masuk/Keluar Kabel (`ActivityLogService`, `reports.ts`), & Sinkronisasi Antarmuka**:
+  - **Barang Masuk** (`tambah_roll_kabel`, `migrasi_kabel_legacy`, serta fallback read-time untuk log historis tanpa mengubah baris `transaksi` asli) terbaca dalam satuan **Roll** (`+X roll`) dengan total meter sebagai sub-info.
+  - **Barang Keluar** gudang (`StockInOutModal.tsx`) kini menyediakan toggle **Keluarkan Roll Utuh** (`POST /api/stock/cable/out-rolls`, khusus roll `UTUH` via pilihan spesifik atau FIFO per box) vs **Meter FIFO**, yang masing-masing tampil sebagai **Roll** (`keluar_roll_kabel`) atau **Meter** (`pemakaian_kabel`) pada Riwayat, Dashboard, Laporan Mingguan, Bukti Cetak, dan Ekspor Excel/CSV tanpa mencampur meter mentah ke penghitung roll/unit.
+- **6. Sinkronisasi Versi & Verifikasi**: Memperbarui versi aplikasi & web menjadi **`v1.3.1.5`** (`package.json`, `version.ts`, `/api/health`, `docs/`) dan memverifikasi `demoModeAndScripts.test.ts`, `v1310CableRollMeter.test.ts` (termasuk Skenario 12 & 13), suite regresi, `npm run lint`, dan `npm run build`.
 
 ---
 

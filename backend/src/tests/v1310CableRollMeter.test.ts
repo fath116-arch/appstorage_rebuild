@@ -25,6 +25,7 @@ import { CableStockService, toCm } from '../services/cableStockService';
 import { BagService } from '../services/bagService';
 import { RequestService } from '../services/requestService';
 import { WhatsappAlertService } from '../services/whatsappAlertService';
+import { ActivityLogService } from '../services/activityLogService';
 import type { WhatsAppProvider } from '../integrations/whatsapp/provider';
 import { authenticate } from '../middleware/authMiddleware';
 import authRouter from '../routes/auth';
@@ -32,6 +33,7 @@ import catalogRouter from '../routes/catalog';
 import stockRouter from '../routes/stock';
 import ticketRouter from '../routes/ticketIntegration';
 import cableTicketRouter from '../routes/cableTicketIntegration';
+import reportsRouter from '../routes/reports';
 
 async function httpReq(
   baseUrl: string,
@@ -72,6 +74,7 @@ async function runTests() {
   app.use('/api/stock', stockRouter);
   app.use('/api/tickets', ticketRouter);
   app.use('/api/integrasi/ticket', cableTicketRouter);
+  app.use('/api/reports', reportsRouter);
 
   const server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -923,6 +926,166 @@ async function runTests() {
         reqBagCreated12.requests[0].jumlah === 150 &&
         reqDirect12.jumlah === 80,
       'Tas Teknisi & Request Pengambilan tetap menggunakan satuan meter (150m & 80m berhasil diajukan saat stok 3 roll = 2400m)'
+    );
+
+    // =========================================================================
+    // SCENARIO 13: Cable Roll IN/OUT Feed Normalization, Historical Fallback,
+    //              Whole-Roll UTUH Issue API, TERBUKA Rejection & Weekly Report
+    // =========================================================================
+    console.log('\n[13] Normalisasi Feed Masuk/Keluar Roll vs Meter, Fallback Riwayat Lama, & Keluar Roll Utuh:');
+    const t13 = await CatalogService.createTipe(
+      {
+        produk_id: prodRollTest.id,
+        nama_tipe: `RollOutFeed-${suffix}`,
+        sumber_id: 'otomatis',
+        mode_stok: 'roll_meter',
+        prefix_id: `ROF-${suffix}`,
+        roll_length_default: 1000,
+      },
+      devId
+    );
+    const box13 = await StockService.createBox(`BX-ROF-${suffix}`, 'Rak Keluar Roll', devId);
+    const rollCode1 = `ROF-${suffix}-1`;
+    const rollCode2 = `ROF-${suffix}-2`;
+    const rollCode3 = `ROF-${suffix}-3`;
+
+    const addRes13 = await httpReq(baseUrl, 'POST', '/api/stock/cable/in', adminBearer, {
+      tipe_id: t13.id,
+      box_id: box13.id,
+      roll_count: 3,
+      roll_length: 1000,
+      kode_ids: [rollCode1, rollCode2, rollCode3],
+      catatan: 'Input PO Kabel 3 Roll',
+    });
+    assert(addRes13.status === 201 && addRes13.data.totalRolls === 3, 'Input 3 roll kabel via POST /api/stock/cable/in berhasil');
+
+    // Historical legacy IN row simulation (old log stored meters 3000 inside qty_total & null requested_meters)
+    const legacyTxId = `tx-leg-${suffix}`;
+    const legacyAktId = `AKT-LEG-${suffix}`;
+    await executeQuery(
+      `INSERT INTO transaksi (
+         id, id_aktivitas, aksi, pelaku_id, actor_id, actor_nama,
+         recorded_by_id, recorded_by_nama, is_on_behalf,
+         reference_type, reference_number, qty_total, tipe_mutasi,
+         cable_tipe_id, requested_meters, catatan, waktu, occurred_at, recorded_at
+       ) VALUES (?, ?, 'tambah_roll_kabel', ?, ?, 'Admin', ?, 'Admin', 0, 'CABLE_ROLL_IN', ?, 3000, 'MASUK', ?, NULL, ?, NOW(), NOW(), NOW())`,
+      [legacyTxId, legacyAktId, adminId, adminId, `PO-LEG-${suffix}`, t13.id, `Legacy meter-in-qty ${suffix}`]
+    );
+    for (let i = 1; i <= 3; i++) {
+      await executeQuery(
+        `INSERT INTO transaksi_detail (transaksi_id, tipe_id, item_id, kode_id, nama_snapshot, jumlah, status_sebelum, status_sesudah, is_demo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [legacyTxId, t13.id, null, `LEG-R${i}-${suffix}`, `Dropcore Legacy ${suffix}`, 1000, null, 'UTUH (1000 m)', 0]
+      );
+    }
+
+    // Consume 200m FIFO -> Roll 1 becomes TERBUKA (800m), Roll 2 & 3 remain UTUH (1000m)
+    await CableStockService.consumeCable({
+      tipeId: t13.id,
+      meters: 200,
+      userId: adminId,
+      actorName: 'Teknisi Lapangan',
+      catatan: `Pemakaian 200m ${suffix}`,
+      skipWaAlert: true,
+    });
+
+    // Attempting whole-roll issue on TERBUKA Roll 1 must be rejected!
+    const rejectOpenRoll = await httpReq(baseUrl, 'POST', '/api/stock/cable/out-rolls', adminBearer, {
+      kode_ids: [rollCode1],
+      recipient_destination: 'Lokasi Uji',
+      catatan: 'Harus ditolak karena terbuka',
+    });
+    assert(
+      rejectOpenRoll.status === 400 && String(rejectOpenRoll.data?.message || '').toLowerCase().includes('terbuka'),
+      'POST /api/stock/cable/out-rolls menolak roll berstatus TERBUKA dan mengarahkan ke Meter FIFO'
+    );
+
+    // searchStockItems rejects TERBUKA roll while allowing UTUH roll
+    const searchOpen13 = await StockService.searchStockItems(rollCode1);
+    const searchUtuh13 = await StockService.searchStockItems(rollCode2);
+    assert(
+      searchOpen13[0]?.selectable === false &&
+        searchUtuh13[0]?.selectable === true &&
+        searchUtuh13[0]?.roll_status === 'UTUH',
+      'searchStockItems menandai roll TERBUKA sebagai non-selectable dan roll UTUH sebagai selectable'
+    );
+
+    // Issue specific UTUH Roll 2
+    const issueSpecific13 = await httpReq(baseUrl, 'POST', '/api/stock/cable/out-rolls', adminBearer, {
+      kode_ids: [rollCode2],
+      recipient_destination: 'ODC Timur',
+      catatan: 'Keluar 1 roll utuh spesifik',
+    });
+    assert(
+      issueSpecific13.status === 200 &&
+        issueSpecific13.data.totalRolls === 1 &&
+        issueSpecific13.data.totalMetersOut === 1000,
+      'POST /api/stock/cable/out-rolls berhasil mengeluarkan 1 roll UTUH spesifik (1000 m)'
+    );
+
+    // Issue 1 more UTUH roll by tipe_id + roll_count + box_id
+    const issueAuto13 = await httpReq(baseUrl, 'POST', '/api/stock/cable/out-rolls', adminBearer, {
+      tipe_id: t13.id,
+      box_id: box13.id,
+      roll_count: 1,
+      recipient_destination: 'ODC Barat',
+      catatan: 'Keluar 1 roll utuh FIFO per box',
+    });
+    assert(
+      issueAuto13.status === 200 &&
+        issueAuto13.data.totalRolls === 1 &&
+        issueAuto13.data.rolls[0]?.kode_id === rollCode3,
+      'POST /api/stock/cable/out-rolls per tipe/box berhasil mengambil roll UTUH FIFO tersisa (Roll 3)'
+    );
+
+    const summary13 = await CableStockService.getCableSummaryByTipe(t13.id);
+    assert(
+      summary13.roll_utuh === 0 &&
+        summary13.roll_terbuka === 1 &&
+        summary13.total_meter === 800,
+      `Setelah 200m terpakai + 2 roll utuh keluar, sisa stok 1 roll terbuka (800 m)`
+    );
+
+    // Verify feed normalization (IN in Roll, Whole OUT in Roll, Meter OUT in Meter, & Legacy Fallback untouched in DB)
+    const feed13 = await ActivityLogService.getTransactionsFeed({ limit: 50 });
+    const txInNew = feed13.find((x) => x.id_aktivitas === addRes13.data.activityId);
+    const txInLegacy = feed13.find((x) => x.id === legacyTxId);
+    const txOutRoll = feed13.find((x) => x.id_aktivitas === issueSpecific13.data.activityId);
+    const txOutMeter = feed13.find((x) => x.aksi === 'pemakaian_kabel' && x.notes?.includes(suffix));
+    const rawLegacyRows = await executeQuery<{ qty_total: number }>('SELECT qty_total FROM transaksi WHERE id = ?', [
+      legacyTxId,
+    ]);
+
+    assert(
+      txInNew?.quantity === 3 &&
+        txInNew?.item_unit === 'roll' &&
+        txInNew?.meter_total === 3000 &&
+        Boolean(txInNew?.sub_info?.includes('3')) &&
+        txInLegacy?.quantity === 3 &&
+        txInLegacy?.item_unit === 'roll' &&
+        txInLegacy?.meter_total === 3000 &&
+        Number(rawLegacyRows[0]?.qty_total) === 3000,
+      'Feed Barang Masuk kabel terbaca dalam satuan Roll (+3 roll) + sub-info meter; log historis tetap utuh (tidak dimutasi)'
+    );
+
+    assert(
+      txOutRoll?.type === 'OUT' &&
+        txOutRoll?.quantity === 1 &&
+        txOutRoll?.item_unit === 'roll' &&
+        txOutRoll?.meter_total === 1000 &&
+        txOutMeter?.type === 'OUT' &&
+        txOutMeter?.quantity === 200 &&
+        txOutMeter?.item_unit === 'meter' &&
+        Boolean(txOutMeter?.sub_info?.includes('1 roll terdampak')),
+      'Feed Barang Keluar kabel membaca keluar roll utuh dalam Roll (-1 roll) dan pemakaian FIFO dalam Meter (-200 meter)'
+    );
+
+    const weeklyRes13 = await httpReq(baseUrl, 'GET', '/api/reports/weekly?week=all', adminBearer);
+    assert(
+      weeklyRes13.status === 200 &&
+        Number(weeklyRes13.data?.summary?.totalInMeters || 0) >= 3000 &&
+        Number(weeklyRes13.data?.summary?.totalOutMeters || 0) >= 2200,
+      'GET /api/reports/weekly memisahkan ringkasan roll/unit dari totalInMeters & totalOutMeters kabel'
     );
 
     console.log('\n================================================================');

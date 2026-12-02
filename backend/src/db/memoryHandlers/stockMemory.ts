@@ -401,6 +401,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
             ...i,
             kode_box: b ? b.kode : '',
             nama_tipe: t ? t.nama_tipe : '',
+            mode_stok: t ? t.mode_stok : 'per_id',
             nama_produk: p ? p.nama : '',
             produk_id: p ? p.id : null,
             produk_aktif: (p ? (p.aktif === 1 || p.aktif === true) : false) && (!filterNoDemo || (isNotDemoRow(p) && isNotDemoRow(b))),

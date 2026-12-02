@@ -175,6 +175,10 @@ export interface CanonicalTransactionView {
   satuan: string;
   quantity: number;
   qty_total: number;
+  sub_info?: string | null;
+  meter_total?: number | null;
+  is_cable?: boolean;
+  detail_unit?: string;
   reference_type: string;
   reference_number: string;
   recipient_destination: string;
@@ -200,6 +204,22 @@ export interface CanonicalTransactionView {
   details: ActivityDetailRow[];
 }
 
+const ROLL_CABLE_ACTIONS = new Set([
+  'tambah_roll_kabel',
+  'keluar_roll_kabel',
+  'migrasi_kabel_legacy'
+]);
+
+const METER_CABLE_ACTIONS = new Set([
+  'pemakaian_kabel',
+  'batal_pemakaian_kabel',
+  'koreksi_roll_kabel'
+]);
+
+function formatMetersLabel(meters: number): string {
+  return `${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(Number(meters || 0))} m`;
+}
+
 function inferTipeMutasi(aksi: string): 'MASUK' | 'KELUAR' | 'TRANSFER' | 'SYSTEM' {
   switch (aksi) {
     case 'tambah_item':
@@ -215,6 +235,7 @@ function inferTipeMutasi(aksi: string): 'MASUK' | 'KELUAR' | 'TRANSFER' | 'SYSTE
     case 'barang_keluar':
     case 'barang_keluar_jumlah':
     case 'barang_keluar_massal':
+    case 'keluar_roll_kabel':
     case 'pemakaian_kabel':
     case 'ambil_request':
       return 'KELUAR';
@@ -599,24 +620,84 @@ export class ActivityLogService {
       }
 
       const firstDetail = details[0];
-      const totalDetailQty = details.reduce((acc, d) => acc + (Number(d.jumlah) || 1), 0);
+      const refTipeId = firstDetail?.tipe_id || log.cable_tipe_id || null;
+      let resolvedTipeStok: string | null = null;
+      let resolvedModeStok: string | null = null;
+      if (refTipeId) {
+        const tipeRows = await executeQuery<{ tipe_stok?: string; mode_stok?: string }>(
+          `SELECT p.tipe_stok, t.mode_stok FROM tipe t JOIN produk p ON t.produk_id = p.id WHERE t.id = ?`,
+          [refTipeId]
+        );
+        resolvedTipeStok = tipeRows[0]?.tipe_stok || null;
+        resolvedModeStok = tipeRows[0]?.mode_stok || null;
+      }
+
+      const totalDetailQty = details.reduce((acc, d) => acc + (Number(d.jumlah) || 0), 0);
       const hasMeterMetric = log.requested_meters !== null && log.requested_meters !== undefined;
-      const quantity = hasMeterMetric ? Number(log.requested_meters) : Number(log.qty_total || totalDetailQty || 0);
+      const isRollCableAction =
+        ROLL_CABLE_ACTIONS.has(log.aksi) ||
+        (log.aksi === 'restore_item' && resolvedModeStok === 'roll_meter');
+      const isMeterCableAction =
+        !isRollCableAction &&
+        (METER_CABLE_ACTIONS.has(log.aksi) ||
+          hasMeterMetric ||
+          log.cable_tipe_id != null ||
+          (resolvedModeStok === 'roll_meter' && (log.aksi === 'ambil_request' || log.reference_type === 'TICKET_CABLE')));
+      const isCable = isRollCableAction || isMeterCableAction || resolvedModeStok === 'roll_meter';
+
+      let quantity = 0;
+      let unit = 'unit';
+      let meterTotal: number | null = null;
+      let subInfo: string | null = null;
+      let detailUnit = 'unit';
+
+      if (isRollCableAction) {
+        const fallbackRollCount = details.filter((d) => d.item_id || d.kode_id).length || details.length || 0;
+        const rawRollQty = Number(log.qty_total ?? 0);
+        if (log.aksi === 'migrasi_kabel_legacy') {
+          quantity = rawRollQty > 0 ? rawRollQty : fallbackRollCount;
+        } else {
+          quantity = fallbackRollCount > 0 ? fallbackRollCount : rawRollQty;
+        }
+
+        const totalMetersVal = hasMeterMetric
+          ? Number(log.requested_meters)
+          : totalDetailQty > 0 && log.aksi !== 'restore_item'
+            ? totalDetailQty
+            : null;
+        meterTotal =
+          totalMetersVal !== null && Number.isFinite(totalMetersVal) ? Number(totalMetersVal.toFixed(2)) : null;
+        unit = resolvedTipeStok === 'box' ? 'box' : 'roll';
+        detailUnit = log.aksi === 'restore_item' ? 'roll' : 'meter';
+        if (meterTotal !== null && meterTotal > 0) {
+          subInfo = formatMetersLabel(meterTotal);
+        }
+      } else if (isMeterCableAction) {
+        const metersVal = hasMeterMetric
+          ? Number(log.requested_meters)
+          : Number(log.qty_total || totalDetailQty || 0);
+        quantity = Number.isFinite(metersVal) ? Number(metersVal.toFixed(2)) : 0;
+        unit = 'meter';
+        meterTotal = quantity;
+        detailUnit = 'meter';
+        const rollDetailCount = details.filter((d) => d.item_id || d.kode_id).length;
+        if (rollDetailCount > 0) {
+          subInfo = `${rollDetailCount} roll terdampak`;
+        } else if (log.stok_minus && Number(log.deficit_meters || 0) > 0) {
+          subInfo = `Defisit ${formatMetersLabel(Number(log.deficit_meters))}`;
+        }
+      } else {
+        const fallbackDetailQty = details.reduce((acc, d) => acc + (Number(d.jumlah) || 1), 0);
+        quantity = Number(log.qty_total || fallbackDetailQty || 0);
+        unit = resolvedTipeStok || 'unit';
+        detailUnit = 'unit';
+      }
 
       let itemName = firstDetail?.nama_snapshot || log.catatan || log.aksi;
       if (details.length > 1) {
-        itemName = `${firstDetail.nama_snapshot} (+${details.length - 1} ${hasMeterMetric ? 'roll' : 'item'})`;
+        itemName = `${firstDetail.nama_snapshot} (+${details.length - 1} ${isCable ? 'roll' : 'item'})`;
       }
       const itemSku = firstDetail?.kode_id || (firstDetail?.tipe_id ? `TIPE-${firstDetail.tipe_id}` : log.id_aktivitas);
-
-      let unit = hasMeterMetric ? 'meter' : 'unit';
-      if (!hasMeterMetric && firstDetail?.tipe_id) {
-        const tipeRows = await executeQuery<{ tipe_stok?: string }>(
-          `SELECT p.tipe_stok FROM tipe t JOIN produk p ON t.produk_id = p.id WHERE t.id = ?`,
-          [firstDetail.tipe_id]
-        );
-        if (tipeRows[0]?.tipe_stok) unit = tipeRows[0].tipe_stok;
-      }
 
       const occurredIso = normalizeDbDateToIso(log.occurred_at || log.waktu) || new Date().toISOString();
       const recordedIso = normalizeDbDateToIso(log.recorded_at || log.waktu) || occurredIso;
@@ -633,7 +714,7 @@ export class ActivityLogService {
         type: txType,
         tipe_mutasi: tipeMutasi,
         item_id: firstDetail?.item_id || (firstDetail?.tipe_id ? String(firstDetail.tipe_id) : log.id),
-        tipe_id: firstDetail?.tipe_id || null,
+        tipe_id: firstDetail?.tipe_id || log.cable_tipe_id || null,
         item_name: itemName,
         item_sku: itemSku,
         item_unit: unit,
@@ -642,6 +723,10 @@ export class ActivityLogService {
         satuan: unit,
         quantity,
         qty_total: quantity,
+        sub_info: subInfo,
+        meter_total: meterTotal,
+        is_cable: isCable,
+        detail_unit: detailUnit,
         reference_type: log.reference_type || log.aksi.toUpperCase(),
         reference_number: log.reference_number || log.id_aktivitas,
         recipient_destination: log.recipient_destination || log.box_tujuan || log.box_asal || '-',

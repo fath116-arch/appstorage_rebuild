@@ -9,6 +9,8 @@ import { ArrowDownLeft, ArrowUpRight, Activity, AlertTriangle } from 'lucide-rea
 interface DashboardKpiCardsProps {
   totalInflow: number;
   totalOutflow: number;
+  totalInMeters?: number;
+  totalOutMeters?: number;
   ticketTransactionsCount: number;
   mutationCount: number;
   criticalItemsCount: number;
@@ -18,6 +20,8 @@ interface DashboardKpiCardsProps {
 export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
   totalInflow,
   totalOutflow,
+  totalInMeters = 0,
+  totalOutMeters = 0,
   ticketTransactionsCount,
   mutationCount,
   criticalItemsCount,
@@ -39,6 +43,11 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
           <div className="text-3xl font-extrabold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
             +{totalInflow}
           </div>
+          {totalInMeters > 0 && (
+            <div className="text-[11px] font-mono tabular-nums text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">
+              +{totalInMeters.toLocaleString('id-ID')} m kabel
+            </div>
+          )}
         </div>
         <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
           Pengadaan & restock PO ({timeRangeDays} hari)
@@ -59,6 +68,11 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
           <div className="text-3xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
             -{totalOutflow}
           </div>
+          {totalOutMeters > 0 && (
+            <div className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300 mt-0.5">
+              -{totalOutMeters.toLocaleString('id-ID')} m kabel
+            </div>
+          )}
         </div>
         <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
           Terkonsumsi {ticketTransactionsCount} tiket pekerjaan

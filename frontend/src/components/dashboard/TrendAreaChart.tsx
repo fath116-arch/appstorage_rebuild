@@ -22,6 +22,8 @@ interface TrendAreaChartProps {
     fullDate: string;
     inflow: number;
     outflow: number;
+    inMeters?: number;
+    outMeters?: number;
     net: number;
   }>;
   timeRangeDays: number;
@@ -30,12 +32,15 @@ interface TrendAreaChartProps {
 
 const CustomTrendTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
+    const row = payload[0]?.payload;
     const inVal = payload.find((p: any) => p.dataKey === 'inflow')?.value || 0;
     const outVal = payload.find((p: any) => p.dataKey === 'outflow')?.value || 0;
-    const fullDate = payload[0]?.payload?.fullDate;
+    const inMeters = Number(row?.inMeters || 0);
+    const outMeters = Number(row?.outMeters || 0);
+    const fullDate = row?.fullDate;
     const headerLabel = fullDate ? `${formatWibDate(`${fullDate}T12:00:00+07:00`)} (WIB)` : label;
     return (
-      <div className="bg-slate-900 text-white p-2.5 sm:p-3 rounded-lg shadow-xl border border-slate-700 text-xs space-y-1.5 pointer-events-none select-none z-50 max-w-[210px] sm:max-w-[240px]">
+      <div className="bg-slate-900 text-white p-2.5 sm:p-3 rounded-lg shadow-xl border border-slate-700 text-xs space-y-1.5 pointer-events-none select-none z-50 max-w-[240px] sm:max-w-[270px]">
         <div className="font-bold font-mono text-slate-300 border-b border-slate-800 pb-1 text-[11px]">
           {headerLabel}
         </div>
@@ -44,14 +49,18 @@ const CustomTrendTooltip = ({ active, payload, label }: any) => {
             <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
             Masuk (In):
           </span>
-          <span className="font-mono font-bold tabular-nums shrink-0">+{inVal} item</span>
+          <span className="font-mono font-bold tabular-nums shrink-0 text-right">
+            +{inVal} item{inMeters > 0 ? ` (${inMeters.toLocaleString('id-ID')} m)` : ''}
+          </span>
         </div>
         <div className="flex items-center justify-between gap-3 text-[11px]">
           <span className="flex items-center gap-1.5 text-blue-400 truncate">
             <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
             Keluar (Out):
           </span>
-          <span className="font-mono font-bold tabular-nums shrink-0">-{outVal} item</span>
+          <span className="font-mono font-bold tabular-nums shrink-0 text-right">
+            -{outVal} item{outMeters > 0 ? ` (${outMeters.toLocaleString('id-ID')} m)` : ''}
+          </span>
         </div>
         <div className="pt-1 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
           <span>Net Selisih:</span>

@@ -104,7 +104,7 @@ Mencatat seluruh mutasi dan aktivitas audit secara append-only (`04` & `12_unify
 | :--- | :--- | :--- |
 | `id` | `VARCHAR(36)` | Primary Key transaksi |
 | `id_aktivitas` | `VARCHAR(32)` | ID Aktivitas unik harian berbasis kalender WIB (`AKT-YYYYMMDD-NNNN`) |
-| `aksi` | `VARCHAR(64)` | Jenis aksi barang/operasional (`tambah_item`, `barang_keluar`, `impor_katalog`, `ambil_request`, `ajukan_pengembalian`, `kembali_alat`, `kembalikan_request`, `selesai_request`, `buat_tas_kerja`, `ubah_tas_kerja`, `hapus_tas_kerja`, `koreksi_transaksi`, dsb.) maupun aksi user terisolasi (`USER_ACTIVITY_ACTIONS`: `login`, `logout`, `cabut_sesi_otomatis`, `deteksi_token_reuse`, `cabut_seluruh_sesi_admin`, `buat_akun`, `setujui_akun`, `tolak_akun`, `ubah_status_akun`, `ubah_akses_fitur`, `reset_sandi`, `hapus_akun` yang disaring keluar dari `/api/activities` & `/api/reports/weekly` dan dibaca via `/api/auth/user-logs`) |
+| `aksi` | `VARCHAR(64)` | Jenis aksi barang/operasional (`tambah_item`, `tambah_roll_kabel`, `keluar_roll_kabel`, `pemakaian_kabel`, `batal_pemakaian_kabel`, `migrasi_kabel_legacy`, `barang_keluar`, `impor_katalog`, `ambil_request`, `ajukan_pengembalian`, `kembali_alat`, `kembalikan_request`, `selesai_request`, `buat_tas_kerja`, `ubah_tas_kerja`, `hapus_tas_kerja`, `koreksi_transaksi`, dsb.) maupun aksi user terisolasi (`USER_ACTIVITY_ACTIONS`: `login`, `logout`, `cabut_sesi_otomatis`, `deteksi_token_reuse`, `cabut_seluruh_sesi_admin`, `buat_akun`, `setujui_akun`, `tolak_akun`, `ubah_status_akun`, `ubah_akses_fitur`, `reset_sandi`, `hapus_akun` yang disaring keluar dari `/api/activities` & `/api/reports/weekly` dan dibaca via `/api/auth/user-logs`) |
 | `pelaku_id` | `VARCHAR(36)` | Referensi pelaku utama |
 | `actor_id` / `actor_nama` | `VARCHAR(36)` / `VARCHAR(160)` | Pelaku lapangan sebenarnya yang menerima/menjalankan mutasi |
 | `recorded_by_id` / `recorded_by_nama` | `VARCHAR(36)` / `VARCHAR(160)` | Petugas yang mencatat transaksi di sistem |
@@ -114,7 +114,7 @@ Mencatat seluruh mutasi dan aktivitas audit secara append-only (`04` & `12_unify
 | `penyetuju_id` / `request_id` | `VARCHAR(36) NULL` | ID penyetuju dan referensi permohonan teknisi |
 | `reference_type` / `reference_number` | `VARCHAR(64)` / `VARCHAR(120)` | Kategori & nomor referensi mutasi / tiket / tas |
 | `recipient_destination` | `VARCHAR(255) NULL` | Tujuan / teknisi / nama atau ID pelanggan / box |
-| `qty_total` / `tipe_mutasi` | `INT` / `VARCHAR(16)` | Total kuantitas & jenis mutasi (`MASUK`, `KELUAR`, `TRANSFER`, `SYSTEM`) |
+| `qty_total` / `tipe_mutasi` | `INT` / `VARCHAR(16)` | Total kuantitas & jenis mutasi (`MASUK`, `KELUAR`, `TRANSFER`, `SYSTEM`); saat dibaca lewat feed kanonik, aksi roll masuk/keluar utuh (`tambah_roll_kabel`, `keluar_roll_kabel`, `migrasi_kabel_legacy`) dinormalisasi *read-time* ke satuan `roll` dengan `meter_total` sebagai `sub_info`, sedangkan konsumsi meter FIFO (`pemakaian_kabel`, tiket kabel) tampil dalam satuan `meter` |
 | `box_asal` / `box_tujuan` | `VARCHAR(32) NULL` | Kode box penyimpanan asal & tujuan |
 | `catatan` | `TEXT NULL` | Keterangan pekerjaan / tiket / pemasangan pelanggan |
 | `source` / `external_ref` | `VARCHAR(32)` / `VARCHAR(128) NULL` | Sumber mutasi kabel (`MANUAL`, `REQUEST`, `TICKET`, `MIGRASI`) & nomor tiket eksternal |

@@ -174,17 +174,27 @@ router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, r
 
     let totalInQty = 0;
     let totalOutQty = 0;
+    let totalInMeters = 0;
+    let totalOutMeters = 0;
     let totalInTxCount = 0;
     let totalOutTxCount = 0;
 
     const movingStats = new Map<string, { itemId: string; name: string; sku: string; outQty: number; inQty: number }>();
 
     for (const tx of transactions) {
+      const isMeterTx = tx.item_unit === 'meter';
+      const isRollTx = tx.item_unit === 'roll';
       if (tx.type === 'IN') {
-        totalInQty += tx.quantity;
+        if (!isMeterTx) totalInQty += Number(tx.quantity || 0);
+        if (tx.meter_total) totalInMeters += Number(tx.meter_total || 0);
         totalInTxCount += 1;
       } else if (tx.type === 'OUT') {
-        totalOutQty += tx.quantity;
+        if (isMeterTx) {
+          totalOutMeters += Number(tx.meter_total ?? tx.quantity ?? 0);
+        } else {
+          totalOutQty += Number(tx.quantity || 0);
+          if (tx.meter_total) totalOutMeters += Number(tx.meter_total || 0);
+        }
         totalOutTxCount += 1;
       }
 
@@ -198,7 +208,7 @@ router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, r
             outQty: 0,
             inQty: 0
           };
-          const q = Number(d.jumlah || 1);
+          const q = isRollTx ? 1 : Number(d.jumlah || 1);
           if (tx.type === 'OUT') existing.outQty += q;
           if (tx.type === 'IN') existing.inQty += q;
           movingStats.set(key, existing);
@@ -239,16 +249,26 @@ router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, r
       dateTo: daysRange.endUtcIso,
       limit: 1000
     });
-    const dailyMap = new Map<string, { dateWib: string; inQty: number; outQty: number }>();
+    const dailyMap = new Map<string, { dateWib: string; inQty: number; outQty: number; inMeters: number; outMeters: number }>();
     for (const key of daysRange.dayKeys) {
-      dailyMap.set(key, { dateWib: key, inQty: 0, outQty: 0 });
+      dailyMap.set(key, { dateWib: key, inQty: 0, outQty: 0, inMeters: 0, outMeters: 0 });
     }
     for (const tx of all30DayTxs) {
       const key = getWibDateKey(tx.occurred_at || tx.waktu);
       const bucket = dailyMap.get(key);
       if (bucket) {
-        if (tx.type === 'IN') bucket.inQty += tx.quantity;
-        else if (tx.type === 'OUT') bucket.outQty += tx.quantity;
+        const isMeterTx = tx.item_unit === 'meter';
+        if (tx.type === 'IN') {
+          if (!isMeterTx) bucket.inQty += Number(tx.quantity || 0);
+          if (tx.meter_total) bucket.inMeters += Number(tx.meter_total || 0);
+        } else if (tx.type === 'OUT') {
+          if (isMeterTx) {
+            bucket.outMeters += Number(tx.meter_total ?? tx.quantity ?? 0);
+          } else {
+            bucket.outQty += Number(tx.quantity || 0);
+            if (tx.meter_total) bucket.outMeters += Number(tx.meter_total || 0);
+          }
+        }
       }
     }
 
@@ -266,6 +286,8 @@ router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, r
       summary: {
         totalInQty,
         totalOutQty,
+        totalInMeters: Number(totalInMeters.toFixed(2)),
+        totalOutMeters: Number(totalOutMeters.toFixed(2)),
         totalInTxCount,
         totalOutTxCount,
         activeProductsCount: products.length,

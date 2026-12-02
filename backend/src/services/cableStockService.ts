@@ -552,6 +552,331 @@ export class CableStockService {
   }
 
   /**
+   * Mengeluarkan N roll kabel UTUH atau roll UTUH spesifik (Stock OUT satuan Roll)
+   * Menolak roll TERBUKA (harus via consumeCable FIFO meter) atau HABIS/Rusak.
+   */
+  static async issueWholeRolls(input: {
+    tipeId?: number;
+    boxId?: string;
+    rollCount?: number;
+    itemIds?: string[];
+    kodeIds?: string[];
+    userId: string;
+    actorId?: string;
+    actorName?: string;
+    recordedById?: string;
+    recordedByName?: string;
+    recordedByRole?: string;
+    onBehalfReason?: string;
+    occurredAt?: string;
+    requestId?: string | null;
+    referenceNumber?: string;
+    recipientDestination?: string;
+    catatan?: string;
+    skipWaAlert?: boolean;
+  }): Promise<{
+    success: boolean;
+    message: string;
+    rolls: CableRollRecord[];
+    totalRolls: number;
+    totalMetersOut: number;
+    activityId: string;
+    transaction_id: string;
+    summary_after?: CableSummary;
+  }> {
+    const showDemo = await isDemoModeEnabled();
+    const explicitIdentifiers = [
+      ...(Array.isArray(input.itemIds) ? input.itemIds : []),
+      ...(Array.isArray(input.kodeIds) ? input.kodeIds : [])
+    ]
+      .map((v) => String(v || '').trim())
+      .filter(Boolean);
+
+    if (explicitIdentifiers.length > 0) {
+      const preloadedRows: Array<{ row: any; roll: CableRollRecord; tipe: any }> = [];
+      const seenItemIds = new Set<string>();
+      const involvedTipeIds: number[] = [];
+
+      for (const identifier of explicitIdentifiers) {
+        const rows = await executeQuery<any>(
+          `SELECT i.*, b.kode as box_kode, b.keterangan as box_keterangan
+           FROM item i
+           LEFT JOIN box b ON i.box_id = b.id
+           WHERE (i.id = ? OR UPPER(i.kode_id) = UPPER(?))${demoModeSqlPredicate('i', showDemo)}`,
+          [identifier, identifier]
+        );
+        if (!rows || rows.length === 0) {
+          throw new Error(`Roll kabel "${identifier}" tidak ditemukan.`);
+        }
+        const roll = this.normalizeRollRow(rows[0]);
+        if (seenItemIds.has(roll.id)) {
+          throw new Error(`Roll "${roll.kode_id}" duplikat pada daftar pengeluaran.`);
+        }
+        seenItemIds.add(roll.id);
+
+        const tipe = await CatalogService.getTipeById(roll.tipe_id);
+        if (!tipe || !tipe.aktif || tipe.mode_stok !== 'roll_meter') {
+          throw new Error(`Item "${roll.kode_id}" bukan varian kabel Roll (meter) yang aktif.`);
+        }
+
+        preloadedRows.push({ row: rows[0], roll, tipe });
+        involvedTipeIds.push(roll.tipe_id);
+      }
+
+      const uniqueTipeIds = Array.from(new Set(involvedTipeIds));
+      const result = await withSortedTipeLocks(uniqueTipeIds, async () => {
+        return await runTransaction(async (conn) => {
+          const selectedRolls: CableRollRecord[] = [];
+          const details: ActivityDetailInput[] = [];
+          const boxAsalSet = new Set<string>();
+          let totalMetersOutCm = 0;
+          let isDemoFlag = 0;
+
+          for (const item of preloadedRows) {
+            const freshRows = await conn.query<any[]>(
+              `SELECT i.*, b.kode as box_kode, b.keterangan as box_keterangan
+               FROM item i
+               LEFT JOIN box b ON i.box_id = b.id
+               WHERE (i.id = ? OR UPPER(i.kode_id) = UPPER(?))`,
+              [item.roll.id, item.roll.kode_id]
+            );
+            const raw = freshRows?.[0];
+            if (!raw) {
+              throw new Error(`Roll kabel "${item.roll.kode_id}" tidak ditemukan.`);
+            }
+            const roll = this.normalizeRollRow(raw);
+            if (Number(raw.is_demo || 0) === 1 || Number(item.tipe.is_demo || 0) === 1) {
+              isDemoFlag = 1;
+            }
+
+            if (roll.status === 'keluar') {
+              throw new Error(`Roll "${roll.kode_id}" sudah berstatus keluar dan tidak tersedia.`);
+            }
+            if (roll.status === 'dipesan') {
+              throw new Error(`Roll "${roll.kode_id}" sedang dipesan dan tidak dapat dikeluarkan sebagai roll utuh.`);
+            }
+            if (roll.kondisi === 'Rusak') {
+              throw new Error(`Roll "${roll.kode_id}" berstatus RUSAK dan tidak boleh dikeluarkan.`);
+            }
+            if (roll.roll_status === 'HABIS' || toCm(roll.length_remaining) <= 0) {
+              throw new Error(`Roll "${roll.kode_id}" sudah HABIS (0 m).`);
+            }
+            if (roll.roll_status !== 'UTUH') {
+              throw new Error(
+                `Roll "${roll.kode_id}" berstatus TERBUKA (${roll.length_remaining} m). Gunakan mode Meter FIFO untuk pemakaian roll terbuka.`
+              );
+            }
+
+            await conn.query('UPDATE item SET status = "keluar" WHERE id = ?', [roll.id]);
+            if (roll.box_kode) boxAsalSet.add(roll.box_kode);
+            totalMetersOutCm += toCm(roll.length_remaining);
+
+            const namaSnapshot = `${item.tipe.produk_nama} - ${item.tipe.nama_tipe}`;
+            selectedRolls.push({ ...roll, status: 'keluar' });
+            details.push({
+              tipe_id: roll.tipe_id,
+              item_id: roll.id,
+              kode_id: roll.kode_id,
+              nama_snapshot: namaSnapshot,
+              jumlah: roll.length_remaining,
+              status_sebelum: `UTUH (${roll.length_remaining} m)`,
+              status_sesudah: `KELUAR (${roll.length_remaining} m)`
+            });
+          }
+
+          const totalMetersOut = fromCm(totalMetersOutCm);
+          const boxAsal = Array.from(boxAsalSet).join(', ') || null;
+          const summaryNote = selectedRolls.map((r) => `${r.kode_id} (${r.length_remaining} m)`).join(', ');
+          const txLog = await ActivityLogService.recordActivity(
+            {
+              aksi: 'keluar_roll_kabel',
+              pelaku_id: input.actorId || input.userId,
+              actor_id: input.actorId || input.userId,
+              actor_nama: input.actorName,
+              recorded_by_id: input.recordedById || input.userId,
+              recorded_by_nama: input.recordedByName,
+              recorded_by_role: input.recordedByRole,
+              on_behalf_reason: input.onBehalfReason,
+              occurred_at: input.occurredAt,
+              request_id: input.requestId || null,
+              tipe_mutasi: 'KELUAR',
+              reference_type: 'CABLE_ROLL_OUT',
+              reference_number: input.referenceNumber || `ROLL-OUT-${selectedRolls.length}`,
+              recipient_destination: input.recipientDestination || input.actorName || boxAsal || 'Lapangan',
+              qty_total: selectedRolls.length,
+              requested_meters: totalMetersOut,
+              cable_tipe_id: uniqueTipeIds.length === 1 ? uniqueTipeIds[0] : (input.tipeId || null),
+              box_asal: boxAsal,
+              source: input.requestId ? 'REQUEST' : 'MANUAL',
+              tx_status: 'AKTIF',
+              is_demo: isDemoFlag,
+              catatan:
+                input.catatan ||
+                `Pengeluaran ${selectedRolls.length} roll utuh (${totalMetersOut} m): ${summaryNote}`,
+              details
+            },
+            conn
+          );
+
+          const summaryAfter =
+            uniqueTipeIds.length === 1 ? await this.getCableSummaryByTipe(uniqueTipeIds[0], conn) : undefined;
+
+          return {
+            success: true,
+            message: `Berhasil mengeluarkan ${selectedRolls.length} roll utuh (${totalMetersOut} m).`,
+            rolls: selectedRolls,
+            totalRolls: selectedRolls.length,
+            totalMetersOut,
+            activityId: txLog.idAktivitas,
+            transaction_id: txLog.transaksiId,
+            summary_after: summaryAfter
+          };
+        });
+      });
+
+      if (!input.skipWaAlert) {
+        for (const tid of uniqueTipeIds) {
+          WhatsappAlertService.evaluateAndNotifyCable(tid, {
+            triggerSource: 'Pengeluaran Roll Utuh Gudang'
+          }).catch((err) => {
+            console.warn('[CableStockService] Non-fatal WA cable alert error:', err?.message || err);
+          });
+        }
+      }
+
+      return result;
+    }
+
+    if (!input.tipeId) {
+      throw new Error('Pilih varian kabel atau minimal 1 roll kabel UTUH untuk dikeluarkan.');
+    }
+    const tipe = await CatalogService.getTipeById(input.tipeId);
+    if (!tipe || !tipe.aktif) {
+      throw new Error(`Varian kabel #${input.tipeId} tidak ditemukan atau tidak aktif.`);
+    }
+    if (tipe.mode_stok !== 'roll_meter') {
+      throw new Error(`Varian "${tipe.nama_tipe}" bukan bertipe Roll (meter).`);
+    }
+
+    const count = Math.floor(Number(input.rollCount || 0));
+    if (!Number.isFinite(count) || count < 1) {
+      throw new Error('Jumlah roll utuh yang dikeluarkan minimal 1 roll.');
+    }
+    if (count > 500) {
+      throw new Error('Maksimal 500 roll per transaksi keluar.');
+    }
+
+    let targetBox: any = null;
+    if (input.boxId) {
+      targetBox = await StockService.getBoxById(input.boxId);
+      if (!targetBox || !targetBox.aktif) {
+        throw new Error(`Storage Box "${input.boxId}" tidak ditemukan atau tidak aktif.`);
+      }
+    }
+
+    const namaSnapshot = `${tipe.produk_nama} - ${tipe.nama_tipe}`;
+    const res = await withTipeLock(tipe.id, async () => {
+      return await runTransaction(async (conn) => {
+        const allRolls = await this.queryRollRowsByTipe(tipe.id, conn, true);
+        const utuhCandidates = allRolls.filter(
+          (r) =>
+            r.status === 'aktif' &&
+            r.kondisi !== 'Rusak' &&
+            r.roll_status === 'UTUH' &&
+            toCm(r.length_remaining) > 0 &&
+            (!targetBox || r.box_id === targetBox.id)
+        );
+
+        if (utuhCandidates.length < count) {
+          throw new Error(
+            `Stok roll UTUH untuk "${namaSnapshot}"${targetBox ? ` di Box ${targetBox.kode}` : ''} tidak mencukupi (Tersedia: ${utuhCandidates.length} roll, Diminta: ${count} roll).`
+          );
+        }
+
+        const chosen = utuhCandidates.slice(0, count);
+        const selectedRolls: CableRollRecord[] = [];
+        const details: ActivityDetailInput[] = [];
+        const boxAsalSet = new Set<string>();
+        let totalMetersOutCm = 0;
+
+        for (const roll of chosen) {
+          await conn.query('UPDATE item SET status = "keluar" WHERE id = ?', [roll.id]);
+          if (roll.box_kode) boxAsalSet.add(roll.box_kode);
+          totalMetersOutCm += toCm(roll.length_remaining);
+          selectedRolls.push({ ...roll, status: 'keluar' });
+          details.push({
+            tipe_id: tipe.id,
+            item_id: roll.id,
+            kode_id: roll.kode_id,
+            nama_snapshot: namaSnapshot,
+            jumlah: roll.length_remaining,
+            status_sebelum: `UTUH (${roll.length_remaining} m)`,
+            status_sesudah: `KELUAR (${roll.length_remaining} m)`
+          });
+        }
+
+        const totalMetersOut = fromCm(totalMetersOutCm);
+        const boxAsal = Array.from(boxAsalSet).join(', ') || targetBox?.kode || null;
+        const isDemoTipe = Number(tipe.is_demo || 0) === 1 ? 1 : 0;
+
+        const txLog = await ActivityLogService.recordActivity(
+          {
+            aksi: 'keluar_roll_kabel',
+            pelaku_id: input.actorId || input.userId,
+            actor_id: input.actorId || input.userId,
+            actor_nama: input.actorName,
+            recorded_by_id: input.recordedById || input.userId,
+            recorded_by_nama: input.recordedByName,
+            recorded_by_role: input.recordedByRole,
+            on_behalf_reason: input.onBehalfReason,
+            occurred_at: input.occurredAt,
+            request_id: input.requestId || null,
+            tipe_mutasi: 'KELUAR',
+            reference_type: 'CABLE_ROLL_OUT',
+            reference_number: input.referenceNumber || `ROLL-OUT-${count}`,
+            recipient_destination: input.recipientDestination || input.actorName || boxAsal || 'Lapangan',
+            qty_total: count,
+            requested_meters: totalMetersOut,
+            cable_tipe_id: tipe.id,
+            box_asal: boxAsal,
+            source: input.requestId ? 'REQUEST' : 'MANUAL',
+            tx_status: 'AKTIF',
+            is_demo: isDemoTipe,
+            catatan:
+              input.catatan ||
+              `Pengeluaran ${count} roll utuh "${namaSnapshot}" (${totalMetersOut} m) dari ${boxAsal || 'Gudang'}`,
+            details
+          },
+          conn
+        );
+
+        const summaryAfter = await this.getCableSummaryByTipe(tipe.id, conn);
+
+        return {
+          success: true,
+          message: `Berhasil mengeluarkan ${count} roll utuh (${totalMetersOut} m) ${namaSnapshot}.`,
+          rolls: selectedRolls,
+          totalRolls: count,
+          totalMetersOut,
+          activityId: txLog.idAktivitas,
+          transaction_id: txLog.transaksiId,
+          summary_after: summaryAfter
+        };
+      });
+    });
+
+    if (!input.skipWaAlert) {
+      WhatsappAlertService.evaluateAndNotifyCable(tipe.id, {
+        triggerSource: 'Pengeluaran Roll Utuh Gudang'
+      }).catch((err) => {
+        console.warn('[CableStockService] Non-fatal WA cable alert error:', err?.message || err);
+      });
+    }
+
+    return res;
+  }
+
+  /**
    * Konsumsi kabel otomatis lintas roll:
    * 1. Urutkan roll TERBUKA dengan length_remaining ASC -> opened_at ASC
    * 2. Lanjut ke roll UTUH secara FIFO (dibuat_pada ASC)

@@ -86,13 +86,40 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
 
   const totalInCount = transactions.filter(t => t.type === 'IN').length;
   const totalOutCount = transactions.filter(t => t.type === 'OUT').length;
-  const totalQtyOut = transactions.filter(t => t.type === 'OUT').reduce((acc, c) => acc + Number(c.quantity || 0), 0);
+  const totalQtyOut = transactions
+    .filter(t => t.type === 'OUT' && t.item_unit !== 'meter')
+    .reduce((acc, c) => acc + Number(c.quantity || 0), 0);
+  const totalMeterOut = transactions
+    .filter(t => t.type === 'OUT')
+    .reduce((acc, c) => {
+      if (c.item_unit === 'meter') return acc + Number(c.quantity || 0);
+      if (c.meter_total) return acc + Number(c.meter_total || 0);
+      return acc;
+    }, 0);
+  const totalQtyIn = transactions
+    .filter(t => t.type === 'IN' && t.item_unit !== 'meter')
+    .reduce((acc, c) => acc + Number(c.quantity || 0), 0);
+  const totalMeterIn = transactions
+    .filter(t => t.type === 'IN')
+    .reduce((acc, c) => acc + Number(c.meter_total || 0), 0);
 
   const getReferenceLabel = (tx: CanonicalTransactionView) => {
     switch (tx.reference_type) {
       case 'TICKET_EXTERNAL':
       case 'EXTERNAL_TICKET':
         return 'Tiket Insiden Lapangan';
+      case 'TICKET_CABLE':
+        return 'Tiket Pemakaian Kabel';
+      case 'CABLE_ROLL_IN':
+        return 'Input Roll Kabel';
+      case 'CABLE_ROLL_OUT':
+        return 'Keluar Roll Utuh';
+      case 'CABLE_OUT':
+        return 'Pemakaian Kabel (Meter)';
+      case 'CABLE_LEGACY_MIGRATION':
+        return 'Migrasi Kabel Legacy';
+      case 'CABLE_REVERT':
+        return 'Pembatalan Pemakaian Kabel';
       case 'PURCHASE_ORDER':
         return 'Purchase Order (PO)';
       case 'TECHNICIAN_REQUEST':
@@ -106,7 +133,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
       case 'RETURN_RESTOCK':
         return 'Pengembalian / Retur';
       case 'STOCK_RESTORE':
-        return 'Pemulihan ke Gudang';
+        return tx.item_unit === 'roll' ? 'Pemulihan Roll ke Gudang' : 'Pemulihan ke Gudang';
       case 'REQUEST_COMPLETE':
         return 'Pemakaian Pelanggan';
       default:
@@ -215,7 +242,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
             <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
               {totalOutCount}{' '}
               <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
-                transaksi ({totalQtyOut} unit keluar)
+                transaksi ({totalQtyOut} unit/roll{totalMeterOut > 0 ? ` · ${totalMeterOut.toLocaleString('id-ID')} m kabel` : ''})
               </span>
             </div>
             <div className="text-[11px] text-slate-400 dark:text-slate-500">Pengeluaran tiket, request &amp; lapangan</div>
@@ -225,7 +252,9 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
             <div className="text-slate-500 dark:text-slate-400 font-medium">Barang Masuk (Restock / Retur)</div>
             <div className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
               {totalInCount}{' '}
-              <span className="text-xs font-normal text-slate-500 dark:text-slate-400">transaksi penerimaan</span>
+              <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
+                transaksi{totalQtyIn > 0 ? ` (${totalQtyIn} unit/roll${totalMeterIn > 0 ? ` · ${totalMeterIn.toLocaleString('id-ID')} m` : ''})` : ' penerimaan'}
+              </span>
             </div>
             <div className="text-[11px] text-slate-400 dark:text-slate-500">Penambahan &amp; pengembalian ke box</div>
           </div>
@@ -387,20 +416,27 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
                       </td>
 
                       <td className="py-3 px-4 text-right whitespace-nowrap font-mono tabular-nums">
-                        <span
-                          className={`font-bold text-sm ${
-                            isIn
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : isOut
-                              ? 'text-slate-900 dark:text-white'
-                              : 'text-blue-700 dark:text-blue-300'
-                          }`}
-                        >
-                          {isIn ? `+${tx.quantity}` : isOut ? `-${tx.quantity}` : tx.quantity}
-                        </span>
-                        <span className="text-slate-500 dark:text-slate-400 ml-1 font-sans text-xs">
-                          {tx.item_unit || 'unit'}
-                        </span>
+                        <div>
+                          <span
+                            className={`font-bold text-sm ${
+                              isIn
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : isOut
+                                ? 'text-slate-900 dark:text-white'
+                                : 'text-blue-700 dark:text-blue-300'
+                            }`}
+                          >
+                            {isIn ? `+${tx.quantity}` : isOut ? `-${tx.quantity}` : tx.quantity}
+                          </span>
+                          <span className="text-slate-500 dark:text-slate-400 ml-1 font-sans text-xs">
+                            {tx.item_unit || 'unit'}
+                          </span>
+                        </div>
+                        {tx.sub_info && (
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                            {tx.sub_info}
+                          </div>
+                        )}
                       </td>
 
                       <td className="py-3 px-4 whitespace-nowrap">
@@ -503,7 +539,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
                 <div className="text-slate-400 dark:text-slate-500 font-medium">Data Barang:</div>
                 <div className="font-bold text-slate-900 dark:text-white text-sm">{selectedTx.item_name}</div>
                 <div className="font-mono text-slate-500 dark:text-slate-400">{selectedTx.item_sku}</div>
-                <div className="pt-2 flex items-baseline gap-2">
+                <div className="pt-2 flex flex-wrap items-baseline gap-2">
                   <span className="text-slate-500 dark:text-slate-400">Volume Mutasi:</span>
                   <span
                     className={`text-base font-bold font-mono tabular-nums ${
@@ -515,6 +551,11 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
                     {selectedTx.type === 'IN' ? '+' : selectedTx.type === 'OUT' ? '-' : ''}
                     {selectedTx.quantity} {selectedTx.item_unit || 'unit'}
                   </span>
+                  {selectedTx.sub_info && (
+                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                      · {selectedTx.sub_info}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -599,7 +640,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
                           )}
                         </div>
                         <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-white shrink-0">
-                          {d.jumlah} unit
+                          {d.jumlah} {selectedTx.detail_unit || 'unit'}
                         </span>
                       </div>
                     ))}

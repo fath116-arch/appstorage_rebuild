@@ -525,8 +525,8 @@ export class StockService {
     const cleanQ = (query || '').trim();
     const pattern = `%${cleanQ}%`;
 
-    const rows = await executeQuery<DuplicateItemRow & { jenis_nama?: string }>(
-      `SELECT i.*, b.kode as kode_box, t.nama_tipe, p.nama as nama_produk, p.id as produk_id,
+    const rows = await executeQuery<DuplicateItemRow & { jenis_nama?: string; mode_stok?: string }>(
+      `SELECT i.*, b.kode as kode_box, t.nama_tipe, t.mode_stok, p.nama as nama_produk, p.id as produk_id,
               p.kategori_barang, p.tipe_stok, j.nama as jenis_nama
        FROM item i
        JOIN box b ON i.box_id = b.id
@@ -553,6 +553,12 @@ export class StockService {
         unselectableReason = `Sedang dipesan untuk Request #${row.reserved_for_request_id || '-'}`;
       } else if (row.kondisi === 'Rusak') {
         unselectableReason = 'Kondisi Rusak — tidak dapat dikeluarkan sebagai barang layak';
+      } else if (row.mode_stok === 'roll_meter' || row.roll_status) {
+        if (row.roll_status === 'HABIS' || Number(row.length_remaining ?? 0) <= 0) {
+          unselectableReason = 'Roll kabel sudah HABIS (0 m) — tidak dapat dikeluarkan';
+        } else if (row.roll_status === 'TERBUKA') {
+          unselectableReason = `Roll terbuka (${row.length_remaining ?? 0} m) — gunakan mode Meter FIFO`;
+        }
       }
 
       return {

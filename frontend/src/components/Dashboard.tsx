@@ -81,10 +81,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
     });
   }, [transactions, daysRange]);
 
-  // Daily WIB inflow & outflow trends over selected range
+  // Daily WIB inflow & outflow trends over selected range (unit/roll counts separated from raw meters)
   const trendData = useMemo(() => {
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    const daysMap: Record<string, { dateLabel: string; fullDate: string; inflow: number; outflow: number; net: number }> = {};
+    const daysMap: Record<
+      string,
+      {
+        dateLabel: string;
+        fullDate: string;
+        inflow: number;
+        outflow: number;
+        inMeters: number;
+        outMeters: number;
+        net: number;
+      }
+    > = {};
 
     for (const dateKey of daysRange.dayKeys) {
       const [, mm, dd] = dateKey.split('-');
@@ -94,6 +105,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         fullDate: dateKey,
         inflow: 0,
         outflow: 0,
+        inMeters: 0,
+        outMeters: 0,
         net: 0
       };
     }
@@ -102,10 +115,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
       const key = getWibDateKey(tx.occurred_at || tx.waktu);
       const bucket = daysMap[key];
       if (!bucket) continue;
+      const isMeterTx = tx.item_unit === 'meter';
       if (tx.type === 'IN') {
-        bucket.inflow += Number(tx.quantity || 0);
+        if (!isMeterTx) bucket.inflow += Number(tx.quantity || 0);
+        if (tx.meter_total) bucket.inMeters += Number(tx.meter_total || 0);
       } else if (tx.type === 'OUT') {
-        bucket.outflow += Number(tx.quantity || 0);
+        if (isMeterTx) {
+          bucket.outMeters += Number(tx.meter_total ?? tx.quantity ?? 0);
+        } else {
+          bucket.outflow += Number(tx.quantity || 0);
+          if (tx.meter_total) bucket.outMeters += Number(tx.meter_total || 0);
+        }
       }
       bucket.net = bucket.inflow - bucket.outflow;
     }
@@ -226,19 +246,49 @@ export const Dashboard: React.FC<DashboardProps> = ({
   }, [jenisList, products]);
 
   const totalInflow = useMemo(
-    () => rangeTransactions.filter(t => t.type === 'IN').reduce((acc, t) => acc + Number(t.quantity || 0), 0),
+    () =>
+      rangeTransactions
+        .filter(t => t.type === 'IN' && t.item_unit !== 'meter')
+        .reduce((acc, t) => acc + Number(t.quantity || 0), 0),
+    [rangeTransactions]
+  );
+
+  const totalInMeters = useMemo(
+    () =>
+      rangeTransactions
+        .filter(t => t.type === 'IN')
+        .reduce((acc, t) => acc + Number(t.meter_total || 0), 0),
     [rangeTransactions]
   );
 
   const totalOutflow = useMemo(
-    () => rangeTransactions.filter(t => t.type === 'OUT').reduce((acc, t) => acc + Number(t.quantity || 0), 0),
+    () =>
+      rangeTransactions
+        .filter(t => t.type === 'OUT' && t.item_unit !== 'meter')
+        .reduce((acc, t) => acc + Number(t.quantity || 0), 0),
+    [rangeTransactions]
+  );
+
+  const totalOutMeters = useMemo(
+    () =>
+      rangeTransactions
+        .filter(t => t.type === 'OUT')
+        .reduce(
+          (acc, t) =>
+            acc + (t.item_unit === 'meter' ? Number(t.meter_total ?? t.quantity ?? 0) : Number(t.meter_total || 0)),
+          0
+        ),
     [rangeTransactions]
   );
 
   const ticketTransactionsCount = useMemo(
     () =>
       rangeTransactions.filter(
-        t => t.type === 'OUT' && (t.reference_type === 'TICKET_EXTERNAL' || t.reference_type === 'EXTERNAL_TICKET')
+        t =>
+          t.type === 'OUT' &&
+          (t.reference_type === 'TICKET_EXTERNAL' ||
+            t.reference_type === 'EXTERNAL_TICKET' ||
+            t.reference_type === 'TICKET_CABLE')
       ).length,
     [rangeTransactions]
   );
@@ -376,6 +426,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <DashboardKpiCards
         totalInflow={totalInflow}
         totalOutflow={totalOutflow}
+        totalInMeters={totalInMeters}
+        totalOutMeters={totalOutMeters}
         ticketTransactionsCount={ticketTransactionsCount}
         mutationCount={rangeTransactions.length}
         criticalItemsCount={criticalItemsCount}
@@ -446,8 +498,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       className="p-3 bg-white/50 dark:bg-slate-900/50 rounded-xl border border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between text-xs hover:bg-white/80 dark:hover:bg-slate-900/80 transition-all"
                     >
                       <div className="flex items-center gap-3 truncate">
-                        <div className="w-9 h-9 rounded-lg bg-slate-900/5 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center font-mono font-bold tabular-nums text-slate-800 dark:text-slate-200 text-xs shrink-0">
-                          {tx.quantity}x
+                        <div className="min-w-11 h-9 px-1.5 rounded-lg bg-slate-900/5 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center font-mono font-bold tabular-nums text-slate-800 dark:text-slate-200 text-xs shrink-0">
+                          {tx.quantity}
+                          {tx.item_unit === 'meter' ? 'm' : tx.item_unit === 'roll' ? ' rl' : 'x'}
                         </div>
                         <div className="truncate">
                           <div className="font-semibold text-slate-900 dark:text-white truncate">
@@ -457,6 +510,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             <span className="text-slate-700 dark:text-slate-300 font-semibold">
                               {tx.reference_number || tx.request_id || tx.id_aktivitas}
                             </span>
+                            {tx.sub_info && (
+                              <>
+                                <span>&middot;</span>
+                                <span className="text-slate-600 dark:text-slate-300">{tx.sub_info}</span>
+                              </>
+                            )}
                             <span>&middot;</span>
                             <span className="font-sans text-slate-500 dark:text-slate-400 truncate">
                               {tx.recipient_destination || tx.box_asal || '-'}

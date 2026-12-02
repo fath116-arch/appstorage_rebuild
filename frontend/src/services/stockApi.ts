@@ -62,9 +62,14 @@ export interface SearchStockItemResult {
   jenis_nama?: string;
   box_id: string;
   box_kode: string;
+  kode_box?: string;
   status: 'aktif' | 'dipesan' | 'keluar' | 'dihapus' | string;
   kondisi: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak' | string;
   tipe_stok: string;
+  mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+  roll_status?: CableRollStatus | null;
+  length_initial?: number | null;
+  length_remaining?: number | null;
   kategori_barang: 'Alat' | 'Barang Habis Pakai';
   selectable: boolean;
   unselectableReason?: string | null;
@@ -516,6 +521,33 @@ export const stockApi = {
       '/api/stock/cable/out',
       { method: 'POST', body: JSON.stringify(payload) },
       'Gagal mencatat pemakaian kabel.'
+    );
+  },
+
+  async issueCableRolls(
+    payload: StockAttributionPayload & {
+      tipe_id?: number;
+      box_id?: string;
+      roll_count?: number;
+      item_ids?: string[];
+      kode_ids?: string[];
+      actor_name?: string;
+      catatan?: string;
+    }
+  ): Promise<{
+    success: boolean;
+    message: string;
+    rolls: CableRollRecord[];
+    totalRolls: number;
+    totalMetersOut: number;
+    activityId: string;
+    transaction_id: string;
+    summary_after?: CableRollSummary;
+  }> {
+    return apiFetch(
+      '/api/stock/cable/out-rolls',
+      { method: 'POST', body: JSON.stringify(payload) },
+      'Gagal mengeluarkan roll kabel utuh.'
     );
   },
 

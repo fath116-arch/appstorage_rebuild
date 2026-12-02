@@ -15,6 +15,7 @@ export interface PrintDocumentData {
   itemSku: string;
   quantity: number;
   unit: string;
+  subInfo?: string | null;
   referenceNumber: string;
   recipientOrDestination: string;
   performedBy: string;
@@ -158,7 +159,12 @@ export const PrintDocumentModal: React.FC<PrintDocumentModalProps> = ({
                     )}
                   </td>
                   <td className="py-3 px-3 text-right font-mono font-bold text-sm tabular-nums">
-                    {data.quantity} {data.unit}
+                    <div>{data.quantity} {data.unit}</div>
+                    {data.subInfo && (
+                      <div className="text-[11px] font-normal text-slate-500 mt-0.5 tabular-nums">
+                        {data.subInfo}
+                      </div>
+                    )}
                   </td>
                 </tr>
               </tbody>

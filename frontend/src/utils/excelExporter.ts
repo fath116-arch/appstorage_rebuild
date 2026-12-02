@@ -343,6 +343,12 @@ export async function exportWeeklyReportToExcel(
     const occurredWallDate = toExcelWibWallDate(tx.occurred_at || tx.waktu);
     const recordedWallDate = toExcelWibWallDate(tx.recorded_at || tx.waktu);
 
+    const notesWithCableInfo = tx.sub_info
+      ? tx.notes
+        ? `${tx.notes} [${tx.sub_info}]`
+        : tx.sub_info
+      : tx.notes || '-';
+
     const row = worksheet.addRow([
       idx + 1,
       occurredWallDate,
@@ -358,7 +364,7 @@ export async function exportWeeklyReportToExcel(
       sanitizeFormulaInput(tx.is_on_behalf ? `Ya (${tx.on_behalf_reason || '-'})` : 'Tidak'),
       sanitizeFormulaInput(tx.request_id || '-'),
       sanitizeFormulaInput(tx.recipient_destination || tx.box_tujuan || tx.box_asal || '-'),
-      sanitizeFormulaInput(tx.notes || '-')
+      sanitizeFormulaInput(notesWithCableInfo)
     ]);
 
     row.height = 20;

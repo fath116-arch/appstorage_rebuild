@@ -31,6 +31,10 @@ export interface CanonicalTransactionView {
   item_sku: string;
   item_unit: string;
   quantity: number;
+  sub_info?: string | null;
+  meter_total?: number | null;
+  is_cable?: boolean;
+  detail_unit?: string;
   reference_type?: string | null;
   reference_number?: string | null;
   recipient_destination?: string | null;
@@ -75,6 +79,8 @@ export interface WeeklyReportResponse {
   summary: {
     totalInQty: number;
     totalOutQty: number;
+    totalInMeters?: number;
+    totalOutMeters?: number;
     totalInTxCount: number;
     totalOutTxCount: number;
     activeProductsCount: number;
@@ -100,6 +106,8 @@ export interface WeeklyReportResponse {
     dateWib: string;
     inQty: number;
     outQty: number;
+    inMeters?: number;
+    outMeters?: number;
   }>;
   transactions: CanonicalTransactionView[];
 }

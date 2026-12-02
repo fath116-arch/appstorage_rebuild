@@ -53,6 +53,12 @@ interface WeeklyRow {
   unit: string;
   isCable?: boolean;
   cableSubInfo?: string;
+  inSubInfo?: string;
+  outWholeRolls?: number;
+  outFifoMeters?: number;
+  totalOutMeters?: number;
+  outSummaryLabel?: string;
+  outSubInfo?: string;
   status: 'AMAN' | 'MENIPIS' | 'HABIS';
   lowThreshold: number;
 }
@@ -174,28 +180,90 @@ export const WeeklyReport: React.FC = () => {
   }, [reportData, transactions, selectedWeek, fallbackRange]);
 
   const itemWeeklyStats: WeeklyRow[] = useMemo(() => {
+    const cableTipeIds = new Set<number>();
+    for (const p of products) {
+      for (const t of p.tipes || []) {
+        if (t.mode_stok === 'roll_meter') cableTipeIds.add(t.id);
+      }
+    }
+
     const inByTipe = new Map<number, number>();
     const outByTipe = new Map<number, number>();
+    const inRollsByTipe = new Map<number, number>();
+    const inMetersByTipe = new Map<number, number>();
+    const outWholeRollsByTipe = new Map<number, number>();
+    const outWholeMetersByTipe = new Map<number, number>();
+    const outFifoMetersByTipe = new Map<number, number>();
 
     for (const tx of weekTransactions) {
       if (tx.type !== 'IN' && tx.type !== 'OUT') continue;
       const details = tx.details || [];
+      const isRollTx =
+        tx.item_unit === 'roll' ||
+        tx.aksi === 'tambah_roll_kabel' ||
+        tx.aksi === 'keluar_roll_kabel' ||
+        tx.aksi === 'migrasi_kabel_legacy';
+
       if (details.length > 0) {
         for (const d of details) {
           if (!d.tipe_id) continue;
-          const qty = Number(d.jumlah || 1);
+          const isCableTipe = cableTipeIds.has(d.tipe_id) || tx.is_cable;
+          const isRestoreRoll = tx.aksi === 'restore_item' && isCableTipe;
+
           if (tx.type === 'IN') {
-            inByTipe.set(d.tipe_id, (inByTipe.get(d.tipe_id) || 0) + qty);
+            if (isRollTx || isRestoreRoll) {
+              inRollsByTipe.set(d.tipe_id, (inRollsByTipe.get(d.tipe_id) || 0) + 1);
+              if (!isRestoreRoll) {
+                inMetersByTipe.set(d.tipe_id, (inMetersByTipe.get(d.tipe_id) || 0) + Number(d.jumlah || 0));
+              }
+            } else {
+              inByTipe.set(d.tipe_id, (inByTipe.get(d.tipe_id) || 0) + Number(d.jumlah || 1));
+            }
           } else {
-            outByTipe.set(d.tipe_id, (outByTipe.get(d.tipe_id) || 0) + qty);
+            if (isRollTx) {
+              outWholeRollsByTipe.set(d.tipe_id, (outWholeRollsByTipe.get(d.tipe_id) || 0) + 1);
+              outWholeMetersByTipe.set(
+                d.tipe_id,
+                (outWholeMetersByTipe.get(d.tipe_id) || 0) + Number(d.jumlah || 0)
+              );
+            } else if (tx.item_unit === 'meter' || isCableTipe) {
+              outFifoMetersByTipe.set(
+                d.tipe_id,
+                (outFifoMetersByTipe.get(d.tipe_id) || 0) + Number(d.jumlah || 0)
+              );
+            } else {
+              outByTipe.set(d.tipe_id, (outByTipe.get(d.tipe_id) || 0) + Number(d.jumlah || 1));
+            }
           }
         }
       } else if (tx.tipe_id) {
         const qty = Number(tx.quantity || 0);
+        const isCableTipe = cableTipeIds.has(tx.tipe_id) || tx.is_cable;
+        const isRestoreRoll = tx.aksi === 'restore_item' && isCableTipe;
+
         if (tx.type === 'IN') {
-          inByTipe.set(tx.tipe_id, (inByTipe.get(tx.tipe_id) || 0) + qty);
+          if (isRollTx || isRestoreRoll) {
+            inRollsByTipe.set(tx.tipe_id, (inRollsByTipe.get(tx.tipe_id) || 0) + qty);
+            if (tx.meter_total) {
+              inMetersByTipe.set(tx.tipe_id, (inMetersByTipe.get(tx.tipe_id) || 0) + Number(tx.meter_total || 0));
+            }
+          } else {
+            inByTipe.set(tx.tipe_id, (inByTipe.get(tx.tipe_id) || 0) + qty);
+          }
         } else {
-          outByTipe.set(tx.tipe_id, (outByTipe.get(tx.tipe_id) || 0) + qty);
+          if (isRollTx) {
+            outWholeRollsByTipe.set(tx.tipe_id, (outWholeRollsByTipe.get(tx.tipe_id) || 0) + qty);
+            if (tx.meter_total) {
+              outWholeMetersByTipe.set(
+                tx.tipe_id,
+                (outWholeMetersByTipe.get(tx.tipe_id) || 0) + Number(tx.meter_total || 0)
+              );
+            }
+          } else if (tx.item_unit === 'meter' || isCableTipe) {
+            outFifoMetersByTipe.set(tx.tipe_id, (outFifoMetersByTipe.get(tx.tipe_id) || 0) + qty);
+          } else {
+            outByTipe.set(tx.tipe_id, (outByTipe.get(tx.tipe_id) || 0) + qty);
+          }
         }
       }
     }
@@ -223,13 +291,9 @@ export const WeeklyReport: React.FC = () => {
         });
       } else {
         for (const t of tipes) {
-          const totalIn = inByTipe.get(t.id) || 0;
-          const totalOut = outByTipe.get(t.id) || 0;
           const isCable = t.mode_stok === 'roll_meter';
           const endStock = Number(t.stok_tersedia || 0);
           const rollLen = Number(t.roll_length_default || t.cable_summary?.roll_length_default || 0);
-          const outAsRolls = isCable && rollLen > 0 ? Math.floor(totalOut / rollLen) : totalOut;
-          const startStock = Math.max(0, endStock - totalIn + outAsRolls);
           const statusUpper = String(t.status_stok || (endStock === 0 ? 'habis' : 'aman')).toUpperCase();
           const locationText = (t.sebaran_box || []).map(b => `${b.box_kode}:${b.jumlah}`).join(', ') || '-';
           const cableSubInfo =
@@ -237,38 +301,115 @@ export const WeeklyReport: React.FC = () => {
               ? `${Number(t.cable_summary.total_meter || 0).toLocaleString('id-ID')} m${rollLen > 0 ? ` · ${rollLen.toLocaleString('id-ID')} m/roll` : ''}`
               : undefined;
 
-          rows.push({
-            rowKey: `tipe-${t.id}`,
-            sku: t.prefix_id || `TIPE-${t.id}`,
-            name: `${p.nama} — ${t.nama_tipe}`,
-            categoryName: p.jenis_nama || '-',
-            location: locationText,
-            startStock,
-            totalIn,
-            totalOut,
-            endStock,
-            reservedStock: Number(t.stok_dipesan || 0),
-            unit: p.tipe_stok || (isCable ? 'roll' : 'unit'),
-            isCable,
-            cableSubInfo,
-            status: statusUpper === 'HABIS' ? 'HABIS' : statusUpper === 'MENIPIS' ? 'MENIPIS' : 'AMAN',
-            lowThreshold: Number(t.threshold?.lowStockThreshold ?? 2)
-          });
+          if (isCable) {
+            const totalInRolls = inRollsByTipe.get(t.id) || 0;
+            const totalInMeters = Number((inMetersByTipe.get(t.id) || 0).toFixed(2));
+            const outWholeRolls = outWholeRollsByTipe.get(t.id) || 0;
+            const outWholeMeters = outWholeMetersByTipe.get(t.id) || 0;
+            const outFifoMeters = Number((outFifoMetersByTipe.get(t.id) || 0).toFixed(2));
+            const totalOutMeters = Number((outWholeMeters + outFifoMeters).toFixed(2));
+            const outAsRolls = outWholeRolls + (rollLen > 0 ? Math.floor(outFifoMeters / rollLen) : 0);
+            const startStock = Math.max(0, endStock - totalInRolls + outAsRolls);
+            const unitLabel = p.tipe_stok || 'roll';
+
+            let outSummaryLabel = '-';
+            let outSubInfo: string | undefined;
+            if (outWholeRolls > 0 && outFifoMeters > 0) {
+              outSummaryLabel = `${outWholeRolls} ${unitLabel} & ${outFifoMeters.toLocaleString('id-ID')} m`;
+              outSubInfo = `Total ${totalOutMeters.toLocaleString('id-ID')} m`;
+            } else if (outWholeRolls > 0) {
+              outSummaryLabel = `${outWholeRolls} ${unitLabel}`;
+              if (outWholeMeters > 0) outSubInfo = `${outWholeMeters.toLocaleString('id-ID')} m`;
+            } else if (outFifoMeters > 0) {
+              outSummaryLabel = `${outFifoMeters.toLocaleString('id-ID')} m`;
+            }
+
+            rows.push({
+              rowKey: `tipe-${t.id}`,
+              sku: t.prefix_id || `TIPE-${t.id}`,
+              name: `${p.nama} — ${t.nama_tipe}`,
+              categoryName: p.jenis_nama || '-',
+              location: locationText,
+              startStock,
+              totalIn: totalInRolls,
+              totalOut: outWholeRolls > 0 ? outWholeRolls : outFifoMeters,
+              endStock,
+              reservedStock: Number(t.stok_dipesan || 0),
+              unit: unitLabel,
+              isCable: true,
+              cableSubInfo,
+              inSubInfo: totalInMeters > 0 ? `${totalInMeters.toLocaleString('id-ID')} m` : undefined,
+              outWholeRolls,
+              outFifoMeters,
+              totalOutMeters,
+              outSummaryLabel,
+              outSubInfo,
+              status: statusUpper === 'HABIS' ? 'HABIS' : statusUpper === 'MENIPIS' ? 'MENIPIS' : 'AMAN',
+              lowThreshold: Number(t.threshold?.lowStockThreshold ?? 2)
+            });
+          } else {
+            const totalIn = inByTipe.get(t.id) || 0;
+            const totalOut = outByTipe.get(t.id) || 0;
+            const startStock = Math.max(0, endStock - totalIn + totalOut);
+
+            rows.push({
+              rowKey: `tipe-${t.id}`,
+              sku: t.prefix_id || `TIPE-${t.id}`,
+              name: `${p.nama} — ${t.nama_tipe}`,
+              categoryName: p.jenis_nama || '-',
+              location: locationText,
+              startStock,
+              totalIn,
+              totalOut,
+              endStock,
+              reservedStock: Number(t.stok_dipesan || 0),
+              unit: p.tipe_stok || 'unit',
+              isCable: false,
+              status: statusUpper === 'HABIS' ? 'HABIS' : statusUpper === 'MENIPIS' ? 'MENIPIS' : 'AMAN',
+              lowThreshold: Number(t.threshold?.lowStockThreshold ?? 2)
+            });
+          }
         }
       }
     }
     return rows;
   }, [products, weekTransactions]);
 
-  const totalInflow = reportData?.summary?.totalInQty ?? weekTransactions.filter(t => t.type === 'IN').reduce((s, t) => s + Number(t.quantity || 0), 0);
-  const totalOutflow = reportData?.summary?.totalOutQty ?? weekTransactions.filter(t => t.type === 'OUT').reduce((s, t) => s + Number(t.quantity || 0), 0);
+  const totalInflow =
+    reportData?.summary?.totalInQty ??
+    weekTransactions
+      .filter(t => t.type === 'IN' && t.item_unit !== 'meter')
+      .reduce((s, t) => s + Number(t.quantity || 0), 0);
+  const totalInMeters =
+    reportData?.summary?.totalInMeters ??
+    weekTransactions
+      .filter(t => t.type === 'IN')
+      .reduce((s, t) => s + Number(t.meter_total || 0), 0);
+  const totalOutflow =
+    reportData?.summary?.totalOutQty ??
+    weekTransactions
+      .filter(t => t.type === 'OUT' && t.item_unit !== 'meter')
+      .reduce((s, t) => s + Number(t.quantity || 0), 0);
+  const totalOutMeters =
+    reportData?.summary?.totalOutMeters ??
+    weekTransactions
+      .filter(t => t.type === 'OUT')
+      .reduce(
+        (s, t) =>
+          s + (t.item_unit === 'meter' ? Number(t.meter_total ?? t.quantity ?? 0) : Number(t.meter_total || 0)),
+        0
+      );
   const criticalItems = itemWeeklyStats.filter(i => i.status === 'MENIPIS');
   const outOfStockItems = itemWeeklyStats.filter(i => i.status === 'HABIS');
 
   const topConsumedItems = useMemo(() => {
     return [...itemWeeklyStats]
-      .filter(i => i.totalOut > 0)
-      .sort((a, b) => b.totalOut - a.totalOut)
+      .filter(i => i.totalOut > 0 || (i.totalOutMeters || 0) > 0)
+      .sort((a, b) => {
+        const scoreA = a.isCable ? (a.totalOutMeters || a.outWholeRolls || 0) : a.totalOut;
+        const scoreB = b.isCable ? (b.totalOutMeters || b.outWholeRolls || 0) : b.totalOut;
+        return scoreB - scoreA;
+      })
       .slice(0, 5);
   }, [itemWeeklyStats]);
 
@@ -297,8 +438,8 @@ export const WeeklyReport: React.FC = () => {
       sanitizeCsvVal(i.name),
       sanitizeCsvVal(i.categoryName),
       i.startStock,
-      i.totalIn,
-      i.totalOut,
+      i.isCable && i.totalIn > 0 && i.inSubInfo ? sanitizeCsvVal(`${i.totalIn} ${i.unit} (${i.inSubInfo})`) : i.totalIn,
+      i.isCable ? sanitizeCsvVal(i.outSummaryLabel && i.outSummaryLabel !== '-' ? (i.outSubInfo ? `${i.outSummaryLabel} (${i.outSubInfo})` : i.outSummaryLabel) : 0) : i.totalOut,
       i.endStock,
       i.reservedStock,
       sanitizeCsvVal(i.unit),
@@ -431,6 +572,11 @@ export const WeeklyReport: React.FC = () => {
             <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
               {totalOutflow}
             </div>
+            {totalOutMeters > 0 && (
+              <div className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300 mt-0.5">
+                -{totalOutMeters.toLocaleString('id-ID')} m kabel
+              </div>
+            )}
             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
               <TrendingDown className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
               <span>{reportData?.summary?.totalOutTxCount ?? weekTransactions.filter(t => t.type === 'OUT').length} transaksi keluar</span>
@@ -442,6 +588,11 @@ export const WeeklyReport: React.FC = () => {
             <div className="text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 mt-0.5">
               +{totalInflow}
             </div>
+            {totalInMeters > 0 && (
+              <div className="text-[11px] font-mono tabular-nums text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">
+                +{totalInMeters.toLocaleString('id-ID')} m kabel
+              </div>
+            )}
             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
               <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>{reportData?.summary?.totalInTxCount ?? weekTransactions.filter(t => t.type === 'IN').length} transaksi masuk</span>
@@ -533,14 +684,14 @@ export const WeeklyReport: React.FC = () => {
                 <div className="font-semibold text-slate-900 dark:text-slate-100 truncate" title={top.name}>
                   {top.name}
                 </div>
-                <div className="mt-2 flex items-baseline justify-between pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+                <div className="mt-2 flex items-baseline justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
                   <span className="text-slate-500 dark:text-slate-400 text-[11px]">Keluar:</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                    {top.totalOut} {top.unit}
+                  <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums text-right">
+                    {top.isCable ? (top.outSummaryLabel || '-') : `${top.totalOut} ${top.unit}`}
                   </span>
                 </div>
                 <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 text-right font-mono tabular-nums">
-                  Sisa: {top.endStock} {top.unit}
+                  Sisa: {top.endStock} {top.unit}{top.cableSubInfo ? ` (${top.cableSubInfo})` : ''}
                 </div>
               </div>
             ))}
@@ -611,11 +762,39 @@ export const WeeklyReport: React.FC = () => {
                       <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
                         {item.startStock}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-medium">
-                        {item.totalIn > 0 ? `+${item.totalIn}` : '-'}
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-medium whitespace-nowrap">
+                        {item.totalIn > 0 ? (
+                          <div>
+                            <div>+{item.totalIn}{item.isCable ? ` ${item.unit}` : ''}</div>
+                            {item.inSubInfo && (
+                              <div className="text-[10px] font-normal text-emerald-700/75 dark:text-emerald-300/80">
+                                +{item.inSubInfo}
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          '-'
+                        )}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100 font-medium">
-                        {item.totalOut > 0 ? `-${item.totalOut}${item.isCable ? ' m' : ''}` : '-'}
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100 font-medium whitespace-nowrap">
+                        {item.isCable ? (
+                          item.outSummaryLabel && item.outSummaryLabel !== '-' ? (
+                            <div>
+                              <div>-{item.outSummaryLabel}</div>
+                              {item.outSubInfo && (
+                                <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                                  {item.outSubInfo}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            '-'
+                          )
+                        ) : item.totalOut > 0 ? (
+                          `-${item.totalOut}`
+                        ) : (
+                          '-'
+                        )}
                       </td>
                       <td className="py-3 px-4 text-right font-mono tabular-nums font-bold">
                         <span
@@ -850,10 +1029,18 @@ export const WeeklyReport: React.FC = () => {
           totalOut: i.totalOut,
           endStock: i.endStock,
           unit: i.unit,
+          isCable: i.isCable,
+          inDisplay: i.isCable && i.totalIn > 0 ? `+${i.totalIn} ${i.unit}` : undefined,
+          inSubInfo: i.inSubInfo,
+          outDisplay: i.isCable && i.outSummaryLabel && i.outSummaryLabel !== '-' ? `-${i.outSummaryLabel}` : undefined,
+          outSubInfo: i.outSubInfo,
+          endSubInfo: i.cableSubInfo,
           status: i.status
         }))}
         totalInflow={totalInflow}
         totalOutflow={totalOutflow}
+        totalInMeters={totalInMeters}
+        totalOutMeters={totalOutMeters}
         criticalCount={criticalItems.length}
         outOfStockCount={outOfStockItems.length}
       />

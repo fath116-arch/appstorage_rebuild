@@ -23,6 +23,12 @@ export interface ReportItemRow {
   totalOut: number;
   endStock: number;
   unit: string;
+  isCable?: boolean;
+  inDisplay?: string;
+  inSubInfo?: string;
+  outDisplay?: string;
+  outSubInfo?: string;
+  endSubInfo?: string;
   status: 'AMAN' | 'MENIPIS' | 'HABIS';
 }
 
@@ -33,6 +39,8 @@ interface PrintReportModalProps {
   itemsData: ReportItemRow[];
   totalInflow: number;
   totalOutflow: number;
+  totalInMeters?: number;
+  totalOutMeters?: number;
   criticalCount: number;
   outOfStockCount: number;
   approvalConfig?: ReportApprovalConfig;
@@ -45,6 +53,8 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   itemsData,
   totalInflow,
   totalOutflow,
+  totalInMeters = 0,
+  totalOutMeters = 0,
   criticalCount,
   outOfStockCount,
   approvalConfig = DEFAULT_REPORT_APPROVAL_CONFIG,
@@ -154,10 +164,20 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             <div className="p-2 border border-slate-300 rounded bg-slate-50">
               <div className="text-[10px] text-slate-500 uppercase font-bold">Total Masuk (PO)</div>
               <div className="font-mono text-sm font-bold text-emerald-800 tabular-nums">+{totalInflow}</div>
+              {totalInMeters > 0 && (
+                <div className="font-mono text-[10px] text-emerald-700 tabular-nums">
+                  +{totalInMeters.toLocaleString('id-ID')} m kabel
+                </div>
+              )}
             </div>
             <div className="p-2 border border-slate-300 rounded bg-slate-50">
               <div className="text-[10px] text-slate-500 uppercase font-bold">Total Keluar (Tiket)</div>
               <div className="font-mono text-sm font-bold text-slate-900 tabular-nums">-{totalOutflow}</div>
+              {totalOutMeters > 0 && (
+                <div className="font-mono text-[10px] text-slate-600 tabular-nums">
+                  -{totalOutMeters.toLocaleString('id-ID')} m kabel
+                </div>
+              )}
             </div>
             <div className="p-2 border border-slate-300 rounded bg-slate-50">
               <div className="text-[10px] text-slate-500 uppercase font-bold">Stok Menipis</div>
@@ -200,13 +220,22 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                     <td className="py-1.5 px-2 border-r border-slate-300 text-slate-600">{item.categoryName}</td>
                     <td className="py-1.5 px-2 border-r border-slate-300 text-right font-mono tabular-nums">{item.startStock}</td>
                     <td className="py-1.5 px-2 border-r border-slate-300 text-right font-mono tabular-nums text-emerald-800">
-                      {item.totalIn > 0 ? `+${item.totalIn}` : '-'}
+                      {item.inDisplay || (item.totalIn > 0 ? `+${item.totalIn}` : '-')}
+                      {item.inSubInfo && (
+                        <div className="text-[9px] text-emerald-700/80 font-normal">+{item.inSubInfo}</div>
+                      )}
                     </td>
                     <td className="py-1.5 px-2 border-r border-slate-300 text-right font-mono tabular-nums">
-                      {item.totalOut > 0 ? `-${item.totalOut}` : '-'}
+                      {item.outDisplay || (item.totalOut > 0 ? `-${item.totalOut}` : '-')}
+                      {item.outSubInfo && (
+                        <div className="text-[9px] text-slate-500 font-normal">{item.outSubInfo}</div>
+                      )}
                     </td>
                     <td className="py-1.5 px-2 border-r border-slate-300 text-right font-mono font-bold tabular-nums">
-                      {item.endStock}
+                      <div>{item.endStock}</div>
+                      {item.endSubInfo && (
+                        <div className="text-[9px] font-normal text-slate-500">{item.endSubInfo}</div>
+                      )}
                     </td>
                     <td className="py-1.5 px-2 border-r border-slate-300 text-center text-slate-600 font-mono text-[10px]">{item.unit}</td>
                     <td className="py-1.5 px-2 text-center font-bold text-[10px]">

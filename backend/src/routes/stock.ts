@@ -702,6 +702,53 @@ router.post(
   }
 );
 
+router.post(
+  '/cable/out-rolls',
+  requireAuth,
+  requireFeature('stock_in_out'),
+  async (req: AuthenticatedRequest, res: express.Response) => {
+    try {
+      const {
+        tipe_id,
+        box_id,
+        roll_count,
+        item_ids,
+        kode_ids,
+        catatan,
+        actor_id,
+        actor_name,
+        on_behalf_reason,
+        occurred_at,
+        reference_number,
+        recipient_destination,
+        request_id
+      } = req.body;
+      const result = await CableStockService.issueWholeRolls({
+        tipeId: tipe_id ? Number(tipe_id) : undefined,
+        boxId: box_id ? String(box_id) : undefined,
+        rollCount: roll_count !== undefined && roll_count !== null ? Number(roll_count) : undefined,
+        itemIds: Array.isArray(item_ids) ? item_ids.map(String) : undefined,
+        kodeIds: Array.isArray(kode_ids) ? kode_ids.map(String) : undefined,
+        userId: req.user!.id,
+        actorId: actor_id ? String(actor_id) : req.user!.id,
+        actorName: actor_name ? String(actor_name) : req.user!.name,
+        recordedById: req.user!.id,
+        recordedByName: req.user!.name,
+        recordedByRole: req.user!.role,
+        onBehalfReason: on_behalf_reason ? String(on_behalf_reason) : undefined,
+        occurredAt: occurred_at ? String(occurred_at) : undefined,
+        requestId: request_id ? String(request_id) : null,
+        referenceNumber: reference_number ? String(reference_number) : undefined,
+        recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
+        catatan: catatan ? String(catatan) : undefined
+      });
+      return res.json(result);
+    } catch (err: any) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+  }
+);
+
 router.put(
   '/cable/rolls/:itemId/adjust',
   requireAuth,
