@@ -301,7 +301,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 Isolasi &amp; Visibilitas Data Demo (<code className="font-mono">DEMO_MODE</code>)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Menyembunyikan atau menampilkan seluruh data contoh bertanda <code className="font-mono">is_demo = 1</code> di katalog, stok, request, ledger, &amp; tiket tanpa menghapusnya dari database.
+                Menyembunyikan atau menampilkan seluruh data contoh bertanda <code className="font-mono">is_demo = 1</code> di katalog, stok, ledger, &amp; tiket tanpa menghapusnya dari database.
               </p>
             </div>
           </div>
@@ -347,7 +347,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             </div>
             {demoStatus && (
               <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
-                Katalog: {demoStatus.counts.demo.jenis + demoStatus.counts.demo.produk + demoStatus.counts.demo.tipe} · Stok/Box: {demoStatus.counts.demo.box + demoStatus.counts.demo.item + demoStatus.counts.demo.stok_jumlah} · Request/Log: {demoStatus.counts.demo.request + demoStatus.counts.demo.ticket_integration_logs}
+                Katalog: {demoStatus.counts.demo.jenis + demoStatus.counts.demo.produk + demoStatus.counts.demo.tipe} · Stok/Box: {demoStatus.counts.demo.box + demoStatus.counts.demo.item + demoStatus.counts.demo.stok_jumlah} · Log/Tiket: {demoStatus.counts.demo.transaksi + demoStatus.counts.demo.ticket_integration_logs}
               </div>
             )}
           </div>

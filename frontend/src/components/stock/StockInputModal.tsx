@@ -22,7 +22,6 @@ import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { getCurrentWibDateTimeLocalInput, getCurrentWibYear, wibLocalInputToUtcIso } from '../../utils/timezone';
 import { TransactionAttributionFields } from './TransactionAttributionFields';
-import type { RequestRecord } from '../../services/requestApi';
 
 interface StockInputModalProps {
   isOpen: boolean;
@@ -63,7 +62,6 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
   const [onBehalfReason, setOnBehalfReason] = useState<string>('');
   const [occurredAtLocal, setOccurredAtLocal] = useState<string>(() => getCurrentWibDateTimeLocalInput());
   const [timeError, setTimeError] = useState<string | null>(null);
-  const [linkedRequest, setLinkedRequest] = useState<RequestRecord | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const filteredProducts = useMemo(() => {
@@ -104,7 +102,6 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
       setActorId(user?.id || '');
       setOnBehalfReason('');
       setOccurredAtLocal(getCurrentWibDateTimeLocalInput());
-      setLinkedRequest(null);
       setScannedList([]);
       setSingleKodeInput('');
       setRollCountInput('1');
@@ -839,8 +836,6 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
               onBehalfReasonChange={setOnBehalfReason}
               occurredAtLocal={occurredAtLocal}
               onOccurredAtLocalChange={setOccurredAtLocal}
-              selectedRequest={linkedRequest}
-              onSelectRequest={setLinkedRequest}
               onTimeValidationChange={setTimeError}
             />
 

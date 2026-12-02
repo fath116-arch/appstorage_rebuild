@@ -7,7 +7,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import { stockApi, CableDeficitAlert } from '../services/stockApi';
-import { ArrowUpRight, Wrench, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { ArrowUpRight, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { DashboardKpiCards } from './dashboard/DashboardKpiCards';
 import { TrendAreaChart } from './dashboard/TrendAreaChart';
 import { TopMovingBarChart } from './dashboard/TopMovingBarChart';
@@ -24,15 +24,13 @@ import { getErrorMessage } from '../utils/errorUtils';
 interface DashboardProps {
   onOpenStockIn: () => void;
   onOpenStockOut: () => void;
-  onOpenChecklist: () => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
   onOpenStockOut,
-  onOpenChecklist
 }) => {
   const { user } = useAuth();
-  const { products, jenisList, transactions, heldItems, setActiveTab, refreshData, showToast } = useInventory();
+  const { products, jenisList, transactions, setActiveTab, openReportsActivity, refreshData, showToast } = useInventory();
 
   const [timeRangeDays, setTimeRangeDays] = useState<30 | 14 | 7>(30);
   const [deficitAlerts, setDeficitAlerts] = useState<CableDeficitAlert[]>([]);
@@ -326,7 +324,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               Dashboard Tren Inventori &amp; Data Barang Lapangan
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl leading-relaxed">
-              Pantau arus barang masuk vs keluar (WIB), request teknisi aktif, dan varian data barang yang paling cepat terpakai.
+              Pantau arus barang masuk vs keluar (WIB), pemakaian tiket lapangan, dan varian data barang yang paling cepat terpakai.
             </p>
           </div>
 
@@ -439,13 +437,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <TrendAreaChart
           trendData={trendData}
           timeRangeDays={timeRangeDays}
-          onViewDetails={() => setActiveTab('inout')}
+          onViewDetails={() => openReportsActivity('activity')}
         />
 
         <TopMovingBarChart
           topMovingItems={topMovingItems}
           timeRangeDays={timeRangeDays}
-          onViewReport={() => setActiveTab('weekly-report')}
+          onViewReport={() => openReportsActivity('report')}
         />
       </div>
 
@@ -465,17 +463,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                {heldItems.length > 0 && (
-                  <button
-                    onClick={() => setActiveTab('requests')}
-                    className="px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 rounded-lg transition-colors flex items-center gap-1.5 border border-amber-200 dark:border-amber-800/60"
-                  >
-                    <Wrench className="w-3.5 h-3.5" />
-                    <span className="tabular-nums">{heldItems.length} Di Tangan Teknisi</span>
-                  </button>
-                )}
                 <button
-                  onClick={onOpenChecklist}
+                  onClick={() => setActiveTab('checklist')}
                   className="px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-900/5 dark:bg-slate-800 hover:bg-slate-900/10 dark:hover:bg-slate-700/80 rounded-lg transition-colors flex items-center gap-1.5 border border-slate-200/50 dark:border-slate-700/50"
                 >
                   <span>Cek Tas Lapangan</span>
@@ -541,7 +530,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/80 mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span className="text-[11px]">Tersinkronisasi otomatis dengan katalog tunggal &amp; log aktivitas WIB.</span>
             <button
-              onClick={() => setActiveTab('inout')}
+              onClick={() => openReportsActivity('activity')}
               className="text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold transition-colors"
             >
               Semua Riwayat &rarr;

@@ -17,7 +17,6 @@ import {
   X,
   ShieldCheck,
   CheckCircle2,
-  Server,
   LogOut,
   UserPlus,
   Users,
@@ -412,11 +411,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         </div>
 
         {!embedded && (
-          <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-between text-xs text-slate-500">
-            <div className="flex items-center gap-2">
-              <Server className="w-4 h-4 text-emerald-500" />
-              <span>Satu Kantor Tunggal &bull; MariaDB 11.x Server</span>
-            </div>
+          <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-end text-xs text-slate-500">
             <button
               onClick={onClose}
               className="px-4 py-1.5 rounded-lg bg-slate-900 text-white dark:bg-slate-700 hover:bg-slate-800 transition-colors font-medium cursor-pointer"

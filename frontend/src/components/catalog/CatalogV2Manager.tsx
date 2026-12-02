@@ -7,7 +7,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Plus,
   Tag,
-  Search,
   Sliders,
   ChevronDown,
   ChevronUp,
@@ -19,7 +18,6 @@ import {
   Camera,
   ArrowRightLeft,
   Folder,
-  Briefcase,
   Trash2,
   Pencil,
   FileSpreadsheet,
@@ -36,8 +34,6 @@ import { StockInputModal } from '../stock/StockInputModal';
 import { BoxManagerModal } from '../stock/BoxManagerModal';
 import { BoxContentModal } from '../stock/BoxContentModal';
 import { CableRollsModal } from './CableRollsModal';
-import { CableLegacyMigrationModal } from './CableLegacyMigrationModal';
-import { getProductCableAggregate, getTipeCableDisplay } from '../../utils/cableStockDisplay';
 import { CatalogSummaryCards } from './CatalogSummaryCards';
 import { CatalogBrowseCategoriesTab } from './CatalogBrowseCategoriesTab';
 import { CatalogBoxesTab } from './CatalogBoxesTab';
@@ -54,20 +50,26 @@ import { SNPatternSettingsModal } from '../SNPatternSettingsModal';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 
 interface CatalogV2ManagerProps {
-  onOpenChecklist?: () => void;
   onOpenRestore?: () => void;
   onOpenStockInItem?: (item: any) => void;
   onOpenStockOutItem?: (item: any) => void;
 }
 
 export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
-  onOpenChecklist,
   onOpenRestore,
   onOpenStockInItem,
   onOpenStockOutItem,
 }) => {
   const { user } = useAuth();
-  const { showToast, trashItems, refreshData } = useInventory();
+  const {
+    showToast,
+    trashItems,
+    refreshData,
+    globalSearchQuery: searchQuery,
+    setGlobalSearchQuery,
+    catalogJumpTarget,
+    setCatalogJumpTarget,
+  } = useInventory();
 
   // Feature-based permission checks (Mendukung slider fitur per-akun)
   const canManageCatalog = isFeatureEnabled(user, 'catalog_manage');
@@ -87,8 +89,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   const [boxesList, setBoxesList] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Filter & Pencarian Produk
-  const [searchQuery, setSearchQuery] = useState('');
+  // Filter Produk (terhubung ke Search Bar Global di Header)
   const [selectedJenisId, setSelectedJenisId] = useState<string>('ALL');
   const [selectedKategori, setSelectedKategori] = useState<string>('ALL');
   const [selectedKategoriBarang, setSelectedKategoriBarang] = useState<string>('ALL');
@@ -188,7 +189,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   };
 
   const [selectedCableTipe, setSelectedCableTipe] = useState<{ tipe: Tipe; produkNama: string } | null>(null);
-  const [isCableMigrationOpen, setIsCableMigrationOpen] = useState(false);
 
   const handleOpenTypeDetail = (tipe: Tipe, produkNama?: string) => {
     if (tipe.mode_stok === 'roll_meter') {
@@ -280,6 +280,15 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    if (!catalogJumpTarget) return;
+    setActiveSubTab(catalogJumpTarget.subTab);
+    if (catalogJumpTarget.boxId) {
+      setSelectedBoxForContent(catalogJumpTarget.boxId);
+    }
+    setCatalogJumpTarget(null);
+  }, [catalogJumpTarget, setCatalogJumpTarget]);
+
   // Filter daftar produk
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -304,7 +313,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       if (q !== '') {
         const matchName = p.nama.toLowerCase().includes(q);
         const matchJenis = (p.jenis_nama || '').toLowerCase().includes(q);
-        const matchTipe = (p.tipes || []).some(t => t.nama_tipe.toLowerCase().includes(q));
+        const matchTipe = (p.tipes || []).some(
+          t =>
+            t.nama_tipe.toLowerCase().includes(q) ||
+            (t.prefix_id || '').toLowerCase().includes(q)
+        );
         if (!matchName && !matchJenis && !matchTipe) return false;
       }
 
@@ -967,16 +980,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
-            {onOpenChecklist && (
-              <button
-                onClick={onOpenChecklist}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap"
-              >
-                <Briefcase className="w-4 h-4 text-slate-600 dark:text-slate-300" />
-                <span>Simulasi Tas Teknisi</span>
-              </button>
-            )}
-
             {canImportCatalog && (
               <button
                 type="button"
@@ -985,17 +988,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               >
                 <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Impor Excel / Spreadsheet</span>
-              </button>
-            )}
-
-            {canManageCatalog && (
-              <button
-                type="button"
-                onClick={() => setIsCableMigrationOpen(true)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap"
-              >
-                <Ruler className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Migrasi Kabel Roll</span>
               </button>
             )}
 
@@ -1076,19 +1068,22 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
           {/* Toolbar & Filter */}
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-3">
-            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-              {/* Search Bar */}
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Cari nama produk atau kategori..."
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
-                />
+            {searchQuery.trim() !== '' && (
+              <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-lg text-emerald-800 dark:text-emerald-300">
+                <span>
+                  Menampilkan produk yang cocok dengan pencarian header: <strong className="font-semibold">"{searchQuery}"</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setGlobalSearchQuery('')}
+                  className="px-2 py-0.5 font-semibold bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-700 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
+                >
+                  Reset
+                </button>
               </div>
+            )}
 
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
               {/* Filter Kategori */}
               <div className="flex items-center gap-2 flex-wrap">
                 <select
@@ -1194,7 +1189,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     {produkPagination.pagedItems.map((prod) => {
                       const isExpanded = !!expandedProductIds[prod.id];
                       const varianCount = prod.total_tipe ?? prod.tipes?.length ?? 0;
-                      const prodCable = getProductCableAggregate(prod);
                       return (
                         <React.Fragment key={prod.id}>
                           <tr className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
@@ -1221,11 +1215,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                               <span className="font-bold text-emerald-700 dark:text-emerald-400">
                                 {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
                               </span>
-                              {prodCable.hasCable && prodCable.subInfoText && (
-                                <span className="block text-[10px] text-slate-500 dark:text-slate-400">
-                                  {prodCable.subInfoText}
-                                </span>
-                              )}
                               {Number(prod.total_dipesan || 0) > 0 && (
                                 <span className="block text-[10px] text-amber-600 dark:text-amber-400">
                                   Dipesan: {prod.total_dipesan}
@@ -1299,43 +1288,45 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                         </tr>
                                       </thead>
                                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                        {prod.tipes.map((t) => {
-                                          const cd = getTipeCableDisplay(t, prod.tipe_stok || 'unit');
-                                          return (
-                                            <tr key={t.id}>
-                                              <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">
-                                                <span className="inline-flex items-center gap-1.5">
-                                                  {t.id_dikunci ? (
-                                                    <Lock className="w-3 h-3 text-amber-500" />
-                                                  ) : (
-                                                    <Unlock className="w-3 h-3 text-slate-400" />
-                                                  )}
-                                                  <span>{t.nama_tipe}</span>
-                                                </span>
-                                              </td>
-                                              <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
-                                                {t.mode_stok === 'roll_meter'
-                                                  ? `Roll Kabel (m) · ${t.roll_length_default || 1000}m/roll · ${t.sumber_id}`
-                                                  : `${t.mode_stok === 'per_id' ? 'Ber-ID' : 'Bulk'} · ${t.sumber_id}`}
-                                              </td>
-                                              <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
-                                                {t.prefix_id || `TIPE-${t.id}`}
-                                              </td>
-                                              <td className="py-2 px-3 text-right font-mono tabular-nums">
-                                                <button
-                                                  type="button"
-                                                  onClick={() => handleOpenTypeDetail(t, prod.nama)}
-                                                  className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline text-right"
-                                                >
-                                                  <span>{cd.mainText}</span>
-                                                </button>
-                                                {cd.isCable && cd.meterSubText && (
-                                                  <span className="block text-[10px] text-slate-500 dark:text-slate-400">
-                                                    {cd.meterSubText}
-                                                    {cd.rollBreakdownText ? ` · ${cd.rollBreakdownText}` : ''}
+                                        {prod.tipes.map((t) => (
+                                          <tr key={t.id}>
+                                            <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">
+                                              <span className="inline-flex items-center gap-1.5">
+                                                {t.id_dikunci ? (
+                                                  <Lock className="w-3 h-3 text-amber-500" />
+                                                ) : (
+                                                  <Unlock className="w-3 h-3 text-slate-400" />
+                                                )}
+                                                <span>{t.nama_tipe}</span>
+                                              </span>
+                                            </td>
+                                            <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
+                                              {t.mode_stok === 'roll_meter'
+                                                ? `Roll Kabel (m) · ${t.roll_length_default || 1000}m/roll · ${t.sumber_id}`
+                                                : `${t.mode_stok === 'per_id' ? 'Ber-ID' : 'Bulk'} · ${t.sumber_id}`}
+                                            </td>
+                                            <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
+                                              {t.prefix_id || `TIPE-${t.id}`}
+                                            </td>
+                                            <td className="py-2 px-3 text-right font-mono tabular-nums">
+                                              <button
+                                                type="button"
+                                                onClick={() => handleOpenTypeDetail(t, prod.nama)}
+                                                className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline text-right"
+                                              >
+                                                {t.mode_stok === 'roll_meter' && t.cable_summary ? (
+                                                  <span>
+                                                    {t.cable_summary.roll_utuh} Utuh · {t.cable_summary.roll_terbuka} Terbuka ·{' '}
+                                                    {t.cable_summary.total_meter.toLocaleString('id-ID')} m
+                                                  </span>
+                                                ) : (
+                                                  <span>
+                                                    {t.stok_tersedia ?? t.stok_total ?? 0}{' '}
+                                                    {t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}
                                                   </span>
                                                 )}
-                                              </td>
+                                              </button>
+                                            </td>
                                             <td className="py-2 px-3 text-right whitespace-nowrap">
                                               <div className="inline-flex items-center gap-1">
                                                 <button
@@ -1374,9 +1365,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                                 )}
                                               </div>
                                             </td>
-                                            </tr>
-                                          );
-                                        })}
+                                          </tr>
+                                        ))}
                                       </tbody>
                                     </table>
                                   </div>
@@ -1396,7 +1386,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               {produkPagination.pagedItems.map((prod) => {
                 const isExpanded = !!expandedProductIds[prod.id];
                 const varianCount = prod.total_tipe ?? prod.tipes?.length ?? 0;
-                const prodCable = getProductCableAggregate(prod);
                 return (
                   <div key={prod.id} className="p-3.5 space-y-2.5">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1406,11 +1395,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                           <span className="font-mono tabular-nums text-xs font-bold text-emerald-700 dark:text-emerald-400">
                             {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
                           </span>
-                          {prodCable.hasCable && prodCable.subInfoText && (
-                            <span className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
-                              ({prodCable.subInfoText})
-                            </span>
-                          )}
                         </div>
                         <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                           <span className="text-slate-700 dark:text-slate-300 font-medium">{prod.jenis_nama}</span>
@@ -1475,68 +1459,65 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                         {!prod.tipes || prod.tipes.length === 0 ? (
                           <div className="text-xs text-slate-500 py-1">Belum ada varian tipe.</div>
                         ) : (
-                          prod.tipes.map((t) => {
-                            const cd = getTipeCableDisplay(t, prod.tipe_stok || 'unit');
-                            return (
-                              <div
-                                key={t.id}
-                                className="flex flex-wrap items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 text-xs"
-                              >
-                                <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                                  {t.id_dikunci ? (
-                                    <Lock className="w-3 h-3 text-amber-500 shrink-0" />
-                                  ) : (
-                                    <Unlock className="w-3 h-3 text-slate-400 shrink-0" />
-                                  )}
-                                  <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
-                                    {t.nama_tipe}
-                                  </span>
-                                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                                    {t.prefix_id || `TIPE-${t.id}`} ·{' '}
-                                    {t.mode_stok === 'roll_meter'
-                                      ? `${cd.meterSubText || `${t.roll_length_default || 1000} m/roll`}${cd.rollBreakdownText ? ` · ${cd.rollBreakdownText}` : ''}`
-                                      : t.sumber_id}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenTypeDetail(t, prod.nama)}
-                                    className="px-2 py-0.5 text-[11px] font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 rounded hover:underline"
-                                  >
-                                    {cd.mainText}
-                                  </button>
-                                  {canManageCatalog && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        onClick={() => openEditTypeAndIdRule(t)}
-                                        className="px-2 py-0.5 text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-200"
-                                      >
-                                        Tipe &amp; ID
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => openMoveSingleType(t, prod)}
-                                        className="p-1 text-slate-500 hover:text-emerald-600"
-                                        title={`Pindah tipe ${t.nama_tipe}`}
-                                      >
-                                        <ArrowRightLeft className="w-3 h-3" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleRequestDeleteType(t, prod)}
-                                        className="p-1 text-rose-500 hover:text-rose-700"
-                                        title={`Hapus tipe ${t.nama_tipe}`}
-                                      >
-                                        <Trash2 className="w-3 h-3" />
-                                      </button>
-                                    </>
-                                  )}
-                                </div>
+                          prod.tipes.map((t) => (
+                            <div
+                              key={t.id}
+                              className="flex flex-wrap items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 text-xs"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                {t.id_dikunci ? (
+                                  <Lock className="w-3 h-3 text-amber-500 shrink-0" />
+                                ) : (
+                                  <Unlock className="w-3 h-3 text-slate-400 shrink-0" />
+                                )}
+                                <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                                  {t.nama_tipe}
+                                </span>
+                                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                                  {t.prefix_id || `TIPE-${t.id}`} ·{' '}
+                                  {t.mode_stok === 'roll_meter' ? `Roll (${t.roll_length_default || 1000}m)` : t.sumber_id}
+                                </span>
                               </div>
-                            );
-                          })
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenTypeDetail(t, prod.nama)}
+                                  className="px-2 py-0.5 text-[11px] font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 rounded hover:underline"
+                                >
+                                  {t.mode_stok === 'roll_meter' && t.cable_summary
+                                    ? `${t.cable_summary.roll_utuh} Utuh · ${t.cable_summary.roll_terbuka} Terbuka · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m`
+                                    : `${t.stok_tersedia ?? t.stok_total ?? 0} ${t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}`}
+                                </button>
+                                {canManageCatalog && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditTypeAndIdRule(t)}
+                                      className="px-2 py-0.5 text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-200"
+                                    >
+                                      Tipe &amp; ID
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openMoveSingleType(t, prod)}
+                                      className="p-1 text-slate-500 hover:text-emerald-600"
+                                      title={`Pindah tipe ${t.nama_tipe}`}
+                                    >
+                                      <ArrowRightLeft className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRequestDeleteType(t, prod)}
+                                      className="p-1 text-rose-500 hover:text-rose-700"
+                                      title={`Hapus tipe ${t.nama_tipe}`}
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          ))
                         )}
                       </div>
                     )}
@@ -1548,7 +1529,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             <div className="space-y-3">
               {produkPagination.pagedItems.map(prod => {
                 const isExpanded = !!expandedProductIds[prod.id];
-                const prodCable = getProductCableAggregate(prod);
                 return (
                   <div
                     key={prod.id}
@@ -1568,11 +1548,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                             <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-mono tabular-nums">
                               Tersedia: {prod.total_stok ?? 0} {prod.tipe_stok || 'Unit'}
                             </span>
-                            {prodCable.hasCable && prodCable.subInfoText && (
-                              <span className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
-                                ({prodCable.subInfoText})
-                              </span>
-                            )}
                             {Number(prod.total_dipesan || 0) > 0 && (
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-mono tabular-nums" title="Stok sedang dipesan (reserved) untuk request yang disetujui">
                                 Dipesan: {prod.total_dipesan}
@@ -1668,9 +1643,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                           </div>
                         ) : (
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {prod.tipes.map(t => {
-                              const cd = getTipeCableDisplay(t, prod.tipe_stok || 'Unit');
-                              return (
+                            {prod.tipes.map(t => (
                               <div
                                 key={t.id}
                                 className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs space-y-2.5"
@@ -1696,18 +1669,18 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                     <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono block mt-0.5">
                                       Mode:{' '}
                                       {t.mode_stok === 'roll_meter'
-                                        ? `Roll Kabel (${t.roll_length_default || 1000} m/roll)`
+                                        ? `Roll Kabel (standar ${t.roll_length_default || 1000}m)`
                                         : t.mode_stok === 'per_id'
                                         ? 'Item Ber-ID'
                                         : 'Stok Jumlah (Bulk)'}{' '}
                                       · Sumber: {t.sumber_id}
                                     </span>
-                                    {cd.isCable && cd.meterSubText && (
+                                    {t.mode_stok === 'roll_meter' && t.cable_summary && (
                                       <div className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300 mt-1">
+                                        {t.cable_summary.roll_utuh} roll utuh + {t.cable_summary.roll_terbuka} terbuka ={' '}
                                         <strong className="text-emerald-700 dark:text-emerald-400">
-                                          {cd.meterSubText}
+                                          {t.cable_summary.total_meter.toLocaleString('id-ID')} m
                                         </strong>
-                                        {cd.rollBreakdownText ? ` · ${cd.rollBreakdownText}` : ''}
                                       </div>
                                     )}
                                   </div>
@@ -1728,7 +1701,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                       ) : (
                                         <BoxIcon className="w-3.5 h-3.5" />
                                       )}
-                                      <span>{cd.mainText}</span>
+                                      <span>
+                                        {t.mode_stok === 'roll_meter' && t.cable_summary
+                                          ? `${t.cable_summary.total_meter.toLocaleString('id-ID')} m`
+                                          : `${t.stok_tersedia ?? t.stok_total ?? 0} ${t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'Unit'}`}
+                                      </span>
                                       {Number(t.stok_dipesan || 0) > 0 && (
                                         <span className="ml-1 text-[10px] text-amber-700 dark:text-amber-300">
                                           (+{t.stok_dipesan} dipesan)
@@ -1785,8 +1762,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                     <div className="flex flex-wrap gap-1.5">
                                       {t.sebaran_box.map((sb, idx) => (
                                         <span key={idx} className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[10px]">
-                                          {sb.box_kode}: <strong>{sb.jumlah} {t.mode_stok === 'roll_meter' ? 'roll' : 'unit'}</strong>
-                                          {sb.total_meter !== undefined ? ` (${sb.total_meter.toLocaleString('id-ID')} m)` : ''}
+                                          {sb.box_kode}: <strong>{sb.jumlah} unit</strong>
                                         </span>
                                       ))}
                                     </div>
@@ -1822,8 +1798,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                   </div>
                                 )}
                               </div>
-                              );
-                            })}
+                            ))}
                           </div>
                         )}
                       </div>
@@ -3813,16 +3788,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
         produkNama={selectedCableTipe?.produkNama}
         canManage={canManageCatalog || canManageStock}
         onClose={() => setSelectedCableTipe(null)}
-        onSuccess={async () => {
-          await Promise.all([loadData(), refreshData()]);
-        }}
-      />
-
-      {/* Wizard Migrasi Kabel Legacy -> Roll Meter */}
-      <CableLegacyMigrationModal
-        isOpen={isCableMigrationOpen}
-        products={products}
-        onClose={() => setIsCableMigrationOpen(false)}
         onSuccess={async () => {
           await Promise.all([loadData(), refreshData()]);
         }}

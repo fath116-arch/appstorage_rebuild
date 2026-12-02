@@ -5,7 +5,7 @@
 
 import express from 'express';
 import { executeQuery } from '../db/database';
-import { AuthenticatedRequest, requireAuth } from '../middleware/authMiddleware';
+import { AuthenticatedRequest, requireAuth, requireFeature } from '../middleware/authMiddleware';
 import { BagService } from '../services/bagService';
 
 const router = express.Router();
@@ -15,7 +15,7 @@ const router = express.Router();
 // ============================================================================
 
 // GET /api/checklists/bags
-router.get('/bags', requireAuth, async (_req: AuthenticatedRequest, res) => {
+router.get('/bags', requireAuth, requireFeature('checklist'), async (_req: AuthenticatedRequest, res) => {
   try {
     const bags = await BagService.listBags();
     res.json({ success: true, bags });
@@ -25,7 +25,7 @@ router.get('/bags', requireAuth, async (_req: AuthenticatedRequest, res) => {
 });
 
 // POST /api/checklists/bags
-router.post('/bags', requireAuth, async (req: AuthenticatedRequest, res) => {
+router.post('/bags', requireAuth, requireFeature('checklist'), async (req: AuthenticatedRequest, res) => {
   try {
     const { nama_tas, keterangan, items } = req.body;
     const bag = await BagService.createBag({
@@ -42,7 +42,7 @@ router.post('/bags', requireAuth, async (req: AuthenticatedRequest, res) => {
 });
 
 // PUT /api/checklists/bags/:id
-router.put('/bags/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+router.put('/bags/:id', requireAuth, requireFeature('checklist'), async (req: AuthenticatedRequest, res) => {
   try {
     const bagId = String(req.params.id);
     const { nama_tas, keterangan, items } = req.body;
@@ -60,7 +60,7 @@ router.put('/bags/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
 });
 
 // DELETE /api/checklists/bags/:id
-router.delete('/bags/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+router.delete('/bags/:id', requireAuth, requireFeature('checklist'), async (req: AuthenticatedRequest, res) => {
   try {
     const bagId = String(req.params.id);
     const result = await BagService.deleteBag(bagId, req.user!.id, req.user!.name);
@@ -71,7 +71,7 @@ router.delete('/bags/:id', requireAuth, async (req: AuthenticatedRequest, res) =
 });
 
 // GET /api/checklists
-router.get('/', async (_req, res) => {
+router.get('/', requireAuth, requireFeature('checklist'), async (_req, res) => {
   try {
     const rows = await executeQuery<any>(
       "SELECT * FROM checklists WHERE inspection_type != 'BAG_TEMPLATE' ORDER BY created_at DESC LIMIT 50"
@@ -87,7 +87,7 @@ router.get('/', async (_req, res) => {
 });
 
 // POST /api/checklists
-router.post('/', requireAuth, async (req: AuthenticatedRequest, res) => {
+router.post('/', requireAuth, requireFeature('checklist'), async (req: AuthenticatedRequest, res) => {
   try {
     const { inspectionType, vehicleOrKitName, items, notes } = req.body;
     if (!items || !Array.isArray(items) || items.length === 0) {

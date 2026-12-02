@@ -11,8 +11,6 @@ export type FeatureKey =
   | 'catalog_manage'
   | 'catalog_import'
   | 'stock_in_out'
-  | 'requests_create'
-  | 'requests_manage'
   | 'checklist'
   | 'reports_view'
   | 'reports_export'
@@ -75,23 +73,9 @@ export const FEATURE_CATALOG: FeatureDefinition[] = [
     defaultRoles: ['developer', 'admin']
   },
   {
-    key: 'requests_create',
-    label: 'Ajukan Request & Tas Lapangan',
-    description: 'Mengajukan permintaan ambil, pengembalian, pembelian barang, dan template tas.',
-    category: 'Permohonan & Laporan',
-    defaultRoles: ['developer', 'admin', 'technician']
-  },
-  {
-    key: 'requests_manage',
-    label: 'Proses & Setujui Request',
-    description: 'Menyetujui, menolak, dan menyerahkan barang permohonan teknisi.',
-    category: 'Permohonan & Laporan',
-    defaultRoles: ['developer', 'admin']
-  },
-  {
     key: 'checklist',
-    label: 'Checklist Perlengkapan Lapangan',
-    description: 'Mengisi dan melihat riwayat checklist perlengkapan sebelum tugas lapangan.',
+    label: 'Checklist Tas Lapangan',
+    description: 'Melakukan pengecekan kelengkapan isi tas serta mengelola daftar tas kerja.',
     category: 'Permohonan & Laporan',
     defaultRoles: ['developer', 'admin', 'technician']
   },
@@ -213,10 +197,6 @@ export function canActOnBehalf(role?: string | null): boolean {
 }
 
 export function canOverrideOccurredAtLimit(role?: string | null): boolean {
-  return isAdminOrDev(role);
-}
-
-export function canManageRequests(role?: string | null): boolean {
   return isAdminOrDev(role);
 }
 

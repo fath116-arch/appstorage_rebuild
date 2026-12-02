@@ -1,6 +1,6 @@
-# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.3.1.5)
+# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.3.5)
 
-Dokumen ini menjelaskan model data relasional **tunggal (kanonik)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi `18_v1315_demo_mode_isolation.sql`, isolasi data demo (`is_demo` & toggle `DEMO_MODE`), isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`) dari feed mutasi barang, sistem stok kabel **Roll & Meter (`roll_meter`)** beserta `cable_usage_entries`, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), mekanisme **Reservasi, Pengembalian, Pengajuan Pembelian, Multi-Tas & Status Selesai**, **Izin Fitur Per Akun**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori/Tipe, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.3.1.5`)**.
+Dokumen ini menjelaskan model data relasional **tunggal (kanonik)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi `18_v1315_demo_mode_isolation.sql`, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`) dari feed mutasi barang, isolasi data sandbox **`DEMO_MODE` (`is_demo`)**, sistem stok kabel **Roll & Meter (`roll_meter`)** beserta `cable_usage_entries`, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), **Checklist Tas Kerja Mandiri (`Checklist Tas`)**, **Izin Fitur Per Akun (`19 FeatureKey`)**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori/Tipe, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.3.5`)**.
 
 ---
 
@@ -32,12 +32,12 @@ Menyimpan akun pengguna internal kantor dengan **3 peran kanonis** (`developer`,
 
 ### B. Skema Checklist Inspeksi, Multi-Tas Lapangan, & API Keys (`02_inventory_schema.sql`)
 
-> **Catatan Unifikasi Model Tunggal (v1.2.6+)**: Tabel awal `categories`, `items`, `transactions` (dari `02_inventory_schema.sql` + migrasi transisi `10`/`11`), `sessions` (`01`), `whatsapp_config`, dan `whatsapp_logs` hanya dipertahankan pada skema migrasi historis demi kompatibilitas upgrade. Seluruh operasional produksi v1.2.9 membaca dan menulis **hanya** ke model kanonik tunggal (`jenis`, `produk`, `tipe`, `box`, `item`, `stok_jumlah`, `transaksi`, `transaksi_detail`, `request`, `sesi`, `wa_*`).
+> **Catatan Unifikasi Model Tunggal (v1.2.6 – v1.3.5)**: Tabel awal `categories`, `items`, `transactions` (dari `02_inventory_schema.sql` + migrasi transisi `10`/`11`), `sessions` (`01`), `whatsapp_config`, `whatsapp_logs`, serta tabel historis `request` (dinonaktifkan di `v1.3.5`) hanya dipertahankan pada skema migrasi demi kompatibilitas upgrade. Seluruh operasional produksi `v1.3.5` membaca dan menulis **hanya** ke model kanonik aktif (`jenis`, `produk`, `tipe`, `box`, `item`, `stok_jumlah`, `cable_usage_entries`, `transaksi`, `transaksi_detail`, `checklists`, `sesi`, `wa_*`).
 
-#### 1. Tabel `checklists` (Inspeksi Harian & Template Multi-Tas Kerja Lapangan)
-Tabel `checklists` menjalankan dua peran melalui kolom `inspection_type`:
-- **`TOOLKIT_CHECK`** *(atau tipe inspeksi non-template lainnya)*: Catatan riwayat inspeksi kelengkapan perlengkapan harian teknisi (`GET/POST /api/checklists`).
-- **`BAG_TEMPLATE`**: Definisi paket **Multi-Tas Kerja Kantor** yang dikelola oleh `BagService` (`GET/POST/PUT/DELETE /api/checklists/bags`) dan terhubung langsung ke pilihan **Pilih Paket Tas** pada form request (`POST /api/requests/bag`).
+#### 1. Tabel `checklists` (Pengecekan Isi Tas & Template Multi-Tas Kerja Lapangan)
+Tabel `checklists` dikelola melalui menu navbar **`Checklist Tas`** (`ChecklistView.tsx`) dengan dua jenis rekaman via kolom `inspection_type`:
+- **`KEBERANGKATAN` / `KEPULANGAN` / `TOOLKIT_CHECK`**: Catatan riwayat pengecekan kelengkapan isi tas teknisi (`LENGKAP` / `KETINGGALAN` / `RUSAK`) via `GET/POST /api/checklists` tanpa memotong atau mereservasi stok gudang.
+- **`BAG_TEMPLATE`**: Definisi paket **Multi-Tas Kerja Kantor** yang dikelola oleh `BagService` (`GET/POST/PUT/DELETE /api/checklists/bags`) sebagai daftar acuan isi tas kerja teknisi.
 
 | Nama Kolom | Tipe Data | Deskripsi |
 | :--- | :--- | :--- |
@@ -93,31 +93,31 @@ Menyimpan parameter konfigurasi sistem serta daftar pola ekstraksi SN (`SN_PATTE
 - `ABSOLUTE_TIMEOUT_JAM = '720'` *(30 hari)*
 - `MAX_SESI_PER_AKUN = '50'` *(multi-perangkat diizinkan tanpa saling memutus)*
 - `REAUTH_MENIT = '15'`, `RETENSI_SAMPAH_HARI = '14'`, `CONFIRMATION_TOKEN_TTL_DETIK = '120'`
-- `CONFIRMATION_TIERS`: Pemetaan JSON Tier 0–3 (`delete_kind`, `delete_attribute`, `delete_product`, `delete_type`, `delete_box`, `delete_item`, `delete_stok_jumlah`, `request_approve`, `change_id_rule`, dsb.) *(diperbarui di migrasi `14` & v1.2.9)*
+- `CONFIRMATION_TIERS`: Pemetaan JSON Tier 0–3 (`delete_kind`, `delete_attribute`, `delete_product`, `delete_type`, `delete_box`, `delete_item`, `delete_stok_jumlah`, `adjust_cable_rolls`, `change_id_rule`, dsb.) *(diperbarui di migrasi `14`, v1.2.9, & v1.3.5)*
 - `SN_PATTERNS`: Array JSON `SNPatternRecord[]` untuk manajemen aturan regex & normalisasi `SCAN_SN` via `/api/sn-patterns`.
 - `REPORT_APPROVAL_CONFIG`: JSON konfigurasi Kop Surat (`companyName`, `divisionName`, `companyAddress`) dan 3 penandatangan **Lembar Pengesahan** (`signers` dengan `roleLabel`, `name`, `title`, dan opsi `useCurrentUser`) yang dikelola via `/api/reports/approval-config`.
 
 #### 3. Tabel `transaksi` & `transaksi_detail` (Append-Only Ledger Kanonik Format `AKT-YYYYMMDD-NNNN`)
-Mencatat seluruh mutasi dan aktivitas audit secara append-only (`04` & `12_unify_single_model_and_wib.sql`) dengan penyimpanan waktu UTC penuh.
+Mencatat seluruh mutasi dan aktivitas audit secara append-only (`04`, `12_unify_single_model_and_wib.sql`, & `17_v1310_cable_roll_meter.sql`) dengan penyimpanan waktu UTC penuh.
 
 | Nama Kolom | Tipe Data | Deskripsi |
 | :--- | :--- | :--- |
 | `id` | `VARCHAR(36)` | Primary Key transaksi |
 | `id_aktivitas` | `VARCHAR(32)` | ID Aktivitas unik harian berbasis kalender WIB (`AKT-YYYYMMDD-NNNN`) |
-| `aksi` | `VARCHAR(64)` | Jenis aksi barang/operasional (`tambah_item`, `tambah_roll_kabel`, `keluar_roll_kabel`, `pemakaian_kabel`, `batal_pemakaian_kabel`, `migrasi_kabel_legacy`, `barang_keluar`, `impor_katalog`, `ambil_request`, `ajukan_pengembalian`, `kembali_alat`, `kembalikan_request`, `selesai_request`, `buat_tas_kerja`, `ubah_tas_kerja`, `hapus_tas_kerja`, `koreksi_transaksi`, dsb.) maupun aksi user terisolasi (`USER_ACTIVITY_ACTIONS`: `login`, `logout`, `cabut_sesi_otomatis`, `deteksi_token_reuse`, `cabut_seluruh_sesi_admin`, `buat_akun`, `setujui_akun`, `tolak_akun`, `ubah_status_akun`, `ubah_akses_fitur`, `reset_sandi`, `hapus_akun` yang disaring keluar dari `/api/activities` & `/api/reports/weekly` dan dibaca via `/api/auth/user-logs`) |
+| `aksi` | `VARCHAR(64)` | Jenis aksi barang/operasional (`tambah_item`, `barang_keluar`, `kabel_masuk`, `kabel_keluar`, `koreksi_roll_kabel`, `koreksi_kabel_batch`, `resolusi_defisit_kabel`, `impor_katalog`, `cek_isi_tas`, `buat_tas_kerja`, `ubah_tas_kerja`, `hapus_tas_kerja`, `koreksi_transaksi`, dsb.) maupun aksi user terisolasi (`USER_ACTIVITY_ACTIONS`: `login`, `logout`, `cabut_sesi_otomatis`, `deteksi_token_reuse`, `cabut_seluruh_sesi_admin`, `buat_akun`, `setujui_akun`, `tolak_akun`, `ubah_status_akun`, `ubah_akses_fitur`, `reset_sandi`, `hapus_akun` yang disaring keluar dari `/api/activities` & `/api/reports/weekly` dan dibaca via `/api/auth/user-logs`) |
 | `pelaku_id` | `VARCHAR(36)` | Referensi pelaku utama |
 | `actor_id` / `actor_nama` | `VARCHAR(36)` / `VARCHAR(160)` | Pelaku lapangan sebenarnya yang menerima/menjalankan mutasi |
 | `recorded_by_id` / `recorded_by_nama` | `VARCHAR(36)` / `VARCHAR(160)` | Petugas yang mencatat transaksi di sistem |
 | `is_on_behalf` / `on_behalf_reason` | `TINYINT(1)` / `TEXT NULL` | Penanda pencatatan atas nama pengguna lain dan alasannya (min. 3 karakter) |
 | `occurred_at` / `recorded_at` | `DATETIME(3) NULL` | Waktu kejadian aktual (UTC) vs waktu pencatatan sistem (UTC) |
 | `correction_of_id` | `VARCHAR(64) NULL` | Referensi ke transaksi asal jika entri merupakan koreksi audit append-only |
-| `penyetuju_id` / `request_id` | `VARCHAR(36) NULL` | ID penyetuju dan referensi permohonan teknisi |
-| `reference_type` / `reference_number` | `VARCHAR(64)` / `VARCHAR(120)` | Kategori & nomor referensi mutasi / tiket / tas |
+| `penyetuju_id` / `request_id` | `VARCHAR(36) NULL` | ID penyetuju dan kolom kompatibilitas historis `request_id` *(NULL di alur v1.3.5)* |
+| `reference_type` / `reference_number` | `VARCHAR(64)` / `VARCHAR(120)` | Kategori & nomor referensi mutasi / tiket eksternal / tas |
 | `recipient_destination` | `VARCHAR(255) NULL` | Tujuan / teknisi / nama atau ID pelanggan / box |
-| `qty_total` / `tipe_mutasi` | `INT` / `VARCHAR(16)` | Total kuantitas & jenis mutasi (`MASUK`, `KELUAR`, `TRANSFER`, `SYSTEM`); saat dibaca lewat feed kanonik, aksi roll masuk/keluar utuh (`tambah_roll_kabel`, `keluar_roll_kabel`, `migrasi_kabel_legacy`) dinormalisasi *read-time* ke satuan `roll` dengan `meter_total` sebagai `sub_info`, sedangkan konsumsi meter FIFO (`pemakaian_kabel`, tiket kabel) tampil dalam satuan `meter` |
+| `qty_total` / `tipe_mutasi` | `INT` / `VARCHAR(16)` | Total kuantitas & jenis mutasi (`MASUK`, `KELUAR`, `TRANSFER`, `SYSTEM`) |
 | `box_asal` / `box_tujuan` | `VARCHAR(32) NULL` | Kode box penyimpanan asal & tujuan |
 | `catatan` | `TEXT NULL` | Keterangan pekerjaan / tiket / pemasangan pelanggan |
-| `source` / `external_ref` | `VARCHAR(32)` / `VARCHAR(128) NULL` | Sumber mutasi kabel (`MANUAL`, `REQUEST`, `TICKET`, `MIGRASI`) & nomor tiket eksternal |
+| `source` / `external_ref` | `VARCHAR(32)` / `VARCHAR(128) NULL` | Sumber mutasi kabel (`MANUAL`, `TICKET`) & nomor tiket eksternal |
 | `cable_tipe_id` / `on_behalf_of_user_id` | `INT UNSIGNED NULL` / `VARCHAR(36) NULL` | ID varian kabel `roll_meter` & ID pengguna lapangan penerima pemakaian kabel |
 | `tx_status` / `active_ticket_key` | `VARCHAR(24)` / `VARCHAR(190) NULL` | Status transaksi (`'AKTIF'` \| `'DIBATALKAN'`) & kunci unik anti-duplikat `(external_ref + cable_tipe_id)` selama `AKTIF` *(migrasi `17`)* |
 | `stok_minus` / `deficit_meters` / `requested_meters` | `TINYINT(1)` / `DECIMAL(12,2)` | Penanda & selisih defisit meter saat pemakaian melebihi stok roll aktif serta total meter diminta *(migrasi `17`)* |
@@ -158,35 +158,15 @@ Hierarki kanonik: **`jenis` (Kategori)** → **`atribut` / `atribut_opsi`** → 
 ### E. Skema Box, Item Fisik, Roll Kabel, & Stok Jumlah (`06_v2_stock_schema.sql`, `08`, `12`, `17`)
 
 1. **`box`**: `id`, `kode` (misal `BOX-A-01`), `keterangan`, `aktif`, `dibuat_pada`. Penghapusan (`DELETE /api/boxes/:id`) ditolak jika masih berisi stok aktif/dipesan atau request terbuka.
-2. **`item`** (Unit Fisik Ber-ID & Roll Kabel): `id`, `kode_id` (unik global), `tipe_id`, `box_id`, `status` (`'aktif'`, `'dipesan'`, `'keluar'`), `kondisi` (`'Baru'`, `'Baik'`, `'Perlu Perbaikan'`, `'Rusak'`), `catatan_kondisi`, `reserved_for_request_id`, `reserved_for_user_id`, `dibuat_pada` (UTC), serta kolom roll kabel *(migrasi `17`)*: `length_initial` (`DECIMAL(10,2) NULL`), `length_remaining` (`DECIMAL(10,2) NULL`), `roll_status` (`'UTUH'` \| `'TERBUKA'` \| `'HABIS'`), `opened_at` (`DATETIME(3) NULL`). Item berkondisi `Rusak` tidak masuk stok tersedia; untuk varian `roll_meter`, stok utama katalog, sebaran/isi Box, serta evaluasi ambang WA Alert menghitung jumlah roll aktif (**`UTUH` + `TERBUKA`**, mengecualikan `HABIS` dan `Rusak`) dengan `total_meter` dan `roll_length_default` sebagai sub-info, sedangkan konsumsi/refund tiket dan request teknisi berjalan dalam satuan **meter** tanpa mengubah baris stok legacy. Unit `per_id` `aktif` dapat dipindahkan antar Box/Tipe (`POST /api/stock/move`).
-3. **`cable_usage_entries`** *(migrasi `17_v1310_cable_roll_meter.sql` & `18_v1315_demo_mode_isolation.sql`)*: `id`, `transaction_id`, `item_id` (FK ke roll `item.id`), `meters` (`DECIMAL(10,2)`, positif saat pemotongan/penyesuaian turun dan negatif saat pengembalian/penyesuaian naik), `is_demo` (`TINYINT(1) DEFAULT 0`), `created_at` (UTC) — menyimpan jejak persis roll mana saja yang terpotong agar `revertCableUsage` dan `/api/tickets/refund` memulihkan meter ke roll asal secara akurat serta terisolasi saat `DEMO_MODE=false`.
-4. **`stok_jumlah`** (Mode `tanpa_id`): Composite PK (`tipe_id`, `box_id`), `jumlah`, `reserved_qty`, `is_demo` *(migrasi `18`)*. Sejak `v1.2.9` mendukung hapus langsung parsial/penuh/massal (`DELETE /api/stock/quantity` & `/quantity/bulk` dengan menjaga `reserved_qty` -> `sampah_hapus`) dan pemindahan antar Box dan/atau Tipe `jumlah` (`POST /api/stock/move`).
-5. **Isolasi Data Demo (`18_v1315_demo_mode_isolation.sql`)**: Seluruh tabel operasional utama (`jenis`, `produk`, `tipe`, `box`, `item`, `stok_jumlah`, `request`, `transaksi`, `transaksi_detail`, `cable_usage_entries`, `api_keys`, `ticket_consumptions`, `ticket_idempotency`, `ticket_integration_logs`) memiliki kolom penanda `is_demo TINYINT(1) NOT NULL DEFAULT 0` beserta indeks; kunci `pengaturan.DEMO_MODE` mengatur visibilitas tanpa penghapusan.
+2. **`item`** (Unit Fisik Ber-ID & Roll Kabel): `id`, `kode_id` (unik global), `tipe_id`, `box_id`, `status` (`'aktif'`, `'dipesan'`, `'keluar'`), `kondisi` (`'Baru'`, `'Baik'`, `'Perlu Perbaikan'`, `'Rusak'`), `catatan_kondisi`, `reserved_for_request_id`, `reserved_for_user_id`, `dibuat_pada` (UTC), serta kolom roll kabel *(migrasi `17`)*: `length_initial` (`DECIMAL(10,2) NULL`), `length_remaining` (`DECIMAL(10,2) NULL`), `roll_status` (`'UTUH'` \| `'TERBUKA'` \| `'HABIS'`), `opened_at` (`DATETIME(3) NULL`). Item berkondisi `Rusak` tidak masuk stok tersedia; unit `per_id` `aktif` dapat dipindahkan antar Box/Tipe (`POST /api/stock/move`).
+3. **`cable_usage_entries`** *(migrasi `17_v1310_cable_roll_meter.sql`)*: `id`, `transaction_id`, `item_id` (FK ke roll `item.id`), `meters` (`DECIMAL(10,2)`, positif saat pemotongan/penyesuaian turun dan negatif saat pengembalian/penyesuaian naik), `created_at` (UTC) — menyimpan jejak persis roll mana saja yang terpotong agar `revertCableUsage` dan `/api/tickets/refund` memulihkan meter ke roll asal secara akurat.
+4. **`stok_jumlah`** (Mode `tanpa_id`): Composite PK (`tipe_id`, `box_id`), `jumlah`, `reserved_qty`. Sejak `v1.2.9` mendukung hapus langsung parsial/penuh/massal (`DELETE /api/stock/quantity` & `/quantity/bulk` dengan menjaga `reserved_qty` -> `sampah_hapus`) dan pemindahan antar Box dan/atau Tipe `jumlah` (`POST /api/stock/move`).
 
 ---
 
-### F. Skema Siklus Request Teknisi (`07_v2_request_schema.sql`, `12` & `13_purchase_wa4_and_report_config.sql`)
+### F. Tabel Historis `request` (`07_v2_request_schema.sql`, `12`, `13` — Dinonaktifkan pada `v1.3.5`)
 
-Tabel `request` mengelola seluruh siklus:
-- **Alur Ambil (`request_type = 'ambil'`)**: `diajukan` *(atau `menunggu`)* → `disetujui` *(reservasi)* → `diambil` → `dikembalikan` *(wajib untuk `Alat`)* | `selesai` *(khusus `Barang Habis Pakai` terpakai pelanggan)* | `ditolak` | `dibatalkan`.
-- **Alur Pengajuan Pengembalian (`request_type = 'kembalikan'`)**: Pengajuan mengacu ke request pengambilan asal via kolom `transaction_out_id` (`req-...`) dengan `return_condition` terpetakan (`Baru` / `Baik` / `Rusak`) dan `return_box_id` tujuan; saat gudang menjalankan `POST /api/requests/:id/return`, baik request pengajuan maupun request asal ditutup ke status `'dikembalikan'`.
-- **Alur Pengajuan Pembelian Barang (`request_type = 'beli'`)**: Pengajuan pembelian dari katalog (`tipe_id`) maupun barang baru non-katalog (`tipe_id = NULL`, mengisi `purchase_item_name` & opsional `purchase_estimated_price`). Alur status `diajukan` → `disetujui` *(persetujuan admin/gudang tanpa memotong/mereservasi stok fisik)* → `selesai` (`return_condition = 'Dibeli'`, via `POST /api/requests/:id/complete`). Hanya jenis `beli` yang memicu notifikasi WhatsApp.
-- **Alur `Selesai (Terpakai Pelanggan)` (`POST /api/requests/:id/complete`)**: Mengubah status menjadi `'selesai'`, mengisi `returned_at` (UTC), `returned_by_id`, `return_condition = 'Terpakai'`, dan `return_notes = 'Pelanggan: <Nama/ID> | Pemasangan: <Catatan>'`.
-
-| Nama Kolom | Tipe Data | Deskripsi |
-| :--- | :--- | :--- |
-| `id` | `VARCHAR(36)` | Primary Key permohonan |
-| `pemohon_id` / `actor_id` / `recorded_by_id` | `VARCHAR(36)` | Teknisi pemohon, pelaku lapangan, & petugas pencatat |
-| `penyetuju_id` | `VARCHAR(36) NULL` | Pengelola yang menyetujui / menolak / memverifikasi |
-| `request_type` | `VARCHAR(16)` | Jenis request: `'ambil'`, `'kembalikan'`, atau `'beli'` *(migrasi `13`)* |
-| `tipe_id` / `box_id` / `kode_id` / `jumlah` | `INT NULL` / `VARCHAR` | Target varian tipe (`NULL` jika pembelian barang baru), box, SN opsional, & kuantitas |
-| `purchase_item_name` / `purchase_estimated_price` | `VARCHAR(200) NULL` / `DECIMAL(14,2) NULL` | Nama barang baru non-katalog & estimasi harga satuan/pengajuan opsional *(migrasi `13`)* |
-| `alasan` / `catatan_penolakan` | `TEXT` | Alasan permohonan (memuat tag `[Tas: <Nama>]` untuk paket tas) & catatan penolakan |
-| `status` | `VARCHAR(32)` | `'diajukan'`, `'menunggu'`, `'disetujui'`, `'diambil'`, `'dikembalikan'`, `'selesai'`, `'ditolak'`, `'dibatalkan'` |
-| `taken_at` / `returned_at` | `DATETIME(3) NULL` | Waktu serah terima (`diambil`) & waktu kembali / selesai pemakaian (UTC) |
-| `returned_by_id` | `VARCHAR(36) NULL` | ID petugas/teknisi yang memverifikasi pengembalian atau menyelesaikan pemakaian |
-| `return_condition` / `return_notes` / `return_box_id` | `VARCHAR(32)` / `TEXT` / `VARCHAR(36)` | Kondisi kembali (`Baru`/`Baik`/`Perlu Perbaikan`/`Rusak`), `'Terpakai'`, atau `'Dibeli'`, catatan, & box tujuan |
-| `allocated_item_ids` / `transaction_out_id` / `transaction_in_id` | `TEXT` / `VARCHAR(64)` | JSON ID item dialokasi, referensi transaksi keluar (atau `origin_request_id` pada pengajuan `kembalikan`), & referensi transaksi kembali |
+> **Status Rilis `v1.3.5`**: Fitur UI dan seluruh endpoint `/api/requests/*` (`RequestService`, `TechnicianRequestsView`) telah **dihapus** pada versi `1.3.5` agar alur kerja gudang langsung dan lebih cepat, sedangkan pemeriksaan perlengkapan tas dipindahkan ke menu navbar **`Checklist Tas`** (`/api/checklists/*`). Tabel `request` beserta kolomnya pada migrasi `07`/`12`/`13` tetap dipertahankan sebagai skema database historis agar database eksisting tetap aman saat upgrade tanpa menghapus riwayat lama.
 
 ---
 
@@ -198,6 +178,15 @@ Tabel `request` mengelola seluruh siklus:
 2. **`wa_thresholds`**: Konfigurasi ambang berjenjang (`level`: `'produk'` | `'tipe'`, `produk_id`, `tipe_id`, `low_stock_threshold`, `early_warning_threshold`, `is_watchlist`). Resolusi prioritas: **Tipe > Produk > Global**.
 3. **`wa_alert_status`**: Status anti-duplikat per target (`target_type`: `'item'` | `'tipe'` | `'produk'`, `target_id`, `current_status`, `last_alert_status`, `last_alert_sent_at`, `pending_in_queue`).
 4. **`wa_delivery_logs`**: Riwayat pengiriman alert (`id`, `sent_at`, `trigger_type`, `recipients`, `message_snippet`, `summary_counts`, `fonnte_status`, `fonnte_response`, `operator_id`).
+
+---
+
+### H. Skema Isolasi Data Demo (`18_v1315_demo_mode_isolation.sql` & `DemoDataService`)
+
+Migrasi aditif `18_v1315_demo_mode_isolation.sql` menambahkan kolom terindeks **`is_demo TINYINT(1) NOT NULL DEFAULT 0`** pada **14 tabel operasional & integrasi**: `jenis`, `produk`, `tipe`, `box`, `item`, `stok_jumlah`, `request`, `transaksi`, `transaksi_detail`, `cable_usage_entries`, `api_keys`, `ticket_consumptions`, `ticket_idempotency`, dan `ticket_integration_logs`.
+- **`DEMO_MODE=true`**: Seluruh entitas `is_demo = 1` (katalog sandbox, box `DEMO-BOX-01`, roll kabel `DM-KBL1C`, mutasi `AKT-DEMO-*`, dan sandbox API Key) tampil bersama data asli.
+- **`DEMO_MODE=false`**: Seluruh kueri baca Katalog, Stok, Pencarian, Laporan, Ledger, maupun webhook `/api/tickets/*` & `/api/integrasi/ticket/*` otomatis memfilter keluar baris `is_demo = 1` (API Key demo ditolak HTTP `401`) **tanpa menghapus data** dari database.
+- **Pembersihan Selektif (`npm run demo:clean`)**: Menghapus **hanya** baris `is_demo = 1` secara atomik dengan pratinjau `--dry-run` dan penjaga produksi `--allow-production`, sehingga data produksi (`is_demo = 0`) tetap utuh 100%.
 
 ---
 

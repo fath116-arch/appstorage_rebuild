@@ -1,19 +1,33 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.3.1.5-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.3.5-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
 ---
 
-## 🚀 [v1.3.1.5] - Isolasi Data Demo (`DEMO_MODE`), Data Demo Kabel Roll & Meter, & Skrip `demo:seed` / `demo:clean` - 2026-12-01
-- **1. Migrasi `18_v1315_demo_mode_isolation.sql` (`migrator.ts`, `memoryHandlers/`)**:
-  - Menambahkan kolom `is_demo TINYINT(1) NOT NULL DEFAULT 0` beserta indeks pada tabel katalog, stok/box, `request`, `transaksi`, `transaksi_detail`, `cable_usage_entries`, dan integrasi tiket (`api_keys`, `ticket_consumptions`, `ticket_idempotency`, `ticket_integration_logs`) setelah migrasi `17_v1310_cable_roll_meter.sql`.
-- **2. Isolasi Penuh `DEMO_MODE` Hingga Sistem Kabel Roll & Meter (`cableStockService.ts`, `cableTicketIntegration.ts`, `ticketIntegration.ts`)**:
-  - Menyaring entitas `is_demo = 1` saat `DEMO_MODE=false` di seluruh layanan katalog, stok, roll kabel (`roll_meter`), alert defisit, request, ledger, `/api/tickets/*`, dan `/api/integrasi/ticket/*`, sekaligus mempropagandakan penanda `is_demo` ke transaksi/`cable_usage_entries` ketika memproses varian kabel demo.
-- **3. Seed & Clean Data Demo Kabel Roll (`DemoDataService`, `demoSeed.ts`, `demoClean.ts`)**:
-  - Menambahkan data demo varian kabel **`Dropcore FTTH 1 Core [DEMO]` / `Precon / Roll 1000m [DEMO]`** (`DM-KBL1C`), 2 roll (`UTUH` 1000m & `TERBUKA` 750m), entri `cable_usage_entries`, dan log tiket `DEMO-KBL-001` serta pembersihannya dengan guard produksi & preview dry-run.
-- **4. Sinkronisasi Versi & Verifikasi**: Memperbarui versi web & API ke **`v1.3.1.5`**, memverifikasi `demoModeAndScripts.test.ts`, `v1310CableRollMeter.test.ts`, suite regresi, `npm run lint`, dan `npm run build`.
+## 🚀 [v1.3.5] - Penyederhanaan Alur Gudang, Penggabungan Laporan & Aktifitas, Navbar Mobile Input Tengah, Global Search Header, & Penghapusan Request/Migrasi Kabel - 2026-12-02
+- **1. Penghapusan Fitur Migrasi Data Kabel Lama (`CableLegacyMigrationModal.tsx`, `routes/catalog.ts`, `cableStockService.ts`)**:
+  - Menghapus modal `CableLegacyMigrationModal.tsx`, endpoint `POST /api/catalog/cable/migrate`, serta metode `CableStockService.migrateLegacyCableStock` setelah fondasi stok kabel `roll_meter` selesai diterapkan.
+- **2. Pembersihan Penanda Database & Kantor di Header & Footer (`Navbar.tsx`, `App.tsx`, `UserRoleSwitcher.tsx`)**:
+  - Menghapus seluruh label/badge `MariaDB`, `Kantor Pusat ISP`, dan `Satu Kantor Tunggal` dari header maupun footer (versi desktop maupun mobile); seluruh keterangan dan konfigurasi koneksi database kini hanya tampil di menu **Setting → Database MariaDB & Backup**.
+- **3. Penghapusan Fitur `Request` & Konversi `Checklist Tas` ke Menu Utama Navbar (`ChecklistView.tsx`)**:
+  - Menghapus antarmuka `TechnicianRequestsView`, `RequestService`, dan seluruh endpoint `/api/requests/*` yang jarang digunakan agar alur operasional gudang lebih ringkas dan cepat.
+  - Memindahkan fitur Checklist menjadi menu utama navbar **`Checklist Tas`** (`checklist`) yang difokuskan khusus untuk melakukan pengecekan isi tas kerja (`Pengecekan Isi Tas`, `Kelola Tas Kantor` `BAG_TEMPLATE`, dan `Riwayat Pengecekan Tas`) tanpa memotong atau mereservasi stok gudang.
+- **4. Satu Search Bar Global di Header (`Navbar.tsx`, `InventoryContext.tsx`)**:
+  - Menghapus kotak pencarian lokal pada halaman **Katalog** (Produk & Varian, Jelajah Kategori, Storage Box, serta Kelola & Pengaturan Kartu 01 & 03), Tab **Laporan**, dan Tab **Log Aktifitas**, menggantinya dengan **satu Search Bar Global di Header** (inline di desktop, tombol ekspansi di mobile).
+  - Search Bar Global menyaring langsung tab aktif sekaligus menampilkan **dropdown hasil cepat lintas menu** (*Produk/Varian*, *Storage Box*, *Log Aktifitas Masuk/Keluar*, *Laporan Mingguan*) lengkap dengan tombol reset cepat.
+- **5. Penggabungan `Laporan & Aktifitas` (2 Tab) & Penataan Navbar Mobile dengan `Input` di Tengah (`ReportsAndActivityView.tsx`, `MobileInputScanSheet.tsx`, `Navbar.tsx`, `TransactionHistory.tsx`)**:
+  - Menggabungkan menu **Laporan** dan **Masuk/Keluar** menjadi satu menu navbar **`Laporan & Aktifitas`** (`reports-activity`) dengan 2 subtab internal (**Laporan** & **Log Aktifitas**), sehingga navbar utama desktop berisi **5 menu** (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting` — dan `4` menu untuk Teknisi).
+  - Pada tampilan mobile (`< md`), menu **`Setting`** dipindahkan ke dropdown menu header (*Master Dropdown Aplikasi* & *User Profile Dropdown*) agar slot tengah navbar bawah diisi tombol aksi cepat **`Input`** (`MobileInputScanSheet.tsx`: *Input Barang Masuk + Scan SN*, *Catat Barang Keluar + Scan*, dan *Scan Barcode/QR Cari Barang & Box* untuk semua peran termasuk Teknisi).
+  - Menyelaraskan judul tampilan log mutasi menjadi **`Log Aktifitas Barang Masuk & Keluar`** dengan tombol input/output yang dibatasi izin `stock_in_out` / `catalog_manage`.
+- **6. Retensi Pustaka Animasi `motion`**:
+  - Mempertahankan paket **`motion`** (`^12.23.24`) yang sudah terintegrasi di aplikasi dan membatalkan rencana penerapan GSAP demi menjaga ukuran bundle tetap ringan serta keseragaman transisi UI.
+- **7. Isolasi `DEMO_MODE`, Skrip CLI `demo:seed` & `demo:clean`, serta Modularisasi Layanan (`18_v1315_demo_mode_isolation.sql`, `DemoDataService`, `SystemCheckPanel.tsx`)**:
+  - Menambahkan migrasi aditif `18_v1315_demo_mode_isolation.sql` (kolom `is_demo TINYINT(1) DEFAULT 0` + indeks di 14 tabel katalog, stok, kabel roll, ledger, & integrasi tiket) beserta konfigurasi `.env` `DEMO_MODE=true|false`, endpoint `GET/POST /api/setup/demo-mode`, dan toggle **Mode Demo** pada panel Setting 01 (`SystemCheckPanel.tsx`) untuk menyembunyikan atau memunculkan data demo tanpa menghapus data asli (`is_demo = 0`).
+  - Menambahkan skrip CLI `npm run demo:seed` (`demoSeed.ts`) dan `npm run demo:clean` (`demoClean.ts` dengan proteksi `--dry-run`, konfirmasi `--yes`, & blokir produksi `--allow-production`), serta memodularisasi helper katalog (`catalogHelpers/`), stok (`stockHelpers/`), integrasi tiket (`ticketIntegrationHelpers/`), komponen `catalog/` & `tickets/`, serta `cableStockDisplay.ts`.
+- **8. Sinkronisasi Versi & Verifikasi (`version.ts`, `server.ts`, `package.json`, `docs/`)**:
+  - Memperbarui versi proyek menjadi **`1.3.5`** / **`v1.3.5`** (`package.json` root/frontend/backend, `version.ts`, `/api/health`) beserta seluruh dokumentasi teknis dan panduan pengguna, serta memverifikasi `demoModeAndScripts.test.ts` (**48/48 PASS**), `v1310CableRollMeter.test.ts` (**31/31 PASS**), `npm run build`, dan `npm run lint`.
 
 ---
 
@@ -37,12 +51,8 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 - **2. Paritas Migrasi, Memori, & Simulator (`migrator.ts`, `memoryStore.ts`, `legacyMemory.ts`, `ticketIntegration.ts`)**:
   - Mendaftarkan `16_v1211_ticket_idempotency.sql` pada `MIGRATION_FILES`, menambah store `ticket_consumptions` + `crypto.timingSafeEqual` SHA-256 pada `legacyMemory.ts`, dan mencegah log ganda saat replay idempoten di `/api/tickets/simulate`.
 - **3. Sinkronisasi UI, Tampilan Versi Web, & Dokumentasi (`TicketIntegrationHub.tsx`, `version.ts`, `docs/`)**:
-  - Memperbarui pengecekan respons `ok`/`duplicate`, pemilihan SN aktif otomatis & kunci `quantity = 1` pada Simulator, tampilan versi web `v1.3.0.2` di `version.ts` & `/api/health`, serta memperbarui `docs/INTEGRASI_TIKET.md`, `docs/DATA.md`, `docs/STATUS.md`, `docs/SKRIP_CLI.md`, dan `docs/DEPLOY.md`.
-- **4. Isolasi `DEMO_MODE`, Skrip `demo:seed` & `demo:clean`, & Modularisasi Kode (`17_v1302_demo_mode_isolation.sql`, `DemoDataService`, `demoMode.ts`)**:
-  - Menambahkan kolom `is_demo` di seluruh tabel operasional (katalog, stok/box, request, ledger, & tiket) bersama toggle `DEMO_MODE` (`GET/POST /api/setup/demo-mode` + kartu kontrol di **Setting → Status Sistem**).
-  - Menambahkan `npm run demo:seed` dan `npm run demo:clean` (MariaDB + Memori) dengan pratinjau *dry-run*, konfirmasi wajib, proteksi lingkungan produksi (`--allow-production`), serta pembersihan selektif khusus `is_demo = 1` & log terkaitnya.
-  - Memecah 5 berkas terpanjang menjadi sub-modul ringkas dan membersihkan berkas/aset tak terpakai.
-- **5. Verifikasi**: `demoModeAndScripts.test.ts` (**43/43 LULUS**), `v1210TicketAndCatalog.test.ts` (**30/30 LULUS**), `v1211TicketEnhancements.test.ts` (**22/22 LULUS**), `v129CatalogAndStock.test.ts` (**17/17 LULUS**), `systemSetup.test.ts`, `npm run lint`, & `npm run build` lulus 100%.
+  - Memperbarui pengecekan respons `ok`/`duplicate`, pemilihan SN aktif otomatis & kunci `quantity = 1` pada Simulator, tampilan versi web `v1.3.0.2` di `version.ts` & `/api/health`, serta memperbarui `docs/INTEGRASI_TIKET.md`, `docs/DATA.md`, `docs/STATUS.md`, dan `docs/DEPLOY.md`.
+- **4. Verifikasi**: `v1210TicketAndCatalog.test.ts` (**30/30 LULUS**), `v1211TicketEnhancements.test.ts` (**22/22 LULUS**), `npm run lint`, & `npm run build` lulus 100%.
 
 ---
 

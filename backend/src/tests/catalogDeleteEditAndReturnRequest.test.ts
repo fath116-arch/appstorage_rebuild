@@ -1,16 +1,14 @@
 /**
  * Test Suite: Hapus & Modifikasi Katalog (Kategori, Atribut, Produk, Box)
- *             + Request Pengembalian Barang ("Kembalikan") dengan 3 Kondisi Terpetakan
  */
 
 import { initDatabase } from '../db/database';
 import { CatalogService } from '../services/catalogService';
 import { StockService } from '../services/stockService';
-import { RequestService } from '../services/requestService';
 
 async function runTests() {
   console.log('================================================================');
-  console.log('  PENGUJIAN HAPUS/EDIT KATALOG & REQUEST PENGEMBALIAN BARANG');
+  console.log('  PENGUJIAN HAPUS/EDIT KATALOG & PROTEKSI STOK AKTIF');
   console.log('================================================================');
 
   let passed = 0;
@@ -29,9 +27,6 @@ async function runTests() {
   await initDatabase();
 
   const adminUser = { id: 'usr-admin-demo', role: 'admin' };
-  const warehouseUser = { id: 'usr-wh-demo', role: 'warehouse_admin' };
-  const techUser = { id: 'usr-tek-demo', role: 'technician' };
-  const otherTechUser = { id: 'usr-tek-2', role: 'technician' };
   const suffix = Date.now().toString().slice(-6);
 
   try {
@@ -203,141 +198,34 @@ async function runTests() {
     assert(delProdFail.success === false, 'deleteProduk menolak penghapusan produk dengan stok aktif');
 
     // ------------------------------------------------------------------
-    // 7. Uji Alur Request Ambil -> Pickup -> Ajukan Kembalikan -> Verifikasi Gudang
+    // 7. Uji Hapus Box Kosong, Hapus Produk Kosong, & Hapus Kategori Kosong
     // ------------------------------------------------------------------
-    const reqAmbil = await RequestService.createRequest({
-      pemohonId: techUser.id,
-      requestType: 'ambil',
-      tipeId: tipeFluke.id,
-      kodeId: kodeTool,
-      alasan: 'Splicing backbone cluster timur'
-    });
+    const delBox2Empty = await StockService.deleteBox(box2.id, adminUser.id);
+    assert(delBox2Empty.success === true, 'deleteBox berhasil menghapus Box 2 yang kosong');
 
-    await RequestService.approveRequest({
-      requestId: reqAmbil.id,
-      penyetujuId: warehouseUser.id
-    });
-
-    await RequestService.pickupRequest({
-      requestId: reqAmbil.id,
-      recordedById: warehouseUser.id,
-      recordedByRole: warehouseUser.role,
-      catatan: 'Diambil teknisi'
-    });
-
-    // Tolak pengajuan kembalikan oleh teknisi lain
-    let wrongActorReturnError = false;
-    try {
-      await RequestService.createRequest({
-        pemohonId: otherTechUser.id,
-        requestType: 'kembalikan',
-        originRequestId: reqAmbil.id,
-        returnCondition: 'Baik',
-        returnBoxId: box2.id
-      });
-    } catch {
-      wrongActorReturnError = true;
-    }
-    assert(wrongActorReturnError, 'Pengajuan kembalikan ditolak jika origin dimiliki teknisi lain');
-
-    // Ajukan pengembalian dengan kondisi terpetakan ('Baik' <- Normal, 'Baru' <- Belum Terpakai, 'Rusak' <- Rusak)
-    const reqKembalikan = await RequestService.createRequest({
-      pemohonId: techUser.id,
-      requestType: 'kembalikan',
-      originRequestId: reqAmbil.id,
-      returnCondition: 'Rusak',
-      returnBoxId: box2.id,
-      returnNotes: 'Port laser buram setelah terjatuh di lapangan'
-    });
-
-    assert(
-      reqKembalikan.status === 'diajukan' &&
-      reqKembalikan.request_type === 'kembalikan' &&
-      reqKembalikan.origin_request_id === reqAmbil.id &&
-      reqKembalikan.return_condition === 'Rusak',
-      'Pengajuan request kembalikan berhasil dibuat dengan status diajukan & origin_request_id terhubung'
-    );
-
-    // Cek held list menandai has_pending_return = true
-    const heldList = await RequestService.listHeldByTechnicians({ actorId: techUser.id });
-    const heldOrigin = heldList.find(h => h.id === reqAmbil.id);
-    assert(heldOrigin?.has_pending_return === true, 'Barang di tangan teknisi ditandai has_pending_return=true saat ada request kembalikan aktif');
-
-    // Cegah pengajuan kembalikan duplikat untuk barang yang sama
-    let dupReturnError = false;
-    try {
-      await RequestService.createRequest({
-        pemohonId: techUser.id,
-        requestType: 'kembalikan',
-        originRequestId: reqAmbil.id,
-        returnCondition: 'Baru',
-        returnBoxId: box2.id
-      });
-    } catch {
-      dupReturnError = true;
-    }
-    assert(dupReturnError, 'Pengajuan kembalikan ganda untuk barang yang sedang menunggu verifikasi ditolak');
-
-    // Cegah approveRequest (alur ambil) pada request bertipe kembalikan
-    let approveReturnBlocked = false;
-    try {
-      await RequestService.approveRequest({
-        requestId: reqKembalikan.id,
-        penyetujuId: warehouseUser.id
-      });
-    } catch {
-      approveReturnBlocked = true;
-    }
-    assert(approveReturnBlocked, 'approveRequest (alur ambil) menolak request bertipe kembalikan');
-
-    // Gudang memverifikasi dan menerima pengembalian via returnRequest(reqKembalikan.id)
-    const verifyRes = await RequestService.returnRequest({
-      requestId: reqKembalikan.id,
-      recordedById: warehouseUser.id,
-      recordedByRole: warehouseUser.role,
-      returnCondition: 'Rusak',
-      returnBoxId: box2.id,
-      returnNotes: 'Diverifikasi gudang, masuk antrian servis'
-    });
-    assert(verifyRes.success === true, 'Verifikasi & terima pengembalian oleh gudang berhasil');
-
-    const retAfter = await RequestService.getRequestById(reqKembalikan.id);
-    const originAfter = await RequestService.getRequestById(reqAmbil.id);
-    const itemAfter = await StockService.checkDuplicateKodeId(kodeTool);
-    assert(
-      retAfter?.status === 'dikembalikan' && originAfter?.status === 'dikembalikan',
-      'Status request pengembalian DAN request pengambilan asal keduanya berubah menjadi DIKEMBALIKAN'
-    );
-    assert(
-      itemAfter.item?.status === 'aktif' &&
-      itemAfter.item?.kondisi === 'Rusak' &&
-      itemAfter.item?.box_id === box2.id,
-      'Item fisik kembali AKTIF dengan kondisi terverifikasi (Rusak) di Box tujuan baru (BX2)'
-    );
-
-    // ------------------------------------------------------------------
-    // 8. Uji Hapus Box Kosong, Hapus Produk Kosong, & Hapus Kategori Kosong
-    // ------------------------------------------------------------------
-    const delBox1Empty = await StockService.deleteBox(box1.id, adminUser.id);
-    assert(delBox1Empty.success === true, 'deleteBox berhasil menghapus Box 1 setelah tidak ada stok & request terbuka');
-
-    // Perbarui kondisi alat dari Rusak ke Baik lalu keluarkan dari Box 2 agar Box & Produk kosong dan bisa dihapus
+    // Perbarui kondisi alat menjadi Rusak lalu Baik lalu keluarkan dari Box 1 agar Box & Produk kosong dan bisa dihapus
     await StockService.updateKondisiItem({
-      itemId: itemAfter.item!.id,
+      itemId: kodeTool,
+      kondisi: 'Rusak',
+      catatanKondisi: 'Kalibrasi sementara',
+      userId: adminUser.id
+    });
+    await StockService.updateKondisiItem({
+      itemId: kodeTool,
       kondisi: 'Baik',
       catatanKondisi: 'Selesai perbaikan kalibrasi',
       userId: adminUser.id
     });
     await StockService.barangKeluarSingle({
-      itemId: itemAfter.item!.id,
+      kodeId: kodeTool,
       userId: adminUser.id,
       catatan: 'Dipindahkan ke stok proyek luar'
     });
-    const delBox2Empty = await StockService.deleteBox(box2.id, adminUser.id);
-    assert(delBox2Empty.success === true, 'deleteBox berhasil menghapus Box 2 setelah item dikeluarkan');
+    const delBox1Empty = await StockService.deleteBox(box1.id, adminUser.id);
+    assert(delBox1Empty.success === true, 'deleteBox berhasil menghapus Box 1 setelah item dikeluarkan');
 
     const delProdOk = await CatalogService.deleteProduk(prod.id, adminUser.id);
-    assert(delProdOk.success === true, 'deleteProduk berhasil memindahkan produk tanpa stok/request aktif ke Sampah');
+    assert(delProdOk.success === true, 'deleteProduk berhasil memindahkan produk tanpa stok aktif ke Sampah');
 
     const delJenisAfter = await CatalogService.deleteJenis(jenisA.id, adminUser.id);
     assert(delJenisAfter.success === true, 'deleteJenis berhasil menghapus kategori setelah tidak ada produk aktif');

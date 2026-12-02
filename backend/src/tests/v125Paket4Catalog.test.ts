@@ -6,7 +6,6 @@
 import { executeQuery, initDatabase, memoryStore } from '../db/database';
 import { CatalogService } from '../services/catalogService';
 import { StockService } from '../services/stockService';
-import { RequestService } from '../services/requestService';
 import crypto from 'crypto';
 
 interface TestResult {
@@ -225,79 +224,17 @@ async function runTestSuite() {
     }
   });
 
-  // 9. Test Request Teknisi Menolak Item Rusak
-  await test('RequestService.createRequest menolak jika kode_id yang diminta berkondisi Rusak', async () => {
-    let errorThrown = false;
-    try {
-      await RequestService.createRequest({
-        pemohonId: testUserId,
-        tipeId: tipeId,
-        kodeId: itemRusakId, // Item yang berstatus Rusak!
-        jumlah: 1,
-        alasan: 'Uji request item rusak'
-      });
-    } catch (err: any) {
-      errorThrown = true;
-      if (!err.message.includes('kondisi Rusak')) {
-        throw new Error(`Pesan error tidak sesuai: ${err.message}`);
-      }
-    }
-
-    if (!errorThrown) {
-      throw new Error('createRequest seharusnya menolak item dengan kondisi Rusak');
-    }
-  });
-
-  // 10. Test Request Teknisi Berhasil Memilih Item Baik / Non-Rusak
-  let validRequestId: string = '';
-  await test('RequestService.createRequest berhasil jika kode_id yang dipilih bukan Rusak', async () => {
-    const req = await RequestService.createRequest({
-      pemohonId: testUserId,
-      tipeId: tipeId,
-      kodeId: itemBaikId, // Item berstatus Baru
-      jumlah: 1,
-      alasan: 'Permohonan teknisi untuk item dalam kondisi baik'
+  // 9. Test Barang Keluar & Restore Item dari Arsip dengan Input Kondisi Baru
+  await test('StockService.barangKeluarSingle + restoreItemFromArchive menerima kondisi dan catatan_kondisi saat dikembalikan ke stok aktif', async () => {
+    const outRes = await StockService.barangKeluarSingle({
+      kodeId: itemBaikId,
+      userId: testUserId,
+      catatan: 'Penggunaan alat uji paket 4'
     });
-
-    if (!req || (req.status !== 'diajukan' && req.status !== 'menunggu')) {
-      throw new Error(`Gagal membuat request valid (status: ${req?.status})`);
-    }
-    validRequestId = req.id;
-  });
-
-  // 11. Test Persetujuan Request & Penyerahan (Pickup -> keluar) Memastikan Non-Rusak
-  await test('RequestService.approveRequest + pickupRequest berhasil memproses request item non-rusak', async () => {
-    const approvalRes = await RequestService.approveRequest({
-      requestId: validRequestId,
-      penyetujuId: testUserId
-    });
-
-    if (!approvalRes.success) {
-      throw new Error(`Approval gagal: ${JSON.stringify(approvalRes)}`);
+    if (!outRes.success) {
+      throw new Error(`Barang keluar gagal: ${JSON.stringify(outRes)}`);
     }
 
-    const checkReserved = await StockService.checkDuplicateKodeId(itemBaikId);
-    if (checkReserved.item?.status !== 'dipesan') {
-      throw new Error(`Item ${itemBaikId} harusnya berstatus 'dipesan' setelah disetujui, didapat '${checkReserved.item?.status}'`);
-    }
-
-    const pickupRes = await RequestService.pickupRequest({
-      requestId: validRequestId,
-      recordedById: testUserId,
-      recordedByRole: 'admin'
-    });
-    if (!pickupRes.success) {
-      throw new Error(`Pickup gagal: ${JSON.stringify(pickupRes)}`);
-    }
-
-    const checkOut = await StockService.checkDuplicateKodeId(itemBaikId);
-    if (checkOut.item?.status !== 'keluar') {
-      throw new Error(`Item ${itemBaikId} harusnya berstatus 'keluar' setelah diserahkan, didapat '${checkOut.item?.status}'`);
-    }
-  });
-
-  // 12. Test Restore Item dari Arsip dengan Input Kondisi Baru
-  await test('StockService.restoreItemFromArchive menerima kondisi dan catatan_kondisi saat dikembalikan ke stok aktif', async () => {
     const restoreRes = await StockService.restoreItemFromArchive({
       kodeId: itemBaikId,
       targetBoxId: testBoxId,

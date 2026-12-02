@@ -20,7 +20,6 @@ import whatsappRoutes from './routes/whatsapp';
 import catalogRoutes from './routes/catalog';
 import boxRoutes from './routes/box';
 import stockRoutes from './routes/stock';
-import requestRoutes from './routes/request';
 import snPatternsRoutes from './routes/snPatterns';
 import setupRoutes from './routes/setup';
 import importRoutes from './routes/import';
@@ -85,7 +84,7 @@ async function startServer() {
     res.json({
       status: 'healthy',
       app: 'FieldOps IT Inventory',
-      version: '1.3.1.5',
+      version: '1.3.5',
       buildId: buildMeta.buildId,
       builtAt: buildMeta.builtAt || null,
       database: 'MariaDB 11.x (Single Canonical Model, UTC)',
@@ -105,7 +104,6 @@ async function startServer() {
   app.use('/api/catalog', catalogRoutes);
   app.use('/api/boxes', boxRoutes);
   app.use('/api/stock', stockRoutes);
-  app.use('/api/requests', requestRoutes);
   app.use('/api/sn-patterns', snPatternsRoutes);
   app.use('/api/setup', setupRoutes);
   app.use('/api/import', importRoutes);

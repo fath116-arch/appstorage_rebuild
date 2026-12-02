@@ -13,7 +13,6 @@ import { initDatabase } from '../db/database';
 import { CatalogService } from '../services/catalogService';
 import { StockService } from '../services/stockService';
 import { ActivityLogService } from '../services/activityLogService';
-import { RequestService } from '../services/requestService';
 import {
   getWibDateKey,
   getWibWeekRange,
@@ -213,13 +212,8 @@ async function runCanonicalTests() {
     assert(rusakBlocked, 'Barang Keluar menolak item berkondisi Rusak');
 
     // Guard Output 2: Item Dipesan tanpa requestId ditolak
-    const reqRes = await RequestService.createRequest({
-      pemohonId: 'usr-tek-demo',
-      tipeId: tipe.id,
-      kodeId: snReserved,
-      alasan: 'Pasang baru pelanggan'
-    });
-    await RequestService.approveRequest({ requestId: reqRes.id, penyetujuId: 'usr-wh-demo' });
+    const dupReserved = await StockService.checkDuplicateKodeId(snReserved);
+    await executeQuery('UPDATE item SET status = ? WHERE id = ?', ['dipesan', dupReserved.item!.id]);
 
     let dipesanBlocked = false;
     try {

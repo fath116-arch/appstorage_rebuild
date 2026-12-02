@@ -26,7 +26,7 @@ import {
   Unlock
 } from 'lucide-react';
 import { Jenis, Produk, Tipe } from '../../services/catalogApi';
-import { getProductCableAggregate, getTipeCableDisplay } from '../../utils/cableStockDisplay';
+import { useInventory } from '../../context/InventoryContext';
 import {
   CatalogDisplayToolbar,
   CatalogPaginationFooter,
@@ -117,8 +117,9 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
   onOpenRestore,
   trashCount = 0,
 }) => {
+  const { globalSearchQuery, setGlobalSearchQuery } = useInventory();
+
   // Card 1 State: Produk & Varian filter + bulk move destination
-  const [prodSearch, setProdSearch] = useState('');
   const [prodCategoryFilter, setProdCategoryFilter] = useState<string>('ALL');
   const [bulkMoveTargetJenisId, setBulkMoveTargetJenisId] = useState<string>('');
   const [bulkMovingProducts, setBulkMovingProducts] = useState(false);
@@ -131,9 +132,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
   const [selectedToAssignProdIds, setSelectedToAssignProdIds] = useState<number[]>([]);
   const [assigningMembers, setAssigningMembers] = useState(false);
 
-  // Card 3 State: Storage Box quick filter
-  const [boxSearch, setBoxSearch] = useState('');
-
   // Mode Tampilan & Batch Data (10 / 25 / 50 / 100) untuk tiap kartu Kelola
   const prodDisplay = useCatalogDisplayState('catalog_manage_produk', 'list', 25);
   const catDisplay = useCatalogDisplayState('catalog_manage_kategori', 'list', 25);
@@ -141,11 +139,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
   useEffect(() => {
     prodDisplay.resetPage();
-  }, [prodSearch, prodCategoryFilter, prodDisplay.resetPage]);
+  }, [globalSearchQuery, prodCategoryFilter, prodDisplay.resetPage]);
 
   useEffect(() => {
     boxDisplay.resetPage();
-  }, [boxSearch, boxDisplay.resetPage]);
+  }, [globalSearchQuery, boxDisplay.resetPage]);
 
   useEffect(() => {
     if (initialFocusCategoryId && categories.some((c) => c.id === initialFocusCategoryId)) {
@@ -174,7 +172,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
   // Card 1 derived lists
   const filteredProducts = useMemo(() => {
-    const q = prodSearch.trim().toLowerCase();
+    const q = globalSearchQuery.trim().toLowerCase();
     return products.filter((p) => {
       if (prodCategoryFilter !== 'ALL' && p.jenis_id !== parseInt(prodCategoryFilter, 10)) {
         return false;
@@ -182,12 +180,14 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       if (!q) return true;
       const matchesProd =
         p.nama.toLowerCase().includes(q) || (p.jenis_nama || '').toLowerCase().includes(q);
-      const matchesTipe = (p.tipes || []).some((t) =>
-        t.nama_tipe.toLowerCase().includes(q)
+      const matchesTipe = (p.tipes || []).some(
+        (t) =>
+          t.nama_tipe.toLowerCase().includes(q) ||
+          (t.prefix_id || '').toLowerCase().includes(q)
       );
       return matchesProd || matchesTipe;
     });
-  }, [products, prodSearch, prodCategoryFilter]);
+  }, [products, globalSearchQuery, prodCategoryFilter]);
 
   const prodPagination = useMemo(
     () => paginateBatch(filteredProducts, prodDisplay.page, prodDisplay.batchSize),
@@ -256,14 +256,14 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
   // Card 3 derived lists
   const filteredBoxes = useMemo(() => {
-    const q = boxSearch.trim().toLowerCase();
+    const q = globalSearchQuery.trim().toLowerCase();
     if (!q) return boxesList;
     return boxesList.filter(
       (b: any) =>
         String(b.kode || '').toLowerCase().includes(q) ||
         String(b.keterangan || '').toLowerCase().includes(q)
     );
-  }, [boxesList, boxSearch]);
+  }, [boxesList, globalSearchQuery]);
 
   const boxPagination = useMemo(
     () => paginateBatch(filteredBoxes, boxDisplay.page, boxDisplay.batchSize),
@@ -355,19 +355,23 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           </div>
         </div>
 
-        {/* Search & Bulk Action Bar */}
+        {/* Filter Kategori & Bulk Action Bar */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={prodSearch}
-                onChange={(e) => setProdSearch(e.target.value)}
-                placeholder="Cari produk atau varian tipe..."
-                className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
+            {globalSearchQuery.trim() !== '' && (
+              <div className="flex items-center justify-between gap-2 px-3 py-2 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-lg text-emerald-800 dark:text-emerald-300 flex-1">
+                <span>
+                  Pencarian aktif: <strong className="font-semibold">"{globalSearchQuery}"</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setGlobalSearchQuery('')}
+                  className="px-2 py-0.5 font-semibold bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-700 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
+                >
+                  Reset
+                </button>
+              </div>
+            )}
 
             <select
               value={prodCategoryFilter}
@@ -503,7 +507,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                           <div className="space-y-1">
                             {tipes.map((t) => {
                               const isTypeChecked = selectedTypeIds.includes(t.id);
-                              const cd = getTipeCableDisplay(t, prod.tipe_stok || 'unit');
                               return (
                                 <div key={t.id} className="flex items-center justify-between gap-2 py-1 px-2 rounded bg-slate-50 dark:bg-slate-950/60">
                                   <div className="flex items-center gap-1.5 min-w-0">
@@ -520,7 +523,9 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                                       {t.nama_tipe}
                                     </span>
                                     <span className="font-mono tabular-nums text-[10px] text-slate-500">
-                                      ({cd.isCable ? `${cd.mainText} · ${cd.meterSubText}` : (t.stok_tersedia ?? t.stok_total ?? 0)})
+                                      {t.mode_stok === 'roll_meter' && t.cable_summary
+                                        ? `(${t.cable_summary.roll_utuh} Utuh · ${t.cable_summary.roll_terbuka} Terbuka · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m)`
+                                        : `(${t.stok_tersedia ?? t.stok_total ?? 0}${t.mode_stok === 'roll_meter' ? ' m' : ''})`}
                                     </span>
                                   </div>
                                   {canManageCatalog && (
@@ -556,19 +561,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                        {(() => {
-                          const prodCable = getProductCableAggregate(prod);
-                          return (
-                            <>
-                              <span>{prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}</span>
-                              {prodCable.hasCable && prodCable.subInfoText && (
-                                <span className="block text-[10px] font-normal text-slate-500 dark:text-slate-400">
-                                  {prodCable.subInfoText}
-                                </span>
-                              )}
-                            </>
-                          );
-                        })()}
+                        {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
                       </td>
                       {canManageCatalog && (
                         <td className="py-2.5 px-3 text-right whitespace-nowrap">
@@ -593,7 +586,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             {prodPagination.pagedItems.map((prod) => {
               const isProdChecked = selectedProductIds.includes(prod.id);
               const tipes = prod.tipes || [];
-              const prodCable = getProductCableAggregate(prod);
               return (
                 <div
                   key={prod.id}
@@ -618,7 +610,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         <div className="font-bold text-slate-900 dark:text-white truncate">{prod.nama}</div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                           {prod.jenis_nama || '-'} · {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
-                          {prodCable.hasCable && prodCable.subInfoText ? ` (${prodCable.subInfoText})` : ''}
                         </div>
                       </div>
                     </div>
@@ -638,7 +629,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     <div className="space-y-1 pt-2 border-t border-slate-200/70 dark:border-slate-800">
                       {tipes.map((t) => {
                         const isTypeChecked = selectedTypeIds.includes(t.id);
-                        const cd = getTipeCableDisplay(t, prod.tipe_stok || 'unit');
                         return (
                           <div
                             key={t.id}
@@ -658,7 +648,9 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                                 {t.nama_tipe}
                               </span>
                               <span className="text-[10px] font-mono tabular-nums text-slate-500">
-                                ({cd.isCable ? `${cd.mainText} · ${cd.meterSubText}` : (t.stok_tersedia ?? t.stok_total ?? 0)})
+                                {t.mode_stok === 'roll_meter' && t.cable_summary
+                                  ? `(${t.cable_summary.roll_utuh}U · ${t.cable_summary.roll_terbuka}T · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m)`
+                                  : `(${t.stok_tersedia ?? t.stok_total ?? 0}${t.mode_stok === 'roll_meter' ? ' m' : ''})`}
                               </span>
                             </div>
                             {canManageCatalog && (
@@ -701,7 +693,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             {prodPagination.pagedItems.map((prod) => {
               const isProdChecked = selectedProductIds.includes(prod.id);
               const tipes = prod.tipes || [];
-              const prodCable = getProductCableAggregate(prod);
               return (
                 <div key={prod.id} className="py-3 space-y-2 text-xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -724,10 +715,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                           <span aria-hidden="true">·</span>
                           <span>{prod.kategori === 'recycle' ? 'Recycle' : 'Fast Moving'}</span>
                           <span aria-hidden="true">·</span>
-                          <span>
-                            Tersedia {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
-                            {prodCable.hasCable && prodCable.subInfoText ? ` (${prodCable.subInfoText})` : ''}
-                          </span>
+                          <span>Tersedia {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}</span>
                           <span aria-hidden="true">·</span>
                           <span>{tipes.length} varian</span>
                         </div>
@@ -752,7 +740,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     <div className="pl-6 space-y-1">
                       {tipes.map((t) => {
                         const isTypeChecked = selectedTypeIds.includes(t.id);
-                        const cd = getTipeCableDisplay(t, prod.tipe_stok || 'unit');
                         return (
                           <div
                             key={t.id}
@@ -771,14 +758,14 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                               <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                                 {t.nama_tipe}
                               </span>
-                              <span className="text-[11px] text-slate-500 font-mono tabular-nums flex items-center gap-1 flex-wrap">
+                              <span className="text-[11px] text-slate-500 font-mono tabular-nums flex items-center gap-1">
                                 {t.id_dikunci ? <Lock className="w-3 h-3 text-amber-500" /> : <Unlock className="w-3 h-3 text-slate-400" />}
-                                <span>{cd.mainText}</span>
+                                <span>{t.mode_stok === 'roll_meter' ? `Roll (${t.roll_length_default || 1000}m)` : t.sumber_id}</span>
                                 <span aria-hidden="true">·</span>
                                 <span>
-                                  {cd.isCable
-                                    ? `${cd.meterSubText}${cd.rollBreakdownText ? ` · ${cd.rollBreakdownText}` : ''}`
-                                    : t.sumber_id}
+                                  {t.mode_stok === 'roll_meter' && t.cable_summary
+                                    ? `${t.cable_summary.roll_utuh} Utuh · ${t.cable_summary.roll_terbuka} Terbuka · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m`
+                                    : `${t.stok_tersedia ?? t.stok_total ?? 0} ${t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}`}
                                 </span>
                               </span>
                             </div>
@@ -1324,16 +1311,20 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           )}
         </div>
 
-        <div className="relative text-xs">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={boxSearch}
-            onChange={(e) => setBoxSearch(e.target.value)}
-            placeholder="Cari kode box atau keterangan lokasi..."
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
-          />
-        </div>
+        {globalSearchQuery.trim() !== '' && (
+          <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-lg text-emerald-800 dark:text-emerald-300">
+            <span>
+              Filter box dari pencarian header: <strong className="font-semibold">"{globalSearchQuery}"</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => setGlobalSearchQuery('')}
+              className="px-2 py-0.5 font-semibold bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-700 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
+            >
+              Reset
+            </button>
+          </div>
+        )}
 
         <CatalogDisplayToolbar
           displayMode={boxDisplay.displayMode}

@@ -4,7 +4,6 @@
  */
 
 import { NotificationService } from '../services/notificationService';
-import { RequestService } from '../services/requestService';
 import { CatalogService } from '../services/catalogService';
 import { initDatabase } from '../db/database';
 
@@ -29,7 +28,7 @@ async function runTahap8Tests() {
     const userTeknisi = { id: 'usr-tek-demo', username: 'teknisi', role: 'technician' };
     const userAdmin = { id: 'usr-admin-demo', username: 'admin', role: 'admin' };
 
-    // 1. Uji Pengambilan Nomor Target WhatsApp untuk Admin / Developer / Gudang
+    // 1. Uji Pengambilan Nomor Target WhatsApp untuk Admin / Developer
     const targets = await NotificationService.getTargetPhoneNumbers();
     assert(Array.isArray(targets) && targets.length > 0, 'Target nomor WhatsApp untuk notifikasi berhasil diperoleh');
 
@@ -53,19 +52,9 @@ async function runTahap8Tests() {
       nilai_atribut: [{ atribut_id: testJenis.atributs![0].id, nilai_teks: 'XPON Compact' }]
     }, userAdmin.id);
 
-    // 3. Uji Pembuatan Request Memicu Notifikasi WhatsApp Asinkron
-    const req = await RequestService.createRequest({
-      pemohonId: userTeknisi.id,
-      tipeId: testTipe.id,
-      jumlah: 2,
-      alasan: 'Pemasangan mendesak pelanggan VIP'
-    });
-
-    assert(req.status === 'diajukan' || req.status === 'menunggu', 'Request berhasil dibuat dalam transaksi database');
-
-    // 4. Uji Pemanggilan Langsung NotificationService
+    // 3. Uji Pemanggilan Langsung NotificationService
     const notifyRes = await NotificationService.notifyNewRequest({
-      requestId: req.id,
+      requestId: `req-t8-${Date.now()}`,
       pemohonId: userTeknisi.id,
       produkNama: testProd.nama,
       tipeNama: testTipe.nama_tipe,

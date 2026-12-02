@@ -1,6 +1,6 @@
-# Sistem Tema, Desain & Responsivitas - FieldOps IT (v1.2.9)
+# Sistem Tema, Desain & Responsivitas - FieldOps IT (v1.3.5)
 
-Dokumen ini memuat spesifikasi sistem desain, token warna CSS di `frontend/src/index.css`, disiplin *Dark Mode & Zero-Pill*, tipografi, responsivitas layout, serta isolasi cetak A4 pada **FieldOps IT (`v1.2.9`)**.
+Dokumen ini memuat spesifikasi sistem desain, token warna CSS di `frontend/src/index.css`, disiplin *Dark Mode & Zero-Pill*, tipografi, responsivitas layout 5 menu + mobile `Input` tengah, serta isolasi cetak A4 pada **FieldOps IT (`v1.3.5`)**.
 
 ---
 
@@ -40,18 +40,22 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
 2. **Kontrol Profil & Kotak Logo Top Navigation**:
    - Avatar profil pengguna di header menggunakan `dark:bg-slate-800/80` dengan teks `dark:text-slate-200` (menghilangkan pill putih terang).
    - Kotak Logo kiri atas (`rounded-xl`, `bg-white` / `dark:bg-slate-100`) menjaga logo kubus tetap tajam di mode terang maupun gelap, dengan teks `"FieldOps IT"` responsif (`hidden sm:inline-block` pada layar sempit).
-3. **Modal & Dialog In-App (Tanpa `alert`/`confirm`/`prompt` Native)**:
-   - Seluruh notifikasi aksi dan konfirmasi destruktif menggunakan `ToastContext` dan komponen modal in-app (`ConfirmDeleteModal.tsx` & modal penolakan/selesai request) agar kompatibel dengan runtime iframe dan tetap mengikuti tema aktif.
-4. **Kartu & Tab `Log Aktivitas User` (`UserActivityLogsTab.tsx`, `v1.2.8.5`)**:
+3. **Modal & Dialog In-App (Tanpa `alert`/`confirm`/`prompt` Native) & Animasi `motion`**:
+   - Seluruh notifikasi aksi dan konfirmasi destruktif menggunakan `ToastContext` dan komponen modal in-app (`ConfirmDeleteModal.tsx`, `MobileInputScanSheet.tsx`, & modal koreksi roll kabel) agar kompatibel dengan runtime iframe dan tetap mengikuti tema aktif.
+   - Transisi komponen dan drawer tetap menggunakan pustaka **`motion`** (`^12.23.24`) tanpa GSAP agar animasi konsisten di desktop maupun mobile.
+4. **Header & Footer Bersih dari Penanda Database/Kantor (`v1.3.5`)**:
+   - Header dan footer (desktop maupun mobile) bebas dari pill/badge status database (`MariaDB`) maupun label kantor (`Kantor Pusat ISP`/`Satu Kantor Tunggal`); seluruh detail database dipusatkan pada kartu **Setting → Database MariaDB & Backup**.
+5. **Kartu & Tab `Log Aktivitas User` (`UserActivityLogsTab.tsx`, `v1.2.8.5`)**:
    - Menyajikan log login/logout, keamanan sesi, dan manajemen akun langsung di dalam kartu **Kelola User** (`UserRoleSwitcher.tsx`) tanpa kartu bersarang berlebih (*single-elevation*), memakai timestamp WIB `tabular-nums`, lencana status semantik, skeleton loading, serta status kosong/galat yang jelas di mode terang maupun gelap.
 
 ---
 
 ## 📱 3. Responsivitas & Isolasi Cetak A4
 
-- **Breakpoints & Layout Mobile**:
-  - `sm` (640px), `md` (768px), `lg` (1024px).
-  - Navigasi menggunakan top navbar adaptif dengan drawer/menu seluler di layar sempit serta pembungkus tabel `overflow-x-auto`.
+- **Breakpoints, Global Search, & Navbar Mobile (`v1.3.5`)**:
+  - `sm` (640px), `md` (768px), `lg` (1024px), `xl` (1280px).
+  - Desktop menampilkan **5 menu utama** (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting` — 4 menu untuk Teknisi) plus **satu Search Bar Global** di header (menggantikan kotak pencarian lokal pada Katalog, Tab Laporan, dan Tab Log Aktifitas).
+  - Mobile (`< 768px`) memindahkan menu **`Setting`** ke dropdown header (*Master Dropdown* & *User Profile Dropdown*) dan menampilkan **bottom navigation bar 5 slot seimbang** dengan tombol cepat **`Input`** tepat di tengah (`Dashboard` · `Katalog` · **`Input`** · `Cek Tas` · `Laporan`), dilengkapi pembungkus tabel `overflow-x-auto`.
 - **Isolasi Cetak A4 (`@media print` & `.print-sheet`)**:
   - Aturan `@page { size: A4 portrait; margin: 0; }` otomatis memaksa warna cetak terang (putih/hitam) dan menyembunyikan navbar, footer, serta kontrol interaktif (`.no-print { display: none !important; }`).
   - Lembar cetak label QR Batch (`BatchLabelPrintModal.tsx`) menggunakan `.print-sheet` berdimensi presisi **`210mm × 296mm`** (`overflow: hidden`) dengan kartu label `190 × 89 mm` agar cetak 1–3 label selalu tepat dalam 1 halaman A4.

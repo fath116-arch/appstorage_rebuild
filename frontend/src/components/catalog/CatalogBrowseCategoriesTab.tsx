@@ -7,7 +7,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   Folder,
-  Search,
   ChevronRight,
   Ticket,
   CheckCircle2,
@@ -19,7 +18,7 @@ import {
   Sliders
 } from 'lucide-react';
 import { Jenis, Produk, Tipe } from '../../services/catalogApi';
-import { getProductCableAggregate, getTipeCableDisplay } from '../../utils/cableStockDisplay';
+import { useInventory } from '../../context/InventoryContext';
 import {
   CatalogDisplayToolbar,
   CatalogPaginationFooter,
@@ -48,8 +47,8 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
   onMoveProduct,
   onOpenManageCategoryMembers,
 }) => {
+  const { globalSearchQuery: searchQuery, setGlobalSearchQuery } = useInventory();
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
 
   const catDisplay = useCatalogDisplayState('catalog_kategori', 'card', 25);
   const prodDisplay = useCatalogDisplayState('catalog_kategori_produk', 'card', 25);
@@ -68,37 +67,21 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
 
       let totalStock = 0;
       let totalVariants = 0;
-      let totalCableMetersCm = 0;
-      let hasCableProduct = false;
-      const unitSet = new Set<string>();
       let hasLowStock = false;
       let allOutOfStock = catProducts.length > 0;
 
       for (const p of catProducts) {
         totalStock += Number(p.total_stok || 0);
         totalVariants += Number(p.total_tipe || (p.tipes ? p.tipes.length : 0));
-        if (p.tipe_stok) unitSet.add(p.tipe_stok);
-        const agg = getProductCableAggregate(p);
-        if (agg.hasCable) {
-          hasCableProduct = true;
-          totalCableMetersCm += Math.round(agg.totalMeters * 100);
-        }
         if (p.status_stok === 'menipis') hasLowStock = true;
         if (p.total_stok && p.total_stok > 0) allOutOfStock = false;
       }
-
-      const unitLabel = unitSet.size === 1 ? Array.from(unitSet)[0] : 'unit';
-      const cableSubInfo = hasCableProduct
-        ? `${Number((totalCableMetersCm / 100).toFixed(2)).toLocaleString('id-ID')} m`
-        : null;
 
       return {
         ...cat,
         productCount: catProducts.length,
         variantCount: totalVariants,
         totalStock,
-        unitLabel,
-        cableSubInfo,
         status: allOutOfStock ? 'habis' : hasLowStock ? 'menipis' : 'aman',
       };
     });
@@ -169,41 +152,40 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
 
   return (
     <div className="space-y-4">
-      {/* Top Search Bar */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari kategori, nama alat, atau varian data barang..."
-              className="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-emerald-500 transition-all placeholder:text-slate-400"
-            />
-            {searchQuery && (
+      {(selectedCategoryId !== null || searchQuery.trim() !== '') && (
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="text-slate-600 dark:text-slate-300">
+            {searchQuery.trim() !== '' ? (
+              <span>
+                Menampilkan kategori &amp; produk cocok dengan &ldquo;<strong className="text-slate-900 dark:text-white">{searchQuery}</strong>&rdquo;
+              </span>
+            ) : (
+              <span>Menelusuri isi kategori terpilih</span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {searchQuery.trim() !== '' && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs px-1"
+                onClick={() => setGlobalSearchQuery('')}
+                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg"
               >
-                ✕
+                Reset Pencarian
+              </button>
+            )}
+            {selectedCategoryId !== null && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryId(null)}
+                className="px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Kembali ke Semua Kategori</span>
               </button>
             )}
           </div>
-
-          {selectedCategoryId !== null && (
-            <button
-              type="button"
-              onClick={() => setSelectedCategoryId(null)}
-              className="px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-1.5 self-start sm:self-auto shrink-0 whitespace-nowrap"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Kembali ke Semua Kategori</span>
-            </button>
-          )}
         </div>
-      </div>
+      )}
 
       {/* View 1: Kategori */}
       {selectedCategoryId === null ? (
@@ -446,13 +428,8 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               <div className="text-right">
                 <span className="text-xs text-slate-500 block">Total Stok Fisik:</span>
                 <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white">
-                  {activeCategory?.totalStock} {activeCategory?.unitLabel || 'unit'}
+                  {activeCategory?.totalStock} unit
                 </span>
-                {activeCategory?.cableSubInfo && (
-                  <span className="block text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                    ({activeCategory.cableSubInfo})
-                  </span>
-                )}
               </div>
 
               {canManageCatalog && activeCategory && onOpenManageCategoryMembers && (
@@ -507,9 +484,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {prodPagination.pagedItems.map((prod) => {
-                      const prodCable = getProductCableAggregate(prod);
-                      return (
+                    {prodPagination.pagedItems.map((prod) => (
                       <tr key={prod.id} className="align-top hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                         <td className="py-2.5 px-3.5">
                           <div className="font-bold text-slate-900 dark:text-white">{prod.nama}</div>
@@ -521,13 +496,14 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                           <div className="space-y-1">
                             {(prod.tipes || []).map((tipe) => {
                               const isOut = (tipe.stok_tersedia ?? 0) === 0;
-                              const cd = getTipeCableDisplay(tipe, prod.tipe_stok || 'unit');
                               return (
                                 <div key={tipe.id} className="flex items-center justify-between gap-2 text-[11px]">
                                   <span className="text-slate-800 dark:text-slate-200 font-medium">
                                     {tipe.nama_tipe}{' '}
                                     <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                                      ({cd.isCable ? `${cd.mainText} · ${cd.meterSubText}` : (tipe.stok_tersedia ?? 0)})
+                                      {tipe.mode_stok === 'roll_meter' && tipe.cable_summary
+                                        ? `(${tipe.cable_summary.roll_utuh}U · ${tipe.cable_summary.roll_terbuka}T · ${tipe.cable_summary.total_meter.toLocaleString('id-ID')} m)`
+                                        : `(${tipe.stok_tersedia ?? 0}${tipe.mode_stok === 'roll_meter' ? ' m' : ''})`}
                                     </span>
                                   </span>
                                   <div className="flex items-center gap-1 shrink-0">
@@ -555,12 +531,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                           </div>
                         </td>
                         <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                          <span>{prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}</span>
-                          {prodCable.hasCable && prodCable.subInfoText && (
-                            <span className="block text-[10px] font-normal text-slate-500 dark:text-slate-400">
-                              {prodCable.subInfoText}
-                            </span>
-                          )}
+                          {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
                         </td>
                         <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
                           {canManageCatalog && onMoveProduct && (
@@ -575,17 +546,14 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                           )}
                         </td>
                       </tr>
-                      );
-                    })}
+                    ))}
                   </tbody>
                 </table>
               </div>
             </div>
           ) : prodDisplay.displayMode === 'list' ? (
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
-              {prodPagination.pagedItems.map((prod) => {
-                const prodCable = getProductCableAggregate(prod);
-                return (
+              {prodPagination.pagedItems.map((prod) => (
                 <div key={prod.id} className="p-3.5 space-y-2 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -594,11 +562,6 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <span className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
                         · {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
                       </span>
-                      {prodCable.hasCable && prodCable.subInfoText && (
-                        <span className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
-                          ({prodCable.subInfoText})
-                        </span>
-                      )}
                     </div>
                     {canManageCatalog && onMoveProduct && (
                       <button
@@ -614,16 +577,15 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                   <div className="space-y-1 pl-3 border-l border-slate-200 dark:border-slate-700">
                     {(prod.tipes || []).map((tipe) => {
                       const isOut = (tipe.stok_tersedia ?? 0) === 0;
-                      const cd = getTipeCableDisplay(tipe, prod.tipe_stok || 'unit');
                       return (
                         <div key={tipe.id} className="flex items-center justify-between gap-2 py-1">
                           <div className="min-w-0">
                             <span className="font-semibold text-slate-800 dark:text-slate-200">{tipe.nama_tipe}</span>
                             <span className="text-slate-500 font-mono tabular-nums">
                               {' '}·{' '}
-                              {cd.isCable
-                                ? `Tersedia ${cd.mainText} (${cd.meterSubText}${cd.rollBreakdownText ? ` · ${cd.rollBreakdownText}` : ''})`
-                                : `Tersedia ${cd.mainText}`}
+                              {tipe.mode_stok === 'roll_meter' && tipe.cable_summary
+                                ? `${tipe.cable_summary.roll_utuh} Utuh + ${tipe.cable_summary.roll_terbuka} Terbuka (${tipe.cable_summary.total_meter.toLocaleString('id-ID')} m)`
+                                : `Tersedia ${tipe.stok_tersedia ?? 0} ${tipe.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}`}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -650,14 +612,11 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                     })}
                   </div>
                 </div>
-                );
-              })}
+              ))}
             </div>
           ) : (
             <div className="space-y-3">
-              {prodPagination.pagedItems.map((prod) => {
-                const prodCable = getProductCableAggregate(prod);
-                return (
+              {prodPagination.pagedItems.map((prod) => (
                 <div
                   key={prod.id}
                   className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-3"
@@ -676,16 +635,9 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <div className="text-right">
-                        <span className="text-xs text-slate-500">
-                          Total: <strong className="font-mono tabular-nums text-slate-900 dark:text-white">{prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}</strong>
-                        </span>
-                        {prodCable.hasCable && prodCable.subInfoText && (
-                          <span className="block text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                            ({prodCable.subInfoText})
-                          </span>
-                        )}
-                      </div>
+                      <span className="text-xs text-slate-500">
+                        Total: <strong className="font-mono tabular-nums text-slate-900 dark:text-white">{prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}</strong>
+                      </span>
                       {canManageCatalog && onMoveProduct && (
                         <button
                           type="button"
@@ -711,7 +663,6 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                         prod.tipes.map((tipe) => {
                           const isOut = (tipe.stok_tersedia ?? 0) === 0;
                           const isLow = tipe.status_stok === 'menipis';
-                          const cd = getTipeCableDisplay(tipe, prod.tipe_stok || 'unit');
 
                           return (
                             <div
@@ -734,15 +685,21 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
 
                                 <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
                                   <span className="font-mono tabular-nums">
-                                    Tersedia:{' '}
-                                    <strong className="text-slate-800 dark:text-slate-200 font-bold">
-                                      {cd.mainText}
-                                    </strong>
-                                    {cd.isCable && cd.meterSubText ? (
-                                      <span className="ml-1 text-slate-500 dark:text-slate-400">
-                                        ({cd.meterSubText}{cd.rollBreakdownText ? ` · ${cd.rollBreakdownText}` : ''})
-                                      </span>
-                                    ) : null}
+                                    {tipe.mode_stok === 'roll_meter' && tipe.cable_summary ? (
+                                      <>
+                                        <strong className="text-slate-800 dark:text-slate-200 font-bold">
+                                          {tipe.cable_summary.total_meter.toLocaleString('id-ID')} m
+                                        </strong>{' '}
+                                        ({tipe.cable_summary.roll_utuh} Utuh · {tipe.cable_summary.roll_terbuka} Terbuka)
+                                      </>
+                                    ) : (
+                                      <>
+                                        Tersedia:{' '}
+                                        <strong className="text-slate-800 dark:text-slate-200 font-bold">
+                                          {tipe.stok_tersedia ?? 0} {tipe.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}
+                                        </strong>
+                                      </>
+                                    )}
                                   </span>
                                   {tipe.sebaran_box && tipe.sebaran_box.length > 0 && (
                                     <>
@@ -790,8 +747,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                     </div>
                   </div>
                 </div>
-                );
-              })}
+              ))}
             </div>
           )}
 

@@ -29,10 +29,12 @@ import {
   UserCheck
 } from 'lucide-react';
 
+import type { TabType } from '../context/InventoryContext';
+
 interface GoLiveModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onNavigateTab: (tab: 'dashboard' | 'catalog' | 'inout' | 'requests' | 'weekly-report' | 'settings') => void;
+  onNavigateTab: (tab: TabType) => void;
 }
 
 import { useAuth } from '../context/AuthContext';
@@ -225,7 +227,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                       2. Uji Ekspor Data Katalog & Laporan ke Format Excel (.xlsx)
                     </h3>
                     <button
-                      onClick={() => { onClose(); onNavigateTab('weekly-report'); }}
+                      onClick={() => { onClose(); onNavigateTab('reports-activity'); }}
                       className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 font-semibold text-[11px] flex items-center gap-1"
                     >
                       <span>Uji Ekspor Excel</span>

@@ -7,7 +7,6 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { api, ToolBagRecord, TrashEntry } from '../services/api';
 import { catalogApi, Jenis, Produk } from '../services/catalogApi';
 import { Box, stockApi } from '../services/stockApi';
-import { requestApi, RequestRecord } from '../services/requestApi';
 import { activityApi, ActorOption, CanonicalTransactionView } from '../services/activityApi';
 import { useAuth } from './AuthContext';
 import { ToastMessage, ToastType, useToast } from './ToastContext';
@@ -18,7 +17,8 @@ import { isAdminOrDev, isWarehouseManager } from '../utils/permissions';
 const AUTO_REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5 menit
 
 export type { ToastMessage };
-export type TabType = 'dashboard' | 'catalog' | 'inout' | 'requests' | 'weekly-report' | 'settings';
+export type TabType = 'dashboard' | 'catalog' | 'checklist' | 'reports-activity' | 'settings';
+export type ReportsSubTabType = 'report' | 'activity';
 export type SettingsSectionId =
   | 'check'
   | 'database'
@@ -29,18 +29,28 @@ export type SettingsSectionId =
   | 'sn-patterns'
   | 'security';
 
+export interface CatalogJumpTarget {
+  subTab: 'produk' | 'kategori' | 'boxes' | 'kelola';
+  boxId?: string;
+}
+
 interface InventoryContextType {
   activeTab: TabType;
   setActiveTab: (tab: TabType) => void;
+  reportsSubTab: ReportsSubTabType;
+  setReportsSubTab: (subTab: ReportsSubTabType) => void;
+  openReportsActivity: (subTab?: ReportsSubTabType) => void;
   activeSettingsSection: SettingsSectionId | null;
   setActiveSettingsSection: (section: SettingsSectionId | null) => void;
   openSettingsSection: (section: SettingsSectionId | null) => void;
+  globalSearchQuery: string;
+  setGlobalSearchQuery: (query: string) => void;
+  catalogJumpTarget: CatalogJumpTarget | null;
+  setCatalogJumpTarget: (target: CatalogJumpTarget | null) => void;
   products: Produk[];
   jenisList: Jenis[];
   boxes: Box[];
   transactions: CanonicalTransactionView[];
-  requests: RequestRecord[];
-  heldItems: RequestRecord[];
   actors: ActorOption[];
   trashItems: TrashEntry[];
   bags: ToolBagRecord[];
@@ -60,13 +70,22 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const { isAuthenticated, user } = useAuth();
   const { toasts, showToast, removeToast } = useToast();
   const [activeTab, setActiveTabState] = useState<TabType>('dashboard');
+  const [reportsSubTab, setReportsSubTab] = useState<ReportsSubTabType>('report');
   const [activeSettingsSection, setActiveSettingsSection] = useState<SettingsSectionId | null>(null);
+  const [globalSearchQuery, setGlobalSearchQuery] = useState<string>('');
+  const [catalogJumpTarget, setCatalogJumpTarget] = useState<CatalogJumpTarget | null>(null);
 
   const setActiveTab = useCallback((tab: TabType) => {
     setActiveTabState(tab);
     if (tab !== 'settings') {
       setActiveSettingsSection(null);
     }
+  }, []);
+
+  const openReportsActivity = useCallback((subTab: ReportsSubTabType = 'report') => {
+    setReportsSubTab(subTab);
+    setActiveTabState('reports-activity');
+    setActiveSettingsSection(null);
   }, []);
 
   const openSettingsSection = useCallback((section: SettingsSectionId | null) => {
@@ -78,8 +97,6 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [jenisList, setJenisList] = useState<Jenis[]>([]);
   const [boxes, setBoxes] = useState<Box[]>([]);
   const [transactions, setTransactions] = useState<CanonicalTransactionView[]>([]);
-  const [requests, setRequests] = useState<RequestRecord[]>([]);
-  const [heldItems, setHeldItems] = useState<RequestRecord[]>([]);
   const [actors, setActors] = useState<ActorOption[]>([]);
   const [trashItems, setTrashItems] = useState<TrashEntry[]>([]);
   const [bags, setBags] = useState<ToolBagRecord[]>([]);
@@ -108,8 +125,6 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         jenisRes,
         boxesRes,
         txsRes,
-        reqsRes,
-        heldRes,
         actorsRes,
         trashRes,
         bagsRes
@@ -118,8 +133,6 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         catalogApi.listJenis(),
         stockApi.listBoxes(),
         activityApi.getTransactions({ limit: 300 }),
-        requestApi.list(),
-        requestApi.listHeld(),
         canSeeActors ? activityApi.getActors().catch(() => []) : Promise.resolve([]),
         canSeeTrash ? api.getTrash().catch(() => []) : Promise.resolve([]),
         api.listBags().catch(() => [])
@@ -129,8 +142,6 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setJenisList(jenisRes);
       setBoxes(boxesRes);
       setTransactions(txsRes);
-      setRequests(reqsRes);
-      setHeldItems(heldRes);
       setActors(actorsRes);
       setTrashItems(trashRes);
       setBags(bagsRes);
@@ -156,11 +167,11 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setJenisList([]);
       setBoxes([]);
       setTransactions([]);
-      setRequests([]);
-      setHeldItems([]);
       setActors([]);
       setTrashItems([]);
       setBags([]);
+      setGlobalSearchQuery('');
+      setCatalogJumpTarget(null);
       lastSyncedAtRef.current = 0;
       pendingSilentRefreshRef.current = false;
     }
@@ -229,15 +240,20 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       value={{
         activeTab,
         setActiveTab,
+        reportsSubTab,
+        setReportsSubTab,
+        openReportsActivity,
         activeSettingsSection,
         setActiveSettingsSection,
         openSettingsSection,
+        globalSearchQuery,
+        setGlobalSearchQuery,
+        catalogJumpTarget,
+        setCatalogJumpTarget,
         products,
         jenisList,
         boxes,
         transactions,
-        requests,
-        heldItems,
         actors,
         trashItems,
         bags,

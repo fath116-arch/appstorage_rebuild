@@ -11,7 +11,7 @@
  *  8. Random ops invariant: total_meter === SUM(length_remaining) over UTUH + TERBUKA rolls
  *  9. RBAC & 2+ simultaneous roll adjustments: technician 403 on adjust, invalid API key 401, nonexistent user 400, batch adjustment of 2+ rolls with Tier-2 'approve'
  * 10. Changing roll_length_default only affects newly added rolls, never mutates existing rolls
- * 11. Decimal precision (0.5m & 85.5m integer-cm math) + Legacy cable migration to roll_meter
+ * 11. Decimal precision (0.5m & 85.5m integer-cm math) & removed /api/catalog/cable/migrate returns 404
  */
 
 import http from 'http';
@@ -23,7 +23,6 @@ import { CatalogService } from '../services/catalogService';
 import { StockService } from '../services/stockService';
 import { CableStockService, toCm } from '../services/cableStockService';
 import { BagService } from '../services/bagService';
-import { RequestService } from '../services/requestService';
 import { WhatsappAlertService } from '../services/whatsappAlertService';
 import { ActivityLogService } from '../services/activityLogService';
 import type { WhatsAppProvider } from '../integrations/whatsapp/provider';
@@ -724,9 +723,9 @@ async function runTests() {
     );
 
     // =========================================================================
-    // SCENARIO 11: Decimal precision (0.5m / 85.5m) & Legacy Cable Migration
+    // SCENARIO 11: Decimal precision (0.5m / 85.5m) & Removed Legacy Migration Endpoint
     // =========================================================================
-    console.log('\n[11] Presisi desimal (integer-cm) & Migrasi Kabel Legacy -> roll_meter:');
+    console.log('\n[11] Presisi desimal (integer-cm) & endpoint migrasi kabel lama dinonaktifkan (404):');
     const t11 = await createCableTipe('Decimal', 100, `DEC-${suffix}`);
     await CableStockService.addCableRolls({
       tipeId: t11.id,
@@ -741,41 +740,12 @@ async function runTests() {
     await CableStockService.consumeCable({ tipeId: t11.id, meters: 14.2, userId: adminId, skipWaAlert: true });
     const s11 = await CableStockService.getCableSummaryByTipe(t11.id);
 
-    // Legacy bulk variant -> migrate to roll_meter via /api/catalog/cable/migrate
-    const legacyTipe = await CatalogService.createTipe(
-      {
-        produk_id: prod.id,
-        nama_tipe: `LegacyKabel-${suffix}`,
-        sumber_id: 'tanpa_id',
-        prefix_id: `LEG-${suffix}`,
-      },
-      devId
-    );
-    await StockService.inputStokJumlah({
-      tipe_id: legacyTipe.id,
-      box_id: box.id,
-      jumlah: 250,
-      user_id: adminId,
-    });
-    const migToken = await getApproveToken(adminBearer, 'cable_migrate_legacy', String(legacyTipe.id));
     const migRes = await httpReq(baseUrl, 'POST', '/api/catalog/cable/migrate', adminBearer, {
-      tipe_id: legacyTipe.id,
-      roll_length_default: 100,
-      input_mode: 'total_meters',
-      total_current_meters: 250,
-      box_id: box.id,
-      prefix_id: `LEGR-${suffix}`,
-      confirmation_token: migToken,
+      tipe_id: t11.id,
     });
-    const migSummary = await CableStockService.getCableSummaryByTipe(legacyTipe.id);
     assert(
-      s11.total_meter === 85.5 &&
-        migRes.status === 200 &&
-        migSummary.total_meter === 250 &&
-        migSummary.roll_utuh === 2 &&
-        migSummary.roll_terbuka === 1 &&
-        migSummary.open_rolls[0].length_remaining === 50,
-      `Desimal 100 - 0.1 - 0.2 - 14.2 = ${s11.total_meter} m (bebas drift); Migrasi 250m -> 2 utuh (100m) + 1 terbuka (50m)`
+      s11.total_meter === 85.5 && migRes.status === 404,
+      `Desimal 100 - 0.1 - 0.2 - 14.2 = ${s11.total_meter} m (bebas drift); POST /api/catalog/cable/migrate mengembalikan 404`
     );
 
     // =========================================================================
@@ -898,7 +868,7 @@ async function runTests() {
       'WA Matrix, Consolidated Alert, & Cable Alert menilai ambang dengan satuan Roll (3 <= 5 -> MENIPIS walau 2400m) serta menampilkan sub-info meter'
     );
 
-    // Technician Bag & Request must stay in METERS (150m > 3 rolls would fail if Bag/Request mistakenly checked Roll count!)
+    // Technician Bag Checklist must stay in METERS (150m > 3 rolls would fail if Bag mistakenly checked Roll count!)
     const bag12 = await BagService.createBag({
       namaTas: `Tas Kabel Uji ${suffix}`,
       keterangan: 'Tas kerja instalasi kabel',
@@ -907,25 +877,13 @@ async function runTests() {
       userName: 'Admin',
     });
     const bagCableEntry = bag12.items.find((b) => b.tipe_id === t12.id);
-    const reqBagCreated12 = await RequestService.createBagRequest({
-      bagId: bag12.id,
-      pemohonId: techId,
-      alasan: `Tiket #REQ-CBL-${suffix} uji ambil kabel 150m`,
-    });
-    const reqDirect12 = await RequestService.createRequest({
-      pemohonId: techId,
-      requestType: 'ambil',
-      tipeId: t12.id,
-      jumlah: 80,
-      alasan: `Ambil kabel direct 80m dari stok 3 roll (2400m)`,
-    });
+    const removedRequestsRes = await httpReq(baseUrl, 'GET', '/api/requests', adminBearer);
     assert(
       bagCableEntry?.stok_tersedia === 2400 &&
         bagCableEntry?.tipe_stok === 'meter' &&
-        reqBagCreated12.requests.length === 1 &&
-        reqBagCreated12.requests[0].jumlah === 150 &&
-        reqDirect12.jumlah === 80,
-      'Tas Teknisi & Request Pengambilan tetap menggunakan satuan meter (150m & 80m berhasil diajukan saat stok 3 roll = 2400m)'
+        bagCableEntry?.jumlah === 150 &&
+        removedRequestsRes.status === 404,
+      'Tas Teknisi tetap menggunakan satuan meter (150m pada stok 3 roll = 2400m) dan endpoint /api/requests nonaktif (404)'
     );
 
     // =========================================================================

@@ -1,0 +1,264 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Camera,
+  QrCode,
+  Upload,
+  X,
+  AlertCircle,
+  Search
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useInventory } from '../context/InventoryContext';
+import { isFeatureEnabled } from '../utils/permissions';
+import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
+
+interface MobileInputScanSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onOpenStockIn: () => void;
+  onOpenStockOut: () => void;
+}
+
+export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
+  isOpen,
+  onClose,
+  onOpenStockIn,
+  onOpenStockOut
+}) => {
+  const { user } = useAuth();
+  const {
+    boxes,
+    setGlobalSearchQuery,
+    setCatalogJumpTarget,
+    setActiveTab,
+    showToast
+  } = useInventory();
+
+  const canStockIn = isFeatureEnabled(user, 'stock_in_out') || isFeatureEnabled(user, 'catalog_manage');
+  const canStockOut = isFeatureEnabled(user, 'stock_in_out');
+
+  const [scanPanelOpen, setScanPanelOpen] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+
+  const handleScanDetected = (rawValue: string) => {
+    const clean = rawValue.trim();
+    if (!clean) return;
+
+    const matchedBox = boxes.find(
+      (b) => b.kode.toLowerCase() === clean.toLowerCase() || b.id.toLowerCase() === clean.toLowerCase()
+    );
+
+    setGlobalSearchQuery(clean);
+    if (matchedBox) {
+      setCatalogJumpTarget({ subTab: 'boxes', boxId: matchedBox.id });
+      showToast(`Box ${matchedBox.kode} ditemukan. Membuka Katalog...`, 'success');
+    } else {
+      setCatalogJumpTarget({ subTab: 'produk' });
+      showToast(`Hasil pindai "${clean}" diterapkan ke pencarian Katalog.`, 'success');
+    }
+    setActiveTab('catalog');
+    onClose();
+  };
+
+  const {
+    videoRef,
+    isCameraActive,
+    isPhotoScanning,
+    startCamera,
+    stopCamera,
+    handlePhotoUpload
+  } = useBarcodeScanner({
+    stopOnDetect: true,
+    onDetected: (filter) => {
+      handleScanDetected(filter.cleanValue || filter.originalRaw);
+    },
+    onCameraStart: () => {
+      setScanError(null);
+    },
+    onCameraError: (diag) => {
+      setScanError(diag.message);
+    },
+    onPhotoError: (msg) => {
+      setScanError(msg);
+    }
+  });
+
+  useEffect(() => {
+    if (!isOpen) {
+      stopCamera();
+      setScanPanelOpen(false);
+      setScanError(null);
+    }
+  }, [isOpen, stopCamera]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs no-print"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Menu Input dan Scan Cepat"
+    >
+      <div className="fixed inset-0" onClick={onClose} />
+
+      <div className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-in slide-in-from-bottom-5 duration-200">
+        {/* Drag Handle */}
+        <div className="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-3 sm:hidden" />
+
+        {/* Header */}
+        <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white font-display">
+              Input &amp; Scan Cepat
+            </h2>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              Catat mutasi barang atau pindai barcode SN &amp; Box
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup panel input"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="p-4 space-y-2.5 max-h-[75vh] overflow-y-auto pb-6 sm:pb-5">
+          {canStockIn && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenStockIn();
+              }}
+              className="w-full min-h-[56px] p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/80 flex items-center gap-3.5 text-left transition-colors"
+            >
+              <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <ArrowDownLeft className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
+                  Input Barang Masuk (+ Scan SN)
+                </div>
+                <div className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80 truncate">
+                  Tambah stok unit, rol kabel, atau scan barcode kamera
+                </div>
+              </div>
+            </button>
+          )}
+
+          {canStockOut && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenStockOut();
+              }}
+              className="w-full min-h-[56px] p-3.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 border border-slate-800 dark:border-slate-700 flex items-center gap-3.5 text-left transition-colors"
+            >
+              <div className="w-10 h-10 rounded-xl bg-white/10 text-emerald-400 flex items-center justify-center shrink-0">
+                <ArrowUpRight className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-white">
+                  Catat Barang Keluar (+ Scan)
+                </div>
+                <div className="text-[11px] text-slate-300 truncate">
+                  Ambil stok gudang untuk pemasangan atau tiket lapangan
+                </div>
+              </div>
+            </button>
+          )}
+
+          {/* Universal Scan to Search Catalog / Box */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => {
+                if (scanPanelOpen) {
+                  stopCamera();
+                  setScanPanelOpen(false);
+                } else {
+                  setScanPanelOpen(true);
+                }
+              }}
+              className="w-full min-h-[56px] p-3.5 flex items-center gap-3.5 text-left hover:bg-slate-100/80 dark:hover:bg-slate-800/50 transition-colors"
+            >
+              <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0">
+                <QrCode className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-slate-900 dark:text-white">
+                  Scan Barcode / QR Cari Barang &amp; Box
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  Pindai SN perangkat atau label Box langsung menuju Katalog
+                </div>
+              </div>
+              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+            </button>
+
+            {scanPanelOpen && (
+              <div className="px-3.5 pb-3.5 pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => (isCameraActive ? stopCamera() : void startCamera())}
+                    className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors ${
+                      isCameraActive
+                        ? 'bg-rose-600 text-white border-rose-600'
+                        : 'bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-600'
+                    }`}
+                  >
+                    <Camera className="w-4 h-4" />
+                    <span>{isCameraActive ? 'Matikan Kamera' : 'Buka Kamera'}</span>
+                  </button>
+
+                  <label className="min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                    <Upload className="w-4 h-4" />
+                    <span>{isPhotoScanning ? 'Memindai...' : 'Pilih Foto'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={handlePhotoUpload}
+                      className="hidden"
+                      disabled={isPhotoScanning}
+                    />
+                  </label>
+                </div>
+
+                {scanError && (
+                  <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{scanError}</span>
+                  </div>
+                )}
+
+                <div className={isCameraActive ? 'block' : 'hidden'}>
+                  <video
+                    ref={videoRef}
+                    className="w-full h-44 object-cover rounded-lg bg-black border border-slate-300 dark:border-slate-700"
+                    playsInline
+                    muted
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

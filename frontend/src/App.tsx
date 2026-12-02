@@ -11,18 +11,17 @@ import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
 import { Dashboard } from './components/Dashboard';
 import { InventoryCatalog } from './components/InventoryCatalog';
-import { TransactionHistory } from './components/TransactionHistory';
 import { StockInOutModal } from './components/StockInOutModal';
 import { StockInputModal } from './components/stock/StockInputModal';
-import { TechnicianRequestsView } from './components/requests/TechnicianRequestsView';
+import { MobileInputScanSheet } from './components/MobileInputScanSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { ToastContainer } from './components/ToastContainer';
 import type { PrintDocumentData } from './components/PrintDocumentModal';
 import type { CanonicalTransactionView } from './services/activityApi';
 
-const WeeklyReport = lazy(() => import('./components/WeeklyReport').then(m => ({ default: m.WeeklyReport })));
+const ReportsAndActivityView = lazy(() => import('./components/ReportsAndActivityView').then(m => ({ default: m.ReportsAndActivityView })));
 const SettingsHub = lazy(() => import('./components/SettingsHub').then(m => ({ default: m.SettingsHub })));
-const FieldTripChecklistModal = lazy(() => import('./components/FieldTripChecklistModal').then(m => ({ default: m.FieldTripChecklistModal })));
+const ChecklistView = lazy(() => import('./components/ChecklistView').then(m => ({ default: m.ChecklistView })));
 const PrintDocumentModal = lazy(() => import('./components/PrintDocumentModal').then(m => ({ default: m.PrintDocumentModal })));
 const UserRoleSwitcher = lazy(() => import('./components/UserRoleSwitcher').then(m => ({ default: m.UserRoleSwitcher })));
 const DownloadModal = lazy(() => import('./components/DownloadModal').then(m => ({ default: m.DownloadModal })));
@@ -43,9 +42,9 @@ const AppContent: React.FC = () => {
 
   const [isStockInputOpen, setIsStockInputOpen] = useState(false);
   const [isStockOutOpen, setIsStockOutOpen] = useState(false);
+  const [isMobileInputSheetOpen, setIsMobileInputSheetOpen] = useState(false);
   const [selectedItemForStockOut, setSelectedItemForStockOut] = useState<{ kode_id?: string; tipe_id?: number } | null>(null);
 
-  const [isChecklistOpen, setIsChecklistOpen] = useState(false);
   const [isUserRoleOpen, setIsUserRoleOpen] = useState(false);
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
   const [isGoLiveOpen, setIsGoLiveOpen] = useState(false);
@@ -103,11 +102,11 @@ const AppContent: React.FC = () => {
   return (
     <div className="min-h-[100dvh] w-full overflow-x-hidden flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
       <Navbar
-        onOpenChecklist={() => setIsChecklistOpen(true)}
         onOpenUserModal={() => setIsUserRoleOpen(true)}
         onOpenDownload={() => setIsDownloadOpen(true)}
         onOpenGoLive={() => setIsGoLiveOpen(true)}
         onOpenMobileAccess={() => setIsMobileAccessOpen(true)}
+        onOpenMobileInputSheet={() => setIsMobileInputSheetOpen(true)}
         onOpenLabelPrint={() => setIsLabelPrintOpen(true)}
       />
 
@@ -116,7 +115,6 @@ const AppContent: React.FC = () => {
           <Dashboard
             onOpenStockIn={() => handleOpenStockIn()}
             onOpenStockOut={() => handleOpenStockOut()}
-            onOpenChecklist={() => setIsChecklistOpen(true)}
           />
         )}
 
@@ -124,24 +122,23 @@ const AppContent: React.FC = () => {
           <InventoryCatalog
             onOpenStockIn={() => handleOpenStockIn()}
             onOpenStockOut={(it) => handleOpenStockOut(it)}
-            onOpenChecklist={() => setIsChecklistOpen(true)}
             onOpenRestore={() => openSettingsSection('database')}
           />
         )}
 
-        {activeTab === 'inout' && (
-          <TransactionHistory
-            onOpenStockIn={() => handleOpenStockIn()}
-            onOpenStockOut={() => handleOpenStockOut()}
-            onPrintTransaction={handlePrintTransaction}
-          />
+        {activeTab === 'checklist' && (
+          <Suspense fallback={<TabLoadingFallback />}>
+            <ChecklistView />
+          </Suspense>
         )}
 
-        {activeTab === 'requests' && <TechnicianRequestsView />}
-
-        {activeTab === 'weekly-report' && (
+        {activeTab === 'reports-activity' && (
           <Suspense fallback={<TabLoadingFallback />}>
-            <WeeklyReport />
+            <ReportsAndActivityView
+              onOpenStockIn={() => handleOpenStockIn()}
+              onOpenStockOut={() => handleOpenStockOut()}
+              onPrintTransaction={handlePrintTransaction}
+            />
           </Suspense>
         )}
 
@@ -172,10 +169,17 @@ const AppContent: React.FC = () => {
               Download Source Code (.ZIP)
             </button>
             <span>·</span>
-            <span>MariaDB Single Ledger · WIB (Asia/Jakarta)</span>
+            <span>WIB (Asia/Jakarta)</span>
           </div>
         </div>
       </footer>
+
+      <MobileInputScanSheet
+        isOpen={isMobileInputSheetOpen}
+        onClose={() => setIsMobileInputSheetOpen(false)}
+        onOpenStockIn={() => handleOpenStockIn()}
+        onOpenStockOut={() => handleOpenStockOut()}
+      />
 
       <StockInputModal
         isOpen={isStockInputOpen}
@@ -192,15 +196,6 @@ const AppContent: React.FC = () => {
           setIsPrintOpen(true);
         }}
       />
-
-      {isChecklistOpen && (
-        <Suspense fallback={null}>
-          <FieldTripChecklistModal
-            isOpen={isChecklistOpen}
-            onClose={() => setIsChecklistOpen(false)}
-          />
-        </Suspense>
-      )}
 
       {isUserRoleOpen && (
         <Suspense fallback={null}>

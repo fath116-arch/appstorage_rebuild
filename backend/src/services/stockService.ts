@@ -255,19 +255,6 @@ export class StockService {
       };
     }
 
-    const reqRows = await executeQuery<TotalCountRow>(
-      `SELECT COUNT(*) as total FROM request WHERE (box_id = ? OR return_box_id = ?) AND status IN ('diajukan', 'menunggu', 'disetujui')`,
-      [id, id]
-    );
-    const openReqs = Number(reqRows[0]?.total || 0);
-    if (openReqs > 0) {
-      return {
-        canDelete: false,
-        existing,
-        message: `Tidak dapat menghapus Storage Box "${existing.kode}" karena masih direferensikan oleh ${openReqs} request aktif.`
-      };
-    }
-
     return { canDelete: true, existing };
   }
 

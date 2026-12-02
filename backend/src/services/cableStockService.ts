@@ -6,7 +6,6 @@
  * - Pencegahan negative roll length + pencatatan defisit stok_minus
  * - Revert transaksi tanpa menghapus baris (tx_status = 'DIBATALKAN')
  * - Penyesuaian panjang single-roll & multi-roll simultan (2+ roll sekaligus)
- * - Migrasi aman stok kabel legacy
  */
 
 import crypto from 'crypto';
@@ -469,8 +468,10 @@ export class CableStockService {
         const namaSnapshot = `${tipe.produk_nama} - ${tipe.nama_tipe}`;
 
         const isDemoTipe = Number(tipe.is_demo || 0) === 1 ? 1 : 0;
-        for (const kode of finalCodes) {
-          const itemId = `item-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+        const batchTs = Date.now();
+        for (let idx = 0; idx < finalCodes.length; idx++) {
+          const kode = finalCodes[idx];
+          const itemId = `item-${batchTs}-${String(idx).padStart(3, '0')}-${crypto.randomBytes(3).toString('hex')}`;
           await conn.query(
             `INSERT INTO item (id, kode_id, tipe_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at, is_demo)
              VALUES (?, ?, ?, ?, 'aktif', 'Baik', NULL, ?, ?, 'UTUH', NULL, ?)`,
@@ -1492,186 +1493,5 @@ export class CableStockService {
     });
 
     return { success: true, message: 'Alert defisit kabel ditandai telah diselesaikan.' };
-  }
-
-  /**
-   * Migrasi stok kabel legacy (stok_jumlah atau item non-roll) ke mode_stok = 'roll_meter' secara atomik
-   */
-  static async migrateLegacyCableStock(input: {
-    mappings: Array<{
-      tipeId: number;
-      rollLengthDefault: number;
-      inputMode: 'total_meters' | 'roll_count';
-      totalMeters?: number;
-      rollCount?: number;
-      boxId?: string;
-      prefixId?: string;
-    }>;
-    userId: string;
-    actorRole: string;
-    actorName?: string;
-  }) {
-    const role = normalizeRole(input.actorRole);
-    if (role !== 'admin' && role !== 'developer') {
-      const err: any = new Error('Hanya Admin atau Developer yang berwenang melakukan migrasi stok kabel legacy.');
-      err.status = 403;
-      throw err;
-    }
-
-    if (!Array.isArray(input.mappings) || input.mappings.length === 0) {
-      throw new Error('Pilih minimal 1 varian kabel untuk dimigrasi.');
-    }
-
-    const boxes = await StockService.listBoxes();
-    const defaultBox = boxes.find((b) => b.kode === 'BOX-A-01') || boxes[0];
-    if (!defaultBox) {
-      throw new Error('Belum ada Storage Box aktif untuk menampung roll hasil migrasi.');
-    }
-
-    const tipeIds = input.mappings.map((m) => Number(m.tipeId));
-
-    return await withSortedTipeLocks(tipeIds, async () => {
-      return await runTransaction(async (conn) => {
-        const results: Array<{
-          tipe_id: number;
-          nama: string;
-          rolls_created: number;
-          total_meter: number;
-        }> = [];
-
-        for (const m of input.mappings) {
-          const tipe = await CatalogService.getTipeById(Number(m.tipeId));
-          if (!tipe || !tipe.aktif) {
-            throw new Error(`Varian tipe #${m.tipeId} tidak ditemukan.`);
-          }
-          if (tipe.mode_stok === 'roll_meter') {
-            throw new Error(`Varian "${tipe.produk_nama} - ${tipe.nama_tipe}" sudah menggunakan mode Roll (meter).`);
-          }
-
-          const rollLength = fromCm(toCm(Number(m.rollLengthDefault)));
-          const rollCm = toCm(rollLength);
-          if (rollCm <= 0) {
-            throw new Error(`Panjang standar per roll untuk "${tipe.nama_tipe}" harus lebih besar dari 0.`);
-          }
-
-          const targetBoxId = m.boxId || defaultBox.id;
-          const targetBox = await StockService.getBoxById(targetBoxId);
-          if (!targetBox || !targetBox.aktif) {
-            throw new Error(`Storage Box tujuan "${targetBoxId}" tidak valid.`);
-          }
-
-          const rollSpecs: Array<{ initial: number; remaining: number; status: RollStatus; openedAt: string | null }> = [];
-          const nowUtcSql = toMysqlUtcDatetime(new Date());
-
-          if (m.inputMode === 'roll_count') {
-            const count = Math.floor(Number(m.rollCount || 0));
-            if (count < 0 || count > 500) {
-              throw new Error(`Jumlah roll untuk "${tipe.nama_tipe}" harus di antara 0 dan 500.`);
-            }
-            for (let i = 0; i < count; i++) {
-              rollSpecs.push({ initial: rollLength, remaining: rollLength, status: 'UTUH', openedAt: null });
-            }
-          } else {
-            const totalCm = toCm(Number(m.totalMeters || 0));
-            if (totalCm < 0) {
-              throw new Error(`Total meter untuk "${tipe.nama_tipe}" tidak boleh negatif.`);
-            }
-            const fullRolls = Math.floor(totalCm / rollCm);
-            const remCm = totalCm % rollCm;
-            if (fullRolls + (remCm > 0 ? 1 : 0) > 500) {
-              throw new Error(`Hasil konversi roll melebihi batas 500 roll untuk "${tipe.nama_tipe}".`);
-            }
-            for (let i = 0; i < fullRolls; i++) {
-              rollSpecs.push({ initial: rollLength, remaining: rollLength, status: 'UTUH', openedAt: null });
-            }
-            if (remCm > 0) {
-              rollSpecs.push({
-                initial: rollLength,
-                remaining: fromCm(remCm),
-                status: 'TERBUKA',
-                openedAt: nowUtcSql
-              });
-            }
-          }
-
-          const nextPrefix = m.prefixId?.trim() || tipe.prefix_id || `CBL-${tipe.id}`;
-          const nextSumberId = tipe.sumber_id === 'tanpa_id' ? 'otomatis' : tipe.sumber_id;
-
-          await conn.query(
-            `UPDATE tipe SET sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ?, roll_length_default = ? WHERE id = ?`,
-            [nextSumberId, 'roll_meter', nextPrefix, tipe.pola_id || null, rollLength, tipe.id]
-          );
-          await conn.query('UPDATE tipe SET id_dikunci = 1 WHERE id = ?', [tipe.id]);
-
-          const codes =
-            rollSpecs.length > 0
-              ? await this.generateUniqueRollCodes({ id: tipe.id, prefix_id: nextPrefix, nama_tipe: tipe.nama_tipe }, rollSpecs.length, conn)
-              : [];
-
-          const details: ActivityDetailInput[] = [];
-          const namaSnapshot = `${tipe.produk_nama} - ${tipe.nama_tipe}`;
-          let totalMeterMigratedCm = 0;
-
-          for (let idx = 0; idx < rollSpecs.length; idx++) {
-            const spec = rollSpecs[idx];
-            const kode = codes[idx];
-            const itemId = `item-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
-            await conn.query(
-              `INSERT INTO item (id, kode_id, tipe_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at)
-               VALUES (?, ?, ?, ?, 'aktif', 'Baik', 'Migrasi legacy kabel', ?, ?, ?, ?)`,
-              [itemId, kode, tipe.id, targetBox.id, spec.initial, spec.remaining, spec.status, spec.openedAt]
-            );
-            totalMeterMigratedCm += toCm(spec.remaining);
-            details.push({
-              tipe_id: tipe.id,
-              item_id: itemId,
-              kode_id: kode,
-              nama_snapshot: namaSnapshot,
-              jumlah: spec.remaining,
-              status_sebelum: 'LEGACY',
-              status_sesudah: `${spec.status} (${spec.remaining} m)`
-            });
-          }
-
-          // Nolkan / bersihkan stok_jumlah lama hanya setelah roll baru tersimpan di DB
-          await conn.query('DELETE FROM stok_jumlah WHERE tipe_id = ?', [tipe.id]);
-
-          const migratedMeters = fromCm(totalMeterMigratedCm);
-          await ActivityLogService.recordActivity(
-            {
-              aksi: 'migrasi_kabel_legacy',
-              pelaku_id: input.userId,
-              actor_id: input.userId,
-              actor_nama: input.actorName,
-              recorded_by_id: input.userId,
-              recorded_by_role: input.actorRole,
-              tipe_mutasi: 'MASUK',
-              reference_type: 'CABLE_LEGACY_MIGRATION',
-              reference_number: `MIG-TIPE-${tipe.id}`,
-              cable_tipe_id: tipe.id,
-              requested_meters: migratedMeters,
-              qty_total: rollSpecs.length,
-              box_tujuan: targetBox.kode,
-              catatan: `Migrasi kabel legacy "${namaSnapshot}" -> ${rollSpecs.length} roll (${migratedMeters} m, default ${rollLength} m/roll)`,
-              details
-            },
-            conn
-          );
-
-          results.push({
-            tipe_id: tipe.id,
-            nama: namaSnapshot,
-            rolls_created: rollSpecs.length,
-            total_meter: migratedMeters
-          });
-        }
-
-        return {
-          success: true,
-          message: `Berhasil memigrasikan ${results.length} varian kabel ke sistem Roll (meter).`,
-          migrated: results
-        };
-      });
-    });
   }
 }

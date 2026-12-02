@@ -39,10 +39,10 @@ const ROLE_MATRICES = [
     title: 'Admin',
     icon: ShieldCheck,
     badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-    description: 'Peran terpadu manajemen gudang & operasional harian: katalog, mutasi stok, request, user Admin/Teknisi, 4 slot WA Alert, & Pola SN.',
+    description: 'Peran terpadu manajemen gudang & operasional harian: katalog, mutasi stok, checklist tas kerja, user Admin/Teknisi, 4 slot WA Alert, & Pola SN.',
     permissions: [
       { label: 'Katalog Data Barang, Box, Impor Excel & Mutasi Gudang', allowed: true },
-      { label: 'Kelola Request Pengambilan, Pengembalian & Pembelian Barang', allowed: true },
+      { label: 'Kelola Checklist & Pengecekan Isi Tas Kerja Lapangan', allowed: true },
       { label: 'Buat, Setujui & Kelola Akun (Khusus Admin & Teknisi)', allowed: true },
       { label: 'WA Alert (4 Slot Penerima ON/OFF, Ambang & Watchlist)', allowed: true },
       { label: 'Pengaturan Pola Serial Number (SN) & Kop Laporan', allowed: true },
@@ -54,13 +54,13 @@ const ROLE_MATRICES = [
     title: 'Teknisi Lapangan',
     icon: Wrench,
     badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800',
-    description: 'Akses lapangan untuk melihat stok data barang, mengajukan request ambil/pembelian, mengisi checklist tas kerja, & laporan.',
+    description: 'Akses lapangan untuk melihat stok data barang, melakukan pengecekan isi tas kerja (Checklist Tas), mencatat mutasi keluar, & laporan.',
     permissions: [
       { label: 'Lihat Katalog & Stok Data Barang', allowed: true },
-      { label: 'Ajukan Request Ambil, Pengembalian & Pembelian Barang', allowed: true },
-      { label: 'Checklist & Template Tas Lapangan Teknisi', allowed: true },
+      { label: 'Checklist & Pengecekan Isi Tas Kerja Lapangan', allowed: true },
+      { label: 'Catat Pengambilan Barang Lapangan (Masuk/Keluar)', allowed: true },
       { label: 'Riwayat Transaksi & Laporan Pergerakan', allowed: true },
-      { label: 'Mutasi Gudang / Kelola Katalog / Hapus Barang', allowed: false },
+      { label: 'Kelola Katalog / Hapus Barang / Pengaturan Sistem', allowed: false },
       { label: 'Menu Setting (User, WA, Pola SN, Infrastruktur)', allowed: false },
     ]
   }

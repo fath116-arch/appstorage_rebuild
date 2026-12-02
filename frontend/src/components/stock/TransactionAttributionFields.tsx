@@ -1,15 +1,14 @@
 /**
- * Transaction Attribution & Time Fields (Atas Nama, Alasan, Waktu Kejadian WIB, & Hubungkan Request)
+ * Transaction Attribution & Time Fields (Atas Nama, Alasan, & Waktu Kejadian WIB)
  * Shared by StockInputModal and StockInOutModal
  */
 
-import React, { useEffect, useState } from 'react';
-import { UserCheck, Clock, Link2, CheckCircle2, AlertCircle, Unlink } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { UserCheck, Clock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useInventory } from '../../context/InventoryContext';
-import { requestApi, RequestRecord } from '../../services/requestApi';
 import { canActOnBehalf, canOverrideOccurredAtLimit } from '../../utils/permissions';
-import { formatWibDateTime, wibLocalInputToUtcIso } from '../../utils/timezone';
+import { wibLocalInputToUtcIso } from '../../utils/timezone';
 
 interface TransactionAttributionFieldsProps {
   mode: 'IN' | 'OUT';
@@ -19,27 +18,21 @@ interface TransactionAttributionFieldsProps {
   onBehalfReasonChange: (val: string) => void;
   occurredAtLocal: string;
   onOccurredAtLocalChange: (val: string) => void;
-  selectedRequest: RequestRecord | null;
-  onSelectRequest: (req: RequestRecord | null) => void;
   onTimeValidationChange?: (errorMsg: string | null) => void;
 }
 
 export const TransactionAttributionFields: React.FC<TransactionAttributionFieldsProps> = ({
-  mode,
+  mode: _mode,
   actorId,
   onActorIdChange,
   onBehalfReason,
   onBehalfReasonChange,
   occurredAtLocal,
   onOccurredAtLocalChange,
-  selectedRequest,
-  onSelectRequest,
   onTimeValidationChange
 }) => {
   const { user } = useAuth();
   const { actors } = useInventory();
-  const [openRequests, setOpenRequests] = useState<RequestRecord[]>([]);
-  const [loadingRequests, setLoadingRequests] = useState(false);
 
   const allowOnBehalf = canActOnBehalf(user?.role);
   const allowBackdateOverride = canOverrideOccurredAtLimit(user?.role);
@@ -65,32 +58,6 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
   useEffect(() => {
     onTimeValidationChange?.(timeError);
   }, [timeError, onTimeValidationChange]);
-
-  // Fetch open requests when target actor changes in OUT mode
-  useEffect(() => {
-    let mounted = true;
-    if (mode !== 'OUT' || !allowOnBehalf || !actorId) {
-      setOpenRequests([]);
-      return;
-    }
-
-    setLoadingRequests(true);
-    requestApi
-      .listOpenForActor(actorId)
-      .then((list) => {
-        if (mounted) setOpenRequests(list);
-      })
-      .catch(() => {
-        if (mounted) setOpenRequests([]);
-      })
-      .finally(() => {
-        if (mounted) setLoadingRequests(false);
-      });
-
-    return () => {
-      mounted = false;
-    };
-  }, [mode, allowOnBehalf, actorId]);
 
   const actorOptions = React.useMemo(() => {
     const map = new Map<string, { id: string; name: string; role: string; username: string }>();
@@ -122,7 +89,6 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
               value={actorId}
               onChange={(e) => {
                 onActorIdChange(e.target.value);
-                onSelectRequest(null);
               }}
               className="w-full px-2.5 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-medium"
             >
@@ -188,71 +154,6 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
             onChange={(e) => onBehalfReasonChange(e.target.value)}
             className="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-amber-300 dark:border-amber-800 rounded-lg text-slate-900 dark:text-slate-100"
           />
-        </div>
-      )}
-
-      {/* 1-Click Hubungkan ke Request (Saat OUTPUT dan actor punya request terbuka) */}
-      {mode === 'OUT' && allowOnBehalf && (loadingRequests || openRequests.length > 0 || selectedRequest) && (
-        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
-          {selectedRequest ? (
-            <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2">
-              <div className="flex items-start gap-2 min-w-0">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="font-bold text-emerald-900 dark:text-emerald-200 truncate">
-                    Terhubung ke {selectedRequest.id} · {selectedRequest.nama_produk} ({selectedRequest.nama_tipe})
-                  </div>
-                  <div className="text-[10px] text-emerald-700 dark:text-emerald-400 font-mono">
-                    {selectedRequest.kode_id ? `SN: ${selectedRequest.kode_id}` : `Qty: ${selectedRequest.jumlah} ${selectedRequest.tipe_stok || 'unit'}`} · Status: {selectedRequest.status.toUpperCase()}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => onSelectRequest(null)}
-                className="px-2 py-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded flex items-center gap-1 shrink-0 hover:bg-slate-100"
-              >
-                <Unlink className="w-3 h-3" />
-                <span>Lepas</span>
-              </button>
-            </div>
-          ) : loadingRequests ? (
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-              Memeriksa permohonan terbuka milik teknisi...
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-800 dark:text-sky-300">
-                <AlertCircle className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-                <span>Teknisi ini memiliki {openRequests.length} request terbuka — hubungkan 1 klik:</span>
-              </div>
-              <div className="space-y-1 max-h-28 overflow-y-auto">
-                {openRequests.map((req) => (
-                  <div
-                    key={req.id}
-                    className="p-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
-                        {req.nama_produk} — {req.nama_tipe}
-                      </div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">
-                        {req.id} · {req.kode_id || `${req.jumlah} ${req.tipe_stok || 'unit'}`} · {req.status.toUpperCase()} · {formatWibDateTime(req.dibuat_pada)}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onSelectRequest(req)}
-                      className="px-2.5 py-1 text-[11px] font-bold text-white bg-sky-600 hover:bg-sky-500 rounded-md flex items-center gap-1 shrink-0"
-                    >
-                      <Link2 className="w-3 h-3" />
-                      <span>Hubungkan ke Request</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       )}
     </div>

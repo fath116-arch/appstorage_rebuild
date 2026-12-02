@@ -1,6 +1,6 @@
 # DOCUMENTATION.md - Dokumentasi Teknis & Panduan Operasional FieldOps IT
 
-![System Version](https://img.shields.io/badge/System_Version-v1.3.1.0-emerald.svg)
+![System Version](https://img.shields.io/badge/System_Version-v1.3.5-emerald.svg)
 ![React](https://img.shields.io/badge/React-19.3.0-61DAFB?logo=react)
 ![Express](https://img.shields.io/badge/Express-5.0.0-000000?logo=express)
 ![MariaDB](https://img.shields.io/badge/MariaDB-11.4_LTS-003545?logo=mariadb)
@@ -9,7 +9,7 @@
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4.3.3-38BDF8?logo=tailwindcss)
 ![Node](https://img.shields.io/badge/Node.js-22+_LTS-339933?logo=node.js)
 
-Dokumen ini memuat panduan lengkap setup lingkungan, penjelasan arsitektur modul `frontend/` + `backend/` berbasis **MariaDB 11.4 LTS**, keamanan sesi server-authoritative, pembaruan otomatis produksi anti-cache, pemisahan log aktivitas user, pengelolaan katalog & pemindahan stok, sistem stok kabel **Roll & Meter (`roll_meter`)**, integrasi tiket eksternal dual route, penggunaan REST API, serta prosedur pemeliharaan sistem **FieldOps IT (`v1.3.1.0`)**.
+Dokumen ini memuat panduan lengkap setup lingkungan, penjelasan arsitektur modul `frontend/` + `backend/` berbasis **MariaDB 11.4 LTS**, keamanan sesi server-authoritative, pembaruan otomatis produksi anti-cache, pemisahan log aktivitas user, pengelolaan katalog & pemindahan stok, sistem stok kabel **Roll & Meter (`roll_meter`)**, integrasi tiket eksternal dual route, penggunaan REST API, serta prosedur pemeliharaan sistem **FieldOps IT (`v1.3.5`)**.
 
 ---
 
@@ -61,6 +61,9 @@ WHATSAPP_AUTO_ALERT=true
 # Akses Jarak Jauh HTTPS (Opsional)
 CLOUDFLARE_TUNNEL_TOKEN=
 CLOUDFLARE_PUBLIC_URL=
+
+# Mode Data Demo Terisolasi (true = tampilkan data is_demo=1, false = sembunyikan)
+DEMO_MODE=true
 ```
 
 #### Deskripsi Variabel Lingkungan:
@@ -70,6 +73,7 @@ CLOUDFLARE_PUBLIC_URL=
 | `NODE_ENV` | Backend | Ya | Mode runtime (`development` atau `production`). |
 | `APP_SECRET_KEY` | Backend | Ya | Kunci rahasia internal server. |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD` | Backend & MariaDB | Ya (Prod) | Kredensial koneksi MariaDB 11.x (`mysql2`). |
+| `DEMO_MODE` | Backend | Tidak | Toggle tampilan data demo `is_demo = 1` (`true`/`false`, default `true`); juga bisa diubah langsung di Setting 01 (`POST /api/setup/demo-mode`). |
 | `VITE_API_BASE_URL` | Frontend | Tidak | Base URL API opsional jika frontend dipisah origin (kosong = same-origin `/api/*`). |
 | `VITE_APP_TITLE` | Frontend | Tidak | Judul kustom aplikasi di sisi klien. |
 | `WHATSAPP_API_URL`, `WHATSAPP_API_TOKEN`, `WHATSAPP_TARGET_PHONES`, `WHATSAPP_AUTO_ALERT` | Backend | Tidak | Konfigurasi gateway Fonnte bawaan (token rahasia tetap diproteksi di backend). |
@@ -109,6 +113,7 @@ CLOUDFLARE_PUBLIC_URL=
    *(Menjalankan Express 5 dalam mode produksi yang melayani aset dari `dist/` dengan header anti-cache pada shell HTML/SW/`build-meta.json` dan auto-update klien senyap).*
 6. **Perintah Pemeliharaan CLI Tambahan**:
    - `npm run sampah -- --list` / `--pulihkan <id> [--dry-run]` / `--purge`: Kelola & pulihkan data di Kotak Sampah 14 hari (`sampah_hapus`).
+   - `npm run demo:seed` & `npm run demo:clean -- --dry-run` / `--yes`: Seed contoh data terisolasi (`is_demo = 1`) dan bersihkan hanya data demo tanpa menyentuh data produksi.
    - `npm run test:backup`: Verifikasi integritas ekspor/impor backup JSON bebas akun.
    - `docker compose up -d --build`: Menjalankan stack produksi (`mariadb`, `backend`, `cloudflared`).
 
@@ -132,12 +137,12 @@ CLOUDFLARE_PUBLIC_URL=
 │                   EXPRESS 5 API SERVER (backend/src/server.ts)             │
 │   Middleware: Security Headers (SEC-05) • Rate Limit • authenticate • RBAC │
 │   ┌────────────────────┬─────────────────────────┬──────────────────────┐  │
-│   │ Auth & Keamanan    │ Katalog, Stok & Request │ Operasional & Ekspor │  │
+│   │ Auth & Keamanan    │ Katalog, Stok & Tas     │ Operasional & Ekspor │  │
 │   │ • AuthService      │ • CatalogService        │ • ActivityLogService │  │
 │   │ • SessionService   │ • StockService          │ • WhatsappAlertSvc   │  │
 │   │ • ConfirmationSvc  │ • CableStockService     │ • NotificationSvc    │  │
-│   │ • SettingService   │ • RequestService        │ • TicketIntegration  │  │
-│   │ • TrashService     │ • BagService (MultiTas) │ • CableTicketIntegr. │  │
+│   │ • SettingService   │ • BagService (MultiTas) │ • TicketIntegration  │  │
+│   │ • TrashService     │                         │ • CableTicketIntegr. │  │
 │   └────────────────────┴─────────────────────────┴──────────────────────┘  │
 └────────────────────────────────────┬───────────────────────────────────────┘
                                      │ mysql2 (UTC Connection Pool)
@@ -146,7 +151,7 @@ CLOUDFLARE_PUBLIC_URL=
 │                     MARIADB 11.4 LTS (On-Premises, UTC)                    │
 │  Akun & Sesi: users, sesi, pengaturan, token_konfirmasi, sampah_hapus      │
 │  Kanonis Bisnis: jenis, atribut, atribut_opsi, produk, tipe, tipe_nilai,   │
-│                  box, item, stok_jumlah, cable_usage_entries, request,     │
+│                  box, item, stok_jumlah, cable_usage_entries,              │
 │                  transaksi, transaksi_detail, checklists                   │
 │  Integrasi & Log: api_keys, ticket_consumptions, ticket_idempotency,       │
 │                   ticket_integration_logs, wa_config, wa_thresholds,       │
@@ -157,23 +162,25 @@ CLOUDFLARE_PUBLIC_URL=
 ### B. Modul Utama Frontend (`frontend/src/`)
 1. **`AuthContext.tsx` & `utils/permissions.ts`**:
    - Memverifikasi sesi aktif langsung dari server (`GET /api/auth/me`) tanpa menyimpan token sesi maupun peran di `localStorage`.
-   - Mendukung **3 peran kanonis** (`developer`, `admin`, `technician`) hasil peleburan `admin` + `warehouse_admin` beserta kustomisasi 21 izin fitur per akun via slider ON/OFF (`isFeatureEnabled(user, key)`).
+   - Mendukung **3 peran kanonis** (`developer`, `admin`, `technician`) hasil peleburan `admin` + `warehouse_admin` beserta kustomisasi **19 izin fitur** per akun via slider ON/OFF (`isFeatureEnabled(user, key)`).
    - `LoginScreen.tsx` hanya melayani **Login** dan **Lupa Kata Sandi** (pendaftaran publik ditutup total).
 2. **`utils/appUpdater.ts`, `main.tsx`, & `vite.config.ts` (Anti-Cache & Auto-Update Production)**:
    - Setiap kompilasi menghasilkan `__APP_BUILD_ID__` unik dan berkas `dist/build-meta.json` (`fieldops-build-meta`), dengan Workbox `skipWaiting: true`, `clientsClaim: true`, `cleanupOutdatedCaches: true`, serta `navigateFallbackDenylist` untuk `/api/*` & `/build-meta.json`.
    - Saat buka halaman, `visibilitychange`, `focus`, maupun polling 5 menit, `appUpdater.ts` membandingkan `__APP_BUILD_ID__` dengan `buildId` di `GET /api/health` dan memperbarui Service Worker lalu melakukan reload senyap hanya saat aman (tidak ada dialog/modal `z-50` atau input aktif, plus anti-loop 30 detik `sessionStorage`).
-3. **`InventoryContext.tsx`**:
-   - Mengelola sinkronisasi satu sumber data kanonik dari endpoint `/api/catalog/*`, `/api/boxes`, `/api/stock/*`, `/api/activities`, dan `/api/requests/*`.
+3. **`InventoryContext.tsx` & Search Bar Global Header (`Navbar.tsx`)**:
+   - Mengelola sinkronisasi satu sumber data kanonik dari endpoint `/api/catalog/*`, `/api/boxes`, `/api/stock/*`, `/api/activities`, dan `/api/checklists/bags`.
+   - Menyediakan state `globalSearchQuery`, `reportsSubTab`, & `catalogJumpTarget` untuk satu Search Bar Global di header yang memfilter langsung **Katalog** serta halaman gabungan **`Laporan & Aktifitas`** (Tab *Laporan* & Tab *Log Aktifitas*) sekaligus menampilkan dropdown hasil cepat lintas menu.
+   - Mengatur layout 5 menu desktop (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting`) serta navbar bawah mobile dengan `Setting` dipindah ke dropdown header dan tombol tengah **`Input`** (`MobileInputScanSheet.tsx`). Penanda database/kantor pada header dan footer dihilangkan sepenuhnya (hanya tampil di **Setting → Database MariaDB & Backup**), dan antarmuka mempertahankan pustaka animasi `motion` (`^12.23.24`) tanpa GSAP.
    - Setiap mutasi otomatis memanggil `refreshData()`, ditambah **auto-refresh senyap setiap 5 menit** yang sadar visibilitas tab (`visibilitychange`).
 4. **`ToastContext.tsx` & `ThemeContext.tsx`**:
    - `ToastContext` menggantikan dialog `alert()`/`confirm()` bawaan browser dengan toast dan modal in-app (`ConfirmDeleteModal.tsx` dengan konfirmasi ketik **`delete`** untuk aksi penghapusan).
    - `ThemeContext` mengelola preferensi `light`, `dark`, dan `system` melalui kelas `.dark` dan token CSS di `frontend/src/index.css`.
 5. **Komponen Operasional Utama**:
-   - **Manajemen Pengguna & Log Aktivitas User**: `UserRoleSwitcher.tsx` memuat kartu **Kelola User** lengkap dengan saklar **Atur Fitur** (`developer`) dan tab baru **`Log Aktivitas User`** (`UserActivityLogsTab.tsx`, akses Admin & Developer) untuk memantau login, logout, pencabutan sesi, token reuse, dan manajemen akun terpisah dari riwayat barang.
-   - **Katalog, Box, Kabel Roll & Meter, Pemindahan, Hapus Non-SN, & Impor Multi-Tipe**: `CatalogV2Manager.tsx` (subtab `Produk`, `Kategori`, `Storage Box`, serta `Kelola & Pengaturan` dengan **4 kartu pengaturan**, pengalih mode tampilan **Kartu / Tabel Padat / Daftar Ringkas**, & paginasi **10/25/50/100**), `CableRollsModal.tsx` (rincian roll `UTUH`/`TERBUKA`/`HABIS`, penyesuaian **1 maupun 2+ roll simultan**, serta penyelesaian defisit), `CableLegacyMigrationModal.tsx` (migrasi stok kabel non-roll menjadi `roll_meter`), `BoxContentModal.tsx`, `CatalogImportModal.tsx`, dan `BatchLabelPrintModal.tsx`.
-   - **Mutasi, Scanner, & Integrasi Tiket**: `StockInputModal.tsx` (`SCAN_SN` ketat + input banyak roll baru kabel), `StockInOutModal.tsx` (Keranjang Keluar multi-item + pemakaian meter desimal `roll_meter` + Hubungkan ke Request), serta `TicketIntegrationHub.tsx` (manajemen API Key `developer`-only, simulator SN/Quantity/Roll Meter + refund ke roll asal, dan log persisten).
-   - **Request & Tas Kerja**: `TechnicianRequestsView.tsx` (Ambil Satuan termasuk meter desimal kabel, Pilih Paket Tas, Kembalikan dengan 3 kondisi, Pengajuan Pembelian Barang `beli` + WA selektif, Selesai Terpakai/Sudah Dibeli), `FieldTripChecklistModal.tsx` (Inspeksi Harian + Manajemen Multi-Tas Kerja Kantor).
-   - **Laporan & Audit**: `TransactionHistory.tsx` (Ledger append-only khusus mutasi barang + Catat Koreksi Audit), `WeeklyReport.tsx` (Senin–Minggu WIB, ekspor `.xlsx` ExcelJS tersanitasi CWE-1236, `PrintReportModal.tsx`, `PrintDocumentModal.tsx`, serta editor Kop Surat & Lembar Pengesahan `REPORT_APPROVAL_CONFIG`).
+   - **Manajemen Pengguna & Log Aktivitas User**: `UserRoleSwitcher.tsx` memuat kartu **Kelola User** lengkap dengan saklar **Atur Fitur** (`developer`) dan tab **`Log Aktivitas User`** (`UserActivityLogsTab.tsx`, akses Admin & Developer) untuk memantau login, logout, pencabutan sesi, token reuse, dan manajemen akun terpisah dari riwayat barang.
+   - **Katalog, Box, Kabel Roll & Meter, Pemindahan, Hapus Non-SN, & Impor Multi-Tipe**: `CatalogV2Manager.tsx` (subtab `Produk`, `Kategori`, `Storage Box`, serta `Kelola & Pengaturan` dengan **4 kartu pengaturan**, pengalih mode tampilan **Kartu / Tabel Padat / Daftar Ringkas**, & paginasi **10/25/50/100**), `CableRollsModal.tsx` (rincian roll `UTUH`/`TERBUKA`/`HABIS`, penyesuaian **1 maupun 2+ roll simultan**, serta penyelesaian defisit), `BoxContentModal.tsx`, `CatalogImportModal.tsx`, dan `BatchLabelPrintModal.tsx`.
+   - **Mutasi, Scanner, & Integrasi Tiket**: `MobileInputScanSheet.tsx` (tombol tengah mobile untuk Input Masuk, Output Keluar, & Scan Barcode/QR Cari Stok), `StockInputModal.tsx` (`SCAN_SN` ketat + input banyak roll baru kabel), `StockInOutModal.tsx` (Keranjang Keluar multi-item + pemakaian meter desimal `roll_meter`), serta `TicketIntegrationHub.tsx` (manajemen API Key `developer`-only, simulator SN/Quantity/Roll Meter + refund ke roll asal, dan log persisten).
+   - **Checklist Isi Tas Kerja (`ChecklistView.tsx`)**: Tab navbar khusus untuk pengecekan kelengkapan isi tas keberangkatan/kepulangan (`LENGKAP` / `KETINGGALAN` / `RUSAK`), pengelolaan Multi-Tas Kerja Kantor (`BAG_TEMPLATE`), dan riwayat pengecekan tanpa memotong stok gudang.
+   - **Laporan & Aktifitas (`ReportsAndActivityView.tsx`)**: Menggabungkan Tab 1 `WeeklyReport.tsx` (Senin–Minggu WIB, ekspor `.xlsx` ExcelJS tersanitasi CWE-1236, `PrintReportModal.tsx`, `PrintDocumentModal.tsx`, & editor Kop Surat/Pengesahan `REPORT_APPROVAL_CONFIG`) dan Tab 2 `TransactionHistory.tsx` (Ledger append-only khusus mutasi barang + Catat Koreksi Audit).
    - **Notifikasi WhatsApp**: `WhatsAppConfigModal.tsx`, `WaConfigTab.tsx` (4 slot nomor penerima dengan saklar ON/OFF individual + **Dual Gateway ON/OFF** khusus `developer`), dan `WaThresholdsTab.tsx` (ambang unit maupun **meter** untuk varian `roll_meter`).
 
 ### C. Modul Layanan Backend (`backend/src/`)
@@ -181,12 +188,12 @@ CLOUDFLARE_PUBLIC_URL=
    - Kata sandi di-hash dengan **PBKDF2 SHA-256** (100.000 iterasi, 16-byte random salt).
    - Token sesi (`fieldops_access`, `fieldops_refresh`, `fieldops_device`, `fieldops_session`) disimpan sebagai cookie **HttpOnly**, divalidasi di tabel `sesi` dengan rotasi refresh token anti-replay.
    - Aksi sensitif ditegakkan di server oleh `ConfirmationService` (`token_konfirmasi` sekali pakai, TTL 120 detik, Tingkat 0–3 termasuk Tier-2 `"approve"` untuk koreksi roll kabel).
-   - `server.ts` menyajikan `GET /api/health` (`buildId`, `builtAt`, `version: '1.3.1.0'`) serta file `index.html`, `sw.js`, `registerSW.js`, `manifest.webmanifest`, `build-meta.json`, dan `workbox-*.js` dengan header `Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate`, sedangkan `/assets/*` memakai cache `max-age=31536000, immutable`.
+   - `server.ts` menyajikan `GET /api/health` (`buildId`, `builtAt`, `version: '1.3.5'`) serta file `index.html`, `sw.js`, `registerSW.js`, `manifest.webmanifest`, `build-meta.json`, dan `workbox-*.js` dengan header `Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate`, sedangkan `/assets/*` memakai cache `max-age=31536000, immutable`.
 2. **Transaksi Atomik, Stok Kabel `roll_meter`, Isolasi Log User, & Zona Waktu (`timezone.ts`)**:
    - Server mengunci `process.env.TZ = 'UTC'` untuk penyimpanan konsisten di MariaDB, sementara seluruh tampilan UI, perhitungan ID Aktivitas (`AKT-YYYYMMDD-NNNN`), dan rekap laporan menggunakan zona waktu **WIB (`Asia/Jakarta`)**.
    - `CableStockService` mengelola varian `mode_stok = 'roll_meter'` menggunakan aritmetika integer-sentimeter dan penguncian per varian (`withTipeLock`), memotong FIFO (**roll `TERBUKA` sisa terkecil dulu, lalu roll `UTUH` terlama**), mencatat defisit (`stok_minus`, `deficit_meters`), mengembalikan meter ke roll asal saat refund/pembatalan (`HABIS → TERBUKA → UTUH`), dan mengirim notifikasi WA detail **Roll Utuh + Roll Terbuka per meter + Total Meter**.
    - `ActivityLogService` & `authMemory.ts` mengecualikan `USER_ACTIVITY_ACTIONS` dari feed barang (`GET /api/activities` & `GET /api/reports/weekly`) dan menyediakannya melalui `getUserActivityLogs()` (`GET /api/auth/user-logs`), sementara `routes/auth.ts` mencatat penuh aktivitas akun (`buat_akun`, `setujui_akun`, `tolak_akun`, `ubah_status_akun`, `ubah_akses_fitur`, `reset_sandi`, `hapus_akun`).
-   - Mutasi stok (`StockService`, `CableStockService`, `RequestService`, `TicketIntegration`, `CableTicketIntegration`) dijalankan dalam `runTransaction()` untuk mencegah *race condition* dan menjaga konsistensi stok fisik vs reservasi (`dipesan` / `reserved_qty`).
+    - Mutasi stok (`StockService`, `CableStockService`, `TicketIntegration`, `CableTicketIntegration`) dijalankan dalam `runTransaction()` untuk mencegah *race condition* dan menjaga konsistensi stok fisik.
 
 ---
 
@@ -195,11 +202,11 @@ CLOUDFLARE_PUBLIC_URL=
 Seluruh endpoint REST berada di bawah prefix `/api/*` dengan autentikasi cookie sesi server (`requireAuth` & `requireFeature`), kecuali `/api/health`, `/api/auth/login`, `/api/auth/reset-password`, serta rute integrasi tiket `/api/tickets/*` & `/api/integrasi/ticket/*` (menggunakan `X-API-Key` atau `Bearer <api_key>` SHA-256 + `timingSafeEqual`). Endpoint `POST /api/auth/register` mengembalikan `HTTP 403 Forbidden`:
 
 - **Autentikasi, Log User, & Administrasi (`/api/auth`)**: Login/refresh/logout, profil `/me`, daftar `/actors`, **`GET /user-logs`** (log login/logout/sesi/akun untuk Admin & Developer dengan `users_manage`), manajemen `/users` (`admin` terbatas `admin`/`technician`), `/users/:id/features` (izin fitur slider khusus `developer`, mendukung `feature_permissions` & `featurePermissions`), `/confirm-token` (`"delete"` / `"approve"`), `/settings`, dan `/trash`.
-- **Katalog, Impor Multi-Tipe, Migrasi Kabel, & Storage Box (`/api/catalog`, `/api/import`, `/api/boxes`)**: CRUD, pindah produk (`/products/move`) & pindah tipe (`/types/:id/move`), hapus kategori dengan opsi `move_products`/`cascade`, rename varian tipe & aturan ID (`/types/:id/id-rule`), migrasi kabel legacy (`/catalog/cable/migrate`), hapus tunggal/massal Kategori, Produk, Tipe (`/types/:id`, `/types/bulk`), label cetak A4 (`/labels`), impor Excel/Google Sheet multi-tipe berkolom `Pola_ID` (`/api/import/{template,preview,commit}`), serta manajemen Storage Box (`/boxes/bulk` & `/boxes/move`).
+- **Katalog, Impor Multi-Tipe, & Storage Box (`/api/catalog`, `/api/import`, `/api/boxes`)**: CRUD, pindah produk (`/products/move`) & pindah tipe (`/types/:id/move`), hapus kategori dengan opsi `move_products`/`cascade`, rename varian tipe & aturan ID (`/types/:id/id-rule`), hapus tunggal/massal Kategori, Produk, Tipe (`/types/:id`, `/types/bulk`), label cetak A4 (`/labels`), impor Excel/Google Sheet multi-tipe berkolom `Pola_ID` (`/api/import/{template,preview,commit}`), serta manajemen Storage Box (`/boxes/bulk` & `/boxes/move`).
 - **Stok, Kabel Roll & Meter, Pindah Unit, Hapus Non-SN, & Ledger Aktivitas (`/api/stock`, `/api/activities`)**: Pencarian terpadu, cek duplikasi ID, input single/bulk/quantity, output single/keranjang keluar (`/out/bulk`), endpoint kabel (`GET /cable/types/:tipeId/rolls`, `GET /cable/rolls/:itemId`, `POST /cable/in`, `POST /cable/out`, `PUT /cable/rolls/:itemId/adjust`, `POST /cable/rolls/adjust-batch`, `GET /cable/alerts/deficit`, `POST /cable/alerts/deficit/:txId/resolve`), pindah unit `per_id` & `jumlah` antar Box/Tipe kompatibel (`/stock/move`), arsip & restore, kondisi item, hapus tunggal/massal item fisik ber-ID maupun stok jumlah non-SN, serta feed mutasi barang (tanpa log login/logout/akun) & koreksi append-only (`/activities/:id/correct`).
-- **Request & Multi-Tas (`/api/requests`, `/api/checklists`)**: Permohonan ambil satuan (termasuk meter desimal kabel `roll_meter`), paket tas (`/requests/bag`), pengembalian (`request_type: 'kembalikan'`), pengajuan pembelian barang (`request_type: 'beli'` dengan WA selektif), persetujuan, serah terima (`/pickup`), verifikasi kembali (`/return`), selesai pemakaian/pembelian (`/complete`), barang di tangan teknisi (`/held`), dan CRUD Multi-Tas (`/checklists/bags`).
+- **Checklist & Multi-Tas (`/api/checklists`)**: CRUD template tas kerja kantor (`/checklists/bags`) serta penyimpanan & riwayat pengecekan isi tas (`GET /`, `POST /`) tanpa memotong stok gudang.
 - **Integrasi Tiket Eksternal Dual Route (`/api/tickets`, `/api/integrasi/ticket`)**: Manajemen API Key khusus `developer` (`/api/tickets/keys`), `GET /api/tickets/stock` (multi-token, `serial`/`quantity`/`roll_meter`), `POST /api/tickets/consume` & `/simulate` (idempoten `ticketId`), `POST /api/tickets/refund` & `/simulate-refund` (otomatis mengembalikan meter kabel ke roll asal), `GET /api/tickets/logs`, serta rute khusus kabel `GET /api/integrasi/ticket/jenis-kabel`, `POST /api/integrasi/ticket/pemakaian-kabel` (idempoten + upsert bila meter berubah), dan `DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id`.
-- **Laporan, Pola SN, Dual WA Gateway, Setting & Diagnostik, & Backup**: `/api/reports/weekly`, `/debug-clock`, & `/approval-config`, `/api/sn-patterns`, `/api/whatsapp/*` (4 slot ON/OFF + **Dual Gateway** & `/test-gateway` khusus `developer`, ambang meter kabel), `/api/setup/*` (`SystemSetupService` + `test-login`), serta `/api/backup/inventory/download`.
+- **Laporan, Pola SN, Dual WA Gateway, Setting & Isolasi Demo, & Backup**: `/api/reports/weekly`, `/debug-clock`, & `/approval-config`, `/api/sn-patterns`, `/api/whatsapp/*` (4 slot ON/OFF + **Dual Gateway** & `/test-gateway` khusus `developer`, ambang meter kabel), `/api/setup/*` (`SystemSetupService`, `test-login`, & **`GET/POST /demo-mode`** untuk isolasi `is_demo`), serta `/api/backup/inventory/download`.
 
 *(Daftar lengkap seluruh rute, metode HTTP, dan otorisasi peran tersedia pada [`docs/DEPLOY.md`](./docs/DEPLOY.md), [`docs/INTEGRASI_TIKET.md`](./docs/INTEGRASI_TIKET.md), [`docs/PERAN_DAN_AKSES.md`](./docs/PERAN_DAN_AKSES.md), dan [`docs/SKRIP_CLI.md`](./docs/SKRIP_CLI.md).)*
 

@@ -459,40 +459,6 @@ export const catalogApi = {
     return data.type;
   },
 
-  async migrateLegacyCable(
-    payload: {
-      mappings: Array<{
-        tipe_id: number;
-        roll_length_default: number;
-        input_mode: 'total_meters' | 'roll_count';
-        total_current_meters?: number;
-        roll_count?: number;
-        box_id?: string;
-        prefix_id?: string;
-      }>;
-      confirmation_token?: string;
-    }
-  ): Promise<{
-    success: boolean;
-    message: string;
-    migrated: Array<{
-      tipe_id: number;
-      nama: string;
-      rolls_created: number;
-      total_meter: number;
-    }>;
-  }> {
-    return apiFetch(
-      '/api/catalog/cable/migrate',
-      {
-        method: 'POST',
-        headers: payload.confirmation_token ? { 'X-Confirmation-Token': payload.confirmation_token } : {},
-        body: JSON.stringify(payload)
-      },
-      'Gagal memigrasikan stok kabel legacy ke mode Roll (meter).'
-    );
-  },
-
   async moveTipe(tipeId: number, targetProdukId: number): Promise<{ success: boolean; message: string }> {
     return apiFetch<{ success: boolean; message: string }>(
       `/api/catalog/types/${tipeId}/move`,

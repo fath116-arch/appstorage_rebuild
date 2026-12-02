@@ -1,29 +1,29 @@
 # PELACAK PROGRES FIELDOPS IT (PROGRESS.MD)
 **Aplikasi**: FieldOps IT Inventory  
 **Database**: MariaDB 11.4 LTS (Server Lokal, UTC)  
-**Status Versi**: v1.2.9 Selesai & Terverifikasi  
+**Status Versi**: v1.3.5 Selesai & Terverifikasi  
 **Format Status**: `belum` | `dikerjakan` | `selesai` | `terverifikasi`
 
 ---
 
-## 📊 Matriks Progres Fondasi & Modul Inti (v1.0.0 – v1.2.9)
+## 📊 Matriks Progres Fondasi & Modul Inti (v1.0.0 – v1.3.5)
 
-> *Catatan Arsitektur*: Modul legacy awal v1 (`/api/inventory`, `/api/transactions`) telah disatukan ke dalam **Model Kanonik Tunggal** (`CatalogService`, `StockService`, `RequestService`, `BagService`, `ActivityLogService`).
+> *Catatan Arsitektur*: Modul legacy awal v1 (`/api/inventory`, `/api/transactions`) serta modul `Request` (`/api/requests/*`) dan `Migrasi Kabel Lama` (`/api/catalog/cable/migrate`) telah dibersihkan pada rilis `v1.3.5`. Sistem kini berjalan ringkas di atas **Model Kanonik Tunggal** (`CatalogService`, `StockService`, `CableStockService`, `BagService`, `ActivityLogService`).
 
 | ID Fitur | Nama Fitur & Modul | Status | Modul / Lokasi Aktual | Dites? | Catatan / Aturan Khusus |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`[F-01]`** | Pemisahan Struktur `frontend/` & `backend/` | **terverifikasi** | Root / Docker Compose | **Ya** | Decoupled structure, build Vite & Express 5 terpadu |
-| **`[F-02]`** | Database MariaDB & Migrasi Skema (`01` s/d `14`) | **terverifikasi** | `backend/src/db/migrations/` | **Ya** | Termasuk `feature_permissions`, peleburan role `admin`, & Dual WA Gateway |
+| **`[F-01]`** | Pemisahan Struktur `frontend/` & `backend/` | **terverifikasi** | Root / Docker Compose | **Ya** | Decoupled structure, build Vite & Express 5 terpadu; mempertahankan `motion` tanpa GSAP |
+| **`[F-02]`** | Database MariaDB & Migrasi Skema (`01` s/d `18`) | **terverifikasi** | `backend/src/db/migrations/` | **Ya** | Termasuk `feature_permissions`, `ticket_consumptions`, `cable_usage_entries`, & `is_demo` (`18`) |
 | **`[F-03]`** | Autentikasi Server-Authoritative & Sesi Cookie | **terverifikasi** | `backend/src/routes/auth.ts`, `authService.ts`, `sessionService.ts` | **Ya** | Cookie HttpOnly (30 hari), PBKDF2 100k, rotasi refresh anti-replay, rate limit |
 | **`[F-04]`** | Skrip Setup Master Admin Pertama | **terverifikasi** | `backend/src/scripts/setupAdmin.ts` | **Ya** | CLI interaktif `npm run setup:admin` |
 | **`[F-05]`** | Ledger Aktivitas Append-Only & Audit Koreksi | **terverifikasi** | `backend/src/routes/activities.ts`, `activityLogService.ts` | **Ya** | ID harian `AKT-YYYYMMDD-NNNN`, `actor_id` vs `recorded_by_id`, koreksi `correction_of_id` |
-| **`[F-06]`** | Katalog Bertingkat, Ubah & Hapus Terproteksi | **terverifikasi** | `backend/src/routes/catalog.ts`, `catalogService.ts` | **Ya** | Jenis, Atribut, Produk, Tipe, proteksi stok/request terbuka, & Kotak Sampah 14 hari |
-| **`[F-07]`** | Manajemen Box & Mutasi Stok Atomik | **terverifikasi** | `backend/src/routes/box.ts`, `stock.ts`, `stockService.ts` | **Ya** | Box campuran, `SCAN_SN` ketat, Keranjang Keluar, Arsip & Restore, kondisi item |
-| **`[F-08]`** | Integrasi Tiket Lapangan (Auto-Deduct API) | **terverifikasi** | `backend/src/routes/ticketIntegration.ts` | **Ya** | `POST /api/tickets/consume`, `GET/POST /api/tickets/keys` dengan `X-API-Key` / Bearer |
-| **`[F-09]`** | Konsolidasi WhatsApp Alert (Fonnte, 4 Slot ON/OFF, & WA Selektif) | **terverifikasi** | `backend/src/routes/whatsapp.ts`, `whatsappAlertService.ts` | **Ya** | Maks. 4 slot penerima ON/OFF, WA selektif hanya `beli` + stok alert, & cooldown 15m |
-| **`[F-10]`** | Laporan Mingguan WIB & Sanitasi Ekspor Data | **terverifikasi** | `backend/src/routes/reports.ts`, `excelExporter.ts` | **Ya** | Rentang Senin–Minggu WIB, ExcelJS wall-clock WIB, & sanitasi CWE-1236 |
-| **`[F-11]`** | Inspeksi Tas & Multi-Tas Kerja Lapangan | **terverifikasi** | `backend/src/routes/checklist.ts`, `bagService.ts` | **Ya** | `TOOLKIT_CHECK` & multi-template `BAG_TEMPLATE` terhubung ke Katalog & Request |
-| **`[F-12]`** | Cetak Laporan A4 Dinamis & Label QR Batch A4 | **terverifikasi** | `PrintReportModal.tsx`, `PrintDocumentModal.tsx`, `BatchLabelPrintModal.tsx` | **Ya** | Kop & Lembar Pengesahan dinamis (`REPORT_APPROVAL_CONFIG`) + label `190 × 89 mm` |
+| **`[F-06]`** | Katalog Bertingkat, Ubah & Hapus Terproteksi | **terverifikasi** | `backend/src/routes/catalog.ts`, `catalogService.ts` | **Ya** | Jenis, Produk, Tipe (`per_id`/`jumlah`/`roll_meter`), proteksi stok aktif, & Kotak Sampah 14 hari |
+| **`[F-07]`** | Manajemen Box, Stok Atomik, & Roll Kabel | **terverifikasi** | `backend/src/routes/box.ts`, `stock.ts`, `stockService.ts`, `cableStockService.ts` | **Ya** | Box campuran, `SCAN_SN` ketat, Keranjang Keluar, FIFO roll kabel, koreksi multi-roll, arsip & restore |
+| **`[F-08]`** | Integrasi Tiket Eksternal Dual Route (`/api/tickets/*` & `/api/integrasi/ticket/*`) | **terverifikasi** | `ticketIntegration.ts`, `cableTicketIntegration.ts` | **Ya** | Idempotensi `ticketId`, `serial`/`quantity`/`roll_meter`, refund ke roll asal, & rate limit |
+| **`[F-09]`** | Konsolidasi WhatsApp Alert (Fonnte, Dual Gateway, & 4 Slot ON/OFF) | **terverifikasi** | `backend/src/routes/whatsapp.ts`, `whatsappAlertService.ts` | **Ya** | Maks. 4 slot penerima ON/OFF, Dual Gateway (Dev), detail roll utuh/terbuka/total meter, cooldown 15m |
+| **`[F-10]`** | Menu Terpadu `Laporan & Aktifitas` + Sanitasi Ekspor Data | **terverifikasi** | `ReportsAndActivityView.tsx`, `routes/reports.ts`, `excelExporter.ts` | **Ya** | 2 tab (Laporan Senin–Minggu WIB & Log Aktifitas), ExcelJS WIB, & sanitasi CWE-1236 |
+| **`[F-11]`** | Tab Navbar `Checklist Tas` & Multi-Tas Lapangan | **terverifikasi** | `ChecklistView.tsx`, `backend/src/routes/checklist.ts`, `bagService.ts` | **Ya** | Menu navbar utama khusus cek isi tas (`KEBERANGKATAN`/`KEPULANGAN`) & `BAG_TEMPLATE` tanpa potong stok |
+| **`[F-12]`** | Cetak Laporan A4 Dinamis, Label QR Batch, & Mobile `Input` | **terverifikasi** | `PrintReportModal.tsx`, `BatchLabelPrintModal.tsx`, `MobileInputScanSheet.tsx` | **Ya** | Kop/Pengesahan dinamis, label `190 × 89 mm`, tombol tengah `Input` mobile, & Global Search Header |
 | **`[F-13]`** | Backup & Restore Bebas Kredensial Akun | **terverifikasi** | `backend/src/services/backupService.ts` | **Ya** | Teruji via `npm run test:backup` (Zero Account Leakage) |
 | **`[F-14]`** | Docker Compose & Panduan `DEPLOY.md` | **terverifikasi** | `docker-compose.yml`, `docs/DEPLOY.md` | **Ya** | MariaDB 11.4 + Backend + Cloudflare Tunnel HTTPS + panduan native |
 
@@ -87,7 +87,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **Login-Only & Tutup Registrasi Publik** | Hapus form daftar dari `LoginScreen.tsx`, kunci `POST /api/auth/register` (`403`) | **terverifikasi** | `v128Updates.test.ts` | Akun dibuat hanya via panel web (`admin`/`developer`) atau CLI `setup:admin` |
 | **Peleburan Role `admin` & Batas Akun** | Gabung `admin` + `warehouse_admin` → `admin`; batasi `admin` kelola hanya `admin`/`technician` | **terverifikasi** | `v128Updates.test.ts`, `v125Paket1AccessControl.test.ts` | Migrasi `14`, normalisasi alias legacy otomatis, & isolasi akun `developer` |
-| **Izin Fitur Per Akun (Slider ON/OFF)** | Panel **Atur Fitur** khusus `developer` + `PUT /api/auth/users/:id/features` + `requireFeature()` | **terverifikasi** | `v128Updates.test.ts` | 21 fitur `FEATURE_CATALOG` bersaklar slider murni ON/OFF + **Reset ke Bawaan Peran** |
+| **Izin Fitur Per Akun (Slider ON/OFF)** | Panel **Atur Fitur** khusus `developer` + `PUT /api/auth/users/:id/features` + `requireFeature()` | **terverifikasi** | `v128Updates.test.ts` | `FEATURE_CATALOG` bersaklar slider murni ON/OFF (`19` fitur aktif sejak v1.3.5) + **Reset ke Bawaan Peran** |
 | **Dual WA Gateway (Khusus `developer`)** | 2 Gateway (`gateway1`/`gateway2`) bersaklar ON/OFF + `gatewayMode` + `POST /api/whatsapp/test-gateway` | **terverifikasi** | `v128Updates.test.ts`, `v125Paket6WaAlert.test.ts` | `admin` tetap mengelola 4 slot penerima ON/OFF & ambang tanpa akses gateway |
 | **Hapus Massal Multi-Pilih + Ketik `"delete"`** | Multi-pilih & hapus massal Produk, Kategori, Atribut, Box, & Item Fisik; ketik `"delete"` | **terverifikasi** | `v128Updates.test.ts`, `catalogDeleteEditAndReturnRequest.test.ts` | Proteksi atomik stok/request terbuka di semua endpoint `/bulk` & `ConfirmDeleteModal` |
 | **Impor Excel & Google Spreadsheet Publik** | Template `.xlsx`, pratinjau file/link Google Sheet, & impor atomik Katalog + Box + Stok Awal | **terverifikasi** | `v128Updates.test.ts` | `ImportService`, `/api/import/{template,preview,commit}`, & `CatalogImportModal` |
@@ -114,6 +114,26 @@
 | **Pindah Storage, Kategori, & Tipe** | `POST /api/catalog/products/move`, `/types/:id/move`, & `POST /api/stock/move` | **terverifikasi** | `v129CatalogAndStock.test.ts` | Pindah unit `per_id`/`jumlah` antar Box & Tipe kompatibel, produk antar kategori, tipe antar produk |
 | **4-Kartu Pengaturan & Hapus Kategori** | Ganti *Atur Atribut* dengan 4 kartu tab + keanggotaan kategori manual & hapus kategori Move/Cascade | **terverifikasi** | `v129CatalogAndStock.test.ts` | `DELETE /api/catalog/jenis/:id` mode `move_products` vs `cascade` (tolak jika ada stok aktif) |
 
+## 🚀 Road Map v1.2.10 – v1.3.1.0 (Display Batch Katalog, Tiket Idempoten Dual Route, & Kabel Roll-Meter)
+
+| Paket / Modul | Deskripsi Cakupan | Status | Pengujian Otomatis | Catatan Kunci |
+| :--- | :--- | :--- | :--- | :--- |
+| **Mode Data Display & Batch Katalog (`v1.2.10`)** | Pengalih **Kartu / Tabel Padat / Daftar Ringkas** + paginasi `10/25/50/100` | **terverifikasi** | `v1210TicketAndCatalog.test.ts` (30/30) | Tersimpan di `localStorage` pada seluruh 4 tab Katalog |
+| **Integrasi Tiket Idempoten & Multi-Token (`v1.3.0.1–0.2`)** | `ticket_consumptions`, aturan SN wajib, `GET /stock?search=modem/zte`, & refund | **terverifikasi** | `v1211TicketEnhancements.test.ts` (22/22) | Kontrak `{ ok, duplicate, code, retryable }`, SHA-256 + `timingSafeEqual`, rate limit 429 |
+| **Stok Kabel Roll & Meter (`v1.3.1.0`)** | `mode_stok = 'roll_meter'`, status `UTUH`/`TERBUKA`/`HABIS`, potong FIFO, & defisit | **terverifikasi** | `v1310CableRollMeter.test.ts` | Integer-cm presisi, `withTipeLock`, koreksi **1 / 2+ roll simultan**, & alert WA detail roll |
+| **Integrasi Kabel Tiket Dual Route (`v1.3.1.0`)** | `/api/tickets/*` + `/api/integrasi/ticket/{jenis-kabel,pemakaian-kabel}` | **terverifikasi** | `v1310CableRollMeter.test.ts` | Idempoten, upsert otomatis bila meter berubah, & `DELETE` kembalikan ke roll asal |
+
+## 🚀 Road Map v1.3.5 (Penyederhanaan Alur Gudang, Gabung Laporan & Aktifitas, Input Mobile Tengah, & Global Search)
+
+| Paket / Modul | Deskripsi Cakupan | Status | Pengujian Otomatis | Catatan Kunci |
+| :--- | :--- | :--- | :--- | :--- |
+| **Hapus Migrasi Kabel & Request (`v1.3.5`)** | Menghapus `CableLegacyMigrationModal`, `/api/catalog/cable/migrate`, & seluruh `/api/requests/*` | **terverifikasi** | `npm run lint` & `npm run build` | Mempercepat alur kerja gudang langsung ke mutasi & checklist tas |
+| **Bersihkan Badge DB/Kantor Header & Footer (`v1.3.5`)** | Menghapus badge `MariaDB` / `Kantor Pusat ISP` / `Satu Kantor Tunggal` dari header & footer | **terverifikasi** | `npm run lint` & `npm run build` | Informasi koneksi DB terpusat di **Setting → Database MariaDB & Backup** |
+| **Checklist Tas Sebagai Menu Navbar (`v1.3.5`)** | Mengonversi `ChecklistView` ke tab utama `Checklist Tas` khusus cek isi tas & `BAG_TEMPLATE` | **terverifikasi** | `npm run lint` & `npm run build` | Pengecekan keberangkatan/kepulangan tanpa memotong atau mereservasi stok gudang |
+| **Global Search Header Tunggal (`v1.3.5`)** | 1 Search Bar di header menggantikan search lokal Katalog, Laporan, & Log Aktifitas | **terverifikasi** | `npm run lint` & `npm run build` | Filter langsung tab aktif + dropdown hasil cepat lintas menu |
+| **`Laporan & Aktifitas` (2 Tab) + `Input` Mobile Tengah (`v1.3.5`)** | Gabung `Laporan` & `Masuk/Keluar` + pindah `Setting` mobile ke dropdown + `MobileInputScanSheet` | **terverifikasi** | `npm run lint` & `npm run build` | 5 menu desktop (4 Teknisi); tombol `Input` tengah mobile + retensi `motion` tanpa GSAP |
+| **Isolasi `DEMO_MODE` & CLI `demo:seed` / `demo:clean` (`v1.3.5`)** | Kolom `is_demo` di 14 tabel (`18_v1315_demo_mode_isolation.sql`), `DemoDataService`, & toggle Setting 01 | **terverifikasi** | `demoModeAndScripts.test.ts` (**48/48**), `v1310CableRollMeter.test.ts` (**31/31**) | Sembunyikan/pulihkan data demo tanpa hapus data asli; guard produksi `--allow-production` |
+
 ---
 
 ## 📈 Log Perubahan Status Terkini
@@ -121,14 +141,16 @@
 - **v1.2.5 (Paket 1 s/d 7 & Solid Refactor)**: Penegakan RBAC terpusat, perbaikan ekspor ExcelJS bebas CWE-1236, konsolidasi menu Tools, kategori `Alat` vs `Barang Habis Pakai` & kondisi item, scanner kamera, template cetak A4, WA Alert berjenjang 15 menit, dan branding logo baru.
 - **v1.2.6 (Unifikasi Tunggal, Kontrol Katalog, Multi-Tas, Request `Kembalikan` & `Selesai`, UTC/WIB)**:
   - Menghapus seluruh jalur legacy v1 sehingga aplikasi berjalan 100% di atas satu model kanonik dengan `refreshData()` otomatis, `SCAN_SN` ketat, Keranjang Keluar, akuntabilitas `actor_id` vs `recorded_by_id`, dan koreksi audit append-only.
-  - Menambahkan fitur ubah/hapus terproteksi Kategori, Atribut, Produk, dan Box; perbaikan layar blank `BoxContentModal`; alur request **Kembalikan** 3 kondisi + verifikasi gudang; **Multi-Tas Kerja Kantor** (`BAG_TEMPLATE`) + pengajuan **Pilih Paket Tas** (`POST /api/requests/bag`); serta status **Selesai (Terpakai Pelanggan)** khusus `Barang Habis Pakai` (`POST /api/requests/:id/complete`).
+  - Menambahkan fitur ubah/hapus terproteksi Kategori, Atribut, Produk, dan Box; perbaikan layar blank `BoxContentModal`; alur request **Kembalikan** 3 kondisi + verifikasi gudang; serta **Multi-Tas Kerja Kantor** (`BAG_TEMPLATE`).
 - **v1.2.7 (Pengajuan Pembelian Barang, WA 4 Slot ON/OFF, Auto-Refresh 5 Menit, Lembar Pengesahan Dinamis, & MariaDB Strict Auth)**:
-  - Menambahkan opsi request ke-3 **Ajukan Pembelian** (`request_type = 'beli'`, migrasi `13`) dengan pemilihan katalog atau ketik barang baru (`tipe_id = NULL`), estimasi harga opsional, serta penguncian notifikasi WA selektif agar hanya `beli` yang mengirim WhatsApp (bukan `ambil`/`kembalikan`).
   - Membatasi penerima WA tepat **4 slot dengan saklar ON/OFF individual**, menerapkan **auto-refresh senyap 5 menit** (`InventoryContext.tsx`), menyediakan kustomisasi dinamis Kop Surat & Lembar Pengesahan produksi (`REPORT_APPROVAL_CONFIG`), serta menuntaskan perbaikan autentikasi MariaDB strict `TIMESTAMP` + diagnostik `setup:test-login`.
 - **v1.2.8 (Login-Only & Tutup Registrasi Publik, Peleburan Role `admin`, Izin Fitur Slider ON/OFF, Dual WA Gateway, Hapus Massal + `"delete"`, Impor Excel/Spreadsheet, & `"Data Barang"`)**:
-  - Menutup pendaftaran mandiri di halaman login dan `/api/auth/register` (`403`), melebur `admin` + `warehouse_admin` menjadi peran tunggal `admin` yang terbatas mengelola akun `admin` & `technician`, menambahkan panel **Atur Fitur** slider ON/OFF khusus `developer` (`feature_permissions`), menyediakan **Dual WhatsApp Gateway** ON/OFF khusus `developer`, melengkapi hapus massal multi-pilih dengan konfirmasi ketik **`delete`** di ke-5 target katalog/stok, menghadirkan fitur **Impor Excel/Google Spreadsheet Publik**, serta menyelaraskan istilah *"Suku Cadang"* → **"Data Barang"**.
+  - Menutup pendaftaran mandiri di halaman login dan `/api/auth/register` (`403`), melebur `admin` + `warehouse_admin` menjadi peran tunggal `admin` yang terbatas mengelola akun `admin` & `technician`, menambahkan panel **Atur Fitur** slider ON/OFF khusus `developer` (`feature_permissions`), menyediakan **Dual WhatsApp Gateway** ON/OFF khusus `developer`, melengkapi hapus massal multi-pilih dengan konfirmasi ketik **`delete`**, menghadirkan fitur **Impor Excel/Google Spreadsheet Publik**, serta menyelaraskan istilah *"Suku Cadang"* → **"Data Barang"**.
 - **v1.2.8.5 (Anti-Cache & Silent Production Auto-Update, Pemisahan Log User ke Kartu Kelola User, & Start Production `cross-env`)**:
   - Menyelesaikan masalah browser tertahan di cache build lama (`__APP_BUILD_ID__`, `build-meta.json`, header `no-store`, Workbox `skipWaiting`, & `appUpdater.ts`), memisahkan seluruh log login/logout/sesi/akun (`USER_ACTIVITY_ACTIONS`) ke endpoint `GET /api/auth/user-logs` & tab **`Log Aktivitas User`** di kartu Kelola User, serta memperbarui `npm start` dengan `cross-env`.
 - **v1.2.9 (Hapus Stok Non-SN Langsung, Rename Tipe, Impor Multi-Tipe, Pindah Barang/Kategori/Tipe, 4-Kartu Pengaturan, & Hapus Kategori Move/Cascade)**:
-  - Memungkinkan hapus langsung parsial/penuh/massal stok non-SN (`DELETE /api/stock/quantity*`) ke Kotak Sampah 14 hari dengan proteksi `reserved_qty`, penamaan manual & rename varian Tipe di `Atur ID`, impor `.xlsx` multi-baris per produk lengkap dengan kolom `Pola_ID` terpisah per tipe, pemindahan produk antar kategori (`/products/move`), tipe antar produk (`/types/:id/move`), dan unit `per_id`/`jumlah` antar Box/Tipe (`/stock/move`).
-  - Mengganti *Atur Atribut* pada `Kelola & Pengaturan` dengan **4 kartu pengaturan** (termasuk keanggotaan kategori manual & operasi massal) sekaligus menghapus kategori dengan pilihan **pindah produk** atau **hapus cascade**, serta perbaikan handler `DELETE FROM STOK_JUMLAH` di `stockMemory.ts`. Terverifikasi melalui `v129CatalogAndStock.test.ts` (17/17 PASS), `userLogsAndCache.test.ts` (24/24 PASS), `v128Updates.test.ts` (41/41 PASS), `npm run lint`, dan `npm run build`.
+  - Memungkinkan hapus langsung parsial/penuh/massal stok non-SN (`DELETE /api/stock/quantity*`) ke Kotak Sampah 14 hari dengan proteksi, penamaan manual & rename varian Tipe di `Atur ID`, impor `.xlsx` multi-baris per produk dengan `Pola_ID`, pemindahan produk/tipe/unit antar Box & Tipe, **4 kartu pengaturan**, serta hapus kategori move/cascade (`v129CatalogAndStock.test.ts` 17/17 PASS).
+- **v1.2.10 – v1.3.1.0 (Display Batch Katalog, Tiket Idempoten Dual Route, & Sistem Stok Kabel Roll-Meter)**:
+  - Menambahkan mode tampilan Katalog (`Kartu`/`Tabel`/`Ringkas` `10/25/50/100`), idempotensi tiket `ticket_consumptions`, validasi ketat Serial Number, pencarian multi-token `?search=modem/zte`, serta sistem kabel `roll_meter` penuh (`CableStockService`, koreksi multi-roll, alert WA detail roll, dan rute `/api/integrasi/ticket/*`).
+- **v1.3.5 (Penyederhanaan Alur, Gabung `Laporan & Aktifitas`, Global Search Header, `Checklist Tas`, & Mobile `Input` Tengah)**:
+  - Menghapus fitur & endpoint `Request` (`/api/requests/*`) dan `Migrasi Kabel Lama` (`/api/catalog/cable/migrate`), membersihkan seluruh badge MariaDB/kantor dari header/footer, mengonversi `Checklist Tas` ke menu navbar mandiri tanpa potong stok, mengganti search bar lokal dengan satu Global Search Header, menggabungkan `Laporan` & `Masuk/Keluar` menjadi `Laporan & Aktifitas` (2 tab), memindahkan `Setting` mobile ke dropdown header untuk menempatkan tombol cepat **`Input`** di tengah navbar bawah mobile, serta mempertahankan pustaka `motion` tanpa GSAP. Verifikasi akhir: `npm run lint` & `npm run build` lulus 100%.

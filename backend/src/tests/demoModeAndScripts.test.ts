@@ -2,7 +2,7 @@
  * Test Suite: FieldOps IT v1.3.1.5 - DEMO_MODE Isolation, Cable Roll Demo, demo:seed, & demo:clean
  * Menguji:
  *  1. Idempotensi DemoDataService.seedDemoData() dan penanda is_demo = 1 pada seluruh modul (termasuk Kabel Roll & Meter)
- *  2. Toggle DEMO_MODE=false menyembunyikan seluruh entitas is_demo=1 tanpa menghapusnya (katalog, stok, kabel roll_meter, box, request, ledger, /api/tickets/* & /api/integrasi/ticket/*)
+ *  2. Toggle DEMO_MODE=false menyembunyikan seluruh entitas is_demo=1 tanpa menghapusnya (katalog, stok, kabel roll_meter, box, ledger, /api/tickets/* & /api/integrasi/ticket/*)
  *  3. Toggle DEMO_MODE=true menampilkan kembali seluruh data demo tanpa re-seed
  *  4. Dry-run preview, penolakan guard produksi (NODE_ENV=production), & cleanDemoData hanya menghapus is_demo=1 sementara 100% data asli (termasuk kabel real) aman
  *  5. Eksekusi CLI demoSeed.ts & demoClean.ts (--memory, --dry-run, --yes, non-TTY refusal, & production block)
@@ -17,7 +17,6 @@ import { SessionService } from '../services/sessionService';
 import { CatalogService } from '../services/catalogService';
 import { StockService } from '../services/stockService';
 import { CableStockService } from '../services/cableStockService';
-import { RequestService } from '../services/requestService';
 import { ActivityLogService } from '../services/activityLogService';
 import { DemoDataService } from '../services/demoDataService';
 import { authenticate } from '../middleware/authMiddleware';
@@ -126,7 +125,7 @@ async function runTests() {
     const adminBearer = { Authorization: `Bearer ${devSess.accessToken}` };
 
     // 1. Create real (non-demo) records first
-    console.log('[1] Membuat Data Asli (is_demo = 0) di Katalog, Stok, Request, dan API Key:');
+    console.log('[1] Membuat Data Asli (is_demo = 0) di Katalog, Stok, Kabel Roll, dan API Key:');
     const realJenis = await CatalogService.createJenis(
       { nama: `RealJenis-${suffix}`, sumber_id_bawaan: 'scan_sn' },
       devId
@@ -170,13 +169,6 @@ async function runTests() {
       kode_id: `REAL-SN-${suffix}`,
       user_id: devId
     });
-    const realReq = await RequestService.createRequest({
-      pemohonId: devId,
-      tipeId: realTipe.id,
-      boxId: realBox.id,
-      jumlah: 1,
-      alasan: `Permintaan asli produksi ${suffix}`
-    });
     const keyCreateRes = await httpReq(baseUrl, 'POST', '/api/tickets/keys', adminBearer, {
       name: `RealKey-${suffix}`,
       systemName: 'RealTicketSystem',
@@ -184,7 +176,7 @@ async function runTests() {
     });
     assert(keyCreateRes.status === 201 && Boolean(keyCreateRes.data?.apiKey), 'API Key asli berhasil dibuat');
     const realRawKey = String(keyCreateRes.data.apiKey);
-    assert(Boolean(realItem.itemId) && Boolean(realReq.id), 'Item & Request asli berhasil dibuat');
+    assert(Boolean(realItem.itemId), 'Item asli berhasil dibuat');
 
     // Konsumsi kabel asli untuk menguji bahwa cable_usage_entries asli aman saat demo:clean
     const realCableUseRes = await httpReq(baseUrl, 'POST', '/api/integrasi/ticket/pemakaian-kabel', { 'X-API-Key': realRawKey }, {
@@ -208,7 +200,7 @@ async function runTests() {
       seed1.countsAfter.real.jenis >= 1 &&
         seed1.countsAfter.real.produk >= 2 &&
         seed1.countsAfter.real.cable_usage_entries >= 1 &&
-        seed1.countsAfter.real.request >= 1,
+        seed1.countsAfter.real.item >= 1,
       'Data asli (termasuk kabel real & cable_usage_entries) tetap tercatat sebagai is_demo = 0'
     );
 
@@ -219,7 +211,6 @@ async function runTests() {
 
     const jenisOn = await CatalogService.listJenis();
     const boxesOn = await StockService.listBoxes();
-    const reqsOn = await RequestService.listRequests();
     const logsOn = await ActivityLogService.getLogs({ limit: 100 });
     const ticketKeysOn = await httpReq(baseUrl, 'GET', '/api/tickets/keys', adminBearer);
     const ticketLogsOn = await httpReq(baseUrl, 'GET', '/api/tickets/logs', adminBearer);
@@ -234,7 +225,6 @@ async function runTests() {
 
     assert(jenisOn.some((j) => j.nama.includes('[DEMO]')), 'Jenis demo tampil saat DEMO_MODE=true');
     assert(boxesOn.some((b) => b.kode === 'DEMO-BOX-01'), 'Box demo tampil saat DEMO_MODE=true');
-    assert(reqsOn.some((r) => r.id === 'demo-req-01'), 'Request demo tampil saat DEMO_MODE=true');
     assert(logsOn.some((l) => l.id_aktivitas === 'AKT-DEMO-0001'), 'Log transaksi demo tampil saat DEMO_MODE=true');
     assert(ticketKeysOn.data.keys.some((k: any) => k.id === 'demo-key-01'), 'API Key demo tampil saat DEMO_MODE=true');
     assert(ticketLogsOn.data.logs.some((l: any) => l.id === 'demo-tlog-01'), 'Log integrasi tiket demo tampil saat DEMO_MODE=true');
@@ -262,7 +252,7 @@ async function runTests() {
     const fullOff = await CatalogService.listProdukWithFullDetails();
     const boxesOff = await StockService.listBoxes();
     const searchOff = await StockService.searchStockItems('DEMO-MK');
-    const reqsOff = await RequestService.listRequests();
+    const searchRealOff = await StockService.searchStockItems(`REAL-SN-${suffix}`);
     const logsOff = await ActivityLogService.getLogs({ limit: 100 });
     const ticketKeysOff = await httpReq(baseUrl, 'GET', '/api/tickets/keys', adminBearer);
     const ticketLogsOff = await httpReq(baseUrl, 'GET', '/api/tickets/logs', adminBearer);
@@ -276,8 +266,7 @@ async function runTests() {
     assert(!produkOff.some((p) => p.nama.includes('[DEMO]')) && produkOff.some((p) => p.id === realProduk.id), 'Produk demo tersembunyi, produk asli tetap tampil');
     assert(!fullOff.some((p) => p.nama.includes('[DEMO]')) && fullOff.some((p) => p.id === realProduk.id), 'Full catalog demo tersembunyi, produk asli tetap tampil');
     assert(!boxesOff.some((b) => b.kode.startsWith('DEMO-BOX')) && boxesOff.some((b) => b.id === realBox.id), 'Box demo tersembunyi, box asli tetap tampil');
-    assert(searchOff.length === 0, 'Pencarian item demo tidak muncul saat DEMO_MODE=false');
-    assert(!reqsOff.some((r) => r.id.startsWith('demo-req-')) && reqsOff.some((r) => r.id === realReq.id), 'Request demo tersembunyi, request asli tetap tampil');
+    assert(searchOff.length === 0 && searchRealOff.some((it) => it.kode_id === `REAL-SN-${suffix}`), 'Pencarian item demo tidak muncul saat DEMO_MODE=false, item asli tetap muncul');
     assert(!logsOff.some((l) => l.id_aktivitas.startsWith('AKT-DEMO-')), 'Ledger transaksi demo tersembunyi saat DEMO_MODE=false');
     assert(!ticketKeysOff.data.keys.some((k: any) => k.id === 'demo-key-01') && ticketKeysOff.data.keys.some((k: any) => k.name === `RealKey-${suffix}`), 'API Key demo tersembunyi, key asli tetap tampil');
     assert(!ticketLogsOff.data.logs.some((l: any) => l.id.startsWith('demo-tlog-')), 'Log integrasi tiket demo tersembunyi saat DEMO_MODE=false');
@@ -328,10 +317,10 @@ async function runTests() {
     assert(cleanRes.afterCounts.real.total === realBefore, `Seluruh data asli utuh 100% (real sebelum=${realBefore}, sesudah=${cleanRes.afterCounts.real.total})`);
 
     const realProdukAfter = await CatalogService.listProduk();
-    const realReqsAfter = await RequestService.listRequests();
+    const realItemAfter = await StockService.searchStockItems(`REAL-SN-${suffix}`);
     const realCableSummaryAfter = await CableStockService.getCableSummaryByTipe(realKabelTipe.id);
     assert(realProdukAfter.some((p) => p.id === realProduk.id) && realProdukAfter.some((p) => p.id === realKabelProduk.id), 'Produk asli (termasuk Kabel Roll asli) tetap tersedia setelah clean');
-    assert(realReqsAfter.some((r) => r.id === realReq.id), 'Request asli tetap tersedia setelah clean');
+    assert(realItemAfter.some((it) => it.kode_id === `REAL-SN-${suffix}`), 'Stok item SN asli tetap tersedia setelah clean');
     assert(realCableSummaryAfter.total_meter === 480 && cleanRes.afterCounts.real.cable_usage_entries >= 1, 'Roll kabel & cable_usage_entries asli tetap utuh 480m setelah clean');
 
     // 7. Standalone CLI script verification (Memory Mode + Production Guard + Help)

@@ -1,6 +1,6 @@
 # FieldOps IT - Sistem Manajemen Inventaris & Operasional Teknisi Lapangan
 
-![Version](https://img.shields.io/badge/version-v1.3.1.0-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.3.5-emerald.svg)
 ![React](https://img.shields.io/badge/React-19.3.0-61DAFB?logo=react)
 ![Express](https://img.shields.io/badge/Express-5.0.0-000000?logo=express)
 ![MariaDB](https://img.shields.io/badge/MariaDB-11.4_LTS-003545?logo=mariadb)
@@ -8,15 +8,21 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=typescript)
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4.3.3-38BDF8?logo=tailwindcss)
 
-FieldOps IT adalah aplikasi web manajemen inventaris data barang, pencatatan mutasi stok masuk/keluar, siklus permohonan & pengembalian alat teknisi, paket Multi-Tas kerja lapangan, dan laporan mingguan pergerakan barang. Dikembangkan secara mandiri (*on-premises single-office*) berbasis **React 19**, **Express 5**, **MariaDB 11.x**, dan **Docker Container** tanpa ketergantungan pada layanan cloud pihak ketiga.
+FieldOps IT adalah aplikasi web manajemen inventaris data barang, pencatatan mutasi stok masuk/keluar, pengecekan kelengkapan isi Multi-Tas kerja lapangan (`Checklist Tas`), integrasi sistem tiket eksternal, dan laporan mingguan pergerakan barang. Dikembangkan secara mandiri (*on-premises single-office*) berbasis **React 19**, **Express 5**, **MariaDB 11.x**, dan **Docker Container** tanpa ketergantungan pada layanan cloud pihak ketiga.
 
 ---
 
-## 🌟 Fitur Utama (v1.3.1.0)
+## 🌟 Fitur Utama (v1.3.5)
 
-- **Sistem Stok Kabel Berbasis Roll & Meter (`roll_meter`), Koreksi Multi-Roll, & Notifikasi WA Detail Roll *(Baru di v1.3.1.0)***:
-  - **Pelacakan Roll & Meter Presisi (`cableStockService.ts`, `17_v1310_cable_roll_meter.sql`)**: Mendukung mode stok ke-3 **`roll_meter`** dengan status per roll (`UTUH`, `TERBUKA`, `HABIS`), aritmetika integer-sentimeter bebas galat desimal, serta pemotongan FIFO otomatis (roll `TERBUKA` sisa terkecil dahulu lalu roll `UTUH` terlama) pada input/output stok, Request Teknisi, dan Checklist Tas.
-  - **Koreksi 2+ Roll Simultan, Defisit Stok, & Migrasi Kabel Legacy**: Mendukung penyesuaian **1 hingga 2+ roll sekaligus secara atomik** (`adjust-batch` dengan alasan wajib & konfirmasi Tier-2 `"approve"`), pencatatan defisit (`stok_minus`) di Dashboard Admin/Developer, serta migrasi kabel non-roll lama menjadi unit roll & meter (`CableLegacyMigrationModal.tsx`).
+- **Alur Operasional Tersederhana, `Laporan & Aktifitas` (2 Tab), Search Bar Global, & Mobile `Input` Tengah *(Baru di v1.3.5)***:
+  - **Penghapusan Fitur Request & Migrasi Kabel Lama + Header/Footer Bersih**: Fitur `Request & Alat` (`/api/requests/*`) dan `Migrasi Data Kabel Lama` (`POST /api/catalog/cable/migrate`) dihapus untuk mempercepat alur kerja gudang, sekaligus membersihkan seluruh label database/kantor (`MariaDB`, `Kantor Pusat ISP`) dari header & footer desktop/mobile (pengaturan database terpusat di **Setting → Database MariaDB & Backup**).
+  - **Menu Terpadu `Laporan & Aktifitas` (`ReportsAndActivityView.tsx`) & Mobile `Input` di Tengah (`MobileInputScanSheet.tsx`)**: Menggabungkan fitur Laporan dan Masuk/Keluar menjadi satu menu **`Laporan & Aktifitas`** (2 tab: *Laporan* & *Log Aktifitas*) dengan 5 menu utama desktop (`4` untuk Teknisi). Pada tampilan mobile (`< md`), **`Setting`** dipindahkan ke dropdown menu header dan slot tengah navbar bawah diisi tombol cepat **`Input`** (*Input Barang Masuk + Scan SN*, *Catat Barang Keluar + Scan*, & *Scan Barcode/QR Cari Barang/Box*).
+  - **Satu Search Bar Global di Header (`Navbar.tsx`)**: Menggantikan kotak pencarian lokal di Katalog, Tab Laporan, dan Tab Log Aktifitas — memfilter tab aktif secara langsung sekaligus menampilkan dropdown hasil cepat lintas menu (*Produk/Varian*, *Storage Box*, *Log Aktifitas Masuk/Keluar*, *Laporan Mingguan*).
+  - **Tab Navbar `Checklist Tas` (`ChecklistView.tsx`)**: Berada langsung di navbar utama untuk memeriksa kelengkapan isi tas kantor (`KEBERANGKATAN` / `KEPULANGAN`), mengelola daftar tas kerja (`BAG_TEMPLATE`), dan melihat riwayat pengecekan **tanpa memotong stok gudang**.
+  - **Isolasi `DEMO_MODE` (`is_demo`) & Modularisasi Kode (`18_v1315_demo_mode_isolation.sql`, `DemoDataService`)**: Memisahkan data demo (`is_demo = 1`) di 14 tabel agar dapat disembunyikan/ditampilkan via `.env` maupun panel Setting 01 (`SystemCheckPanel`) serta dibersihkan aman lewat `npm run demo:clean -- --dry-run` tanpa menyentuh data asli (`is_demo = 0`).
+- **Sistem Stok Kabel Berbasis Roll & Meter (`roll_meter`), Koreksi Multi-Roll, & Notifikasi WA Detail Roll *(v1.3.1.0)***:
+  - **Pelacakan Roll & Meter Presisi (`cableStockService.ts`, `17_v1310_cable_roll_meter.sql`)**: Mendukung mode stok ke-3 **`roll_meter`** dengan status per roll (`UTUH`, `TERBUKA`, `HABIS`), aritmetika integer-sentimeter bebas galat desimal, serta pemotongan FIFO otomatis (roll `TERBUKA` sisa terkecil dahulu lalu roll `UTUH` terlama) pada input/output stok maupun integrasi tiket.
+  - **Koreksi 2+ Roll Simultan & Defisit Stok**: Mendukung penyesuaian **1 hingga 2+ roll sekaligus secara atomik** (`adjust-batch` dengan alasan wajib & konfirmasi Tier-2 `"approve"`) serta pencatatan defisit (`stok_minus`) di Dashboard Admin/Developer.
   - **Notifikasi WhatsApp Kabel Berjenjang (`tipe > produk > global`)**: Ambang dihitung dalam satuan **total meter** (cooldown 15 menit) dan pesan WA otomatis memuat jumlah **Roll Utuh**, **daftar Roll Terbuka per meter**, **Total Meter Tersisa**, serta penanda defisit bila stok minus.
 - **Integrasi Tiket Eksternal Dual Route (`/api/tickets/*` & `/api/integrasi/ticket/*`) & Mode Tampilan Katalog *(v1.2.10 – v1.3.1.0)***:
   - **Dual Route Tiket & Idempotensi**: Mendukung `serial`, `quantity`, maupun `roll_meter` pada **`/api/tickets/*`** (`GET /stock` multi-token, `POST /consume` idempoten SHA-256 + `timingSafeEqual`, dan `POST /refund` otomatis mengembalikan meter ke roll asal `HABIS → TERBUKA → UTUH`), ditambah rute khusus **`/api/integrasi/ticket/*`** (`GET /jenis-kabel`, `POST /pemakaian-kabel` idempoten/upsert saat meter berubah, dan `DELETE /pemakaian-kabel/:ticket_id`).
@@ -35,18 +41,16 @@ FieldOps IT adalah aplikasi web manajemen inventaris data barang, pencatatan mut
 - **Kompatibilitas Start Production Cross-Platform *(Baru di v1.2.8.5)***:
   - Skrip `npm start` memakai `cross-env NODE_ENV=production tsx backend/src/server.ts` agar berjalan seragam di Windows maupun Linux/Docker.
 - **Satu Model Data Kanonik Terpadu (`jenis → produk → tipe → item / stok_jumlah`) & Auto-Refresh Senyap 5 Menit**:
-  - Seluruh menu (Dashboard, Katalog Data Barang, Input Barang Masuk, Output Barang Keluar, Request Teknisi, Riwayat Transaksi, & Laporan Mingguan) membaca satu sumber data kanonik, otomatis sinkron pasca-mutasi, serta menyegarkan data secara senyap setiap **5 menit** di latar belakang (`InventoryContext`).
+  - Seluruh menu (Dashboard, Katalog Data Barang, Input Barang Masuk, Output Barang Keluar, Checklist Tas, Riwayat Transaksi, & Laporan Mingguan) membaca satu sumber data kanonik, otomatis sinkron pasca-mutasi, serta menyegarkan data secara senyap setiap **5 menit** di latar belakang (`InventoryContext`).
 - **Katalog Terkelola, Hapus Massal + Konfirmasi `"delete"`, & Impor Excel / Google Spreadsheet**:
-  - Mendukung ubah Kategori dan Atribut di subtab Kelola serta penghapusan tunggal maupun **hapus massal multi-pilih** pada **Produk, Kategori, Atribut, Storage Box, dan Item Fisik Ber-ID** dengan konfirmasi ringkas ketik **`delete`** ke Kotak Sampah 14 hari (dilengkapi proteksi stok/request terbuka).
+  - Mendukung ubah Kategori dan Atribut di subtab Kelola serta penghapusan tunggal maupun **hapus massal multi-pilih** pada **Produk, Kategori, Atribut, Storage Box, dan Item Fisik Ber-ID** dengan konfirmasi ringkas ketik **`delete`** ke Kotak Sampah 14 hari (dilengkapi proteksi stok aktif).
   - **Impor Data Katalog, Box, & Stok Awal**: Unduh Template `.xlsx` resmi, unggah file `.xlsx`/`.csv` atau tempel link **Google Spreadsheet publik**, tinjau pratinjau validasi, dan impor atomik ke katalog.
 - **Layar Login Khusus Masuk (Registrasi Publik Ditutup), 3 Peran Kanonis (`developer`, `admin`, `technician`), & Izin Fitur Slider ON/OFF**:
   - Halaman login hanya melayani **Login** dan **Lupa Kata Sandi** (`POST /api/auth/register` ditutup `403`); pembuatan akun dilakukan oleh `Admin`/`Developer` dari dalam aplikasi atau CLI server `npm run setup:admin`.
   - Peran `admin` & `warehouse_admin` dilebur menjadi satu peran **`admin`** (dengan pengelolaan akun terbatas `admin` & `technician`).
-  - Khusus **`developer`** dapat mengatur akses 21 fitur per akun non-developer menggunakan saklar slider ON/OFF murni (`PUT /api/auth/users/:id/features`).
+  - Khusus **`developer`** dapat mengatur akses 19 fitur per akun non-developer menggunakan saklar slider ON/OFF murni (`PUT /api/auth/users/:id/features`).
 - **Alur Input `SCAN_SN` Ketat, Output Keranjang Keluar, & Akuntabilitas `actor_id` vs `recorded_by_id`**:
   - Ekstraksi token regex SN ketat pada mode `SCAN_SN` dengan Uji Regex, pencarian 300ms, **Keranjang Keluar** multi-item, pemisahan pelaku (`actor_id`) vs pencatat (`recorded_by_id`), serta koreksi audit append-only (`correction_of_id`).
-- **Siklus Request Teknisi (`Ambil`, `Kembalikan`, `Ajukan Pembelian`), Multi-Tas Kerja Lapangan, & Status `Selesai`**:
-  - Alur lengkap `diajukan → disetujui → diambil → dikembalikan | selesai` termasuk pengajuan **Pembelian Barang** (`beli`, katalog maupun barang baru non-katalog) dan paket **Multi-Tas** (`BAG_TEMPLATE`).
 - **Standar Zona Waktu UTC ↔ WIB (`Asia/Jakarta`) & Lembar Pengesahan Dinamis**:
   - Penyimpanan UTC di MariaDB, tampilan WIB, laporan Senin–Minggu WIB, ekspor `.xlsx` ExcelJS tersanitasi **CWE-1236**, serta kustomisasi permanen Kop Surat & 3 penandatangan (`REPORT_APPROVAL_CONFIG`).
 - **Dual WhatsApp Gateway ON/OFF (Khusus Developer), 4 Slot Penerima ON/OFF, Cetak Label A4, & REST API Tiket**:
@@ -106,16 +110,17 @@ FieldOps IT adalah aplikasi web manajemen inventaris data barang, pencatatan mut
 Seluruh dokumen teknis dan operasional sistem tersedia di root proyek dan direktori [`docs/`](./docs/):
 
 - 📖 [**Dokumentasi Teknis Lengkap (`DOCUMENTATION.md`)**](./DOCUMENTATION.md) — Panduan setup `.env`, arsitektur modul frontend/backend, anti-cache production, stok kabel `roll_meter`, panduan API, dan pemeliharaan sistem.
+- 🎨 [**Panduan UI/UX, Peta Menu, & Spesifikasi Redesign (`PANDUAN_UI.md`)**](./PANDUAN_UI.md) — Blueprint arsitektur 5 menu utama, gabungan `Laporan & Aktifitas` (2 tab), tombol tengah `Input` mobile, subtab, modal kabel roll, hak akses peran, & checklist siap-pakai untuk redesign website.
 - 🎫 [**Panduan Integrasi Tiket Eksternal (`docs/INTEGRASI_TIKET.md`)**](./docs/INTEGRASI_TIKET.md) — Kontrak REST API `/api/tickets/*` & `/api/integrasi/ticket/*`, keamanan API Key SHA-256, idempotensi, refund ke roll asal, serta contoh kode integrasi.
 - 🧰 [**Panduan Skrip CLI & Setup Sistem (`docs/SKRIP_CLI.md`)**](./docs/SKRIP_CLI.md) — Daftar lengkap & penjelasan fungsi seluruh skrip NPM (`setup:db`, `setup:admin`, `setup:tunnel`, `setup:wa`, `setup:check`, `setup:help`, `sampah`, `test:backup`, `dev`, `build`, `lint`).
-- 📐 [**Arsitektur Sistem (`docs/ARCHITECTURE.md`)**](./docs/ARCHITECTURE.md) — Diagram arsitektur v1.3.1.0, layanan kanonik, mekanisme auto-updater PWA, zona waktu UTC/WIB, dan akses Cloudflare Tunnel.
+- 📐 [**Arsitektur Sistem (`docs/ARCHITECTURE.md`)**](./docs/ARCHITECTURE.md) — Diagram arsitektur v1.3.5, layanan kanonik, mekanisme auto-updater PWA, zona waktu UTC/WIB, dan akses Cloudflare Tunnel.
 - 🚀 [**Panduan Deployment & API (`docs/DEPLOY.md`)**](./docs/DEPLOY.md) — Langkah deployment Docker/Native (Linux/Windows), backup, troubleshooting, dan referensi endpoint API aktif.
-- 🗄️ [**Struktur & Kamus Data (`docs/DATA.md`)**](./docs/DATA.md) — Skema tabel MariaDB hingga migrasi `17_v1310_cable_roll_meter.sql`, isolasi `USER_ACTIVITY_ACTIONS`, dan aturan mutasi stok.
+- 🗄️ [**Struktur & Kamus Data (`docs/DATA.md`)**](./docs/DATA.md) — Skema tabel MariaDB hingga migrasi `18_v1315_demo_mode_isolation.sql`, isolasi `USER_ACTIVITY_ACTIONS` & `is_demo`, dan aturan mutasi stok.
 - 🔐 [**Peran & Hak Akses (`docs/PERAN_DAN_AKSES.md`)**](./docs/PERAN_DAN_AKSES.md) — Matriks RBAC 3 peran kanonis (`developer`, `admin`, `technician`), izin fitur slider ON/OFF per akun, `Log Aktivitas User`, sesi cookie 30 hari, & konfirmasi `"delete"`.
 - 🎨 [**Sistem Tema & Desain (`docs/TEMA_DAN_DESAIN.md`)**](./docs/TEMA_DAN_DESAIN.md) — Token warna light/dark, disiplin *zero-pill*, responsivitas mobile, dan isolasi cetak A4.
-- ✅ [**Status Sistem (`docs/STATUS.md`)**](./docs/STATUS.md) — Status rilis terkini `v1.3.1.0`, audit keamanan, dan hasil pengujian otomatis.
-- 📊 [**Matriks Progres (`docs/PROGRESS.md`)**](./docs/PROGRESS.md) — Pelacak status penyelesaian modul dari Tahap 0 hingga rilis `v1.3.1.0`.
-- 📜 [**Riwayat Versi (`CHANGELOG.md`)**](./CHANGELOG.md) — Catatan rilis lengkap proyek dari `v0.1.0` hingga `v1.3.1.0` (tersinkron dengan [`docs/CHANGELOG.md`](./docs/CHANGELOG.md)).
+- ✅ [**Status Sistem (`docs/STATUS.md`)**](./docs/STATUS.md) — Status rilis terkini `v1.3.5`, audit keamanan, dan hasil pengujian otomatis.
+- 📊 [**Matriks Progres (`docs/PROGRESS.md`)**](./docs/PROGRESS.md) — Pelacak status penyelesaian modul dari Tahap 0 hingga rilis `v1.3.5`.
+- 📜 [**Riwayat Versi (`CHANGELOG.md`)**](./CHANGELOG.md) — Catatan rilis lengkap proyek dari `v0.1.0` hingga `v1.3.5` (tersinkron dengan [`docs/CHANGELOG.md`](./docs/CHANGELOG.md)).
 - 🛠️ [**Aturan Developer (`AGENTS.md`)**](./AGENTS.md) — Invarian keamanan mutlak dan panduan pengkodian.
 
 ---

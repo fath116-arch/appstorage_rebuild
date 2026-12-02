@@ -1328,22 +1328,6 @@ export class CatalogService {
       };
     }
 
-    const reqRows = await executeQuery<TotalCountRow>(
-      `SELECT COUNT(*) as total
-       FROM request r
-       JOIN tipe t ON r.tipe_id = t.id
-       WHERE t.produk_id = ? AND r.status IN ('diajukan', 'menunggu', 'disetujui', 'diambil')`,
-      [id]
-    );
-    const openReqs = Number(reqRows[0]?.total || 0);
-    if (openReqs > 0) {
-      return {
-        canDelete: false,
-        existing,
-        message: `Tidak dapat menghapus Produk "${existing.nama}" karena masih ada ${openReqs} request aktif/diambil.`
-      };
-    }
-
     return { canDelete: true, existing };
   }
 
@@ -2034,19 +2018,6 @@ export class CatalogService {
         canDelete: false,
         existing,
         message: `Tidak dapat menghapus Tipe "${existing.nama_tipe}" karena masih memiliki stok aktif atau dipesan (${activeItems} item ber-ID, ${activeSj} stok jumlah).`
-      };
-    }
-
-    const reqRows = await executeQuery<TotalCountRow>(
-      `SELECT COUNT(*) as total FROM request WHERE tipe_id = ? AND status IN ('diajukan', 'menunggu', 'disetujui', 'diambil')`,
-      [id]
-    );
-    const openReqs = Number(reqRows[0]?.total || 0);
-    if (openReqs > 0) {
-      return {
-        canDelete: false,
-        existing,
-        message: `Tidak dapat menghapus Tipe "${existing.nama_tipe}" karena masih memiliki ${openReqs} request aktif.`
       };
     }
 

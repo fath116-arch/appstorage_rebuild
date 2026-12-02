@@ -4,8 +4,9 @@
  * Mendukung Mode Data Display (Kartu, Tabel Padat, Daftar Ringkas) & Batch Data (10, 25, 50, 100)
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
-import { Box as BoxIcon, Plus, RefreshCw, ArrowRightLeft, Trash2, Search } from 'lucide-react';
+import React, { useMemo, useEffect } from 'react';
+import { Box as BoxIcon, Plus, RefreshCw, ArrowRightLeft, Trash2 } from 'lucide-react';
+import { useInventory } from '../../context/InventoryContext';
 import {
   CatalogDisplayToolbar,
   CatalogPaginationFooter,
@@ -30,7 +31,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
   onSelectBox,
   onDeleteBox,
 }) => {
-  const [boxSearch, setBoxSearch] = useState('');
+  const { globalSearchQuery: boxSearch, setGlobalSearchQuery } = useInventory();
   const boxDisplay = useCatalogDisplayState('catalog_boxes', 'card', 25);
 
   useEffect(() => {
@@ -80,16 +81,20 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           </div>
         </div>
 
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={boxSearch}
-            onChange={(e) => setBoxSearch(e.target.value)}
-            placeholder="Cari kode box atau keterangan lokasi penyimpanan..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
-          />
-        </div>
+        {boxSearch.trim() !== '' && (
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>
+              Filter global aktif: <strong className="text-slate-800 dark:text-slate-200">{boxSearch}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => setGlobalSearchQuery('')}
+              className="text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+            >
+              Reset Filter
+            </button>
+          </div>
+        )}
       </div>
 
       {!loading && (

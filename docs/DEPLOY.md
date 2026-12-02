@@ -1,6 +1,6 @@
 # PANDUAN DEPLOYMENT & OPERASIONAL SERVER (DEPLOY.MD)
 
-**Aplikasi**: FieldOps IT Inventory (Rilis Versi 1.3.1.5)  
+**Aplikasi**: FieldOps IT Inventory (Rilis Versi 1.3.5)  
 **Infrastruktur**: Docker Container (Ubuntu Server / Windows Docker Desktop) / Native Node.js  
 **Database**: MariaDB 11.4 LTS (Container Terisolasi / Standalone)  
 **Akses Jarak Jauh**: Cloudflare Tunnel (HTTPS Tanpa Buka Port Router)
@@ -74,10 +74,13 @@ WHATSAPP_AUTO_ALERT=true
 
 # Token Cloudflare Tunnel (Akses HTTPS Jarak Jauh Atasan)
 CLOUDFLARE_TUNNEL_TOKEN=
+
+# Mode Data Demo Terisolasi (true = tampilkan contoh data is_demo=1; false = sembunyikan)
+DEMO_MODE=true
 ```
 
 ### Langkah 3: Build & Jalankan Kontainer Docker
-Jalankan perintah berikut untuk membangun image, mengaktifkan kontainer, dan memicu migrasi database otomatis (`01` s/d `17`):
+Jalankan perintah berikut untuk membangun image, mengaktifkan kontainer, dan memicu migrasi database otomatis (`01` s/d `18`):
 ```bash
 docker compose up -d --build
 ```
@@ -261,7 +264,7 @@ Jika PC atau server kantor **tidak dapat menjalankan Docker** (karena keterbatas
    CREATE DATABASE fieldops_inventory CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
 
-3. **Impor Skema Migration SQL (`01` s/d `17`)**:
+3. **Impor Skema Migration SQL (`01` s/d `18`)**:
    *(Catatan: `initDatabase()` saat startup backend dan `npm run setup:db -- --migrate` juga menjalankan migrasi otomatis yang idempoten.)*
    - **Linux / Ubuntu**:
      ```bash
@@ -318,20 +321,19 @@ Jika PC atau server kantor **tidak dapat menjalankan Docker** (karena keterbatas
 
 ---
 
-## 🌐 8. Daftar Endpoint API Kanonik Aktif (v1.3.1.5)
+## 🌐 8. Daftar Endpoint API Kanonik Aktif (v1.3.5)
 
 | Prefix Route | Endpoint Terverifikasi | Keterangan |
 | :--- | :--- | :--- |
-| `/api/health` | `GET /` | Status kesehatan server, versi `1.3.1.5`, `buildId` & `builtAt` sinkronisasi anti-cache production (`no-store`), & status UTC MariaDB |
-| `/api/setup` | `GET /status`, `POST /check`, `POST /database`, `POST /tunnel`, `POST /whatsapp`, `POST /test-login`, `GET/POST /demo-mode` | Diagnostik koneksi sistem (`.env`, DB, Admin, WA, Cloudflare Tunnel), tes login 6 tahap, simpan konfigurasi ke `.env`, reload pool DB, toggle `DEMO_MODE`, & katalog CLI (`developer` melalui `requireFeature`) |
+| `/api/health` | `GET /` | Status kesehatan server, versi `1.3.5`, `buildId` & `builtAt` sinkronisasi anti-cache production (`no-store`), & status UTC MariaDB |
+| `/api/setup` | `GET /status`, `POST /check`, `POST /database`, `POST /tunnel`, `POST /whatsapp`, `POST /test-login`, `GET /demo-mode`, `POST /demo-mode` | Diagnostik koneksi sistem (`.env`, DB, Admin, WA, Cloudflare Tunnel), tes login 6 tahap, simpan konfigurasi ke `.env`, reload pool DB, toggle isolasi `DEMO_MODE`, & katalog CLI (`developer` melalui `requireFeature`) |
 | `/api/auth` | `POST /login`, `/register` *(403 Closed)*, `/refresh`, `/logout`, `/reset-password`, `/confirm-token`; `GET /me`, `/actors`, `/user-logs` *(Admin/Developer `users_manage`)*; `GET/POST/DELETE /users`, `PUT /users/:id/features` *(Developer)*, `POST /users/:id/(approve\|reject\|status\|reset-password\|revoke-sessions)`; `GET /settings`, `PUT /settings/:key`; `GET /activity-logs`, `/activity-logs/:id/details`; `GET /trash`, `POST /trash/purge` | Autentikasi cookie HTTP-only 30 hari, registrasi publik ditutup (`403`), RBAC 3 peran + izin fitur per akun (`feature_permissions`/`featurePermissions`), log terpisah login/logout/sesi/manajemen akun, konfirmasi Tier 2/3 (`"delete"` untuk penghapusan), & tempat sampah 14 hari |
-| `/api/catalog` | `GET /jenis`, `/jenis/:id`, `POST/PUT/DELETE /jenis/:id` *(opsi `mode: move_products\|cascade`)*, `DELETE /jenis/bulk`; `GET /jenis/:id/attributes`, `POST/PUT/DELETE /attributes/:id`, `DELETE /attributes/bulk`, `POST /attributes/:id/options`; `GET /tipe-stok-suggestions`; `GET/POST/PUT/DELETE /products/:id`, `POST /products/move`, `DELETE /products/bulk`; `GET /products/:id/types`, `POST /types` *(termasuk `mode_stok: roll_meter` & `roll_length_default`)*, `PUT /types/:id/id-rule`, `POST /types/:id/move`, `DELETE /types/:id`, `DELETE /types/bulk`; `POST /cable/migrate`; `GET /labels` | Manajemen penuh, pemindahan produk antar kategori & tipe antar produk, rename varian tipe, dukungan & migrasi mode stok kabel `roll_meter`, hapus kategori opsi pindah/cascade, hapus tunggal/massal terproteksi Kategori, Produk, & Tipe, aturan ID (`id_dikunci`), serta data cetak label A4 |
+| `/api/catalog` | `GET /jenis`, `/jenis/:id`, `POST/PUT/DELETE /jenis/:id` *(opsi `mode: move_products\|cascade`)*, `DELETE /jenis/bulk`; `GET /jenis/:id/attributes`, `POST/PUT/DELETE /attributes/:id`, `DELETE /attributes/bulk`, `POST /attributes/:id/options`; `GET /tipe-stok-suggestions`; `GET/POST/PUT/DELETE /products/:id`, `POST /products/move`, `DELETE /products/bulk`; `GET /products/:id/types`, `POST /types` *(termasuk `mode_stok: roll_meter` & `roll_length_default`)*, `PUT /types/:id/id-rule`, `POST /types/:id/move`, `DELETE /types/:id`, `DELETE /types/bulk`; `GET /labels` | Manajemen penuh, pemindahan produk antar kategori & tipe antar produk, rename varian tipe, dukungan mode stok kabel `roll_meter`, hapus kategori opsi pindah/cascade, hapus tunggal/massal terproteksi Kategori, Produk, & Tipe, aturan ID (`id_dikunci`), serta data cetak label A4 |
 | `/api/import` | `GET /template`, `POST /preview`, `POST /commit` | Unduh template `.xlsx` multi-tipe dengan kolom `Pola_ID` terpisah per tipe, pratinjau validasi dari file Excel/CSV atau URL Google Spreadsheet publik, & impor atomik Katalog + Box + Stok Awal (`catalog_import`) |
 | `/api/boxes` | `GET /`, `GET /:id`, `POST /`, `POST /move`, `DELETE /:id`, `DELETE /bulk` | Manajemen storage box campuran, relokasi antar box, & hapus tunggal/massal box kosong terproteksi |
 | `/api/stock` | `GET /search`, `GET /check-id/:kode_id`, `GET /types/:id/items`, `POST /single`, `/bulk`, `/quantity`, `/out`, `/out/bulk`, `/move`, `GET /archive`, `POST /restore`, `PUT /items/:id/condition`, `DELETE /items/:id`, `/items/bulk`, `/quantity`, `/quantity/bulk`; **`GET /cable/types/:tipeId/rolls`**, **`GET /cable/rolls/:itemId`**, **`POST /cable/in`**, **`POST /cable/out`**, **`PUT /cable/rolls/:itemId/adjust`**, **`POST /cable/rolls/adjust-batch`** *(multi-roll atomik + Tier-2)*, **`GET /cable/alerts/deficit`**, **`POST /cable/alerts/deficit/:txId/resolve`** | Pencarian 300ms, input stok standar & roll kabel, keranjang keluar, pemotongan meter FIFO kabel, penyesuaian stok 1 atau 2+ roll kabel sekaligus, pindah unit antar Storage Box & Tipe, resolusi defisit, serta hapus tunggal/massal ke Kotak Sampah 14 hari |
 | `/api/activities` | `GET /`, `GET /:id/details`, `POST /:id/correct` | Feed transaksi barang kanonik (mengecualikan log login/logout/sesi/akun user) & koreksi audit append-only (`correction_of_id`) |
-| `/api/requests` | `POST /` (`ambil` / `kembalikan` / `beli`), `POST /bag`, `GET /`, `/held`, `/open-for-actor/:actorId`, `/:id`, `/:id/timeline`, `POST /:id/(approve\|pickup\|return\|complete\|reject\|cancel)` | Siklus lengkap permohonan satuan (termasuk meter desimal FIFO untuk `roll_meter`), pengajuan pembelian barang (katalog/baru + WA selektif), paket tas, pengajuan pengembalian 3 kondisi, barang di tangan teknisi, & penandaan selesai |
-| `/api/checklists` | `GET/POST/PUT/DELETE /bags`, `GET /`, `POST /` | Manajemen Multi-Tas Kerja Lapangan (`BAG_TEMPLATE`) & catatan inspeksi harian (`TOOLKIT_CHECK`) |
+| `/api/checklists` | `GET/POST/PUT/DELETE /bags`, `GET /`, `POST /` | Manajemen Multi-Tas Kerja Lapangan (`BAG_TEMPLATE`) & catatan pengecekan isi tas (`KEBERANGKATAN`/`KEPULANGAN`/`TOOLKIT_CHECK`) tanpa memotong stok gudang |
 | `/api/reports` | `GET /weekly`, `GET /debug-clock`, `GET /export/csv`, `GET/PUT /approval-config` | Rekap mingguan WIB (Senin 00:00 – Minggu 23:59:59 WIB), verifikasi jam UTC/WIB, ekspor CSV CWE-1236, & konfigurasi Kop/Lembar Pengesahan dinamis |
 | `/api/sn-patterns` | `GET /`, `POST /`, `PUT /:id`, `DELETE /:id` | Manajemen pola regex `SCAN_SN` & aturan normalisasi barcode (`pengaturan.SN_PATTERNS`; izin `sn_patterns`) |
 | `/api/whatsapp` | `GET /config`, `POST /config`, `GET /thresholds`, `POST /thresholds`, `POST /evaluate`, `POST /send`, `POST /test`, `POST /test-gateway` *(Developer)*, `GET /logs` | Konfigurasi alert **Dual Gateway** ON/OFF (khusus `developer`), 4 slot penerima bersaklar ON/OFF, ambang berjenjang (*tipe > produk > global*, termasuk satuan meter + daftar roll utuh/terbuka untuk kabel), cooldown 15 menit, & log pengiriman |

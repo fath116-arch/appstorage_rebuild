@@ -7,7 +7,6 @@ import express from 'express';
 import { AuthenticatedRequest, requireAuth, requireFeature } from '../middleware/authMiddleware';
 import { CatalogService } from '../services/catalogService';
 import { ActivityLogService } from '../services/activityLogService';
-import { RequestService } from '../services/requestService';
 import { SettingService } from '../services/settingService';
 import { sanitizeFormulaInput } from '../utils/security';
 import {
@@ -162,14 +161,13 @@ router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, r
     const weekOffset = weekMode === 'previous' ? -1 : 0;
     const weekRange = getWibWeekRange(weekOffset, now);
 
-    const [products, transactions, heldItems] = await Promise.all([
+    const [products, transactions] = await Promise.all([
       CatalogService.listProdukWithFullDetails(),
       ActivityLogService.getTransactionsFeed({
         dateFrom: weekMode === 'all' ? undefined : weekRange.startUtcIso,
         dateTo: weekMode === 'all' ? undefined : weekRange.endUtcIso,
         limit: 1000
-      }),
-      RequestService.listHeldByTechnicians()
+      })
     ]);
 
     let totalInQty = 0;
@@ -295,7 +293,7 @@ router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, r
         totalAvailableUnits,
         totalReservedUnits,
         totalDamagedUnits,
-        heldByTechniciansCount: heldItems.length,
+        heldByTechniciansCount: 0,
         stockStatusBreakdown: {
           normal: normalCount,
           lowStock: lowCount,

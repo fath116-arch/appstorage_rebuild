@@ -19,11 +19,9 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ArrowLeftRight,
-  Search,
   Printer,
   Download,
   UserCheck,
-  Link2,
   ShieldAlert,
   Clock
 } from 'lucide-react';
@@ -41,11 +39,11 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
   onPrintTransaction
 }) => {
   const { user } = useAuth();
-  const { transactions, setActiveTab, refreshData, showToast } = useInventory();
+  const { transactions, globalSearchQuery: searchQuery, setGlobalSearchQuery, refreshData, showToast } = useInventory();
   const canCorrect = isFeatureEnabled(user, 'history_correct');
+  const canStockInOut = isFeatureEnabled(user, 'stock_in_out') || isFeatureEnabled(user, 'catalog_manage');
 
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'IN' | 'OUT' | 'TRANSFER'>('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
   const [selectedTx, setSelectedTx] = useState<CanonicalTransactionView | null>(null);
 
   // Correction modal state (append-only audit correction, never overwrite/delete)
@@ -187,7 +185,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
               <span className="font-mono text-slate-600 dark:text-slate-300">Waktu WIB (Asia/Jakarta)</span>
             </div>
             <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-1">
-              Riwayat Barang Masuk &amp; Barang Keluar
+              Log Aktifitas Barang Masuk &amp; Keluar
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl">
               Catatan mutasi terpusat lengkap dengan identitas pelaku (actor), pencatat (recorded-by), dan koreksi audit non-destruktif.
@@ -209,21 +207,25 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
               <span>Ekspor Excel</span>
             </button>
 
-            <button
-              onClick={onOpenStockIn}
-              className="w-full sm:w-auto px-4 py-2.5 sm:py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
-            >
-              <ArrowDownLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>+ Input Barang Masuk</span>
-            </button>
+            {canStockInOut && (
+              <>
+                <button
+                  onClick={onOpenStockIn}
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <ArrowDownLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>+ Input Barang Masuk</span>
+                </button>
 
-            <button
-              onClick={onOpenStockOut}
-              className="w-full sm:w-auto px-4 py-2.5 sm:py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 dark:hover:bg-emerald-500 hover:bg-slate-800 rounded-lg transition-colors flex items-center justify-center gap-2 whitespace-nowrap shadow-xs"
-            >
-              <ArrowUpRight className="w-4 h-4 text-emerald-400 dark:text-white" />
-              <span>- Output Barang Keluar</span>
-            </button>
+                <button
+                  onClick={onOpenStockOut}
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 dark:hover:bg-emerald-500 hover:bg-slate-800 rounded-lg transition-colors flex items-center justify-center gap-2 whitespace-nowrap shadow-xs"
+                >
+                  <ArrowUpRight className="w-4 h-4 text-emerald-400 dark:text-white" />
+                  <span>- Output Barang Keluar</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -245,7 +247,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
                 transaksi ({totalQtyOut} unit/roll{totalMeterOut > 0 ? ` · ${totalMeterOut.toLocaleString('id-ID')} m kabel` : ''})
               </span>
             </div>
-            <div className="text-[11px] text-slate-400 dark:text-slate-500">Pengeluaran tiket, request &amp; lapangan</div>
+            <div className="text-[11px] text-slate-400 dark:text-slate-500">Pengeluaran tiket &amp; pemakaian lapangan</div>
           </div>
 
           <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-100 dark:border-slate-700/60">
@@ -261,24 +263,24 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
         </div>
       </div>
 
-      {/* Filter & Search Bar */}
+      {/* Filter Bar */}
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari no tiket, REQ-..., SN, nama barang, atau pelaku..."
-            className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-emerald-500 placeholder:text-slate-400 dark:placeholder:text-slate-500"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs px-1"
-            >
-              ✕
-            </button>
+        <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 flex-wrap">
+          {searchQuery.trim() !== '' ? (
+            <>
+              <span>
+                Filter pencarian header: <strong className="text-slate-900 dark:text-white">&ldquo;{searchQuery}&rdquo;</strong> ({filteredTransactions.length} transaksi)
+              </span>
+              <button
+                type="button"
+                onClick={() => setGlobalSearchQuery('')}
+                className="text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+              >
+                Reset
+              </button>
+            </>
+          ) : (
+            <span>Menampilkan {filteredTransactions.length} transaksi mutasi stok (gunakan Search Bar di header untuk mencari).</span>
           )}
         </div>
 
@@ -339,7 +341,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
                 <th className="py-3 px-4">Tipe Mutasi</th>
                 <th className="py-3 px-4">Data Barang</th>
                 <th className="py-3 px-4 text-right">Jumlah</th>
-                <th className="py-3 px-4">Referensi / Request</th>
+                <th className="py-3 px-4">Referensi</th>
                 <th className="py-3 px-4">Pelaku &amp; Pencatat</th>
                 <th className="py-3 px-4">Tujuan / Box</th>
                 <th className="py-3 px-4 text-right">Aksi</th>
@@ -447,17 +449,9 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
                           {getReferenceLabel(tx)}
                         </div>
                         {tx.request_id && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveTab('requests');
-                            }}
-                            className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-blue-600 dark:text-blue-400 hover:underline"
-                          >
-                            <Link2 className="w-3 h-3" />
-                            <span>{tx.request_id}</span>
-                          </button>
+                          <div className="mt-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            Ref lama: {tx.request_id}
+                          </div>
                         )}
                       </td>
 
@@ -600,20 +594,8 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
               )}
 
               {selectedTx.request_id && (
-                <div className="p-2.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/70 flex items-center justify-between">
-                  <span className="text-blue-800 dark:text-blue-200 font-medium">
-                    Terhubung ke Request: <strong className="font-mono">{selectedTx.request_id}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedTx(null);
-                      setActiveTab('requests');
-                    }}
-                    className="text-xs font-bold text-blue-700 dark:text-blue-300 hover:underline"
-                  >
-                    Buka Request &rarr;
-                  </button>
+                <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium">
+                  Catatan Referensi Lama: <strong className="font-mono">{selectedTx.request_id}</strong>
                 </div>
               )}
 
