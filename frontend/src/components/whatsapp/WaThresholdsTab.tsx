@@ -142,11 +142,19 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                   </td>
                   <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums">
                     <div>
-                      {item.availableStock.toLocaleString('id-ID')} {item.isCable ? (item.unit || 'meter') : 'unit'}
+                      {item.availableStock.toLocaleString('id-ID')} {item.isCable ? (item.unit || 'roll') : 'unit'}
                     </div>
                     {item.isCable && (
                       <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
-                        {item.rollUtuh ?? 0} roll utuh · {item.rollTerbuka ?? 0} terbuka
+                        {item.totalMeter !== undefined && (
+                          <div className="text-slate-600 dark:text-slate-300 font-medium">
+                            {item.totalMeter.toLocaleString('id-ID')} m
+                            {item.rollLengthDefault ? ` · ${item.rollLengthDefault.toLocaleString('id-ID')} m/roll` : ''}
+                          </div>
+                        )}
+                        <div>
+                          {item.rollUtuh ?? 0} utuh · {item.rollTerbuka ?? 0} terbuka
+                        </div>
                         {item.openRolls && item.openRolls.length > 0 && (
                           <div className="truncate max-w-[200px] ml-auto" title={item.openRolls.map((r) => `${r.kode_id}: ${r.length_remaining}m`).join(', ')}>
                             ({item.openRolls.map((r) => `${r.kode_id}: ${r.length_remaining}m`).join(', ')})
@@ -255,7 +263,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
 
               <div>
                 <label className="block font-semibold mb-1">
-                  Ambang Stok Menipis{editingItem.isCable ? ' (meter)' : ''}
+                  Ambang Stok Menipis{editingItem.isCable ? ' (roll)' : ''}
                 </label>
                 <input
                   type="number"
@@ -269,7 +277,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
 
               <div>
                 <label className="block font-semibold mb-1">
-                  Ambang Peringatan Dini (Watchlist){editingItem.isCable ? ' (meter)' : ''}
+                  Ambang Peringatan Dini (Watchlist){editingItem.isCable ? ' (roll)' : ''}
                 </label>
                 <input
                   type="number"

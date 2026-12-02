@@ -100,7 +100,7 @@ export interface Tipe {
     perlu_perbaikan: number;
     rusak: number;
   };
-  sebaran_box?: Array<{ box_id: string; box_kode: string; box_keterangan?: string; jumlah: number }>;
+  sebaran_box?: Array<{ box_id: string; box_kode: string; box_keterangan?: string; jumlah: number; total_meter?: number }>;
   riwayat_terakhir?: Array<{
     id_aktivitas: string;
     aksi: string;

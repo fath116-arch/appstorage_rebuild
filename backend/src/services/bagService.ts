@@ -149,16 +149,19 @@ export class BagService {
 
     for (const p of products) {
       for (const t of p.tipes || []) {
+        const isCable = t.mode_stok === 'roll_meter';
         map.set(t.id, {
           nama_produk: p.nama,
           nama_tipe: t.nama_tipe,
           kategori_barang: p.kategori_barang === 'Alat' ? 'Alat' : 'Barang Habis Pakai',
-          tipe_stok: p.tipe_stok || 'unit',
+          tipe_stok: isCable ? 'meter' : (p.tipe_stok || 'unit'),
           mode_stok:
             t.mode_stok === 'per_id' || t.mode_stok === 'roll_meter'
               ? t.mode_stok
               : 'jumlah',
-          stok_tersedia: Number(t.stok_tersedia || 0)
+          stok_tersedia: isCable && t.cable_summary
+            ? Number(t.cable_summary.total_meter || 0)
+            : Number(t.stok_tersedia || 0)
         });
       }
     }

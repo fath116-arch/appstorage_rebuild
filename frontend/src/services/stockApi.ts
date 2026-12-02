@@ -27,6 +27,8 @@ export interface BoxContentItem {
   kondisi?: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
   catatan_kondisi?: string | null;
   mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+  roll_length_default?: number | null;
+  tipe_stok?: string;
   length_initial?: number | null;
   length_remaining?: number | null;
   roll_status?: CableRollStatus | null;

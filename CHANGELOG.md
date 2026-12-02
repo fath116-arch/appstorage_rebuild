@@ -13,7 +13,10 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 - **3. Skrip `npm run demo:seed` & `npm run demo:clean` dengan Data Demo Kabel Roll (`DemoDataService`, `demoSeed.ts`, `demoClean.ts`)**:
   - Seed idempoten kini menyertakan produk **`Dropcore FTTH 1 Core [DEMO]` / `Precon / Roll 1000m [DEMO]`** (`DM-KBL1C`, 1 roll `UTUH` 1000m + 1 roll `TERBUKA` 750m), catatan pemakaian `cable_usage_entries`, serta log integrasi tiket kabel `DEMO-KBL-001`.
   - `demo:clean` mendukung MariaDB maupun Mode Memori dengan pratinjau *dry-run*, konfirmasi wajib (`--yes` untuk non-interaktif), proteksi otomatis database produksi (`--allow-production` wajib eksplisit), dan pembersihan selektif hanya entitas `is_demo = 1`.
-- **4. Sinkronisasi Versi & Verifikasi**: Memperbarui versi aplikasi & web menjadi **`v1.3.1.5`** (`package.json`, `version.ts`, `/api/health`, `docs/`) dan memverifikasi `demoModeAndScripts.test.ts`, `v1310CableRollMeter.test.ts`, suite regresi, `npm run lint`, dan `npm run build`.
+- **4. Akuntansi Stok Utama Kabel Berbasis Roll (`UTUH + TERBUKA`) & Sub-Info Meter (`catalogService.ts`, `stockService.ts`, `whatsappAlertService.ts`, UI)**:
+  - Stok utama varian `roll_meter` di Katalog, Dashboard, Box (`total_item`, `total_items`, `sebaran_box`), Laporan Mingguan, dan evaluasi ambang **WhatsApp Alert** kini menghitung **jumlah Roll aktif (`UTUH + TERBUKA`, mengecualikan `HABIS` dan `Rusak`)**, sementara total sisa meter (`total_meter`), rincian roll terbuka, dan panjang per roll (`roll_length_default m/roll`) ditampilkan sebagai **sub-info** di bawah angka utama (tanpa memutasi data stok lama).
+  - Alur permintaan teknisi (`BagService`, `RequestService`) dan integrasi tiket (`/api/tickets/*`, `/api/integrasi/ticket/*`) tetap menggunakan satuan **meter** (konsumsi/pengembalian FIFO presisi sentimeter).
+- **5. Sinkronisasi Versi & Verifikasi**: Memperbarui versi aplikasi & web menjadi **`v1.3.1.5`** (`package.json`, `version.ts`, `/api/health`, `docs/`) dan memverifikasi `demoModeAndScripts.test.ts`, `v1310CableRollMeter.test.ts` (termasuk Skenario 12), suite regresi, `npm run lint`, dan `npm run build`.
 
 ---
 

@@ -29,7 +29,11 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     );
     const enriched = list.map(b => {
       const activeItemsCount = Array.from(memoryStore.item_v2.values()).filter(
-        i => i.box_id === b.id && (i.status === 'aktif' || i.status === 'dipesan') && (!filterNoDemo || isNotDemoRow(i))
+        i =>
+          i.box_id === b.id &&
+          (i.status === 'aktif' || i.status === 'dipesan') &&
+          (i.roll_status == null || ((i.roll_status === 'UTUH' || i.roll_status === 'TERBUKA') && Number(i.length_remaining ?? 0) > 0)) &&
+          (!filterNoDemo || isNotDemoRow(i))
       ).length;
       const sjCount = Array.from(memoryStore.stok_jumlah.values())
         .filter(s => s.box_id === b.id && (!filterNoDemo || isNotDemoRow(s)))
@@ -437,7 +441,9 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
           ...i,
           nama_tipe: t ? t.nama_tipe : '',
           mode_stok: t ? t.mode_stok : 'per_id',
+          roll_length_default: t ? (t.roll_length_default ?? null) : null,
           nama_produk: p ? p.nama : '',
+          tipe_stok: p ? (p.tipe_stok || 'unit') : 'unit',
           jenis_nama: j ? j.nama : ''
         };
       });
@@ -518,14 +524,21 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
 
   if (upper.includes('SELECT B.ID AS BOX_ID, B.KODE AS BOX_KODE') && upper.includes('FROM ITEM')) {
     const filterNoDemo = hasNoDemoFilter(upper);
+    const excludeHabisRolls = upper.includes("ROLL_STATUS IN ('UTUH', 'TERBUKA')");
     const tipeId = parseInt(String(params[0]), 10);
     let list = Array.from(memoryStore.item_v2.values()).filter(
       i => i.tipe_id === tipeId && i.status === 'aktif' && (!filterNoDemo || isNotDemoRow(i))
     );
-    if (upper.includes("KONDISI != 'RUSAK'")) {
+    if (upper.includes("KONDISI != 'RUSAK'") && !excludeHabisRolls) {
       list = list.filter(i => i.kondisi !== 'Rusak');
     }
-    const boxMap: Record<string, { box_id: string; box_kode: string; box_keterangan: string; jumlah: number }> = {};
+    if (excludeHabisRolls) {
+      list = list.filter(i =>
+        i.roll_status == null ||
+        ((i.roll_status === 'UTUH' || i.roll_status === 'TERBUKA') && Number(i.length_remaining ?? 0) > 0 && i.kondisi !== 'Rusak')
+      );
+    }
+    const boxMap: Record<string, { box_id: string; box_kode: string; box_keterangan: string; jumlah: number; total_meter?: number }> = {};
     for (const it of list) {
       const b = memoryStore.box.get(it.box_id);
       if (filterNoDemo && b && !isNotDemoRow(b)) continue;
@@ -534,12 +547,21 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
           box_id: it.box_id,
           box_kode: b ? b.kode : it.box_id,
           box_keterangan: b ? b.keterangan || '' : '',
-          jumlah: 0
+          jumlah: 0,
+          total_meter: 0
         };
       }
       boxMap[it.box_id].jumlah++;
+      if (it.length_remaining !== null && it.length_remaining !== undefined) {
+        boxMap[it.box_id].total_meter = Number(
+          (Math.round((Number(boxMap[it.box_id].total_meter || 0) + Number(it.length_remaining || 0)) * 100) / 100).toFixed(2)
+        );
+      }
     }
-    return Object.values(boxMap);
+    return Object.values(boxMap).map(row => {
+      if (!row.total_meter) delete row.total_meter;
+      return row;
+    });
   }
 
   if (upper.includes('SUM(LENGTH_REMAINING)') && upper.includes('FROM ITEM')) {

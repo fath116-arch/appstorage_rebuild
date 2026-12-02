@@ -104,6 +104,8 @@ export interface ConsolidatedAlertEntry {
   isCable?: boolean;
   rollUtuh?: number;
   rollTerbukaCount?: number;
+  totalMeter?: number;
+  rollLengthDefault?: number | null;
   openRolls?: Array<{ kode_id: string; length_remaining: number }>;
 }
 
@@ -122,7 +124,11 @@ function formatCableExtraDetail(it: ConsolidatedAlertEntry): string {
     it.openRolls && it.openRolls.length > 0
       ? ` (${it.openRolls.map((r) => `${r.kode_id}: ${r.length_remaining} m`).join(', ')})`
       : '';
-  return `\n     Roll utuh: ${it.rollUtuh ?? 0} roll | Roll terbuka: ${openCount} roll${openList}`;
+  const meterInfo =
+    it.totalMeter !== undefined
+      ? ` | Total sisa: ${it.totalMeter} m${it.rollLengthDefault ? ` (${it.rollLengthDefault} m/roll)` : ''}`
+      : '';
+  return `\n     Roll utuh: ${it.rollUtuh ?? 0} roll | Roll terbuka: ${openCount} roll${openList}${meterInfo}`;
 }
 
 export function formatCableStockAlertMessage(input: {
@@ -131,6 +137,7 @@ export function formatCableStockAlertMessage(input: {
   totalMeter: number;
   rollUtuh: number;
   rollTerbukaCount: number;
+  rollLengthDefault?: number | null;
   openRolls: Array<{ kode_id: string; length_remaining: number }>;
   threshold: number;
   thresholdSource?: string;
@@ -144,6 +151,7 @@ export function formatCableStockAlertMessage(input: {
     timeStyle: 'short'
   });
 
+  const activeRolls = (input.rollUtuh || 0) + (input.rollTerbukaCount || 0);
   const openList =
     input.openRolls.length > 0
       ? input.openRolls.map((r) => `  • ${r.kode_id}: ${r.length_remaining} m`).join('\n')
@@ -161,11 +169,11 @@ export function formatCableStockAlertMessage(input: {
     ``,
     `Produk: [${input.sku}] ${input.name}`,
     `Status: *${input.statusLabel}*${minusSection}`,
-    `Roll utuh: *${input.rollUtuh} roll*`,
+    `Stok tersedia: *${activeRolls} roll* (Roll utuh: ${input.rollUtuh} · Terbuka: ${input.rollTerbukaCount})`,
     `Roll terbuka (${input.rollTerbukaCount} roll):`,
     openList,
-    `Total kabel tersisa: *${input.totalMeter} meter*`,
-    `Ambang batas: ${input.threshold} meter${input.thresholdSource ? ` (${input.thresholdSource})` : ''}`,
+    `Total kabel tersisa: *${input.totalMeter} meter*${input.rollLengthDefault ? ` (${input.rollLengthDefault} m/roll)` : ''}`,
+    `Ambang batas: ${input.threshold} roll${input.thresholdSource ? ` (${input.thresholdSource})` : ''}`,
     ``,
     `_Mohon tim gudang/pengadaan segera menindaklanjuti restock kabel._`
   ].join('\n');

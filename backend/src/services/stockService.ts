@@ -118,7 +118,8 @@ interface KodeIdRow {
 export class StockService {
   /**
    * Mengambil stok tersedia tunggal untuk satu Tipe.
-   * Rumus: SUM(GREATEST(0, stok_jumlah.jumlah - reserved_qty)) + COUNT(item status='aktif' AND kondisi != 'Rusak')
+   * Catatan: Untuk mode roll_meter, mengembalikan total METER tersedia (untuk validasi request & konsumsi FIFO).
+   * Untuk jumlah ROLL aktif (UTUH + TERBUKA), gunakan getRollStockCount(tipeId).
    */
   static async getStock(tipeId: number): Promise<number> {
     const showDemo = await isDemoModeEnabled();
@@ -148,6 +149,27 @@ export class StockService {
     return totalSj + totalItem;
   }
 
+  /**
+   * Menghitung jumlah roll kabel aktif (UTUH + TERBUKA) untuk tipe ber-mode roll_meter.
+   */
+  static async getRollStockCount(tipeId: number): Promise<number> {
+    const showDemo = await isDemoModeEnabled();
+    const cableRows = await executeQuery<{
+      total_meter?: number | string;
+      roll_utuh?: number | string;
+      roll_terbuka?: number | string;
+    }>(
+      `SELECT
+         COALESCE(SUM(length_remaining), 0) as total_meter,
+         SUM(CASE WHEN roll_status = 'UTUH' AND length_remaining > 0 THEN 1 ELSE 0 END) as roll_utuh,
+         SUM(CASE WHEN roll_status = 'TERBUKA' AND length_remaining > 0 THEN 1 ELSE 0 END) as roll_terbuka
+       FROM item
+       WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')${demoModeSqlPredicate(undefined, showDemo)}`,
+      [tipeId]
+    );
+    return Number(cableRows[0]?.roll_utuh || 0) + Number(cableRows[0]?.roll_terbuka || 0);
+  }
+
   // ============================================================================
   // 1. PENGELOLAAN BOX
   // ============================================================================
@@ -156,7 +178,7 @@ export class StockService {
     const showDemo = await isDemoModeEnabled();
     const list = await executeQuery<Box>(
       `SELECT b.*,
-        (SELECT COUNT(i.id) FROM item i WHERE i.box_id = b.id AND i.status IN ('aktif', 'dipesan')${demoModeSqlPredicate('i', showDemo)}) +
+        (SELECT COUNT(i.id) FROM item i WHERE i.box_id = b.id AND i.status IN ('aktif', 'dipesan') AND (i.roll_status IS NULL OR (i.roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(i.length_remaining, 0) > 0))${demoModeSqlPredicate('i', showDemo)}) +
         (SELECT COALESCE(SUM(sj.jumlah), 0) FROM stok_jumlah sj WHERE sj.box_id = b.id${demoModeSqlPredicate('sj', showDemo)}) as total_item
        FROM box b
        WHERE b.aktif = 1${demoModeSqlPredicate('b', showDemo)}
@@ -320,7 +342,7 @@ export class StockService {
     }
 
     const items = await executeQuery<BoxItemDetailRow>(
-      `SELECT i.*, t.nama_tipe, t.mode_stok, p.nama as nama_produk, j.nama as jenis_nama
+      `SELECT i.*, t.nama_tipe, t.mode_stok, t.roll_length_default, p.nama as nama_produk, p.tipe_stok, j.nama as jenis_nama
        FROM item i
        JOIN tipe t ON i.tipe_id = t.id
        JOIN produk p ON t.produk_id = p.id
@@ -355,9 +377,16 @@ export class StockService {
       grouped[sj.nama_produk][sj.nama_tipe].stokJumlah += sj.jumlah;
     }
 
+    const activeItemsCount = items.filter((it: any) => {
+      if (it.mode_stok === 'roll_meter' || it.roll_status != null) {
+        return (it.roll_status === 'UTUH' || it.roll_status === 'TERBUKA') && Number(it.length_remaining ?? 0) > 0;
+      }
+      return true;
+    }).length;
+
     return {
       box,
-      total_items: items.length,
+      total_items: activeItemsCount,
       total_stok_jumlah: stokJumlahList.reduce((acc, cur) => acc + cur.jumlah, 0),
       contents: grouped,
       raw_items: items,

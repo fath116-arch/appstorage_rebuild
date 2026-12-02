@@ -51,6 +51,8 @@ interface WeeklyRow {
   endStock: number;
   reservedStock: number;
   unit: string;
+  isCable?: boolean;
+  cableSubInfo?: string;
   status: 'AMAN' | 'MENIPIS' | 'HABIS';
   lowThreshold: number;
 }
@@ -223,10 +225,17 @@ export const WeeklyReport: React.FC = () => {
         for (const t of tipes) {
           const totalIn = inByTipe.get(t.id) || 0;
           const totalOut = outByTipe.get(t.id) || 0;
+          const isCable = t.mode_stok === 'roll_meter';
           const endStock = Number(t.stok_tersedia || 0);
-          const startStock = Math.max(0, endStock - totalIn + totalOut);
+          const rollLen = Number(t.roll_length_default || t.cable_summary?.roll_length_default || 0);
+          const outAsRolls = isCable && rollLen > 0 ? Math.floor(totalOut / rollLen) : totalOut;
+          const startStock = Math.max(0, endStock - totalIn + outAsRolls);
           const statusUpper = String(t.status_stok || (endStock === 0 ? 'habis' : 'aman')).toUpperCase();
           const locationText = (t.sebaran_box || []).map(b => `${b.box_kode}:${b.jumlah}`).join(', ') || '-';
+          const cableSubInfo =
+            isCable && t.cable_summary
+              ? `${Number(t.cable_summary.total_meter || 0).toLocaleString('id-ID')} m${rollLen > 0 ? ` · ${rollLen.toLocaleString('id-ID')} m/roll` : ''}`
+              : undefined;
 
           rows.push({
             rowKey: `tipe-${t.id}`,
@@ -239,7 +248,9 @@ export const WeeklyReport: React.FC = () => {
             totalOut,
             endStock,
             reservedStock: Number(t.stok_dipesan || 0),
-            unit: p.tipe_stok || 'unit',
+            unit: p.tipe_stok || (isCable ? 'roll' : 'unit'),
+            isCable,
+            cableSubInfo,
             status: statusUpper === 'HABIS' ? 'HABIS' : statusUpper === 'MENIPIS' ? 'MENIPIS' : 'AMAN',
             lowThreshold: Number(t.threshold?.lowStockThreshold ?? 2)
           });
@@ -590,6 +601,7 @@ export const WeeklyReport: React.FC = () => {
                         <div className="truncate" title={item.name}>{item.name}</div>
                         <div className="text-[10px] text-slate-400 dark:text-slate-500 font-normal truncate">
                           Box: {item.location}
+                          {item.cableSubInfo ? ` · ${item.cableSubInfo}` : ''}
                           {item.reservedStock > 0 ? ` · Dipesan: ${item.reservedStock}` : ''}
                         </div>
                       </td>
@@ -603,7 +615,7 @@ export const WeeklyReport: React.FC = () => {
                         {item.totalIn > 0 ? `+${item.totalIn}` : '-'}
                       </td>
                       <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100 font-medium">
-                        {item.totalOut > 0 ? `-${item.totalOut}` : '-'}
+                        {item.totalOut > 0 ? `-${item.totalOut}${item.isCable ? ' m' : ''}` : '-'}
                       </td>
                       <td className="py-3 px-4 text-right font-mono tabular-nums font-bold">
                         <span

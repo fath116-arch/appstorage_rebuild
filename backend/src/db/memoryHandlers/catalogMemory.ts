@@ -390,10 +390,19 @@ export function handleCatalogMemoryQuery(_cleanSql: string, upper: string, param
     return match ? [{ id: match.id, nama: match.nama }] : [];
   }
 
-  if (upper === 'SELECT ID, JENIS_ID, NAMA FROM PRODUK WHERE AKTIF = 1') {
+  if (
+    upper === 'SELECT ID, JENIS_ID, NAMA FROM PRODUK WHERE AKTIF = 1' ||
+    (upper.startsWith('SELECT ID, NAMA') && upper.includes('FROM PRODUK WHERE AKTIF = 1'))
+  ) {
     return Array.from(memoryStore.produk.values())
       .filter(p => p.aktif === 1 || p.aktif === true)
-      .map(p => ({ id: p.id, jenis_id: p.jenis_id, nama: p.nama }));
+      .map(p => ({
+        id: p.id,
+        jenis_id: p.jenis_id,
+        nama: p.nama,
+        kategori_barang: p.kategori_barang || 'Barang Habis Pakai',
+        tipe_stok: p.tipe_stok || 'unit'
+      }));
   }
 
   // TIPE

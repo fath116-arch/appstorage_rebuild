@@ -22,6 +22,8 @@ import { SessionService } from '../services/sessionService';
 import { CatalogService } from '../services/catalogService';
 import { StockService } from '../services/stockService';
 import { CableStockService, toCm } from '../services/cableStockService';
+import { BagService } from '../services/bagService';
+import { RequestService } from '../services/requestService';
 import { WhatsappAlertService } from '../services/whatsappAlertService';
 import type { WhatsAppProvider } from '../integrations/whatsapp/provider';
 import { authenticate } from '../middleware/authMiddleware';
@@ -773,8 +775,158 @@ async function runTests() {
       `Desimal 100 - 0.1 - 0.2 - 14.2 = ${s11.total_meter} m (bebas drift); Migrasi 250m -> 2 utuh (100m) + 1 terbuka (50m)`
     );
 
+    // =========================================================================
+    // SCENARIO 12: Roll-as-Main-Stock (UTUH + TERBUKA), Box exclusion of HABIS,
+    //              WA Threshold in Rolls, and Technician Bag/Request in Meters
+    // =========================================================================
+    console.log('\n[12] Stok Utama Roll (UTUH+TERBUKA), Box eksklusi HABIS, WA Alert Roll, & Request/Bag Meter:');
+    const prodRollTest = await CatalogService.createProduk(
+      {
+        jenis_id: cat.id,
+        nama: `Dropcore-RollMain-${suffix}`,
+        kategori: 'fast_moving',
+        kategori_barang: 'Barang Habis Pakai',
+        tipe_stok: 'roll',
+      },
+      devId
+    );
+    const t12 = await CatalogService.createTipe(
+      {
+        produk_id: prodRollTest.id,
+        nama_tipe: `12C-RollMain-${suffix}`,
+        sumber_id: 'otomatis',
+        mode_stok: 'roll_meter',
+        prefix_id: `RM-${suffix}`,
+        roll_length_default: 1000,
+      },
+      devId
+    );
+    const boxRoll = await StockService.createBox(`BX-RM-${suffix}`, 'Rak Kabel Utama', devId);
+    await CableStockService.addCableRolls({
+      tipeId: t12.id,
+      boxId: boxRoll.id,
+      rollCount: 4,
+      rollLength: 1000,
+      kodeIds: [`RM-${suffix}-1`, `RM-${suffix}-2`, `RM-${suffix}-3`, `RM-${suffix}-4`],
+      userId: adminId,
+      actorName: 'Admin',
+    });
+    // Consume 1600m -> Roll 1 HABIS (0m), Roll 2 TERBUKA (400m), Roll 3 & 4 UTUH (1000m each)
+    // Active rolls = 3 (2 UTUH + 1 TERBUKA), Total meter = 2400m, 1 HABIS excluded from main stock & box!
+    await CableStockService.consumeCable({
+      tipeId: t12.id,
+      meters: 1600,
+      userId: adminId,
+      skipWaAlert: true,
+    });
+
+    const allProdsAfter = await CatalogService.listProdukWithFullDetails();
+    const matchedProd12 = allProdsAfter.find((p) => p.id === prodRollTest.id);
+    const matchedTipe12 = matchedProd12?.tipes?.find((x) => x.id === t12.id);
+    const boxList12 = await StockService.listBoxes();
+    const matchedBox12 = boxList12.find((b) => b.id === boxRoll.id);
+    const boxContents12 = await StockService.getBoxContents(boxRoll.id);
+    const rollStockCount12 = await StockService.getRollStockCount(t12.id);
+    const meterStock12 = await StockService.getStock(t12.id);
+
+    assert(
+      matchedProd12?.total_stok === 3 &&
+        matchedTipe12?.stok_tersedia === 3 &&
+        matchedTipe12?.stok_total === 3 &&
+        matchedTipe12?.cable_summary?.total_meter === 2400 &&
+        matchedTipe12?.cable_summary?.roll_utuh === 2 &&
+        matchedTipe12?.cable_summary?.roll_terbuka === 1 &&
+        matchedTipe12?.cable_summary?.roll_habis === 1 &&
+        matchedTipe12?.sebaran_box?.length === 1 &&
+        matchedTipe12?.sebaran_box[0].jumlah === 3 &&
+        matchedTipe12?.sebaran_box[0].total_meter === 2400,
+      `Katalog stok utama = 3 roll (2 utuh + 1 terbuka, HABIS tidak dihitung), sub-info total_meter = 2400 m`
+    );
+
+    assert(
+      matchedBox12?.total_item === 3 &&
+        boxContents12.total_items === 3 &&
+        rollStockCount12 === 3 &&
+        meterStock12 === 2400,
+      `Box total_item & total_items hanya hitung 3 roll aktif (HABIS dikeluarkan); getRollStockCount=3, getStock(meter)=2400`
+    );
+
+    // WA threshold test in Roll unit: threshold = 5 rolls, stock = 3 rolls (2400 m!) -> MENIPIS!
+    await WhatsappAlertService.setThreshold(
+      {
+        level: 'tipe',
+        targetId: t12.id,
+        lowStockThreshold: 5,
+        earlyWarningThreshold: 8,
+      },
+      { id: adminId, name: 'Admin' }
+    );
+    await WhatsappAlertService.resetCooldownForTesting();
+
+    const matrix12 = await WhatsappAlertService.getDetailedThresholdMatrix();
+    const matrixEntry12 = matrix12.find((m) => m.tipeId === t12.id);
+    const evalSummary12 = await WhatsappAlertService.evaluateStockAlerts();
+    const evalLowEntry12 = evalSummary12.lowStock.find((e) => e.sku === `RM-${suffix}`);
+    const capturedWa12: Array<{ target: string; message: string }> = [];
+    const mockProvider12: WhatsAppProvider = {
+      async sendMessage(target: string, message: string) {
+        capturedWa12.push({ target, message });
+        return { success: true, details: 'Mock sent OK' };
+      },
+    };
+    const waNotify12 = await WhatsappAlertService.evaluateAndNotifyCable(t12.id, {
+      triggerSource: 'Uji Ambang Roll Kabel',
+      customProvider: mockProvider12,
+    });
+
+    assert(
+      matrixEntry12?.availableStock === 3 &&
+        matrixEntry12?.unit === 'roll' &&
+        matrixEntry12?.totalMeter === 2400 &&
+        matrixEntry12?.rollLengthDefault === 1000 &&
+        matrixEntry12?.currentStatus === 'MENIPIS' &&
+        evalLowEntry12?.quantity === 3 &&
+        evalLowEntry12?.unit === 'roll' &&
+        evalLowEntry12?.totalMeter === 2400 &&
+        waNotify12.sent === true &&
+        capturedWa12[0]?.message.includes('*3 roll*') &&
+        capturedWa12[0]?.message.includes('Total kabel tersisa: *2400 meter*') &&
+        capturedWa12[0]?.message.includes('Ambang batas: 5 roll'),
+      'WA Matrix, Consolidated Alert, & Cable Alert menilai ambang dengan satuan Roll (3 <= 5 -> MENIPIS walau 2400m) serta menampilkan sub-info meter'
+    );
+
+    // Technician Bag & Request must stay in METERS (150m > 3 rolls would fail if Bag/Request mistakenly checked Roll count!)
+    const bag12 = await BagService.createBag({
+      namaTas: `Tas Kabel Uji ${suffix}`,
+      keterangan: 'Tas kerja instalasi kabel',
+      items: [{ tipe_id: t12.id, jumlah: 150 }],
+      userId: adminId,
+      userName: 'Admin',
+    });
+    const bagCableEntry = bag12.items.find((b) => b.tipe_id === t12.id);
+    const reqBagCreated12 = await RequestService.createBagRequest({
+      bagId: bag12.id,
+      pemohonId: techId,
+      alasan: `Tiket #REQ-CBL-${suffix} uji ambil kabel 150m`,
+    });
+    const reqDirect12 = await RequestService.createRequest({
+      pemohonId: techId,
+      requestType: 'ambil',
+      tipeId: t12.id,
+      jumlah: 80,
+      alasan: `Ambil kabel direct 80m dari stok 3 roll (2400m)`,
+    });
+    assert(
+      bagCableEntry?.stok_tersedia === 2400 &&
+        bagCableEntry?.tipe_stok === 'meter' &&
+        reqBagCreated12.requests.length === 1 &&
+        reqBagCreated12.requests[0].jumlah === 150 &&
+        reqDirect12.jumlah === 80,
+      'Tas Teknisi & Request Pengambilan tetap menggunakan satuan meter (150m & 80m berhasil diajukan saat stok 3 roll = 2400m)'
+    );
+
     console.log('\n================================================================');
-    console.log(`  HASIL TEST v1.3.1.0: ${passed} LULUS, ${failed} GAGAL`);
+    console.log(`  HASIL TEST v1.3.1.5: ${passed} LULUS, ${failed} GAGAL`);
     console.log('================================================================');
     if (failed > 0) process.exitCode = 1;
   } finally {

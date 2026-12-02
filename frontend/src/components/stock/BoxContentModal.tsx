@@ -359,16 +359,41 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
         ) : (
           <div className="space-y-4 text-xs">
             {/* Summary Counters */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                <span className="font-medium text-slate-600 dark:text-slate-300">Item Fisik Ber-ID:</span>
-                <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_items} unit</span>
-              </div>
-              <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                <span className="font-medium text-slate-600 dark:text-slate-300">Stok Jumlah (Non-SN):</span>
-                <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_stok_jumlah} unit</span>
-              </div>
-            </div>
+            {(() => {
+              const cableItems = data.raw_items.filter(
+                (it) => it.mode_stok === 'roll_meter' || Boolean(it.roll_status)
+              );
+              const activeCableRolls = cableItems.filter(
+                (it) => it.roll_status !== 'HABIS' && Number(it.length_remaining ?? 0) > 0 && it.kondisi !== 'Rusak'
+              );
+              const totalCableMeters = Number(
+                (
+                  activeCableRolls.reduce(
+                    (sum, it) => sum + Math.round(Number(it.length_remaining ?? 0) * 100),
+                    0
+                  ) / 100
+                ).toFixed(2)
+              );
+              return (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <div>
+                      <span className="font-medium text-slate-600 dark:text-slate-300 block">Item Fisik Ber-ID:</span>
+                      {activeCableRolls.length > 0 && (
+                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                          {activeCableRolls.length} roll kabel · {totalCableMeters.toLocaleString('id-ID')} m
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_items} unit</span>
+                  </div>
+                  <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                    <span className="font-medium text-slate-600 dark:text-slate-300">Stok Jumlah (Non-SN):</span>
+                    <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_stok_jumlah} unit</span>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Bulk Selection Toolbar for Physical Items */}
             {canMove && data.raw_items.length > 0 && (
@@ -518,17 +543,56 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                         const sjReserved = Number(rawSj?.reserved_qty || 0);
                         const sjFree = Math.max(0, contentObj.stokJumlah - sjReserved);
                         const isSjChecked = rawSj ? selectedSjTipeIds.includes(rawSj.tipe_id) : false;
+                        const isCableGroup = contentObj.items.some(
+                          (it) => it.mode_stok === 'roll_meter' || Boolean(it.roll_status)
+                        );
+                        const activeCableItems = isCableGroup
+                          ? contentObj.items.filter(
+                              (it) => it.roll_status !== 'HABIS' && Number(it.length_remaining ?? 0) > 0 && it.kondisi !== 'Rusak'
+                            )
+                          : [];
+                        const habisCableCount = isCableGroup
+                          ? contentObj.items.filter(
+                              (it) => it.roll_status === 'HABIS' || Number(it.length_remaining ?? 0) <= 0
+                            ).length
+                          : 0;
+                        const totalCableMeters = isCableGroup
+                          ? Number(
+                              (
+                                activeCableItems.reduce(
+                                  (sum, it) => sum + Math.round(Number(it.length_remaining ?? 0) * 100),
+                                  0
+                                ) / 100
+                              ).toFixed(2)
+                            )
+                          : 0;
+                        const rollLenDefault = isCableGroup
+                          ? contentObj.items.find((it) => it.roll_length_default)?.roll_length_default ?? null
+                          : null;
 
                         return (
                           <div key={tipeNama} className="bg-white dark:bg-slate-900 p-3 rounded-md border border-slate-200 dark:border-slate-800 space-y-2">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
                               <span className="font-bold text-slate-800 dark:text-slate-200">
                                 Varian: {tipeNama}
                               </span>
                               <span className="text-[11px] font-mono text-slate-500 tabular-nums">
-                                {contentObj.items.length > 0 && `${contentObj.items.length} item ber-ID`}
-                                {contentObj.items.length > 0 && contentObj.stokJumlah > 0 && ' · '}
-                                {contentObj.stokJumlah > 0 && `${contentObj.stokJumlah} unit stok jumlah`}
+                                {isCableGroup ? (
+                                  <>
+                                    <strong className="text-emerald-700 dark:text-emerald-400">
+                                      {activeCableItems.length} roll
+                                    </strong>
+                                    {` · ${totalCableMeters.toLocaleString('id-ID')} m`}
+                                    {rollLenDefault ? ` (${Number(rollLenDefault).toLocaleString('id-ID')} m/roll)` : ''}
+                                    {habisCableCount > 0 ? ` · ${habisCableCount} habis` : ''}
+                                  </>
+                                ) : (
+                                  <>
+                                    {contentObj.items.length > 0 && `${contentObj.items.length} item ber-ID`}
+                                    {contentObj.items.length > 0 && contentObj.stokJumlah > 0 && ' · '}
+                                    {contentObj.stokJumlah > 0 && `${contentObj.stokJumlah} unit stok jumlah`}
+                                  </>
+                                )}
                               </span>
                             </div>
 

@@ -91,6 +91,7 @@ export interface TipeBoxDistribution {
   box_kode: string;
   box_keterangan?: string;
   jumlah: number;
+  total_meter?: number;
 }
 
 export interface TipeHistoryEntry {
@@ -235,7 +236,9 @@ export class CatalogService {
          WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')${demoModeSqlPredicate(undefined, showDemo)}`,
         [tipeId]
       );
-      const totalMeter = Number((Math.round(Number(cableRows[0]?.total_meter || 0) * 100) / 100).toFixed(2));
+      const rollUtuh = Number(cableRows[0]?.roll_utuh || 0);
+      const rollTerbuka = Number(cableRows[0]?.roll_terbuka || 0);
+      const activeRolls = rollUtuh + rollTerbuka;
       const physicalRows = await executeQuery<PhysicalCountRow>(
         `SELECT
            COUNT(id) as total,
@@ -250,10 +253,10 @@ export class CatalogService {
       const row = physicalRows[0] || {};
       const countRusak = Number(row.rusak || 0);
       return {
-        stok_tersedia: totalMeter,
+        stok_tersedia: activeRolls,
         stok_dipesan: 0,
         stok_rusak: countRusak,
-        stok_total: totalMeter,
+        stok_total: activeRolls + countRusak,
         stok_per_kondisi: {
           baru: Number(row.baru || 0),
           baik: Number(row.baik || 0),
@@ -1524,10 +1527,13 @@ export class CatalogService {
   private static async getBoxDistributionForTipe(tipeId: number): Promise<TipeBoxDistribution[]> {
     const showDemo = await isDemoModeEnabled();
     const itemBoxes = await executeQuery<TipeBoxDistribution>(
-      `SELECT b.id as box_id, b.kode as box_kode, b.keterangan as box_keterangan, COUNT(i.id) as jumlah
+      `SELECT b.id as box_id, b.kode as box_kode, b.keterangan as box_keterangan,
+              COUNT(i.id) as jumlah,
+              COALESCE(SUM(CASE WHEN i.length_remaining IS NOT NULL THEN i.length_remaining ELSE 0 END), 0) as total_meter
        FROM item i
        JOIN box b ON i.box_id = b.id
-       WHERE i.tipe_id = ? AND i.status = 'aktif'${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}
+       WHERE i.tipe_id = ? AND i.status = 'aktif'
+         AND (i.roll_status IS NULL OR (i.roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(i.length_remaining, 0) > 0 AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')))${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}
        GROUP BY b.id, b.kode, b.keterangan`,
       [tipeId]
     );
@@ -1542,11 +1548,13 @@ export class CatalogService {
 
     const boxMap: Record<string, TipeBoxDistribution> = {};
     for (const ib of itemBoxes) {
+      const meterVal = Number((Math.round(Number(ib.total_meter || 0) * 100) / 100).toFixed(2));
       boxMap[ib.box_id] = {
         box_id: ib.box_id,
         box_kode: ib.box_kode,
         box_keterangan: ib.box_keterangan,
-        jumlah: Number(ib.jumlah)
+        jumlah: Number(ib.jumlah),
+        ...(meterVal > 0 ? { total_meter: meterVal } : {})
       };
     }
     for (const sb of sjBoxes) {

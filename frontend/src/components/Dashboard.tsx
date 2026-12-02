@@ -115,14 +115,35 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   // Top moving items from canonical OUT transactions + live product/tipe stock
   const topMovingItems = useMemo(() => {
-    const tipeMap = new Map<number, { name: string; sku: string; stock: number; unit: string; isLow: boolean }>();
+    const tipeMap = new Map<
+      number,
+      {
+        name: string;
+        sku: string;
+        stock: number;
+        unit: string;
+        stockUnit: string;
+        subInfo?: string;
+        isLow: boolean;
+      }
+    >();
     for (const p of products) {
       for (const t of p.tipes || []) {
+        const isCable = t.mode_stok === 'roll_meter';
+        const cs = t.cable_summary;
+        const subInfo =
+          isCable && cs
+            ? `${Number(cs.total_meter || 0).toLocaleString('id-ID')} m${
+                t.roll_length_default ? ` · ${Number(t.roll_length_default).toLocaleString('id-ID')} m/roll` : ''
+              }`
+            : undefined;
         tipeMap.set(t.id, {
           name: `${p.nama} - ${t.nama_tipe}`,
           sku: t.prefix_id || `TIPE-${t.id}`,
           stock: Number(t.stok_tersedia || 0),
-          unit: p.tipe_stok || 'unit',
+          unit: isCable ? 'meter' : (p.tipe_stok || 'unit'),
+          stockUnit: p.tipe_stok || (isCable ? 'roll' : 'unit'),
+          subInfo,
           isLow: t.status_stok === 'menipis' || t.status_stok === 'habis'
         });
       }
@@ -136,6 +157,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
         sku: string;
         consumed: number;
         unit: string;
+        stockUnit?: string;
+        subInfo?: string;
         tickets: number;
         stock: number;
         isLow: boolean;
@@ -166,6 +189,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
           sku: tipeInfo?.sku || d.kode_id || tx.item_sku || '-',
           consumed: 0,
           unit: tipeInfo?.unit || tx.item_unit || 'unit',
+          stockUnit: tipeInfo?.stockUnit || tipeInfo?.unit || tx.item_unit || 'unit',
+          subInfo: tipeInfo?.subInfo,
           tickets: 0,
           stock: tipeInfo?.stock ?? 0,
           isLow: tipeInfo?.isLow ?? false

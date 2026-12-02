@@ -37,6 +37,7 @@ import { BoxManagerModal } from '../stock/BoxManagerModal';
 import { BoxContentModal } from '../stock/BoxContentModal';
 import { CableRollsModal } from './CableRollsModal';
 import { CableLegacyMigrationModal } from './CableLegacyMigrationModal';
+import { getProductCableAggregate, getTipeCableDisplay } from '../../utils/cableStockDisplay';
 import { CatalogSummaryCards } from './CatalogSummaryCards';
 import { CatalogBrowseCategoriesTab } from './CatalogBrowseCategoriesTab';
 import { CatalogBoxesTab } from './CatalogBoxesTab';
@@ -1193,6 +1194,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     {produkPagination.pagedItems.map((prod) => {
                       const isExpanded = !!expandedProductIds[prod.id];
                       const varianCount = prod.total_tipe ?? prod.tipes?.length ?? 0;
+                      const prodCable = getProductCableAggregate(prod);
                       return (
                         <React.Fragment key={prod.id}>
                           <tr className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
@@ -1219,6 +1221,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                               <span className="font-bold text-emerald-700 dark:text-emerald-400">
                                 {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
                               </span>
+                              {prodCable.hasCable && prodCable.subInfoText && (
+                                <span className="block text-[10px] text-slate-500 dark:text-slate-400">
+                                  {prodCable.subInfoText}
+                                </span>
+                              )}
                               {Number(prod.total_dipesan || 0) > 0 && (
                                 <span className="block text-[10px] text-amber-600 dark:text-amber-400">
                                   Dipesan: {prod.total_dipesan}
@@ -1292,45 +1299,43 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                         </tr>
                                       </thead>
                                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                        {prod.tipes.map((t) => (
-                                          <tr key={t.id}>
-                                            <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">
-                                              <span className="inline-flex items-center gap-1.5">
-                                                {t.id_dikunci ? (
-                                                  <Lock className="w-3 h-3 text-amber-500" />
-                                                ) : (
-                                                  <Unlock className="w-3 h-3 text-slate-400" />
-                                                )}
-                                                <span>{t.nama_tipe}</span>
-                                              </span>
-                                            </td>
-                                            <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
-                                              {t.mode_stok === 'roll_meter'
-                                                ? `Roll Kabel (m) · ${t.roll_length_default || 1000}m/roll · ${t.sumber_id}`
-                                                : `${t.mode_stok === 'per_id' ? 'Ber-ID' : 'Bulk'} · ${t.sumber_id}`}
-                                            </td>
-                                            <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
-                                              {t.prefix_id || `TIPE-${t.id}`}
-                                            </td>
-                                            <td className="py-2 px-3 text-right font-mono tabular-nums">
-                                              <button
-                                                type="button"
-                                                onClick={() => handleOpenTypeDetail(t, prod.nama)}
-                                                className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline text-right"
-                                              >
-                                                {t.mode_stok === 'roll_meter' && t.cable_summary ? (
-                                                  <span>
-                                                    {t.cable_summary.roll_utuh} Utuh · {t.cable_summary.roll_terbuka} Terbuka ·{' '}
-                                                    {t.cable_summary.total_meter.toLocaleString('id-ID')} m
+                                        {prod.tipes.map((t) => {
+                                          const cd = getTipeCableDisplay(t, prod.tipe_stok || 'unit');
+                                          return (
+                                            <tr key={t.id}>
+                                              <td className="py-2 px-3 font-semibold text-slate-900 dark:text-white">
+                                                <span className="inline-flex items-center gap-1.5">
+                                                  {t.id_dikunci ? (
+                                                    <Lock className="w-3 h-3 text-amber-500" />
+                                                  ) : (
+                                                    <Unlock className="w-3 h-3 text-slate-400" />
+                                                  )}
+                                                  <span>{t.nama_tipe}</span>
+                                                </span>
+                                              </td>
+                                              <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
+                                                {t.mode_stok === 'roll_meter'
+                                                  ? `Roll Kabel (m) · ${t.roll_length_default || 1000}m/roll · ${t.sumber_id}`
+                                                  : `${t.mode_stok === 'per_id' ? 'Ber-ID' : 'Bulk'} · ${t.sumber_id}`}
+                                              </td>
+                                              <td className="py-2 px-3 font-mono text-slate-600 dark:text-slate-400">
+                                                {t.prefix_id || `TIPE-${t.id}`}
+                                              </td>
+                                              <td className="py-2 px-3 text-right font-mono tabular-nums">
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleOpenTypeDetail(t, prod.nama)}
+                                                  className="font-bold text-emerald-700 dark:text-emerald-400 hover:underline text-right"
+                                                >
+                                                  <span>{cd.mainText}</span>
+                                                </button>
+                                                {cd.isCable && cd.meterSubText && (
+                                                  <span className="block text-[10px] text-slate-500 dark:text-slate-400">
+                                                    {cd.meterSubText}
+                                                    {cd.rollBreakdownText ? ` · ${cd.rollBreakdownText}` : ''}
                                                   </span>
-                                                ) : (
-                                                  <span>
-                                                    {t.stok_tersedia ?? t.stok_total ?? 0}{' '}
-                                                    {t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}
-                                                  </span>
                                                 )}
-                                              </button>
-                                            </td>
+                                              </td>
                                             <td className="py-2 px-3 text-right whitespace-nowrap">
                                               <div className="inline-flex items-center gap-1">
                                                 <button
@@ -1369,8 +1374,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                                 )}
                                               </div>
                                             </td>
-                                          </tr>
-                                        ))}
+                                            </tr>
+                                          );
+                                        })}
                                       </tbody>
                                     </table>
                                   </div>
@@ -1390,6 +1396,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               {produkPagination.pagedItems.map((prod) => {
                 const isExpanded = !!expandedProductIds[prod.id];
                 const varianCount = prod.total_tipe ?? prod.tipes?.length ?? 0;
+                const prodCable = getProductCableAggregate(prod);
                 return (
                   <div key={prod.id} className="p-3.5 space-y-2.5">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1399,6 +1406,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                           <span className="font-mono tabular-nums text-xs font-bold text-emerald-700 dark:text-emerald-400">
                             {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
                           </span>
+                          {prodCable.hasCable && prodCable.subInfoText && (
+                            <span className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-400">
+                              ({prodCable.subInfoText})
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                           <span className="text-slate-700 dark:text-slate-300 font-medium">{prod.jenis_nama}</span>
@@ -1463,65 +1475,68 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                         {!prod.tipes || prod.tipes.length === 0 ? (
                           <div className="text-xs text-slate-500 py-1">Belum ada varian tipe.</div>
                         ) : (
-                          prod.tipes.map((t) => (
-                            <div
-                              key={t.id}
-                              className="flex flex-wrap items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 text-xs"
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                {t.id_dikunci ? (
-                                  <Lock className="w-3 h-3 text-amber-500 shrink-0" />
-                                ) : (
-                                  <Unlock className="w-3 h-3 text-slate-400 shrink-0" />
-                                )}
-                                <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
-                                  {t.nama_tipe}
-                                </span>
-                                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                                  {t.prefix_id || `TIPE-${t.id}`} ·{' '}
-                                  {t.mode_stok === 'roll_meter' ? `Roll (${t.roll_length_default || 1000}m)` : t.sumber_id}
-                                </span>
+                          prod.tipes.map((t) => {
+                            const cd = getTipeCableDisplay(t, prod.tipe_stok || 'unit');
+                            return (
+                              <div
+                                key={t.id}
+                                className="flex flex-wrap items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 text-xs"
+                              >
+                                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                                  {t.id_dikunci ? (
+                                    <Lock className="w-3 h-3 text-amber-500 shrink-0" />
+                                  ) : (
+                                    <Unlock className="w-3 h-3 text-slate-400 shrink-0" />
+                                  )}
+                                  <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                                    {t.nama_tipe}
+                                  </span>
+                                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                                    {t.prefix_id || `TIPE-${t.id}`} ·{' '}
+                                    {t.mode_stok === 'roll_meter'
+                                      ? `${cd.meterSubText || `${t.roll_length_default || 1000} m/roll`}${cd.rollBreakdownText ? ` · ${cd.rollBreakdownText}` : ''}`
+                                      : t.sumber_id}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenTypeDetail(t, prod.nama)}
+                                    className="px-2 py-0.5 text-[11px] font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 rounded hover:underline"
+                                  >
+                                    {cd.mainText}
+                                  </button>
+                                  {canManageCatalog && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => openEditTypeAndIdRule(t)}
+                                        className="px-2 py-0.5 text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-200"
+                                      >
+                                        Tipe &amp; ID
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => openMoveSingleType(t, prod)}
+                                        className="p-1 text-slate-500 hover:text-emerald-600"
+                                        title={`Pindah tipe ${t.nama_tipe}`}
+                                      >
+                                        <ArrowRightLeft className="w-3 h-3" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRequestDeleteType(t, prod)}
+                                        className="p-1 text-rose-500 hover:text-rose-700"
+                                        title={`Hapus tipe ${t.nama_tipe}`}
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
                               </div>
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenTypeDetail(t, prod.nama)}
-                                  className="px-2 py-0.5 text-[11px] font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 rounded hover:underline"
-                                >
-                                  {t.mode_stok === 'roll_meter' && t.cable_summary
-                                    ? `${t.cable_summary.roll_utuh} Utuh · ${t.cable_summary.roll_terbuka} Terbuka · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m`
-                                    : `${t.stok_tersedia ?? t.stok_total ?? 0} ${t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}`}
-                                </button>
-                                {canManageCatalog && (
-                                  <>
-                                    <button
-                                      type="button"
-                                      onClick={() => openEditTypeAndIdRule(t)}
-                                      className="px-2 py-0.5 text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-200"
-                                    >
-                                      Tipe &amp; ID
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => openMoveSingleType(t, prod)}
-                                      className="p-1 text-slate-500 hover:text-emerald-600"
-                                      title={`Pindah tipe ${t.nama_tipe}`}
-                                    >
-                                      <ArrowRightLeft className="w-3 h-3" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleRequestDeleteType(t, prod)}
-                                      className="p-1 text-rose-500 hover:text-rose-700"
-                                      title={`Hapus tipe ${t.nama_tipe}`}
-                                    >
-                                      <Trash2 className="w-3 h-3" />
-                                    </button>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          ))
+                            );
+                          })
                         )}
                       </div>
                     )}
@@ -1533,6 +1548,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             <div className="space-y-3">
               {produkPagination.pagedItems.map(prod => {
                 const isExpanded = !!expandedProductIds[prod.id];
+                const prodCable = getProductCableAggregate(prod);
                 return (
                   <div
                     key={prod.id}
@@ -1552,6 +1568,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                             <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 font-mono tabular-nums">
                               Tersedia: {prod.total_stok ?? 0} {prod.tipe_stok || 'Unit'}
                             </span>
+                            {prodCable.hasCable && prodCable.subInfoText && (
+                              <span className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                                ({prodCable.subInfoText})
+                              </span>
+                            )}
                             {Number(prod.total_dipesan || 0) > 0 && (
                               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-mono tabular-nums" title="Stok sedang dipesan (reserved) untuk request yang disetujui">
                                 Dipesan: {prod.total_dipesan}
@@ -1647,7 +1668,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                           </div>
                         ) : (
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            {prod.tipes.map(t => (
+                            {prod.tipes.map(t => {
+                              const cd = getTipeCableDisplay(t, prod.tipe_stok || 'Unit');
+                              return (
                               <div
                                 key={t.id}
                                 className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs space-y-2.5"
@@ -1673,18 +1696,18 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                     <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono block mt-0.5">
                                       Mode:{' '}
                                       {t.mode_stok === 'roll_meter'
-                                        ? `Roll Kabel (standar ${t.roll_length_default || 1000}m)`
+                                        ? `Roll Kabel (${t.roll_length_default || 1000} m/roll)`
                                         : t.mode_stok === 'per_id'
                                         ? 'Item Ber-ID'
                                         : 'Stok Jumlah (Bulk)'}{' '}
                                       · Sumber: {t.sumber_id}
                                     </span>
-                                    {t.mode_stok === 'roll_meter' && t.cable_summary && (
+                                    {cd.isCable && cd.meterSubText && (
                                       <div className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300 mt-1">
-                                        {t.cable_summary.roll_utuh} roll utuh + {t.cable_summary.roll_terbuka} terbuka ={' '}
                                         <strong className="text-emerald-700 dark:text-emerald-400">
-                                          {t.cable_summary.total_meter.toLocaleString('id-ID')} m
+                                          {cd.meterSubText}
                                         </strong>
+                                        {cd.rollBreakdownText ? ` · ${cd.rollBreakdownText}` : ''}
                                       </div>
                                     )}
                                   </div>
@@ -1705,11 +1728,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                       ) : (
                                         <BoxIcon className="w-3.5 h-3.5" />
                                       )}
-                                      <span>
-                                        {t.mode_stok === 'roll_meter' && t.cable_summary
-                                          ? `${t.cable_summary.total_meter.toLocaleString('id-ID')} m`
-                                          : `${t.stok_tersedia ?? t.stok_total ?? 0} ${t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'Unit'}`}
-                                      </span>
+                                      <span>{cd.mainText}</span>
                                       {Number(t.stok_dipesan || 0) > 0 && (
                                         <span className="ml-1 text-[10px] text-amber-700 dark:text-amber-300">
                                           (+{t.stok_dipesan} dipesan)
@@ -1766,7 +1785,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                     <div className="flex flex-wrap gap-1.5">
                                       {t.sebaran_box.map((sb, idx) => (
                                         <span key={idx} className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono text-[10px]">
-                                          {sb.box_kode}: <strong>{sb.jumlah} unit</strong>
+                                          {sb.box_kode}: <strong>{sb.jumlah} {t.mode_stok === 'roll_meter' ? 'roll' : 'unit'}</strong>
+                                          {sb.total_meter !== undefined ? ` (${sb.total_meter.toLocaleString('id-ID')} m)` : ''}
                                         </span>
                                       ))}
                                     </div>
@@ -1802,7 +1822,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                   </div>
                                 )}
                               </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
                       </div>

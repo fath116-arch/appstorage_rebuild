@@ -108,6 +108,8 @@ export interface ThresholdMatrixEntry {
   unit?: string;
   rollUtuh?: number;
   rollTerbuka?: number;
+  totalMeter?: number;
+  rollLengthDefault?: number | null;
   openRolls?: Array<{ kode_id: string; length_remaining: number }>;
 }
 
@@ -927,28 +929,34 @@ export class WhatsappAlertService {
   static async getAvailableStockForTipe(tipeId: number, modeStok?: 'per_id' | 'jumlah' | 'roll_meter'): Promise<number> {
     if (modeStok === 'roll_meter') {
       try {
-        const cableRows = await executeQuery<CountRow>(
-          `SELECT COALESCE(SUM(length_remaining), 0) as total_meter
+        const cableRows = await executeQuery<{
+          total_meter?: number | string;
+          roll_utuh?: number | string;
+          roll_terbuka?: number | string;
+        }>(
+          `SELECT
+             COALESCE(SUM(length_remaining), 0) as total_meter,
+             SUM(CASE WHEN roll_status = 'UTUH' AND length_remaining > 0 THEN 1 ELSE 0 END) as roll_utuh,
+             SUM(CASE WHEN roll_status = 'TERBUKA' AND length_remaining > 0 THEN 1 ELSE 0 END) as roll_terbuka
            FROM item
            WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')`,
           [tipeId]
         );
-        if (cableRows && cableRows.length > 0 && cableRows[0].total_meter !== undefined) {
-          return Number((Math.round(Number(cableRows[0].total_meter || 0) * 100) / 100).toFixed(2));
+        if (cableRows && cableRows.length > 0 && cableRows[0].roll_utuh !== undefined) {
+          return Number(cableRows[0].roll_utuh || 0) + Number(cableRows[0].roll_terbuka || 0);
         }
       } catch {
         // Fallback below
       }
-      const totalCm = Array.from(memoryStore.item_v2.values())
-        .filter(
-          (it) =>
-            it.tipe_id === tipeId &&
-            it.status === 'aktif' &&
-            it.kondisi !== 'Rusak' &&
-            (it.roll_status === 'UTUH' || it.roll_status === 'TERBUKA')
-        )
-        .reduce((acc, it) => acc + Math.round(Number(it.length_remaining || 0) * 100), 0);
-      return Number((totalCm / 100).toFixed(2));
+      const activeRolls = Array.from(memoryStore.item_v2.values()).filter(
+        (it) =>
+          it.tipe_id === tipeId &&
+          it.status === 'aktif' &&
+          it.kondisi !== 'Rusak' &&
+          (it.roll_status === 'UTUH' || it.roll_status === 'TERBUKA') &&
+          Number(it.length_remaining || 0) > 0
+      );
+      return activeRolls.length;
     }
 
     if (modeStok === 'jumlah') {
@@ -996,6 +1004,7 @@ export class WhatsappAlertService {
   private static async getCableRollBreakdown(tipeId: number): Promise<{
     rollUtuh: number;
     rollTerbuka: number;
+    totalMeter: number;
     openRolls: Array<{ kode_id: string; length_remaining: number }>;
   }> {
     let rows: Array<{ kode_id: string; roll_status?: string; length_remaining?: number; kondisi?: string }> = [];
@@ -1015,18 +1024,23 @@ export class WhatsappAlertService {
     }
 
     let rollUtuh = 0;
+    let totalCm = 0;
     const openRolls: Array<{ kode_id: string; length_remaining: number }> = [];
     for (const r of rows) {
-      const rem = Number((Math.round(Number(r.length_remaining || 0) * 100) / 100).toFixed(2));
+      const cm = Math.round(Number(r.length_remaining || 0) * 100);
+      const rem = Number((cm / 100).toFixed(2));
       if (r.roll_status === 'UTUH' && rem > 0) {
         rollUtuh++;
+        totalCm += cm;
       } else if (r.roll_status === 'TERBUKA' && rem > 0) {
+        totalCm += cm;
         openRolls.push({ kode_id: String(r.kode_id), length_remaining: rem });
       }
     }
     return {
       rollUtuh,
       rollTerbuka: openRolls.length,
+      totalMeter: Number((totalCm / 100).toFixed(2)),
       openRolls
     };
   }
@@ -1040,7 +1054,7 @@ export class WhatsappAlertService {
 
   private static async buildThresholdMatrixEntry(
     prod: ProdukSummaryRow,
-    tipe: TipeSummaryRow
+    tipe: TipeSummaryRow & { roll_length_default?: number | null }
   ): Promise<ThresholdMatrixEntry> {
     const res = await this.resolveThreshold(prod.id, tipe.id);
     const availableStock = await this.getAvailableStockForTipe(tipe.id, tipe.mode_stok);
@@ -1063,9 +1077,11 @@ export class WhatsappAlertService {
       isWatchlist: res.isWatchlist,
       currentStatus,
       isCable,
-      unit: isCable ? 'meter' : 'unit',
+      unit: isCable ? (prod.tipe_stok || 'roll') : 'unit',
       rollUtuh: cableBreakdown?.rollUtuh,
       rollTerbuka: cableBreakdown?.rollTerbuka,
+      totalMeter: cableBreakdown?.totalMeter,
+      rollLengthDefault: isCable ? (tipe.roll_length_default ?? null) : null,
       openRolls: cableBreakdown?.openRolls
     };
   }
@@ -1081,8 +1097,8 @@ export class WhatsappAlertService {
         'SELECT id, nama, kategori_barang, tipe_stok FROM produk WHERE aktif = 1'
       );
       for (const p of prodRows) {
-        const tipeRows = await executeQuery<TipeSummaryRow>(
-          'SELECT id, nama_tipe, prefix_id, mode_stok FROM tipe WHERE produk_id = ? AND aktif = 1',
+        const tipeRows = await executeQuery<TipeSummaryRow & { roll_length_default?: number | null }>(
+          'SELECT id, nama_tipe, prefix_id, mode_stok, roll_length_default FROM tipe WHERE produk_id = ? AND aktif = 1',
           [p.id]
         );
         for (const t of tipeRows) {
@@ -1152,6 +1168,8 @@ export class WhatsappAlertService {
           isCable: item.isCable,
           rollUtuh: item.rollUtuh,
           rollTerbukaCount: item.rollTerbuka,
+          totalMeter: item.totalMeter,
+          rollLengthDefault: item.rollLengthDefault,
           openRolls: item.openRolls
         };
 
@@ -1309,6 +1327,15 @@ export class WhatsappAlertService {
     };
   }
 
+  static async resetCooldownForTesting(): Promise<void> {
+    localWaConfig.lastSentAt = null;
+    try {
+      await executeQuery('UPDATE wa_config SET last_sent_at = NULL WHERE id = "main"');
+    } catch {
+      // Memory fallback
+    }
+  }
+
   /**
    * 9b. Evaluasi & Kirim Notifikasi WhatsApp Khusus Kabel (Roll Utuh + Roll Terbuka + Total Meter)
    * Mematuhi cooldownMinutes (default 15 menit) agar event stok_minus berurutan tidak membanjiri WA.
@@ -1353,8 +1380,8 @@ export class WhatsappAlertService {
       }
     }
 
-    const tipeRows = await executeQuery<TipeSummaryRow & { produk_id?: number; produk_nama?: string }>(
-      `SELECT t.id, t.produk_id, t.nama_tipe, t.prefix_id, t.mode_stok, p.nama as produk_nama
+    const tipeRows = await executeQuery<TipeSummaryRow & { produk_id?: number; produk_nama?: string; roll_length_default?: number | null }>(
+      `SELECT t.id, t.produk_id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default, p.nama as produk_nama
        FROM tipe t
        JOIN produk p ON t.produk_id = p.id
        WHERE t.id = ?`,
@@ -1365,10 +1392,11 @@ export class WhatsappAlertService {
       return { sent: false, reason: 'TIPE_NOT_FOUND' };
     }
 
-    const totalMeter = await this.getAvailableStockForTipe(tipeId, 'roll_meter');
     const breakdown = await this.getCableRollBreakdown(tipeId);
+    const availableRolls = breakdown.rollUtuh + breakdown.rollTerbuka;
+    const totalMeter = breakdown.totalMeter;
     const threshold = await this.resolveThreshold(tipeRow.produk_id, tipeId);
-    const computedStatus = this.computeAlertStatus(totalMeter, threshold);
+    const computedStatus = this.computeAlertStatus(availableRolls, threshold);
     const isMinus = Boolean(opts?.stokMinus);
 
     if (!isMinus && computedStatus === 'NORMAL' && !opts?.force) {
@@ -1396,7 +1424,7 @@ export class WhatsappAlertService {
     const statusLabel = isMinus
       ? 'STOK MINUS (DEFISIT)'
       : computedStatus === 'HABIS'
-      ? 'STOK KABEL HABIS (0 METER)'
+      ? 'STOK KABEL HABIS (0 ROLL)'
       : computedStatus === 'MENIPIS'
       ? 'STOK KABEL MENIPIS'
       : computedStatus === 'PERINGATAN_DINI'
@@ -1409,6 +1437,7 @@ export class WhatsappAlertService {
       totalMeter,
       rollUtuh: breakdown.rollUtuh,
       rollTerbukaCount: breakdown.rollTerbuka,
+      rollLengthDefault: tipeRow.roll_length_default ?? null,
       openRolls: breakdown.openRolls,
       threshold:
         computedStatus === 'PERINGATAN_DINI'

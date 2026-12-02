@@ -108,6 +108,8 @@ export interface ThresholdMatrixItem {
   unit?: string;
   rollUtuh?: number;
   rollTerbuka?: number;
+  totalMeter?: number;
+  rollLengthDefault?: number | null;
   openRolls?: Array<{ kode_id: string; length_remaining: number }>;
 }
 

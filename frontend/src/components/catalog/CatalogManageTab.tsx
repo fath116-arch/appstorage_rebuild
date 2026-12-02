@@ -26,6 +26,7 @@ import {
   Unlock
 } from 'lucide-react';
 import { Jenis, Produk, Tipe } from '../../services/catalogApi';
+import { getProductCableAggregate, getTipeCableDisplay } from '../../utils/cableStockDisplay';
 import {
   CatalogDisplayToolbar,
   CatalogPaginationFooter,
@@ -502,6 +503,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                           <div className="space-y-1">
                             {tipes.map((t) => {
                               const isTypeChecked = selectedTypeIds.includes(t.id);
+                              const cd = getTipeCableDisplay(t, prod.tipe_stok || 'unit');
                               return (
                                 <div key={t.id} className="flex items-center justify-between gap-2 py-1 px-2 rounded bg-slate-50 dark:bg-slate-950/60">
                                   <div className="flex items-center gap-1.5 min-w-0">
@@ -518,9 +520,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                                       {t.nama_tipe}
                                     </span>
                                     <span className="font-mono tabular-nums text-[10px] text-slate-500">
-                                      {t.mode_stok === 'roll_meter' && t.cable_summary
-                                        ? `(${t.cable_summary.roll_utuh} Utuh · ${t.cable_summary.roll_terbuka} Terbuka · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m)`
-                                        : `(${t.stok_tersedia ?? t.stok_total ?? 0}${t.mode_stok === 'roll_meter' ? ' m' : ''})`}
+                                      ({cd.isCable ? `${cd.mainText} · ${cd.meterSubText}` : (t.stok_tersedia ?? t.stok_total ?? 0)})
                                     </span>
                                   </div>
                                   {canManageCatalog && (
@@ -556,7 +556,19 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                        {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
+                        {(() => {
+                          const prodCable = getProductCableAggregate(prod);
+                          return (
+                            <>
+                              <span>{prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}</span>
+                              {prodCable.hasCable && prodCable.subInfoText && (
+                                <span className="block text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                                  {prodCable.subInfoText}
+                                </span>
+                              )}
+                            </>
+                          );
+                        })()}
                       </td>
                       {canManageCatalog && (
                         <td className="py-2.5 px-3 text-right whitespace-nowrap">
@@ -581,6 +593,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             {prodPagination.pagedItems.map((prod) => {
               const isProdChecked = selectedProductIds.includes(prod.id);
               const tipes = prod.tipes || [];
+              const prodCable = getProductCableAggregate(prod);
               return (
                 <div
                   key={prod.id}
@@ -605,6 +618,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         <div className="font-bold text-slate-900 dark:text-white truncate">{prod.nama}</div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                           {prod.jenis_nama || '-'} · {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
+                          {prodCable.hasCable && prodCable.subInfoText ? ` (${prodCable.subInfoText})` : ''}
                         </div>
                       </div>
                     </div>
@@ -624,6 +638,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     <div className="space-y-1 pt-2 border-t border-slate-200/70 dark:border-slate-800">
                       {tipes.map((t) => {
                         const isTypeChecked = selectedTypeIds.includes(t.id);
+                        const cd = getTipeCableDisplay(t, prod.tipe_stok || 'unit');
                         return (
                           <div
                             key={t.id}
@@ -643,9 +658,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                                 {t.nama_tipe}
                               </span>
                               <span className="text-[10px] font-mono tabular-nums text-slate-500">
-                                {t.mode_stok === 'roll_meter' && t.cable_summary
-                                  ? `(${t.cable_summary.roll_utuh}U · ${t.cable_summary.roll_terbuka}T · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m)`
-                                  : `(${t.stok_tersedia ?? t.stok_total ?? 0}${t.mode_stok === 'roll_meter' ? ' m' : ''})`}
+                                ({cd.isCable ? `${cd.mainText} · ${cd.meterSubText}` : (t.stok_tersedia ?? t.stok_total ?? 0)})
                               </span>
                             </div>
                             {canManageCatalog && (
@@ -688,6 +701,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             {prodPagination.pagedItems.map((prod) => {
               const isProdChecked = selectedProductIds.includes(prod.id);
               const tipes = prod.tipes || [];
+              const prodCable = getProductCableAggregate(prod);
               return (
                 <div key={prod.id} className="py-3 space-y-2 text-xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -710,7 +724,10 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                           <span aria-hidden="true">·</span>
                           <span>{prod.kategori === 'recycle' ? 'Recycle' : 'Fast Moving'}</span>
                           <span aria-hidden="true">·</span>
-                          <span>Tersedia {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}</span>
+                          <span>
+                            Tersedia {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
+                            {prodCable.hasCable && prodCable.subInfoText ? ` (${prodCable.subInfoText})` : ''}
+                          </span>
                           <span aria-hidden="true">·</span>
                           <span>{tipes.length} varian</span>
                         </div>
@@ -735,6 +752,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     <div className="pl-6 space-y-1">
                       {tipes.map((t) => {
                         const isTypeChecked = selectedTypeIds.includes(t.id);
+                        const cd = getTipeCableDisplay(t, prod.tipe_stok || 'unit');
                         return (
                           <div
                             key={t.id}
@@ -753,14 +771,14 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                               <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                                 {t.nama_tipe}
                               </span>
-                              <span className="text-[11px] text-slate-500 font-mono tabular-nums flex items-center gap-1">
+                              <span className="text-[11px] text-slate-500 font-mono tabular-nums flex items-center gap-1 flex-wrap">
                                 {t.id_dikunci ? <Lock className="w-3 h-3 text-amber-500" /> : <Unlock className="w-3 h-3 text-slate-400" />}
-                                <span>{t.mode_stok === 'roll_meter' ? `Roll (${t.roll_length_default || 1000}m)` : t.sumber_id}</span>
+                                <span>{cd.mainText}</span>
                                 <span aria-hidden="true">·</span>
                                 <span>
-                                  {t.mode_stok === 'roll_meter' && t.cable_summary
-                                    ? `${t.cable_summary.roll_utuh} Utuh · ${t.cable_summary.roll_terbuka} Terbuka · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m`
-                                    : `${t.stok_tersedia ?? t.stok_total ?? 0} ${t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}`}
+                                  {cd.isCable
+                                    ? `${cd.meterSubText}${cd.rollBreakdownText ? ` · ${cd.rollBreakdownText}` : ''}`
+                                    : t.sumber_id}
                                 </span>
                               </span>
                             </div>

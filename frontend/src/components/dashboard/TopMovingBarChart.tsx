@@ -22,6 +22,8 @@ interface TopMovingItem {
   sku: string;
   consumed: number;
   unit: string;
+  stockUnit?: string;
+  subInfo?: string;
   tickets: number;
   stock: number;
   isLow: boolean;
@@ -37,7 +39,7 @@ const CustomBarTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     return (
-      <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-xl border border-slate-700 text-xs space-y-1 pointer-events-none select-none z-50 max-w-[200px] sm:max-w-[240px]">
+      <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-xl border border-slate-700 text-xs space-y-1 pointer-events-none select-none z-50 max-w-[200px] sm:max-w-[260px]">
         <div className="font-mono text-[9px] text-slate-400 truncate">{data.sku}</div>
         <div className="font-bold text-slate-100 text-[11px] line-clamp-2 leading-tight break-words">{data.fullName}</div>
         <div className="pt-1.5 border-t border-slate-800 flex items-center justify-between gap-2 text-[10px]">
@@ -52,8 +54,10 @@ const CustomBarTooltip = ({ active, payload }: any) => {
         </div>
         <div className="flex items-center justify-between gap-2 text-[10px]">
           <span className="text-slate-400">Stok Saat Ini:</span>
-          <span className={`font-mono font-bold ${data.isLow ? 'text-amber-400' : 'text-slate-200'}`}>
-            {data.stock} {data.unit} {data.isLow ? '(Menipis)' : ''}
+          <span className={`font-mono font-bold text-right ${data.isLow ? 'text-amber-400' : 'text-slate-200'}`}>
+            {data.stock} {data.stockUnit || data.unit}
+            {data.subInfo ? ` (${data.subInfo})` : ''}
+            {data.isLow ? ' (Menipis)' : ''}
           </span>
         </div>
       </div>
