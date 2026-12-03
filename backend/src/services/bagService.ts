@@ -1,7 +1,7 @@
 /**
- * Office Field Bag ("Tas Lapangan") Management Service
+ * Office Field Bag ("Tas Lapangan") Management Service (v1.4.0 Produk-Only Model)
  * Menyimpan definisi multi-tas kantor pada tabel `checklists` (inspection_type = 'BAG_TEMPLATE')
- * dengan daftar alat terhubung langsung ke Katalog (`produk` & `tipe`).
+ * dengan daftar alat terhubung langsung ke Katalog (`produk`).
  */
 
 import crypto from 'crypto';
@@ -10,9 +10,8 @@ import { CatalogService } from './catalogService';
 import { ActivityLogService } from './activityLogService';
 
 export interface BagToolEntry {
-  tipe_id: number;
+  produk_id: number;
   nama_produk: string;
-  nama_tipe: string;
   kategori_barang?: 'Alat' | 'Barang Habis Pakai';
   tipe_stok?: string;
   mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
@@ -52,12 +51,12 @@ export class BagService {
     for (const item of rawItems) {
       if (!item || typeof item !== 'object') continue;
       const entry = item as Record<string, unknown>;
-      const tipeId = Number(entry.tipe_id);
-      if (!Number.isFinite(tipeId) || tipeId <= 0) continue;
+      const produkId = Number(entry.produk_id ?? entry.tipe_id);
+      if (!Number.isFinite(produkId) || produkId <= 0) continue;
 
       const qty = Math.max(1, Math.floor(Number(entry.jumlah) || 1));
       const kodeId = entry.kode_id ? String(entry.kode_id).trim() : null;
-      const key = `${tipeId}_${kodeId || ''}`;
+      const key = `${produkId}_${kodeId || ''}`;
 
       if (merged.has(key)) {
         const existing = merged.get(key)!;
@@ -66,9 +65,8 @@ export class BagService {
         }
       } else {
         merged.set(key, {
-          tipe_id: tipeId,
+          produk_id: produkId,
           nama_produk: String(entry.nama_produk || ''),
-          nama_tipe: String(entry.nama_tipe || ''),
           kategori_barang:
             entry.kategori_barang === 'Alat' || entry.kategori_barang === 'Barang Habis Pakai'
               ? entry.kategori_barang
@@ -88,14 +86,19 @@ export class BagService {
     return Array.from(merged.values());
   }
 
-  private static async enrichBag(row: RawChecklistRow, stockLookup?: Map<number, {
-    nama_produk: string;
-    nama_tipe: string;
-    kategori_barang: 'Alat' | 'Barang Habis Pakai';
-    tipe_stok: string;
-    mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
-    stok_tersedia: number;
-  }>): Promise<ToolBagRecord> {
+  private static async enrichBag(
+    row: RawChecklistRow,
+    stockLookup?: Map<
+      number,
+      {
+        nama_produk: string;
+        kategori_barang: 'Alat' | 'Barang Habis Pakai';
+        tipe_stok: string;
+        mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
+        stok_tersedia: number;
+      }
+    >
+  ): Promise<ToolBagRecord> {
     let parsed: unknown = [];
     try {
       parsed = typeof row.items_json === 'string' ? JSON.parse(row.items_json) : row.items_json;
@@ -110,11 +113,10 @@ export class BagService {
     }
 
     const enrichedItems = baseItems.map((it) => {
-      const live = lookup!.get(it.tipe_id);
+      const live = lookup!.get(it.produk_id);
       return {
         ...it,
-        nama_produk: live?.nama_produk || it.nama_produk || `Tipe #${it.tipe_id}`,
-        nama_tipe: live?.nama_tipe || it.nama_tipe || '-',
+        nama_produk: live?.nama_produk || it.nama_produk || `Produk #${it.produk_id}`,
         kategori_barang: live?.kategori_barang || it.kategori_barang || 'Alat',
         tipe_stok: live?.tipe_stok || it.tipe_stok || 'unit',
         mode_stok: live?.mode_stok || it.mode_stok || 'jumlah',
@@ -138,32 +140,32 @@ export class BagService {
 
   private static async buildCatalogLookup() {
     const products = await CatalogService.listProdukWithFullDetails();
-    const map = new Map<number, {
-      nama_produk: string;
-      nama_tipe: string;
-      kategori_barang: 'Alat' | 'Barang Habis Pakai';
-      tipe_stok: string;
-      mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
-      stok_tersedia: number;
-    }>();
+    const map = new Map<
+      number,
+      {
+        nama_produk: string;
+        kategori_barang: 'Alat' | 'Barang Habis Pakai';
+        tipe_stok: string;
+        mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
+        stok_tersedia: number;
+      }
+    >();
 
     for (const p of products) {
-      for (const t of p.tipes || []) {
-        const isCable = t.mode_stok === 'roll_meter';
-        map.set(t.id, {
-          nama_produk: p.nama,
-          nama_tipe: t.nama_tipe,
-          kategori_barang: p.kategori_barang === 'Alat' ? 'Alat' : 'Barang Habis Pakai',
-          tipe_stok: isCable ? 'meter' : (p.tipe_stok || 'unit'),
-          mode_stok:
-            t.mode_stok === 'per_id' || t.mode_stok === 'roll_meter'
-              ? t.mode_stok
-              : 'jumlah',
-          stok_tersedia: isCable && t.cable_summary
-            ? Number(t.cable_summary.total_meter || 0)
-            : Number(t.stok_tersedia || 0)
-        });
-      }
+      const isCable = p.mode_stok === 'roll_meter';
+      map.set(p.id, {
+        nama_produk: p.nama,
+        kategori_barang: p.kategori_barang === 'Alat' ? 'Alat' : 'Barang Habis Pakai',
+        tipe_stok: isCable ? 'meter' : (p.tipe_stok || 'unit'),
+        mode_stok:
+          p.mode_stok === 'per_id' || p.mode_stok === 'roll_meter'
+            ? p.mode_stok
+            : 'jumlah',
+        stok_tersedia:
+          isCable && p.cable_summary
+            ? Number(p.cable_summary.total_meter || 0)
+            : Number(p.stok_tersedia || 0)
+      });
     }
     return map;
   }
@@ -214,14 +216,13 @@ export class BagService {
     const verifiedItems: BagToolEntry[] = [];
 
     for (const item of normalized) {
-      const cat = lookup.get(item.tipe_id);
+      const cat = lookup.get(item.produk_id);
       if (!cat) {
-        throw new Error(`Varian tipe #${item.tipe_id} tidak ditemukan atau sudah tidak aktif di Katalog.`);
+        throw new Error(`Produk #${item.produk_id} tidak ditemukan atau sudah tidak aktif di Katalog.`);
       }
       verifiedItems.push({
-        tipe_id: item.tipe_id,
+        produk_id: item.produk_id,
         nama_produk: cat.nama_produk,
-        nama_tipe: cat.nama_tipe,
         kategori_barang: cat.kategori_barang,
         tipe_stok: cat.tipe_stok,
         mode_stok: cat.mode_stok,

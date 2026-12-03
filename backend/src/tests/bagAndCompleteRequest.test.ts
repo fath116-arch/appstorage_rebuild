@@ -1,5 +1,5 @@
 /**
- * Test Suite: Multi-Tas Kerja Lapangan & Checklist Pengecekan Isi Tas
+ * Test Suite: Multi-Tas Kerja Lapangan & Checklist Pengecekan Isi Tas (v1.4.0 Produk-Only)
  */
 
 import { initDatabase, executeQuery } from '../db/database';
@@ -25,68 +25,46 @@ async function runTests() {
     }
   }
 
-  await initDatabase();
+  await initDatabase({ forceMemory: true });
 
-  const adminUser = { id: 'usr-admin-demo', name: 'Admin Demo', role: 'admin' };
-  const warehouseUser = { id: 'usr-wh-demo', name: 'Warehouse Demo', role: 'admin' };
-  const techUser = { id: 'usr-tek-demo', name: 'Teknisi Lapangan', role: 'technician' };
+  const adminUser = { id: 'usr-admin-01', name: 'Admin Utama', role: 'admin' };
+  const warehouseUser = { id: 'usr-wh-01', name: 'Admin Gudang', role: 'admin' };
+  const techUser = { id: 'usr-tech-01', name: 'Teknisi Lapangan', role: 'technician' };
   const suffix = Date.now().toString().slice(-6);
 
   try {
     // ------------------------------------------------------------------
-    // 1. Setup Kategori, Produk Alat & Box, dan Stok
+    // 1. Setup Kategori, Produk Alat & Box, dan Stok (Langsung pada Produk)
     // ------------------------------------------------------------------
     const jenisTest = await CatalogService.createJenis({
       nama: `Uji Tas & Alat ${suffix}`,
       sumber_id_bawaan: 'tanpa_id',
-      atributs: [
-        {
-          kode: 'varian',
-          nama: 'Varian',
-          tipe_isian: 'pilihan',
-          wajib: true,
-          urutan: 1,
-          masuk_nama: true,
-          opsi: ['Standar', 'Pro']
-        }
-      ]
+      atributs: []
     }, adminUser.id);
-
-    const attrVarian = jenisTest.atributs![0];
-    const opsiStandar = attrVarian.opsi![0];
-    const opsiPro = attrVarian.opsi![1];
 
     const prodAlat = await CatalogService.createProduk({
       jenis_id: jenisTest.id,
-      nama: `Cleaver Optik ${suffix}`,
+      nama: `Cleaver Optik Standar ${suffix}`,
       kategori: 'recycle',
-      kategori_barang: 'Alat'
-    }, adminUser.id);
-
-    const tipeAlat = await CatalogService.createTipe({
-      produk_id: prodAlat.id,
+      kategori_barang: 'Alat',
       sumber_id: 'tanpa_id',
-      nilai_atribut: [{ atribut_id: attrVarian.id, opsi_id: opsiStandar.id }]
+      mode_stok: 'jumlah'
     }, adminUser.id);
 
     const prodAlat2 = await CatalogService.createProduk({
       jenis_id: jenisTest.id,
-      nama: `OTDR Mini ${suffix}`,
+      nama: `OTDR Mini Pro ${suffix}`,
       kategori: 'recycle',
-      kategori_barang: 'Alat'
-    }, adminUser.id);
-
-    const tipeAlat2 = await CatalogService.createTipe({
-      produk_id: prodAlat2.id,
+      kategori_barang: 'Alat',
       sumber_id: 'tanpa_id',
-      nilai_atribut: [{ atribut_id: attrVarian.id, opsi_id: opsiPro.id }]
+      mode_stok: 'jumlah'
     }, adminUser.id);
 
     const box = await StockService.createBox(`BXT-${suffix}`, 'Rak Tas Uji', adminUser.id);
 
     // Input stok: 2 Cleaver, 1 OTDR
-    await StockService.inputStokJumlah({ tipe_id: tipeAlat.id, box_id: box.id, jumlah: 2, user_id: adminUser.id });
-    await StockService.inputStokJumlah({ tipe_id: tipeAlat2.id, box_id: box.id, jumlah: 1, user_id: adminUser.id });
+    await StockService.inputStokJumlah({ produk_id: prodAlat.id, box_id: box.id, jumlah: 2, user_id: adminUser.id });
+    await StockService.inputStokJumlah({ produk_id: prodAlat2.id, box_id: box.id, jumlah: 1, user_id: adminUser.id });
 
     // ------------------------------------------------------------------
     // 2. Uji Multi-Tas Lapangan CRUD (BagService)
@@ -95,8 +73,8 @@ async function runTests() {
       namaTas: `Tas Aktivasi 1 ${suffix}`,
       keterangan: 'Set peralatan aktivasi pelanggan baru',
       items: [
-        { tipe_id: tipeAlat.id, jumlah: 1 },
-        { tipe_id: tipeAlat2.id, jumlah: 1 }
+        { produk_id: prodAlat.id, jumlah: 1 },
+        { produk_id: prodAlat2.id, jumlah: 1 }
       ],
       userId: warehouseUser.id,
       userName: warehouseUser.name
@@ -105,7 +83,7 @@ async function runTests() {
     const bag2 = await BagService.createBag({
       namaTas: `Tas Maintenance 2 ${suffix}`,
       keterangan: 'Cadangan kantor',
-      items: [{ tipe_id: tipeAlat.id, jumlah: 1 }],
+      items: [{ produk_id: prodAlat.id, jumlah: 1 }],
       userId: warehouseUser.id,
       userName: warehouseUser.name
     });
@@ -118,7 +96,7 @@ async function runTests() {
     try {
       await BagService.createBag({
         namaTas: bag1.nama_tas,
-        items: [{ tipe_id: tipeAlat.id, jumlah: 1 }],
+        items: [{ produk_id: prodAlat.id, jumlah: 1 }],
         userId: warehouseUser.id,
         userName: warehouseUser.name
       });
@@ -148,8 +126,8 @@ async function runTests() {
       namaTas: `Tas Splicing Cadangan ${suffix}`,
       keterangan: 'Berisi 3 cleaver dan 1 OTDR',
       items: [
-        { tipe_id: tipeAlat.id, jumlah: 3 },
-        { tipe_id: tipeAlat2.id, jumlah: 1 }
+        { produk_id: prodAlat.id, jumlah: 3 },
+        { produk_id: prodAlat2.id, jumlah: 1 }
       ],
       userId: warehouseUser.id,
       userName: warehouseUser.name
@@ -162,8 +140,8 @@ async function runTests() {
     // ------------------------------------------------------------------
     // 3. Uji Pencatatan Checklist Pengecekan Isi Tas Tanpa Memotong Stok
     // ------------------------------------------------------------------
-    const stockBeforeCheck1 = await StockService.getStock(tipeAlat.id);
-    const stockBeforeCheck2 = await StockService.getStock(tipeAlat2.id);
+    const stockBeforeCheck1 = await StockService.getStock(prodAlat.id);
+    const stockBeforeCheck2 = await StockService.getStock(prodAlat2.id);
 
     const checkId = `chk-bag-${suffix}`;
     await executeQuery(
@@ -178,7 +156,7 @@ async function runTests() {
         'Pengecekan isi tas sebelum berangkat ke lokasi',
         JSON.stringify(
           bag1.items.map((item) => ({
-            name: `${item.nama_produk} - ${item.nama_tipe}`,
+            name: item.nama_produk,
             expected: `${item.jumlah} ${item.tipe_stok || 'unit'}`,
             status: 'LENGKAP',
           }))
@@ -190,8 +168,8 @@ async function runTests() {
       `SELECT * FROM checklists WHERE id = ? AND inspection_type != 'BAG_TEMPLATE'`,
       [checkId]
     );
-    const stockAfterCheck1 = await StockService.getStock(tipeAlat.id);
-    const stockAfterCheck2 = await StockService.getStock(tipeAlat2.id);
+    const stockAfterCheck1 = await StockService.getStock(prodAlat.id);
+    const stockAfterCheck2 = await StockService.getStock(prodAlat2.id);
 
     assert(
       savedChecks.length === 1 && savedChecks[0].vehicle_or_kit_name === bag1.nama_tas,

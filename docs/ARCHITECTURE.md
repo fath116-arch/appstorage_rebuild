@@ -1,10 +1,10 @@
 # DOKUMEN ARSITEKTUR SISTEM (ARCHITECTURE.MD)
-**Aplikasi**: FieldOps IT Inventory (Rilis v1.3.5)  
+**Aplikasi**: FieldOps IT Inventory (Rilis v1.4.0)  
 **Database Mesin**: MariaDB 11.4 LTS (Server Lokal On-Premises, UTC)  
-**Arsitektur**: Decoupled Monorepo (`frontend/` React 19 SPA + `backend/` Express 5 REST API) dengan Model Data Kanonik Tunggal  
-**Status**: Rilis v1.3.5 Terverifikasi Penuh
+**Arsitektur**: Decoupled Monorepo (`frontend/` React 19 SPA + `backend/` Express 5 REST API) dengan Model Data Kanonik Produk-Only  
+**Status**: Rilis v1.4.0 Terverifikasi Penuh
 
-> **Pembaruan Arsitektur v1.2.10 – v1.3.5**: Menambahkan mode tampilan Katalog (`Kartu`/`Tabel`/`Ringkas` `10/25/50/100`), integrasi tiket eksternal idempoten (`ticket_consumptions`, dual route `/api/tickets/*` & `/api/integrasi/ticket/*`), serta sistem stok kabel **Roll & Meter (`roll_meter`)** lengkap dengan koreksi multi-roll simultan dan alert WA detail roll (`v1.3.1.0`). Pada **`v1.3.5`**, arsitektur disederhanakan dengan menghapus `CableLegacyMigrationModal`/`/api/catalog/cable/migrate` dan seluruh modul/endpoint `Request` (`/api/requests/*`), membersihkan penanda database/kantor di header/footer, mengonversi `Checklist Tas` ke menu utama navbar tanpa memotong stok, menggabungkan `Laporan` & `Masuk/Keluar` menjadi 1 menu **`Laporan & Aktifitas`** (2 tab), menyatukan pencarian ke **Search Bar Global Header**, menempatkan tombol tengah **`Input`** (`MobileInputScanSheet`) di navbar bawah mobile dengan `Setting` pindah ke dropdown header, mempertahankan pustaka animasi `motion` (`^12.23.24`) tanpa GSAP, serta menyatukan isolasi data sandbox **`DEMO_MODE`** (`18_v1315_demo_mode_isolation.sql`, `DemoDataService`) dan modularisasi helper katalog/stok/tiket.
+> **Pembaruan Arsitektur v1.4.0**: Menghapus total lapisan dan tabel **`Tipe Varian` (`tipe`, `tipe_nilai`)** serta tabel legacy **`request`** melalui migrasi `19_v140_remove_tipe_variant.sql` sehingga aturan ID, `mode_stok`, `roll_meter`, dan integrasi tiket berada langsung pada level **`produk`**. Antarmuka Katalog menampilkan **dropdown 3 kartu kondisi** (*Total*, *Baru/Normal*, *Rusak*) yang membuka layar stok produk 3-tab (`ProductStockDetailScreen.tsx`), pembacaan kabel menyeragamkan **Masuk = Roll** dan **Keluar = Roll Utuh vs Meter FIFO**, serta startup database baru dibersihkan (`is_demo = 0` hanya konfigurasi & 4 akun; seluruh contoh data diisolasi di `DemoDataService`).
 
 ---
 
@@ -33,8 +33,8 @@ flowchart TD
         
         subgraph ModulBackend["Layanan Inti Backend"]
             AuthSvc["AuthService • SessionService • ConfirmationService • SettingService"]
-            CatalogSvc["CatalogService (Jenis, Produk, Tipe) & SNPatterns"]
-            StockSvc["StockService • CableStockService (roll_meter FIFO/Multi-Roll) • BagService"]
+            CatalogSvc["CatalogService (Jenis & Produk) + SNPatterns"]
+            StockSvc["StockService • CableStockService (Roll Utuh / Meter FIFO) • BagService"]
             LedgerSvc["ActivityLogService (Append-Only AKT-) • TrashService (14 Hari)"]
             ExtSvc["WhatsappAlertService • TicketIntegration • CableTicketIntegration • BackupService"]
         end
@@ -42,7 +42,7 @@ flowchart TD
 
     subgraph StorageLayer["MariaDB 11.4 LTS (On-Premises, UTC)"]
         DbAuth[("Akun & Keamanan:\nusers • sesi • pengaturan\ntoken_konfirmasi • sampah_hapus")]
-        DbCanon[("Katalog, Stok & Operasional:\njenis • produk • tipe • box • item\nstok_jumlah • cable_usage_entries\ntransaksi • transaksi_detail • checklists")]
+        DbCanon[("Katalog Produk-Only, Stok & Operasional:\njenis • produk • box • item\nstok_jumlah • cable_usage_entries\ntransaksi • transaksi_detail • checklists")]
         DbExt[("Notifikasi & Integrasi:\napi_keys • ticket_consumptions • ticket_idempotency\nticket_integration_logs • wa_* • audit_logs")]
     end
 
@@ -75,16 +75,15 @@ Sesuai prinsip pemisahan keamanan repositori, data autentikasi/kredensial akun d
    - `pengaturan`: Parameter sistem dinamis (masa sesi 30 hari, `CONFIRMATION_TIERS`, `REAUTH_MENIT`, `RETENSI_SAMPAH_HARI`, `SN_PATTERNS`, serta `REPORT_APPROVAL_CONFIG` untuk Kop Surat & Lembar Pengesahan laporan).
    - `token_konfirmasi`: Token sekali pakai TTL 120 detik untuk verifikasi Tingkat 2 dan 3 (`"delete"` untuk penghapusan).
    - `sampah_hapus`: Snapshot JSON penghapusan permanen kategori/produk/box/akun dengan retensi 14 hari sebelum pemusnahan otomatis.
-2. **Domain Katalog, Stok Fisik, Roll Kabel, Checklist Tas, & Ledger (`05`–`08`, `12`–`17` SQL migrations + `checklists`)**:
-   - Katalog bertingkat & Impor (`ImportService`): `jenis` → `produk` (`kategori_barang`, `tipe_stok`) → `tipe` (`sumber_id`, `mode_stok`: `per_id` | `jumlah` | `roll_meter`, `prefix_id`, `pola_id`, `roll_length_default`, `id_dikunci`).
-   - Stok, Roll Kabel & Box: `box` (box campuran) → `item` (unit ber-ID unik dengan `status` & `kondisi`, serta `length_initial`/`length_remaining`/`roll_status` untuk roll kabel), `cable_usage_entries` (jejak potongan meter per roll untuk audit & refund), dan `stok_jumlah` (stok mode `tanpa_id`).
-   - Checklist Isi Tas (`BagService`): `checklists` menyimpan hasil pengecekan keberangkatan/kepulangan (`KEBERANGKATAN`/`KEPULANGAN`/`TOOLKIT_CHECK`) serta definisi Multi-Tas Kerja Kantor (`BAG_TEMPLATE`) tanpa memotong stok gudang. *(Alur/endpoint `Request` telah dihapus pada `v1.3.5` untuk mempercepat workflow gudang).*
-   - Ledger Append-Only: `transaksi` & `transaksi_detail` dengan ID aktivitas harian `AKT-YYYYMMDD-NNNN`, pemisahan `actor_id` vs `recorded_by_id`, `occurred_at` UTC, `stok_minus` / `deficit_meters`, `tx_status`, dan `correction_of_id`. Aksi user (`USER_ACTIVITY_ACTIONS`: login, logout, pencabutan sesi, token reuse, & manajemen akun) disaring otomatis dari feed mutasi barang (`GET /api/activities` & laporan mingguan) dan ditampilkan melalui `GET /api/auth/user-logs` di dalam kartu Kelola User.
-3. **Domain Integrasi Eksternal, Dual WA Gateway, & Audit (`02`, `03`, `09`, `13`–`17`)**:
+2. **Domain Katalog Produk-Only, Stok Fisik, Roll Kabel, Checklist Tas, & Ledger (`05`–`08`, `12`–`19` SQL migrations + `checklists`)**:
+   - Katalog Produk-Only & Impor (`ImportService`): `jenis` → `produk` (`kategori_barang`, `tipe_stok`, `sumber_id`, `mode_stok`: `per_id` | `jumlah` | `roll_meter`, `prefix_id`, `pola_id`, `roll_length_default`, `id_dikunci`). Klik produk menampilkan 3 kartu kondisi (*Total*, *Baru/Normal*, *Rusak*) yang membuka layar daftar stok 3-tab (`ProductStockDetailScreen.tsx`).
+   - Stok, Roll Kabel & Box: `box` (box campuran) → `item` (unit ber-ID unik dengan `produk_id`, `status`, & `kondisi`, serta `length_initial`/`length_remaining`/`roll_status` untuk roll kabel), `cable_usage_entries` (jejak potongan meter per roll untuk audit & refund), dan `stok_jumlah` (`(produk_id, box_id)` untuk mode `tanpa_id`).
+   - Checklist Isi Tas (`BagService`): `checklists` menyimpan hasil pengecekan keberangkatan/kepulangan (`KEBERANGKATAN`/`KEPULANGAN`/`TOOLKIT_CHECK`) serta definisi Multi-Tas Kerja Kantor (`BAG_TEMPLATE` berbasis `produk_id`) tanpa memotong stok gudang.
+   - Ledger Append-Only: `transaksi` & `transaksi_detail` (`produk_id`, `cable_produk_id`) dengan ID aktivitas harian `AKT-YYYYMMDD-NNNN`, pemisahan `actor_id` vs `recorded_by_id`, `occurred_at` UTC, `stok_minus` / `deficit_meters`, `tx_status`, dan `correction_of_id`. Aksi user (`USER_ACTIVITY_ACTIONS`) disaring otomatis dari feed mutasi barang.
+3. **Domain Integrasi Eksternal, Dual WA Gateway, Startup Bersih & Demo (`02`, `03`, `09`, `13`–`19`)**:
    - `api_keys`, `ticket_consumptions`, `ticket_idempotency`, & `ticket_integration_logs` untuk integrasi helpdesk (`/api/tickets/*` & `/api/integrasi/ticket/*`).
-   - `wa_config` (termasuk `recipient_slots_json` 4 slot bersaklar ON/OFF serta `gateways_json` & `gateway_mode` Dual Gateway khusus `developer`), `wa_thresholds`, `wa_alert_status`, `wa_delivery_logs` untuk notifikasi stok otomatis (termasuk rincian roll utuh, roll terbuka per meter, & total meter kabel).
-   - `audit_logs` untuk catatan jejak perubahan administratif.
-   *(Skema awal `categories`, `items`, `transactions`, `sessions`, `whatsapp_config`, `whatsapp_logs`, serta tabel historis `request` dipertahankan di migrasi hanya untuk kompatibilitas upgrade dan tidak lagi dipakai dalam alur operasional v1.3.5).*
+   - `wa_config` (4 slot bersaklar ON/OFF + `gateways_json` Dual Gateway khusus `developer`), `wa_thresholds` (per `produk_id` / global, menilai Roll aktif `UTUH + TERBUKA` untuk kabel), `wa_alert_status`, `wa_delivery_logs`, & `audit_logs`.
+   - Pada database baru (`is_demo = 0`), hanya `pengaturan`, `wa_config`, dan 4 akun awal yang di-seed; contoh data berada di `DemoDataService` (`is_demo = 1`). *(Tabel `tipe`, `tipe_nilai`, & `request` telah dihapus oleh migrasi `19_v140_remove_tipe_variant.sql`).*
 
 ---
 

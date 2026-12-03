@@ -1,6 +1,6 @@
 /**
  * Catalog & Initial Stock Bulk Import Modal (Excel .xlsx/.csv & Public Google Spreadsheet)
- * FieldOps IT v1.2.8
+ * FieldOps IT v1.4.0 — Produk-Only Model
  */
 
 import React, { useState, useRef } from 'react';
@@ -190,7 +190,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                 Impor Katalog, Box &amp; Stok Awal (Excel / Google Spreadsheet)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Buat kategori, produk, varian tipe, storage box, dan stok awal secara massal menggunakan format standar FieldOps IT.
+                Buat kategori, produk, aturan ID, storage box, dan stok awal secara massal menggunakan format standar FieldOps IT.
               </p>
             </div>
           </div>
@@ -216,7 +216,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                 <span>Unduh Template Resmi Terlebih Dahulu</span>
               </div>
               <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
-                Template berisi sheet <strong>Data_Barang</strong> (kolom standar + contoh multi-varian dalam 1 produk + kolom <strong>Pola_ID</strong>) dan sheet <strong>Panduan_Isi</strong>. Isi <strong>satu baris per varian tipe</strong> lengkap dengan <code>Daftar_Serial_Number</code> terpisah per tipe, lalu unggah Excel/CSV atau tautkan Google Sheets.
+                Template berisi sheet <strong>Data_Barang</strong> (kolom standar produk, mode stok <code>per_id</code>/<code>jumlah</code>/<code>roll_meter</code>, <strong>Pola_ID</strong>) dan sheet <strong>Panduan_Isi</strong>. Isi <strong>satu baris per produk</strong> lengkap dengan <code>Daftar_Serial_Number</code> bila ber-ID, lalu unggah Excel/CSV atau tautkan Google Sheets.
               </p>
             </div>
 
@@ -224,7 +224,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
               type="button"
               onClick={handleDownloadTemplate}
               disabled={downloadingTemplate}
-              className="px-4 py-2 font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors flex items-center gap-2 shrink-0 shadow-xs disabled:opacity-50 whitespace-nowrap"
+              className="px-4 py-2 font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors flex items-center gap-2 shrink-0 disabled:opacity-50 whitespace-nowrap"
             >
               {downloadingTemplate ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
               <span>{downloadingTemplate ? 'Mengunduh...' : 'Download Template Excel (.xlsx)'}</span>
@@ -241,7 +241,6 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                 <span>Pilih Sumber Data &amp; Aturan Data Ganda</span>
               </div>
 
-              {/* Source Switcher */}
               <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1 gap-1 self-start sm:self-auto">
                 <button
                   type="button"
@@ -252,7 +251,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                   }}
                   className={`px-3 py-1.5 rounded-md font-semibold flex items-center gap-1.5 transition-colors ${
                     sourceType === 'file'
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -268,7 +267,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                   }}
                   className={`px-3 py-1.5 rounded-md font-semibold flex items-center gap-1.5 transition-colors ${
                     sourceType === 'google_sheet'
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
@@ -332,11 +331,10 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
               </div>
             )}
 
-            {/* Conflict Mode & Validate CTA */}
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div className="space-y-1">
                 <span className="font-semibold text-slate-700 dark:text-slate-300 block">
-                  Jika Produk &amp; Varian Tipe sudah ada di katalog:
+                  Jika Produk sudah ada di katalog:
                 </span>
                 <div className="flex flex-wrap items-center gap-4">
                   <label className="flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-300">
@@ -349,7 +347,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                         setPreviewData(null);
                       }}
                     />
-                    <span>Tambahkan stok awal ke varian yang sudah ada</span>
+                    <span>Tambahkan stok awal ke produk yang sudah ada</span>
                   </label>
                   <label className="flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-300">
                     <input
@@ -388,35 +386,33 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
           {/* Step 3: Pratinjau Hasil Validasi */}
           {previewData && (
             <div className="space-y-3">
-              {/* Summary Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
                   <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Baris</span>
-                  <span className="text-base font-bold text-slate-900 dark:text-white font-mono">{previewData.totalRows}</span>
+                  <span className="text-base font-bold text-slate-900 dark:text-white font-mono tabular-nums">{previewData.totalRows}</span>
                 </div>
                 <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
                   <span className="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400 block">Item Baru</span>
-                  <span className="text-base font-bold text-emerald-800 dark:text-emerald-300 font-mono">{previewData.newCatalogItems}</span>
+                  <span className="text-base font-bold text-emerald-800 dark:text-emerald-300 font-mono tabular-nums">{previewData.newCatalogItems}</span>
                 </div>
                 <div className="p-3 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800">
                   <span className="text-[10px] uppercase font-bold text-sky-700 dark:text-sky-400 block">Tambah Stok</span>
-                  <span className="text-base font-bold text-sky-800 dark:text-sky-300 font-mono">{previewData.existingCatalogItems}</span>
+                  <span className="text-base font-bold text-sky-800 dark:text-sky-300 font-mono tabular-nums">{previewData.existingCatalogItems}</span>
                 </div>
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
                   <span className="text-[10px] uppercase font-bold text-slate-500 block">Valid Siap</span>
-                  <span className="text-base font-bold text-slate-900 dark:text-white font-mono">{previewData.validRows}</span>
+                  <span className="text-base font-bold text-slate-900 dark:text-white font-mono tabular-nums">{previewData.validRows}</span>
                 </div>
                 <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
                   <span className="text-[10px] uppercase font-bold text-rose-700 dark:text-rose-400 block">Error Baris</span>
-                  <span className="text-base font-bold text-rose-700 dark:text-rose-300 font-mono">{previewData.errorRows}</span>
+                  <span className="text-base font-bold text-rose-700 dark:text-rose-300 font-mono tabular-nums">{previewData.errorRows}</span>
                 </div>
                 <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
                   <span className="text-[10px] uppercase font-bold text-amber-700 dark:text-amber-400 block">Total Unit Stok</span>
-                  <span className="text-base font-bold text-amber-800 dark:text-amber-300 font-mono">+{previewData.totalStockToAdd}</span>
+                  <span className="text-base font-bold text-amber-800 dark:text-amber-300 font-mono tabular-nums">+{previewData.totalStockToAdd}</span>
                 </div>
               </div>
 
-              {/* Preview Table */}
               <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                 <div className="overflow-x-auto max-h-72 overflow-y-auto">
                   <table className="w-full text-left border-collapse">
@@ -425,8 +421,8 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                         <th className="p-2.5">Baris</th>
                         <th className="p-2.5">Status</th>
                         <th className="p-2.5">Kategori</th>
-                        <th className="p-2.5">Produk &amp; Tipe</th>
-                        <th className="p-2.5">Mode ID</th>
+                        <th className="p-2.5">Produk &amp; Mode</th>
+                        <th className="p-2.5">Aturan ID</th>
                         <th className="p-2.5">Box</th>
                         <th className="p-2.5 text-right">Stok Awal</th>
                         <th className="p-2.5">Catatan Validasi</th>
@@ -434,14 +430,14 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
                       {previewData.rows.map((row) => {
-                        const badgeClass =
+                        const statusTextClass =
                           row.rowState === 'new'
-                            ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                            ? 'text-emerald-700 dark:text-emerald-400'
                             : row.rowState === 'existing_add_stock'
-                            ? 'bg-sky-100 dark:bg-sky-950 text-sky-800 dark:text-sky-300 border-sky-300 dark:border-sky-800'
+                            ? 'text-sky-700 dark:text-sky-400'
                             : row.rowState === 'skip'
-                            ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800'
-                            : 'bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800';
+                            ? 'text-amber-700 dark:text-amber-400'
+                            : 'text-rose-700 dark:text-rose-400';
                         const badgeText =
                           row.rowState === 'new'
                             ? 'Baru'
@@ -457,16 +453,19 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                             className={row.rowState === 'error' ? 'bg-rose-50/40 dark:bg-rose-950/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}
                           >
                             <td className="p-2.5 font-mono text-slate-500">#{row.rowNumber}</td>
-                            <td className="p-2.5">
-                              <span className={`px-2 py-0.5 rounded font-semibold border whitespace-nowrap ${badgeClass}`}>
-                                {badgeText}
-                              </span>
+                            <td className={`p-2.5 font-semibold whitespace-nowrap ${statusTextClass}`}>
+                              {badgeText}
                             </td>
                             <td className="p-2.5 text-slate-700 dark:text-slate-300">{row.kategori || '-'}</td>
                             <td className="p-2.5">
                               <div className="font-bold text-slate-900 dark:text-white">{row.produk || '-'}</div>
-                              <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                                Varian: {row.tipeVarian || 'Standar'} · {row.satuan}
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                                {row.modeStok === 'roll_meter'
+                                  ? `Roll Kabel (${row.rollLengthDefault || 1000}m/roll)`
+                                  : row.modeStok === 'jumlah'
+                                  ? 'Stok Jumlah'
+                                  : 'Ber-ID'}{' '}
+                                · {row.satuan}
                               </div>
                             </td>
                             <td className="p-2.5 font-mono text-slate-600 dark:text-slate-300">
@@ -483,7 +482,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                             <td className="p-2.5 font-mono font-bold text-slate-800 dark:text-slate-200">
                               {row.kodeBox || '-'}
                             </td>
-                            <td className="p-2.5 text-right font-mono font-bold text-slate-900 dark:text-white">
+                            <td className="p-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-white">
                               {row.stokAwal}
                               {row.serialNumbers.length > 0 && (
                                 <span className="block text-[9px] text-emerald-600 dark:text-emerald-400 font-normal">
@@ -525,7 +524,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
               type="button"
               onClick={handleCommit}
               disabled={committing || actionableCount === 0}
-              className="px-4 py-2 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg flex items-center gap-1.5 disabled:opacity-50 shadow-xs whitespace-nowrap"
+              className="px-4 py-2 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
             >
               {committing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
               <span>{committing ? 'Mengimpor...' : `Konfirmasi & Impor (${actionableCount})`}</span>

@@ -60,7 +60,6 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
       if (searchQuery.trim() !== '') {
         const q = searchQuery.toLowerCase();
         const ref = (tx.reference_number || '').toLowerCase();
-        const reqId = (tx.request_id || '').toLowerCase();
         const name = (tx.item_name || '').toLowerCase();
         const sku = (tx.item_sku || '').toLowerCase();
         const actor = (tx.actor_nama || tx.performed_by || '').toLowerCase();
@@ -69,7 +68,6 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
         const notes = (tx.notes || '').toLowerCase();
         return (
           ref.includes(q) ||
-          reqId.includes(q) ||
           name.includes(q) ||
           sku.includes(q) ||
           actor.includes(q) ||
@@ -338,7 +336,7 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
             <thead className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium">
               <tr>
                 <th className="py-3 px-4">Waktu Kejadian (WIB)</th>
-                <th className="py-3 px-4">Tipe Mutasi</th>
+                <th className="py-3 px-4">Jenis Mutasi</th>
                 <th className="py-3 px-4">Data Barang</th>
                 <th className="py-3 px-4 text-right">Jumlah</th>
                 <th className="py-3 px-4">Referensi</th>
@@ -448,11 +446,6 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
                         <div className="text-[11px] text-slate-400 dark:text-slate-500">
                           {getReferenceLabel(tx)}
                         </div>
-                        {tx.request_id && (
-                          <div className="mt-0.5 text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                            Ref lama: {tx.request_id}
-                          </div>
-                        )}
                       </td>
 
                       <td className="py-3 px-4 text-slate-700 dark:text-slate-300">
@@ -590,12 +583,6 @@ export const TransactionHistory: React.FC<TransactionHistoryProps> = ({
                     <span>Transaksi Atas Nama (Dibuatkan oleh {selectedTx.recorded_by_nama})</span>
                   </div>
                   <div className="text-[11px]">Alasan: {selectedTx.on_behalf_reason || '-'}</div>
-                </div>
-              )}
-
-              {selectedTx.request_id && (
-                <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium">
-                  Catatan Referensi Lama: <strong className="font-mono">{selectedTx.request_id}</strong>
                 </div>
               )}
 

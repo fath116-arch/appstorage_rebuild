@@ -40,7 +40,7 @@ export interface UserActivityLogEntry {
 
 export interface TrashEntry {
   id: string;
-  jenis_objek: 'item' | 'produk' | 'tipe' | 'jenis' | 'box' | 'akun' | 'stok_jumlah';
+  jenis_objek: 'item' | 'produk' | 'jenis' | 'box' | 'akun' | 'stok_jumlah';
   objek_id: string;
   snapshot: string;
   dihapus_oleh: string;
@@ -53,9 +53,8 @@ export interface TrashEntry {
 }
 
 export interface BagToolEntry {
-  tipe_id: number;
+  produk_id: number;
   nama_produk: string;
-  nama_tipe: string;
   kategori_barang?: 'Alat' | 'Barang Habis Pakai';
   tipe_stok?: string;
   mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
@@ -295,7 +294,7 @@ export const api = {
   async createBag(payload: {
     nama_tas: string;
     keterangan?: string;
-    items: Array<{ tipe_id: number; jumlah: number; kode_id?: string | null; catatan?: string | null }>;
+    items: Array<{ produk_id: number; jumlah: number; kode_id?: string | null; catatan?: string | null }>;
   }): Promise<{ success: boolean; bag: ToolBagRecord; message?: string }> {
     return apiFetch(
       '/api/checklists/bags',
@@ -309,7 +308,7 @@ export const api = {
     payload: {
       nama_tas: string;
       keterangan?: string;
-      items: Array<{ tipe_id: number; jumlah: number; kode_id?: string | null; catatan?: string | null }>;
+      items: Array<{ produk_id: number; jumlah: number; kode_id?: string | null; catatan?: string | null }>;
     }
   ): Promise<{ success: boolean; bag: ToolBagRecord; message?: string }> {
     return apiFetch(

@@ -8,7 +8,7 @@ import { apiFetch } from './httpClient';
 export interface ActivityDetailView {
   id: number;
   aktivitas_id: string;
-  tipe_id?: number | null;
+  produk_id?: number | null;
   item_id?: string | null;
   kode_id?: string | null;
   nama_snapshot: string;
@@ -26,7 +26,7 @@ export interface CanonicalTransactionView {
   type: 'IN' | 'OUT' | 'TRANSFER' | 'SYSTEM';
   tipe_mutasi: 'MASUK' | 'KELUAR' | 'TRANSFER' | 'SYSTEM';
   item_id?: string | null;
-  tipe_id?: number | null;
+  produk_id?: number | null;
   item_name: string;
   item_sku: string;
   item_unit: string;
@@ -48,7 +48,6 @@ export interface CanonicalTransactionView {
   occurred_at: string;
   recorded_at: string;
   waktu: string;
-  request_id?: string | null;
   correction_of_id?: string | null;
   box_asal?: string | null;
   box_tujuan?: string | null;
@@ -84,7 +83,6 @@ export interface WeeklyReportResponse {
     totalInTxCount: number;
     totalOutTxCount: number;
     activeProductsCount: number;
-    activeTipesCount: number;
     totalAvailableUnits: number;
     totalReservedUnits: number;
     totalDamagedUnits: number;
@@ -172,7 +170,6 @@ export const activityApi = {
   async getTransactions(filters?: {
     type?: 'IN' | 'OUT' | 'TRANSFER' | 'SYSTEM';
     actorId?: string;
-    requestId?: string;
     dateFrom?: string;
     dateTo?: string;
     search?: string;
@@ -181,7 +178,6 @@ export const activityApi = {
     const params = new URLSearchParams();
     if (filters?.type) params.append('type', filters.type);
     if (filters?.actorId) params.append('actorId', filters.actorId);
-    if (filters?.requestId) params.append('requestId', filters.requestId);
     if (filters?.dateFrom) params.append('dateFrom', filters.dateFrom);
     if (filters?.dateTo) params.append('dateTo', filters.dateTo);
     if (filters?.search) params.append('search', filters.search);

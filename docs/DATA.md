@@ -1,12 +1,12 @@
-# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.3.5)
+# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.4.0)
 
-Dokumen ini menjelaskan model data relasional **tunggal (kanonik)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi `18_v1315_demo_mode_isolation.sql`, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`) dari feed mutasi barang, isolasi data sandbox **`DEMO_MODE` (`is_demo`)**, sistem stok kabel **Roll & Meter (`roll_meter`)** beserta `cable_usage_entries`, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), **Checklist Tas Kerja Mandiri (`Checklist Tas`)**, **Izin Fitur Per Akun (`19 FeatureKey`)**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori/Tipe, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.3.5`)**.
+Dokumen ini menjelaskan model data relasional **tunggal (kanonik) Produk-Only (`v1.4.0`)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi **`19_v140_remove_tipe_variant.sql`**, penghapusan total tabel **`tipe`**, **`tipe_nilai`**, dan **`request`**, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`), startup database bersih (`is_demo = 0`) vs sandbox **`DEMO_MODE` (`is_demo = 1`)**, sistem stok kabel **Roll & Meter (`roll_meter`)** beserta `cable_usage_entries`, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), **Checklist Tas Kerja Mandiri (`Checklist Tas`)**, **Izin Fitur Per Akun (`FeatureKey`)**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.4.0`)**.
 
 ---
 
 ## 🗄️ 1. Skema Database Relasional MariaDB 11.4 LTS
 
-Penyimpanan sistem menggunakan database relasional **MariaDB 11.4 LTS** on-premises (UTC) yang terbagi ke dalam beberapa kelompok skema migrasi (`01` s/d `18`):
+Penyimpanan sistem menggunakan database relasional **MariaDB 11.4 LTS** on-premises (UTC) yang terbagi ke dalam beberapa kelompok skema migrasi (`01` s/d `19`):
 
 ### A. Skema Akun Pengguna (`01_auth_schema.sql` & `14_v128_rbac_wa2_and_features.sql`)
 
@@ -32,7 +32,7 @@ Menyimpan akun pengguna internal kantor dengan **3 peran kanonis** (`developer`,
 
 ### B. Skema Checklist Inspeksi, Multi-Tas Lapangan, & API Keys (`02_inventory_schema.sql`)
 
-> **Catatan Unifikasi Model Tunggal (v1.2.6 – v1.3.5)**: Tabel awal `categories`, `items`, `transactions` (dari `02_inventory_schema.sql` + migrasi transisi `10`/`11`), `sessions` (`01`), `whatsapp_config`, `whatsapp_logs`, serta tabel historis `request` (dinonaktifkan di `v1.3.5`) hanya dipertahankan pada skema migrasi demi kompatibilitas upgrade. Seluruh operasional produksi `v1.3.5` membaca dan menulis **hanya** ke model kanonik aktif (`jenis`, `produk`, `tipe`, `box`, `item`, `stok_jumlah`, `cable_usage_entries`, `transaksi`, `transaksi_detail`, `checklists`, `sesi`, `wa_*`).
+> **Catatan Unifikasi Model Tunggal Produk-Only (`v1.4.0`)**: Tabel awal `categories`, `items`, `transactions` (dari `02_inventory_schema.sql`), serta tabel **`tipe`**, **`tipe_nilai`**, dan **`request`** (dihapus permanen pada migrasi **`19_v140_remove_tipe_variant.sql`**) tidak lagi dipakai dalam operasional `v1.4.0`. Seluruh operasional produksi membaca dan menulis **hanya** ke model kanonik aktif (`jenis`, `produk`, `box`, `item`, `stok_jumlah`, `cable_usage_entries`, `transaksi`, `transaksi_detail`, `checklists`, `sesi`, `wa_*`). Pada startup database baru pertama kali (`is_demo = 0`), hanya tabel `pengaturan`, `wa_config`, dan 4 akun dasar (`auth_seed.json`) yang diisi otomatis; seluruh contoh katalog/box/stok/transaksi kini berada di `DemoDataService` (`is_demo = 1`).
 
 #### 1. Tabel `checklists` (Pengecekan Isi Tas & Template Multi-Tas Kerja Lapangan)
 Tabel `checklists` dikelola melalui menu navbar **`Checklist Tas`** (`ChecklistView.tsx`) dengan dua jenis rekaman via kolom `inspection_type`:
@@ -46,7 +46,7 @@ Tabel `checklists` dikelola melalui menu navbar **`Checklist Tas`** (`ChecklistV
 | `inspection_type` | `VARCHAR(64)` | `'TOOLKIT_CHECK'` (inspeksi) atau `'BAG_TEMPLATE'` (definisi tas kerja kantor) |
 | `vehicle_or_kit_name` | `VARCHAR(128)` | Nama tas kerja / kit perlengkapan (unik pada `BAG_TEMPLATE`) |
 | `notes` | `TEXT` | Keterangan tambahan tas / catatan inspeksi |
-| `items_json` | `JSON` | Daftar alat (`tipe_id`, `nama_produk`, `nama_tipe`, `kategori_barang`, `tipe_stok`, `mode_stok`, `jumlah`, `kode_id`, `catatan`) |
+| `items_json` | `JSON` | Daftar alat/barang (`produk_id`, `nama_produk`, `kategori_barang`, `tipe_stok`, `mode_stok`, `jumlah`, `kode_id`, `catatan`) |
 | `created_at` | `TIMESTAMP` | Waktu pembuatan (UTC) |
 
 #### 2. Tabel `api_keys`, `ticket_consumptions`, `ticket_idempotency`, & `ticket_integration_logs` (`02_inventory_schema.sql`, `15_v1210_ticket_integration_logs.sql`, `16_v1211_ticket_integration_enhancements.sql`, & `16_v1211_ticket_idempotency.sql`)
@@ -93,7 +93,7 @@ Menyimpan parameter konfigurasi sistem serta daftar pola ekstraksi SN (`SN_PATTE
 - `ABSOLUTE_TIMEOUT_JAM = '720'` *(30 hari)*
 - `MAX_SESI_PER_AKUN = '50'` *(multi-perangkat diizinkan tanpa saling memutus)*
 - `REAUTH_MENIT = '15'`, `RETENSI_SAMPAH_HARI = '14'`, `CONFIRMATION_TOKEN_TTL_DETIK = '120'`
-- `CONFIRMATION_TIERS`: Pemetaan JSON Tier 0–3 (`delete_kind`, `delete_attribute`, `delete_product`, `delete_type`, `delete_box`, `delete_item`, `delete_stok_jumlah`, `adjust_cable_rolls`, `change_id_rule`, dsb.) *(diperbarui di migrasi `14`, v1.2.9, & v1.3.5)*
+- `CONFIRMATION_TIERS`: Pemetaan JSON Tier 0–3 (`delete_kind`, `delete_attribute`, `delete_product`, `delete_box`, `delete_item`, `delete_stok_jumlah`, `cable_adjust_roll`, `cable_bulk_adjust`, `bulk_stock_out`, `bulk_stock_in`, `change_id_rule`, dsb.) *(dibersihkan dari `request_approve`, `request_reject`, & `delete_type` di migrasi `19`)*
 - `SN_PATTERNS`: Array JSON `SNPatternRecord[]` untuk manajemen aturan regex & normalisasi `SCAN_SN` via `/api/sn-patterns`.
 - `REPORT_APPROVAL_CONFIG`: JSON konfigurasi Kop Surat (`companyName`, `divisionName`, `companyAddress`) dan 3 penandatangan **Lembar Pengesahan** (`signers` dengan `roleLabel`, `name`, `title`, dan opsi `useCurrentUser`) yang dikelola via `/api/reports/approval-config`.
 
@@ -118,75 +118,78 @@ Mencatat seluruh mutasi dan aktivitas audit secara append-only (`04`, `12_unify_
 | `box_asal` / `box_tujuan` | `VARCHAR(32) NULL` | Kode box penyimpanan asal & tujuan |
 | `catatan` | `TEXT NULL` | Keterangan pekerjaan / tiket / pemasangan pelanggan |
 | `source` / `external_ref` | `VARCHAR(32)` / `VARCHAR(128) NULL` | Sumber mutasi kabel (`MANUAL`, `TICKET`) & nomor tiket eksternal |
-| `cable_tipe_id` / `on_behalf_of_user_id` | `INT UNSIGNED NULL` / `VARCHAR(36) NULL` | ID varian kabel `roll_meter` & ID pengguna lapangan penerima pemakaian kabel |
-| `tx_status` / `active_ticket_key` | `VARCHAR(24)` / `VARCHAR(190) NULL` | Status transaksi (`'AKTIF'` \| `'DIBATALKAN'`) & kunci unik anti-duplikat `(external_ref + cable_tipe_id)` selama `AKTIF` *(migrasi `17`)* |
+| `cable_produk_id` / `on_behalf_of_user_id` | `INT UNSIGNED NULL` / `VARCHAR(36) NULL` | ID produk kabel `roll_meter` *(menggantikan `cable_tipe_id` pada migrasi `19`)* & ID pengguna lapangan penerima pemakaian kabel |
+| `tx_status` / `active_ticket_key` | `VARCHAR(24)` / `VARCHAR(190) NULL` | Status transaksi (`'AKTIF'` \| `'DIBATALKAN'`) & kunci unik anti-duplikat `(external_ref + cable_produk_id)` selama `AKTIF` |
 | `stok_minus` / `deficit_meters` / `requested_meters` | `TINYINT(1)` / `DECIMAL(12,2)` | Penanda & selisih defisit meter saat pemakaian melebihi stok roll aktif serta total meter diminta *(migrasi `17`)* |
 | `waktu` | `TIMESTAMP` | Timestamp kompatibilitas (selaras `occurred_at` UTC) |
 
+*(Catatan `transaksi_detail`: kolom `produk_id INT UNSIGNED NULL` menggantikan `tipe_id` pada migrasi `19` agar seluruh rincian mutasi langsung merujuk ke `produk(id)`).*
+
 #### 4. Tabel `sampah_hapus` (Retensi 14 Hari)
-Menyimpan snapshot data terhapus permanen (`jenis_objek`: `'item'`, `'stok_jumlah'`, `'produk'`, `'jenis'`, `'tipe'`, `'box'`, `'akun'`) beserta `snapshot` JSON, `dihapus_oleh`, `aktivitas_id`, `purge_setelah` (+14 hari), dan `status` (`'menunggu'`, `'dipulihkan'`, `'dibersihkan'`).
+Menyimpan snapshot data terhapus permanen (`jenis_objek`: `'item'`, `'stok_jumlah'`, `'produk'`, `'jenis'`, `'box'`, `'akun'`) beserta `snapshot` JSON, `dihapus_oleh`, `aktivitas_id`, `purge_setelah` (+14 hari), dan `status` (`'menunggu'`, `'dipulihkan'`, `'dibersihkan'`).
 
 #### 5. Tabel `token_konfirmasi` (Konfirmasi Sensitif Bertingkat)
 Menyimpan token verifikasi sekali pakai (*single-use*, TTL 120 detik) berisi `token_hash`, `user_id`, `action_type`, `target_id`, `tier` (`2` atau `3`), `expires_at`, dan `used_at`.
 
 ---
 
-### D. Skema Katalog Bertingkat (`05_v2_catalog_schema.sql`, `08_v125_paket4_schema.sql`, `12`)
+### D. Skema Katalog Produk-Only (`05_v2_catalog_schema.sql`, `08`, `12`, `19_v140_remove_tipe_variant.sql`)
 
-Hierarki kanonik: **`jenis` (Kategori)** → **`atribut` / `atribut_opsi`** → **`produk`** → **`tipe` / `tipe_nilai`** → **`item` / `stok_jumlah`**.
+Hierarki kanonik `v1.4.0`: **`jenis` (Kategori)** → **`produk` (SKU + Aturan ID + Mode Stok)** → **`item` / `stok_jumlah`**. *(Tabel `tipe`, `tipe_nilai`, & `request` telah dihapus permanen melalui migrasi `19`).*
 
-1. **`jenis`** *(Kategori Katalog)*: `id`, `nama`, `sumber_id_bawaan` (`scan_sn`, `otomatis`, `manual`, `tanpa_id`), `prefix_id_bawaan`, `aktif`, `dibuat_pada`. Dapat diubah via `PUT /api/catalog/jenis/:id` dan dihapus ke Kotak Sampah via `DELETE /api/catalog/jenis/:id` dengan pilihan `mode: 'move_products'` (memindahkan produk aktif ke kategori tujuan) atau `mode: 'cascade'` (ditolak bila masih terdapat stok aktif/dipesan/rusak atau request terbuka).
-2. **`atribut` & `atribut_opsi`**: Dipertahankan pada skema DB untuk kompatibilitas mundur (`tipe_nilai`), sementara pembuatan varian sejak `v1.2.9` mendukung penamaan manual penuh tanpa atribut dan keanggotaan produk per kategori dikelola manual di subtab `Kelola & Pengaturan`.
-3. **`produk`**:
+1. **`jenis`** *(Kategori Katalog)*: `id`, `nama`, `sumber_id_bawaan` (`scan_sn`, `otomatis`, `manual`, `tanpa_id`), `prefix_id_bawaan`, `aktif`, `is_demo`, `dibuat_pada`. Dapat diubah via `PUT /api/catalog/jenis/:id` dan dihapus ke Kotak Sampah via `DELETE /api/catalog/jenis/:id` dengan pilihan `mode: 'move_products'` (memindahkan produk aktif ke kategori tujuan) atau `mode: 'cascade'` (ditolak bila masih terdapat stok aktif/dipesan/rusak).
+2. **`atribut` & `atribut_opsi`**: Dipertahankan opsional pada metadata kategori (`GET/POST/PUT/DELETE /api/catalog/attributes`), tanpa lapisan tabel `tipe`/`tipe_nilai`.
+3. **`produk`** *(Entitas SKU Tunggal dengan Ringkasan 3 Kondisi)*:
 
 | Nama Kolom | Tipe Data | Deskripsi |
 | :--- | :--- | :--- |
-| `id` | `INT UNSIGNED AUTO_INCREMENT` | Primary Key unik produk |
+| `id` | `INT UNSIGNED AUTO_INCREMENT` | Primary Key unik produk (alias SKU fallback `PROD-<id>`) |
 | `jenis_id` | `INT UNSIGNED` | Foreign Key ke `jenis(id)` (dapat dipindahkan antar kategori via `POST /api/catalog/products/move`) |
-| `nama` | `VARCHAR(120)` | Nama produk (unik per kategori) |
+| `nama` | `VARCHAR(120)` | Nama produk (unik per kategori aktif) |
 | `kategori` | `VARCHAR(32)` | Kategori perputaran: `'fast_moving'` atau `'recycle'` |
-| `kategori_barang` | `VARCHAR(40)` | Klasifikasi fungsi (`08` & `12`): `'Alat'` (wajib kembali) atau `'Barang Habis Pakai'` (bisa selesai terpakai pelanggan) |
+| `kategori_barang` | `VARCHAR(40)` | Klasifikasi fungsi: `'Alat'` atau `'Barang Habis Pakai'` |
 | `tipe_stok` | `VARCHAR(40)` | Satuan stok (`'unit'`, `'roll'`, `'meter'`, `'pcs'`, `'box'`, `'set'`, dsb.) |
-| `catatan`, `aktif`, `dibuat_oleh`, `dibuat_pada` | Metadata produk & status soft-delete (`aktif = 0`) |
+| `sumber_id` | `VARCHAR(32)` | Sumber identitas barang: `'scan_sn'`, `'otomatis'`, `'manual'`, `'tanpa_id'` *(dipindahkan dari `tipe` pada migrasi `19`)* |
+| `mode_stok` | `VARCHAR(24)` | Mode pelacakan stok: `'per_id'`, `'jumlah'`, atau `'roll_meter'` *(migrasi `19`)* |
+| `prefix_id`, `pola_id` | `VARCHAR(40)` / `VARCHAR(255)` | Prefix ID/SKU (`prefix_id`) & pola Regex validasi `SCAN_SN` per produk *(migrasi `19`)* |
+| `roll_length_default` | `DECIMAL(10,2) NULL` | Panjang bawaan per roll baru (meter) untuk mode `roll_meter` *(migrasi `19`)* |
+| `id_dikunci` | `TINYINT(1)` | `1` jika produk sudah memiliki transaksi/stok sehingga perubahan aturan ID memerlukan konfirmasi Tier-3 `change_id_rule` *(migrasi `19`)* |
+| `catatan`, `aktif`, `is_demo`, `dibuat_oleh`, `dibuat_pada` | Metadata produk, penanda sandbox `is_demo`, & status soft-delete (`aktif = 0`) |
 
-4. **`tipe` & `tipe_nilai`**:
-   - `tipe`: `id`, `produk_id` (dapat dipindahkan antar produk via `POST /api/catalog/types/:id/move`), `nama_tipe` (input manual maupun rename langsung via `PUT /api/catalog/types/:id/id-rule`), `catatan`, `sumber_id`, `mode_stok` (`per_id` / `jumlah` / `roll_meter`), `prefix_id`, `pola_id`, `roll_length_default` (`DECIMAL(10,2) NULL` — panjang default roll baru dalam meter, migrasi `17`), `id_dikunci`, `aktif`. Dapat dihapus ke Kotak Sampah (`DELETE /api/catalog/types/:id` & `/types/bulk`) saat kosong stok/request.
-   - `tipe_nilai`: Nilai EAV opsional (`tipe_id`, `atribut_id`, `nilai_angka`, `opsi_id`, `nilai_teks`).
-
----
-
-### E. Skema Box, Item Fisik, Roll Kabel, & Stok Jumlah (`06_v2_stock_schema.sql`, `08`, `12`, `17`)
-
-1. **`box`**: `id`, `kode` (misal `BOX-A-01`), `keterangan`, `aktif`, `dibuat_pada`. Penghapusan (`DELETE /api/boxes/:id`) ditolak jika masih berisi stok aktif/dipesan atau request terbuka.
-2. **`item`** (Unit Fisik Ber-ID & Roll Kabel): `id`, `kode_id` (unik global), `tipe_id`, `box_id`, `status` (`'aktif'`, `'dipesan'`, `'keluar'`), `kondisi` (`'Baru'`, `'Baik'`, `'Perlu Perbaikan'`, `'Rusak'`), `catatan_kondisi`, `reserved_for_request_id`, `reserved_for_user_id`, `dibuat_pada` (UTC), serta kolom roll kabel *(migrasi `17`)*: `length_initial` (`DECIMAL(10,2) NULL`), `length_remaining` (`DECIMAL(10,2) NULL`), `roll_status` (`'UTUH'` \| `'TERBUKA'` \| `'HABIS'`), `opened_at` (`DATETIME(3) NULL`). Item berkondisi `Rusak` tidak masuk stok tersedia; unit `per_id` `aktif` dapat dipindahkan antar Box/Tipe (`POST /api/stock/move`).
-3. **`cable_usage_entries`** *(migrasi `17_v1310_cable_roll_meter.sql`)*: `id`, `transaction_id`, `item_id` (FK ke roll `item.id`), `meters` (`DECIMAL(10,2)`, positif saat pemotongan/penyesuaian turun dan negatif saat pengembalian/penyesuaian naik), `created_at` (UTC) — menyimpan jejak persis roll mana saja yang terpotong agar `revertCableUsage` dan `/api/tickets/refund` memulihkan meter ke roll asal secara akurat.
-4. **`stok_jumlah`** (Mode `tanpa_id`): Composite PK (`tipe_id`, `box_id`), `jumlah`, `reserved_qty`. Sejak `v1.2.9` mendukung hapus langsung parsial/penuh/massal (`DELETE /api/stock/quantity` & `/quantity/bulk` dengan menjaga `reserved_qty` -> `sampah_hapus`) dan pemindahan antar Box dan/atau Tipe `jumlah` (`POST /api/stock/move`).
+> **Ringkasan 3 Kondisi Produk (`CatalogService.computeProdukStockSummary`)**: Setiap produk menyajikan `stok_total` (seluruh unit/roll aktif + dipesan + rusak), **`stok_baru_normal`** (khusus kondisi **`Baru`** + **`Baik`**; mengecualikan *Perlu Perbaikan* dan *Rusak*), dan **`stok_rusak`** (khusus kondisi **`Rusak`**). Untuk produk `roll_meter`, `stok_tersedia` menghitung jumlah **Roll Aktif (`UTUH + TERBUKA`)** non-rusak.
 
 ---
 
-### F. Tabel Historis `request` (`07_v2_request_schema.sql`, `12`, `13` — Dinonaktifkan pada `v1.3.5`)
+### E. Skema Box, Item Fisik, Roll Kabel, & Stok Jumlah (`06_v2_stock_schema.sql`, `08`, `12`, `17`, `19`)
 
-> **Status Rilis `v1.3.5`**: Fitur UI dan seluruh endpoint `/api/requests/*` (`RequestService`, `TechnicianRequestsView`) telah **dihapus** pada versi `1.3.5` agar alur kerja gudang langsung dan lebih cepat, sedangkan pemeriksaan perlengkapan tas dipindahkan ke menu navbar **`Checklist Tas`** (`/api/checklists/*`). Tabel `request` beserta kolomnya pada migrasi `07`/`12`/`13` tetap dipertahankan sebagai skema database historis agar database eksisting tetap aman saat upgrade tanpa menghapus riwayat lama.
+1. **`box`**: `id`, `kode` (misal `BOX-A-01`), `keterangan`, `aktif`, `is_demo`, `dibuat_pada`. Penghapusan (`DELETE /api/boxes/:id`) ditolak jika masih berisi stok aktif/dipesan.
+2. **`item`** (Unit Fisik Ber-ID & Roll Kabel): `id`, `kode_id` (unik global), **`produk_id`** (`INT UNSIGNED`, menggantikan `tipe_id` di migrasi `19`), `box_id`, `status` (`'aktif'`, `'dipesan'`, `'keluar'`), `kondisi` (`'Baru'`, `'Baik'`, `'Perlu Perbaikan'`, `'Rusak'`), `catatan_kondisi`, `is_demo`, `dibuat_pada` (UTC), serta kolom roll kabel: `length_initial`, `length_remaining`, `roll_status` (`'UTUH'` \| `'TERBUKA'` \| `'HABIS'`), `opened_at`. Pengeluaran roll utuh (`POST /api/stock/cable/out-rolls`) hanya mengizinkan roll `UTUH`; roll `TERBUKA` wajib keluar via Meter FIFO.
+3. **`cable_usage_entries`** *(migrasi `17`)*: `id`, `transaction_id`, `item_id` (FK ke roll `item.id`), `meters` (`DECIMAL(10,2)`), `is_demo`, `created_at` (UTC) — menyimpan jejak persis roll mana saja yang terpotong agar `revertCableUsage` dan `/api/tickets/refund` memulihkan meter ke roll asal secara akurat.
+4. **`stok_jumlah`** (Mode `tanpa_id`): Composite PK **`(produk_id, box_id)`** *(menggantikan `(tipe_id, box_id)` di migrasi `19`)*, `jumlah`, `reserved_qty`, `is_demo`. Mendukung hapus langsung parsial/penuh/massal (`DELETE /api/stock/quantity` & `/quantity/bulk`) dan pemindahan antar Box dan/atau Produk `jumlah` (`POST /api/stock/move`).
 
 ---
 
-### G. Skema WA Alert Otomatis, Dual Gateway, & Ambang Berjenjang (`09_v125_paket6_wa_alert.sql`, `13` & `14`)
+### F. Penghapusan Tabel Historis `request`, `tipe`, & `tipe_nilai` (`19_v140_remove_tipe_variant.sql`)
 
-1. **`wa_config`**: Pengaturan utama WhatsApp Gateway (`id = 'main'`, `is_enabled`, `cooldown_minutes` default `15`, `last_sent_at`, `active_hours_start/end`, toggle alert `out_of_stock` / `low_stock` / `early_warning`, `global_low_stock_threshold`, `global_early_warning_threshold`, `recipients_json`, `recipient_slots_json`, `api_url`, `api_token`, `gateways_json`, `gateway_mode`).
-   - Kolom `recipient_slots_json` *(migrasi `13`)* menyimpan maksimal **4 slot penerima** (`slot`, `label`, `number`, `enabled`) dengan saklar ON/OFF individual; hanya slot aktif yang masuk ke `recipients_json`.
-   - Kolom `gateways_json` & `gateway_mode` *(migrasi `14`)* menyimpan konfigurasi **2 Gateway (`gateway1` & `gateway2`)** bersaklar ON/OFF (`failover` | `primary_only` | `broadcast_both`). Kredensial & URL gateway hanya dapat dilihat dan diubah oleh peran **`developer`**.
-2. **`wa_thresholds`**: Konfigurasi ambang berjenjang (`level`: `'produk'` | `'tipe'`, `produk_id`, `tipe_id`, `low_stock_threshold`, `early_warning_threshold`, `is_watchlist`). Resolusi prioritas: **Tipe > Produk > Global**.
-3. **`wa_alert_status`**: Status anti-duplikat per target (`target_type`: `'item'` | `'tipe'` | `'produk'`, `target_id`, `current_status`, `last_alert_status`, `last_alert_sent_at`, `pending_in_queue`).
+> **Status Rilis `v1.4.0`**: Migrasi `19_v140_remove_tipe_variant.sql` secara atomik memindahkan aturan ID dan referensi stok/transaksi/tiket dari `tipe_id` ke **`produk_id`** (termasuk membuat produk baru otomatis bagi baris yang sebelumnya memiliki lebih dari 1 varian tipe aktif agar zero data loss pada DB eksisting), lalu **menghapus permanen tabel `tipe_nilai`, `tipe`, dan `request`**.
+
+---
+
+### G. Skema WA Alert Otomatis, Dual Gateway, & Ambang Berjenjang (`09_v125_paket6_wa_alert.sql`, `13`, `14`, `19`)
+
+1. **`wa_config`**: Pengaturan utama WhatsApp Gateway (`id = 'main'`, `is_enabled`, `cooldown_minutes` default `15`, `last_sent_at`, `active_hours_start/end`, toggle alert `out_of_stock` / `low_stock` / `early_warning`, `global_low_stock_threshold`, `global_early_warning_threshold`, `recipients_json`, `recipient_slots_json`, `api_url`, `api_token`, `gateways_json`, `gateway_mode`). Pada startup database bersih pertama kali, `wa_config` diinisialisasi tanpa token/nomor hardcoded (kredensial diisi via `.env` atau UI/CLI).
+2. **`wa_thresholds`**: Konfigurasi ambang berjenjang per **`produk_id`** (`level = 'produk'`, `produk_id` UNIQUE KEY `uq_wa_threshold_produk`, `low_stock_threshold`, `early_warning_threshold`, `is_watchlist`). Resolusi prioritas: **Produk > Global**. Untuk produk kabel `roll_meter`, nilai ambang dievaluasi berdasarkan **jumlah Roll aktif (`UTUH + TERBUKA`)** dan pesan WA menampilkan jumlah roll beserta **Total meter tersisa**.
+3. **`wa_alert_status`**: Status anti-duplikat per target (`target_type`: `'item'` | `'produk'`, `target_id`).
 4. **`wa_delivery_logs`**: Riwayat pengiriman alert (`id`, `sent_at`, `trigger_type`, `recipients`, `message_snippet`, `summary_counts`, `fonnte_status`, `fonnte_response`, `operator_id`).
 
 ---
 
-### H. Skema Isolasi Data Demo (`18_v1315_demo_mode_isolation.sql` & `DemoDataService`)
+### H. Skema Isolasi Data Demo & Startup Database Bersih (`18_v1315_demo_mode_isolation.sql` & `DemoDataService`)
 
-Migrasi aditif `18_v1315_demo_mode_isolation.sql` menambahkan kolom terindeks **`is_demo TINYINT(1) NOT NULL DEFAULT 0`** pada **14 tabel operasional & integrasi**: `jenis`, `produk`, `tipe`, `box`, `item`, `stok_jumlah`, `request`, `transaksi`, `transaksi_detail`, `cable_usage_entries`, `api_keys`, `ticket_consumptions`, `ticket_idempotency`, dan `ticket_integration_logs`.
-- **`DEMO_MODE=true`**: Seluruh entitas `is_demo = 1` (katalog sandbox, box `DEMO-BOX-01`, roll kabel `DM-KBL1C`, mutasi `AKT-DEMO-*`, dan sandbox API Key) tampil bersama data asli.
-- **`DEMO_MODE=false`**: Seluruh kueri baca Katalog, Stok, Pencarian, Laporan, Ledger, maupun webhook `/api/tickets/*` & `/api/integrasi/ticket/*` otomatis memfilter keluar baris `is_demo = 1` (API Key demo ditolak HTTP `401`) **tanpa menghapus data** dari database.
-- **Pembersihan Selektif (`npm run demo:clean`)**: Menghapus **hanya** baris `is_demo = 1` secara atomik dengan pratinjau `--dry-run` dan penjaga produksi `--allow-production`, sehingga data produksi (`is_demo = 0`) tetap utuh 100%.
+Migrasi `18_v1315_demo_mode_isolation.sql` menambahkan kolom terindeks **`is_demo TINYINT(1) NOT NULL DEFAULT 0`** pada **12 tabel operasional & integrasi aktif** pasca-`19_v140`: `jenis`, `produk`, `box`, `item`, `stok_jumlah`, `transaksi`, `transaksi_detail`, `cable_usage_entries`, `api_keys`, `ticket_consumptions`, `ticket_idempotency`, dan `ticket_integration_logs`.
+- **Startup Database Bersih (`is_demo = 0`)**: Saat server dijalankan pada database kosong, `initDatabase()` hanya mengisi tabel pengaturan sistem (`pengaturan`, `wa_config`) dan 4 akun pengguna (`auth_seed.json`). Tidak ada barang, kategori, box, maupun transaksi bawaan di mode produksi.
+- **`DEMO_MODE=true` + `DemoDataService` (`is_demo = 1`)**: Contoh katalog, box (`DEMO-BOX-01`), roll kabel (`DM-KBL1C`), transaksi contoh (`AKT-DEMO-*`), checklist tas demo, dan sandbox API Key seluruhnya di-seed oleh `DemoDataService` dengan `is_demo = 1` dan hanya tampil ketika Mode Demo aktif (`DEMO_MODE=true` atau `POST /api/setup/demo-mode` atau `npm run demo:seed`).
+- **`DEMO_MODE=false` & Pembersihan Selektif (`npm run demo:clean`)**: Seluruh kueri baca menyaring keluar baris `is_demo = 1`, dan `npm run demo:clean` menghapus **hanya** baris `is_demo = 1` dengan `--dry-run` dan `--allow-production` sehingga data asli (`is_demo = 0`) tetap utuh 100%.
 
 ---
 

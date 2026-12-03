@@ -1,12 +1,11 @@
 /**
- * WhatsApp Alert Service (FieldOps IT v1.2.5 Paket 6)
- * - Ambang Berjenjang (Hierarchical Thresholds: Tipe > Produk > Global)
+ * WhatsApp Alert Service (FieldOps IT v1.4.0 Produk-Only Model)
+ * - Ambang per Produk > Global
  * - Daftar Pantauan (Watchlist) & Peringatan Dini
  * - Filter Stok Rusak (Item Rusak tidak dihitung sebagai stok tersedia)
  * - Pembatasan Jeda 15 Menit di Backend & Penggabungan Pesan Ringkasan
  * - Anti-Duplikat Berbasis Status
  * - Penerima Bebas Duplikat (Grup / Nomor)
- * - Ekstensibilitas Estimasi Sisa Hari
  */
 
 import { executeQuery, memoryStore } from '../db/database';
@@ -18,6 +17,7 @@ import {
   formatConsolidatedStockAlertMessage,
   formatTestConnectionMessage
 } from '../integrations/whatsapp/templates';
+import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
 import { getErrorMessage } from '../utils/errorUtils';
 import { formatWibTimeHHmm } from '../utils/timezone';
 
@@ -70,9 +70,9 @@ export interface WaConfigData {
 
 export interface ThresholdResolution {
   lowStockThreshold: number;
-  lowStockSource: 'dari tipe' | 'dari produk' | 'dari global';
+  lowStockSource: 'dari produk' | 'dari global';
   earlyWarningThreshold: number;
-  earlyWarningSource: 'dari tipe' | 'dari produk' | 'dari global';
+  earlyWarningSource: 'dari produk' | 'dari global';
   isWatchlist: boolean;
 }
 
@@ -94,14 +94,14 @@ export interface ThresholdMatrixEntry {
   produkId: number;
   produkNama: string;
   kategoriBarang: string;
-  tipeId: number;
-  tipeNama: string;
-  kodeTipe: string;
+  jenisNama?: string;
+  kodeProduk: string;
+  modeStok: 'per_id' | 'jumlah' | 'roll_meter';
   availableStock: number;
   lowStockThreshold: number;
-  lowStockSource: 'dari tipe' | 'dari produk' | 'dari global';
+  lowStockSource: 'dari produk' | 'dari global';
   earlyWarningThreshold: number;
-  earlyWarningSource: 'dari tipe' | 'dari produk' | 'dari global';
+  earlyWarningSource: 'dari produk' | 'dari global';
   isWatchlist: boolean;
   currentStatus: StockAlertStatus;
   isCable?: boolean;
@@ -135,9 +135,8 @@ interface WaConfigRow {
 
 interface WaThresholdRow {
   id: string;
-  level: 'produk' | 'tipe';
+  level: 'produk';
   produk_id: number | null;
-  tipe_id: number | null;
   low_stock_threshold: number | null;
   early_warning_threshold: number | null;
   is_watchlist: boolean | number;
@@ -145,17 +144,15 @@ interface WaThresholdRow {
 
 interface ProdukSummaryRow {
   id: number;
+  jenis_id?: number;
+  jenis_nama?: string;
   nama: string;
   kategori_barang?: string;
   tipe_stok?: string;
-}
-
-interface TipeSummaryRow {
-  id: number;
-  nama_tipe: string;
   prefix_id?: string | null;
-  kode_tipe?: string;
   mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+  roll_length_default?: number | null;
+  is_demo?: number | boolean;
 }
 
 interface CountRow {
@@ -603,7 +600,7 @@ export class WhatsappAlertService {
   }
 
   /**
-   * Catat log pengiriman dari layanan notifikasi eksternal (seperti pengajuan pembelian)
+   * Catat log pengiriman dari layanan notifikasi eksternal
    */
   static async recordExternalDeliveryLog(entry: Omit<WaDeliveryLogRecord, 'id' | 'sent_at'>): Promise<void> {
     const logRecord: WaDeliveryLogRecord = {
@@ -642,7 +639,6 @@ export class WhatsappAlertService {
     operator: { id: string; name: string },
     options?: { allowGatewayEdit?: boolean }
   ): Promise<WaConfigData> {
-    // Validasi aturan jeda minimal
     if (payload.cooldownMinutes !== undefined) {
       const cd = Number(payload.cooldownMinutes);
       if (isNaN(cd) || cd < 1) {
@@ -766,7 +762,6 @@ export class WhatsappAlertService {
         ]
       );
 
-      // Audit Log
       await executeQuery(
         'INSERT INTO audit_logs (user_id, action, table_name, record_id, after_state) VALUES (?, ?, ?, ?, ?)',
         [
@@ -792,15 +787,14 @@ export class WhatsappAlertService {
     return sanitizeConfigForClient(merged, canEditGateway);
   }
 
-  private static async findThresholdRow(level: 'produk' | 'tipe', targetId: number): Promise<WaThresholdRow | undefined> {
-    const cached = localThresholds.get(`${level}_${targetId}`);
+  private static async findProdukThresholdRow(produkId: number): Promise<WaThresholdRow | undefined> {
+    const cached = localThresholds.get(`produk_${produkId}`);
     if (cached) return cached;
 
-    const column = level === 'tipe' ? 'tipe_id' : 'produk_id';
     try {
       const rows = await executeQuery<WaThresholdRow>(
-        `SELECT * FROM wa_thresholds WHERE level = ? AND ${column} = ? LIMIT 1`,
-        [level, targetId]
+        `SELECT * FROM wa_thresholds WHERE level = 'produk' AND produk_id = ? LIMIT 1`,
+        [produkId]
       );
       if (rows && rows.length > 0) return rows[0];
     } catch {
@@ -810,47 +804,28 @@ export class WhatsappAlertService {
   }
 
   /**
-   * 4. Resolusi Ambang Berjenjang: tipe > produk > global (Katalog tidak dipakai)
+   * 4. Resolusi Ambang Produk -> Global
    */
-  static async resolveThreshold(produkId?: number, tipeId?: number): Promise<ThresholdResolution> {
+  static async resolveThreshold(produkId?: number): Promise<ThresholdResolution> {
     const config = await this.getInternalConfig();
     let lowStockThreshold = config.globalLowStockThreshold;
-    let lowStockSource: 'dari tipe' | 'dari produk' | 'dari global' = 'dari global';
+    let lowStockSource: 'dari produk' | 'dari global' = 'dari global';
     let earlyWarningThreshold = config.globalEarlyWarningThreshold;
-    let earlyWarningSource: 'dari tipe' | 'dari produk' | 'dari global' = 'dari global';
+    let earlyWarningSource: 'dari produk' | 'dari global' = 'dari global';
     let isWatchlist = false;
 
-    // 1. Cek level tipe (paling spesifik)
-    if (tipeId) {
-      const tipeRow = await this.findThresholdRow('tipe', tipeId);
-      if (tipeRow) {
-        if (tipeRow.low_stock_threshold !== null && tipeRow.low_stock_threshold !== undefined) {
-          lowStockThreshold = Number(tipeRow.low_stock_threshold);
-          lowStockSource = 'dari tipe';
-        }
-        if (tipeRow.early_warning_threshold !== null && tipeRow.early_warning_threshold !== undefined) {
-          earlyWarningThreshold = Number(tipeRow.early_warning_threshold);
-          earlyWarningSource = 'dari tipe';
-        }
-        if (tipeRow.is_watchlist) {
-          isWatchlist = true;
-        }
-      }
-    }
-
-    // 2. Cek level produk (jika belum ditentukan dari tipe)
     if (produkId) {
-      const prodRow = await this.findThresholdRow('produk', produkId);
+      const prodRow = await this.findProdukThresholdRow(produkId);
       if (prodRow) {
-        if (lowStockSource === 'dari global' && prodRow.low_stock_threshold !== null && prodRow.low_stock_threshold !== undefined) {
+        if (prodRow.low_stock_threshold !== null && prodRow.low_stock_threshold !== undefined) {
           lowStockThreshold = Number(prodRow.low_stock_threshold);
           lowStockSource = 'dari produk';
         }
-        if (earlyWarningSource === 'dari global' && prodRow.early_warning_threshold !== null && prodRow.early_warning_threshold !== undefined) {
+        if (prodRow.early_warning_threshold !== null && prodRow.early_warning_threshold !== undefined) {
           earlyWarningThreshold = Number(prodRow.early_warning_threshold);
           earlyWarningSource = 'dari produk';
         }
-        if (!isWatchlist && prodRow.is_watchlist) {
+        if (prodRow.is_watchlist) {
           isWatchlist = true;
         }
       }
@@ -866,35 +841,40 @@ export class WhatsappAlertService {
   }
 
   /**
-   * 5. Set Ambang / Watchlist Khusus untuk Produk atau Tipe
+   * 5. Set Ambang / Watchlist Khusus per Produk
    */
   static async setThreshold(
     payload: {
-      level: 'produk' | 'tipe';
-      targetId: number;
+      level?: 'produk';
+      produkId?: number;
+      targetId?: number;
       lowStockThreshold?: number | null;
       earlyWarningThreshold?: number | null;
       isWatchlist?: boolean;
     },
     operator: { id: string; name: string }
   ): Promise<WaThresholdRow> {
-    const id = `thresh_${payload.level}_${payload.targetId}`;
+    const targetId = Number(payload.targetId ?? payload.produkId ?? 0);
+    if (!Number.isFinite(targetId) || targetId <= 0) {
+      throw new Error('ID produk wajib diisi untuk menyimpan ambang stok.');
+    }
+
+    const id = `thresh_produk_${targetId}`;
     const row: WaThresholdRow = {
       id,
-      level: payload.level,
-      produk_id: payload.level === 'produk' ? payload.targetId : null,
-      tipe_id: payload.level === 'tipe' ? payload.targetId : null,
+      level: 'produk',
+      produk_id: targetId,
       low_stock_threshold: payload.lowStockThreshold !== undefined ? payload.lowStockThreshold : null,
       early_warning_threshold: payload.earlyWarningThreshold !== undefined ? payload.earlyWarningThreshold : null,
       is_watchlist: Boolean(payload.isWatchlist)
     };
 
-    localThresholds.set(`${payload.level}_${payload.targetId}`, row);
+    localThresholds.set(`produk_${targetId}`, row);
 
     try {
       await executeQuery(
-        `INSERT INTO wa_thresholds (id, level, produk_id, tipe_id, low_stock_threshold, early_warning_threshold, is_watchlist)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO wa_thresholds (id, level, produk_id, low_stock_threshold, early_warning_threshold, is_watchlist)
+         VALUES (?, 'produk', ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE 
            low_stock_threshold = VALUES(low_stock_threshold),
            early_warning_threshold = VALUES(early_warning_threshold),
@@ -902,16 +882,13 @@ export class WhatsappAlertService {
            updated_at = CURRENT_TIMESTAMP`,
         [
           row.id,
-          row.level,
           row.produk_id,
-          row.tipe_id,
           row.low_stock_threshold,
           row.early_warning_threshold,
           row.is_watchlist ? 1 : 0
         ]
       );
 
-      // Audit Log
       await executeQuery(
         'INSERT INTO audit_logs (user_id, action, table_name, record_id, after_state) VALUES (?, ?, ?, ?, ?)',
         [operator.id, 'SET_WA_THRESHOLD', 'wa_thresholds', row.id, JSON.stringify(row)]
@@ -924,9 +901,12 @@ export class WhatsappAlertService {
   }
 
   /**
-   * 6. Hitung Stok Tersedia (Item Rusak Dikecualikan, Konsisten dengan Tabel item & stok_jumlah)
+   * 6. Hitung Stok Tersedia per Produk (Item Rusak Dikecualikan, Konsisten dengan Tabel item & stok_jumlah)
    */
-  static async getAvailableStockForTipe(tipeId: number, modeStok?: 'per_id' | 'jumlah' | 'roll_meter'): Promise<number> {
+  static async getAvailableStockForProduk(produkId: number, modeStok?: 'per_id' | 'jumlah' | 'roll_meter'): Promise<number> {
+    const showDemo = await isDemoModeEnabled();
+    const demoPred = demoModeSqlPredicate(undefined, showDemo);
+
     if (modeStok === 'roll_meter') {
       try {
         const cableRows = await executeQuery<{
@@ -939,8 +919,8 @@ export class WhatsappAlertService {
              SUM(CASE WHEN roll_status = 'UTUH' AND length_remaining > 0 THEN 1 ELSE 0 END) as roll_utuh,
              SUM(CASE WHEN roll_status = 'TERBUKA' AND length_remaining > 0 THEN 1 ELSE 0 END) as roll_terbuka
            FROM item
-           WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')`,
-          [tipeId]
+           WHERE produk_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')${demoPred}`,
+          [produkId]
         );
         if (cableRows && cableRows.length > 0 && cableRows[0].roll_utuh !== undefined) {
           return Number(cableRows[0].roll_utuh || 0) + Number(cableRows[0].roll_terbuka || 0);
@@ -950,9 +930,10 @@ export class WhatsappAlertService {
       }
       const activeRolls = Array.from(memoryStore.item_v2.values()).filter(
         (it) =>
-          it.tipe_id === tipeId &&
+          Number(it.produk_id) === produkId &&
           it.status === 'aktif' &&
           it.kondisi !== 'Rusak' &&
+          (showDemo || Number(it.is_demo || 0) === 0) &&
           (it.roll_status === 'UTUH' || it.roll_status === 'TERBUKA') &&
           Number(it.length_remaining || 0) > 0
       );
@@ -962,8 +943,8 @@ export class WhatsappAlertService {
     if (modeStok === 'jumlah') {
       try {
         const sjRows = await executeQuery<CountRow>(
-          'SELECT COALESCE(SUM(GREATEST(0, jumlah - COALESCE(reserved_qty, 0))), 0) as total FROM stok_jumlah WHERE tipe_id = ?',
-          [tipeId]
+          `SELECT COALESCE(SUM(GREATEST(0, jumlah - COALESCE(reserved_qty, 0))), 0) as total FROM stok_jumlah WHERE produk_id = ?${demoPred}`,
+          [produkId]
         );
         if (sjRows && sjRows.length > 0 && sjRows[0].total !== undefined) {
           return Number(sjRows[0].total);
@@ -972,15 +953,15 @@ export class WhatsappAlertService {
         // Fallback below
       }
       return Array.from(memoryStore.stok_jumlah.values())
-        .filter((sj) => sj.tipe_id === tipeId)
+        .filter((sj) => Number(sj.produk_id) === produkId && (showDemo || Number(sj.is_demo || 0) === 0))
         .reduce((acc, sj) => acc + Math.max(0, Number(sj.jumlah || 0) - Number(sj.reserved_qty || 0)), 0);
     }
 
     try {
       const rows = await executeQuery<CountRow>(
         `SELECT COUNT(*) as count FROM item 
-         WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')`,
-        [tipeId]
+         WHERE produk_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')${demoPred}`,
+        [produkId]
       );
       if (rows && rows.length > 0) {
         const row = rows[0];
@@ -996,30 +977,39 @@ export class WhatsappAlertService {
     }
 
     const items = Array.from(memoryStore.item_v2.values()).filter(
-      (it) => it.tipe_id === tipeId && it.status === 'aktif' && it.kondisi !== 'Rusak'
+      (it) =>
+        Number(it.produk_id) === produkId &&
+        it.status === 'aktif' &&
+        it.kondisi !== 'Rusak' &&
+        (showDemo || Number(it.is_demo || 0) === 0)
     );
     return items.length;
   }
 
-  private static async getCableRollBreakdown(tipeId: number): Promise<{
+  private static async getCableRollBreakdown(produkId: number): Promise<{
     rollUtuh: number;
     rollTerbuka: number;
     totalMeter: number;
     openRolls: Array<{ kode_id: string; length_remaining: number }>;
   }> {
+    const showDemo = await isDemoModeEnabled();
     let rows: Array<{ kode_id: string; roll_status?: string; length_remaining?: number; kondisi?: string }> = [];
     try {
       const dbRows = await executeQuery<any>(
         `SELECT i.*, b.kode as box_kode
          FROM item i
          LEFT JOIN box b ON i.box_id = b.id
-         WHERE i.tipe_id = ? AND i.status = 'aktif' AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')`,
-        [tipeId]
+         WHERE i.produk_id = ? AND i.status = 'aktif' AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')${demoModeSqlPredicate('i', showDemo)}`,
+        [produkId]
       );
       rows = Array.isArray(dbRows) ? dbRows : [];
     } catch {
       rows = Array.from(memoryStore.item_v2.values()).filter(
-        (it) => it.tipe_id === tipeId && it.status === 'aktif' && it.kondisi !== 'Rusak'
+        (it) =>
+          Number(it.produk_id) === produkId &&
+          it.status === 'aktif' &&
+          it.kondisi !== 'Rusak' &&
+          (showDemo || Number(it.is_demo || 0) === 0)
       );
     }
 
@@ -1052,23 +1042,22 @@ export class WhatsappAlertService {
     return 'NORMAL';
   }
 
-  private static async buildThresholdMatrixEntry(
-    prod: ProdukSummaryRow,
-    tipe: TipeSummaryRow & { roll_length_default?: number | null }
-  ): Promise<ThresholdMatrixEntry> {
-    const res = await this.resolveThreshold(prod.id, tipe.id);
-    const availableStock = await this.getAvailableStockForTipe(tipe.id, tipe.mode_stok);
+  private static async buildThresholdMatrixEntry(prod: ProdukSummaryRow): Promise<ThresholdMatrixEntry> {
+    const modeStok: 'per_id' | 'jumlah' | 'roll_meter' =
+      prod.mode_stok === 'jumlah' || prod.mode_stok === 'roll_meter' ? prod.mode_stok : 'per_id';
+    const res = await this.resolveThreshold(prod.id);
+    const availableStock = await this.getAvailableStockForProduk(prod.id, modeStok);
     const currentStatus = this.computeAlertStatus(availableStock, res);
-    const isCable = tipe.mode_stok === 'roll_meter';
-    const cableBreakdown = isCable ? await this.getCableRollBreakdown(tipe.id) : null;
+    const isCable = modeStok === 'roll_meter';
+    const cableBreakdown = isCable ? await this.getCableRollBreakdown(prod.id) : null;
 
     return {
       produkId: prod.id,
       produkNama: prod.nama,
       kategoriBarang: prod.kategori_barang || 'Barang Habis Pakai',
-      tipeId: tipe.id,
-      tipeNama: tipe.nama_tipe,
-      kodeTipe: tipe.prefix_id || tipe.kode_tipe || `T-${tipe.id}`,
+      jenisNama: prod.jenis_nama || undefined,
+      kodeProduk: prod.prefix_id || `PROD-${prod.id}`,
+      modeStok,
       availableStock,
       lowStockThreshold: res.lowStockThreshold,
       lowStockSource: res.lowStockSource,
@@ -1077,44 +1066,46 @@ export class WhatsappAlertService {
       isWatchlist: res.isWatchlist,
       currentStatus,
       isCable,
-      unit: isCable ? (prod.tipe_stok || 'roll') : 'unit',
+      unit: isCable ? 'roll' : (prod.tipe_stok || 'unit'),
       rollUtuh: cableBreakdown?.rollUtuh,
       rollTerbuka: cableBreakdown?.rollTerbuka,
       totalMeter: cableBreakdown?.totalMeter,
-      rollLengthDefault: isCable ? (tipe.roll_length_default ?? null) : null,
+      rollLengthDefault: isCable ? (prod.roll_length_default ?? null) : null,
       openRolls: cableBreakdown?.openRolls
     };
   }
 
   /**
-   * 7. Ambil Seluruh Data Resolusi Ambang untuk Seluruh Tipe & Produk
-   * (Menampilkan sumber: "dari tipe", "dari produk", "dari global")
+   * 7. Ambil Seluruh Data Resolusi Ambang untuk Seluruh Produk Aktif
+   * (Menampilkan sumber: "dari produk" atau "dari global")
    */
   static async getDetailedThresholdMatrix(): Promise<ThresholdMatrixEntry[]> {
+    const showDemo = await isDemoModeEnabled();
     const list: ThresholdMatrixEntry[] = [];
     try {
       const prodRows = await executeQuery<ProdukSummaryRow>(
-        'SELECT id, nama, kategori_barang, tipe_stok FROM produk WHERE aktif = 1'
+        `SELECT p.*, j.nama as jenis_nama
+         FROM produk p
+         LEFT JOIN jenis j ON p.jenis_id = j.id
+         WHERE p.aktif = 1${demoModeSqlPredicate('p', showDemo)}
+         ORDER BY p.nama ASC`
       );
       for (const p of prodRows) {
-        const tipeRows = await executeQuery<TipeSummaryRow & { roll_length_default?: number | null }>(
-          'SELECT id, nama_tipe, prefix_id, mode_stok, roll_length_default FROM tipe WHERE produk_id = ? AND aktif = 1',
-          [p.id]
-        );
-        for (const t of tipeRows) {
-          list.push(await this.buildThresholdMatrixEntry(p, t));
-        }
+        list.push(await this.buildThresholdMatrixEntry(p));
       }
       return list;
     } catch {
-      const prods = Array.from(memoryStore.produk.values()).filter((p) => p.aktif === 1 || p.aktif === true);
+      const prods = Array.from(memoryStore.produk.values()).filter(
+        (p) => (p.aktif === 1 || p.aktif === true) && (showDemo || Number(p.is_demo || 0) === 0)
+      );
       for (const p of prods) {
-        const tipes = Array.from(memoryStore.tipe.values()).filter(
-          (t) => t.produk_id === p.id && (t.aktif === 1 || t.aktif === true)
+        const j = memoryStore.jenis.get(p.jenis_id);
+        list.push(
+          await this.buildThresholdMatrixEntry({
+            ...p,
+            jenis_nama: j?.nama || ''
+          })
         );
-        for (const t of tipes) {
-          list.push(await this.buildThresholdMatrixEntry(p, t));
-        }
       }
     }
 
@@ -1139,7 +1130,7 @@ export class WhatsappAlertService {
     let newAlertsCount = 0;
 
     for (const item of matrix) {
-      const targetId = `tipe_${item.tipeId}`;
+      const targetId = `produk_${item.produkId}`;
       let statusRecord = localAlertStatuses.get(targetId);
       if (!statusRecord) {
         statusRecord = { current: item.currentStatus, lastSent: null, pending: false };
@@ -1148,21 +1139,19 @@ export class WhatsappAlertService {
 
       statusRecord.current = item.currentStatus;
 
-      // Anti-Duplikat: Jika status kembali ke NORMAL, reset status terkirim
       if (item.currentStatus === 'NORMAL') {
         statusRecord.lastSent = null;
         statusRecord.pending = false;
         continue;
       }
 
-      // Jika statusnya berbeda dari alert terakhir yang dikirim, masukkan antrean
       if (item.currentStatus !== statusRecord.lastSent) {
         statusRecord.pending = true;
         newAlertsCount++;
 
         const entry: ConsolidatedAlertEntry = {
-          sku: item.kodeTipe || `TP-${item.tipeId}`,
-          name: `${item.produkNama} (${item.tipeNama})`,
+          sku: item.kodeProduk || `PROD-${item.produkId}`,
+          name: item.produkNama,
           quantity: item.availableStock,
           unit: item.unit || 'unit',
           isCable: item.isCable,
@@ -1218,15 +1207,13 @@ export class WhatsappAlertService {
       return { sent: false, reason: 'ALERT_DISABLED', message: 'Sistem WA Alert sedang dinonaktifkan di konfigurasi.' };
     }
 
-    // Cek Jam Aktif (WIB) jika dikonfigurasi
     if (config.activeHoursStart && config.activeHoursEnd && !options?.force) {
-      const nowStr = formatWibTimeHHmm(new Date()); // "HH:MM" WIB
+      const nowStr = formatWibTimeHHmm(new Date());
       if (nowStr < config.activeHoursStart || nowStr > config.activeHoursEnd) {
         return { sent: false, reason: 'OUTSIDE_ACTIVE_HOURS', message: `Di luar jam aktif pengiriman WIB (${config.activeHoursStart} - ${config.activeHoursEnd}).` };
       }
     }
 
-    // Cek Cooldown 15 Menit di Backend
     const nowMs = Date.now();
     const cooldownMs = config.cooldownMinutes * 60 * 1000;
     if (config.lastSentAt && !options?.force) {
@@ -1243,7 +1230,6 @@ export class WhatsappAlertService {
       }
     }
 
-    // Evaluasi seluruh stok dan kumpulkan ringkasan
     const evaluation = await this.evaluateStockAlerts();
     const hasItems = evaluation.outOfStock.length > 0 || evaluation.lowStock.length > 0 || evaluation.earlyWarning.length > 0;
 
@@ -1251,7 +1237,6 @@ export class WhatsappAlertService {
       return { sent: false, reason: 'NO_ALERTS', message: 'Tidak ada perubahan status stok yang memerlukan alert.' };
     }
 
-    // Format Pesan Ringkasan Tunggal (3 Jenis Pesan Otomatis Tanpa Teks Bebas)
     const formattedMessage = formatConsolidatedStockAlertMessage({
       outOfStock: evaluation.outOfStock,
       lowStock: evaluation.lowStock,
@@ -1265,7 +1250,6 @@ export class WhatsappAlertService {
       return { sent: false, reason: 'NO_RECIPIENTS', message: 'Daftar penerima WhatsApp belum diisi.' };
     }
 
-    // Kirim via Dual Gateway (Failover / Paralel) atau customProvider untuk pengujian
     const targetStr = uniqueRecipients.join(',');
     const dispatchRes = await this.dispatchThroughGateways(targetStr, formattedMessage, config, options?.provider);
     const sendSuccess = dispatchRes.success;
@@ -1290,7 +1274,6 @@ export class WhatsappAlertService {
 
     localLogs.unshift(logRecord);
 
-    // Update last_sent_at pada konfigurasi
     localWaConfig.lastSentAt = new Date().toISOString();
     try {
       await executeQuery('UPDATE wa_config SET last_sent_at = CURRENT_TIMESTAMP WHERE id = "main"');
@@ -1312,7 +1295,6 @@ export class WhatsappAlertService {
       // Memory store fallback
     }
 
-    // Tandai status alert telah terkirim (Anti-Duplikat)
     for (const record of localAlertStatuses.values()) {
       if (record.pending) {
         record.lastSent = record.current;
@@ -1338,10 +1320,9 @@ export class WhatsappAlertService {
 
   /**
    * 9b. Evaluasi & Kirim Notifikasi WhatsApp Khusus Kabel (Roll Utuh + Roll Terbuka + Total Meter)
-   * Mematuhi cooldownMinutes (default 15 menit) agar event stok_minus berurutan tidak membanjiri WA.
    */
   static async evaluateAndNotifyCable(
-    tipeId: number,
+    produkId: number,
     opts?: {
       stokMinus?: boolean;
       deficitMeters?: number;
@@ -1380,27 +1361,27 @@ export class WhatsappAlertService {
       }
     }
 
-    const tipeRows = await executeQuery<TipeSummaryRow & { produk_id?: number; produk_nama?: string; roll_length_default?: number | null }>(
-      `SELECT t.id, t.produk_id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default, p.nama as produk_nama
-       FROM tipe t
-       JOIN produk p ON t.produk_id = p.id
-       WHERE t.id = ?`,
-      [tipeId]
+    const prodRows = await executeQuery<ProdukSummaryRow>(
+      `SELECT p.*, j.nama as jenis_nama
+       FROM produk p
+       LEFT JOIN jenis j ON p.jenis_id = j.id
+       WHERE p.id = ?`,
+      [produkId]
     );
-    const tipeRow = tipeRows?.[0];
-    if (!tipeRow) {
-      return { sent: false, reason: 'TIPE_NOT_FOUND' };
+    const prodRow = prodRows?.[0];
+    if (!prodRow) {
+      return { sent: false, reason: 'PRODUK_NOT_FOUND' };
     }
 
-    const breakdown = await this.getCableRollBreakdown(tipeId);
+    const breakdown = await this.getCableRollBreakdown(produkId);
     const availableRolls = breakdown.rollUtuh + breakdown.rollTerbuka;
     const totalMeter = breakdown.totalMeter;
-    const threshold = await this.resolveThreshold(tipeRow.produk_id, tipeId);
+    const threshold = await this.resolveThreshold(produkId);
     const computedStatus = this.computeAlertStatus(availableRolls, threshold);
     const isMinus = Boolean(opts?.stokMinus);
 
     if (!isMinus && computedStatus === 'NORMAL' && !opts?.force) {
-      localAlertStatuses.set(`tipe_${tipeId}`, { current: 'NORMAL', lastSent: null, pending: false });
+      localAlertStatuses.set(`produk_${produkId}`, { current: 'NORMAL', lastSent: null, pending: false });
       return { sent: false, reason: 'NORMAL' };
     }
 
@@ -1410,7 +1391,7 @@ export class WhatsappAlertService {
       if (computedStatus === 'PERINGATAN_DINI' && !config.alertOnEarlyWarning) {
         return { sent: false, reason: 'EARLY_WARNING_DISABLED' };
       }
-      const existingStatus = localAlertStatuses.get(`tipe_${tipeId}`);
+      const existingStatus = localAlertStatuses.get(`produk_${produkId}`);
       if (existingStatus && existingStatus.lastSent === computedStatus) {
         return { sent: false, reason: 'DUPLICATE_STATUS' };
       }
@@ -1432,12 +1413,12 @@ export class WhatsappAlertService {
       : 'INFO STOK KABEL';
 
     const messageText = formatCableStockAlertMessage({
-      sku: tipeRow.prefix_id || `TIPE-${tipeId}`,
-      name: `${tipeRow.produk_nama || 'Kabel'} (${tipeRow.nama_tipe})`,
+      sku: prodRow.prefix_id || `PROD-${produkId}`,
+      name: prodRow.nama || 'Kabel',
       totalMeter,
       rollUtuh: breakdown.rollUtuh,
       rollTerbukaCount: breakdown.rollTerbuka,
-      rollLengthDefault: tipeRow.roll_length_default ?? null,
+      rollLengthDefault: prodRow.roll_length_default ?? null,
       openRolls: breakdown.openRolls,
       threshold:
         computedStatus === 'PERINGATAN_DINI'
@@ -1463,7 +1444,7 @@ export class WhatsappAlertService {
       recipients: uniqueRecipients.join(', '),
       message_snippet: messageText.slice(0, 180),
       summary_counts: JSON.stringify({
-        tipeId,
+        produkId,
         rollUtuh: breakdown.rollUtuh,
         rollTerbuka: breakdown.rollTerbuka,
         totalMeter,
@@ -1478,7 +1459,7 @@ export class WhatsappAlertService {
 
     localLogs.unshift(logRecord);
     localWaConfig.lastSentAt = new Date().toISOString();
-    localAlertStatuses.set(`tipe_${tipeId}`, {
+    localAlertStatuses.set(`produk_${produkId}`, {
       current: isMinus ? 'HABIS' : computedStatus,
       lastSent: isMinus ? 'STOK_MINUS' : computedStatus,
       pending: false
@@ -1523,7 +1504,6 @@ export class WhatsappAlertService {
     const nowMs = Date.now();
     const cooldownMs = config.cooldownMinutes * 60 * 1000;
 
-    // Batasan 15 menit juga berlaku untuk pengiriman pesan uji!
     if (config.lastSentAt) {
       const lastMs = new Date(config.lastSentAt).getTime();
       const elapsed = nowMs - lastMs;
@@ -1547,7 +1527,6 @@ export class WhatsappAlertService {
     const testMessage = formatTestConnectionMessage(targetStr);
     const result = await this.dispatchThroughGateways(targetStr, testMessage, config, customProvider);
 
-    // Update cooldown
     localWaConfig.lastSentAt = new Date().toISOString();
     try {
       await executeQuery('UPDATE wa_config SET last_sent_at = CURRENT_TIMESTAMP WHERE id = "main"');
@@ -1644,7 +1623,6 @@ export class WhatsappAlertService {
 
   /**
    * 12. Metode Penentuan "Segera Menipis" yang Ekstensibel
-   * (Siap digunakan untuk estimasi sisa hari pemakaian tanpa mengubah skema)
    */
   static estimateDaysRemaining(stokTersedia: number, rataRataPemakaianHarian: number): number | null {
     if (rataRataPemakaianHarian <= 0) return null;

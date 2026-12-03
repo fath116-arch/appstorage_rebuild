@@ -1,6 +1,6 @@
 /**
  * Permanent Trash Service with 14-Day Retention (Sampah Hapus)
- * FieldOps Inventory v2 - Tahap 1: Fondasi (SECURITY_GUIDE.md Bagian 3)
+ * FieldOps Inventory v1.4.0 Produk-Only Model
  * Menangani snapshot hapus permanen, masa tenggang 14 hari, dan pemulihan CLI terminal
  */
 
@@ -10,9 +10,11 @@ import { SettingService } from './settingService';
 import { ActivityLogService } from './activityLogService';
 import { parseToDate, toMysqlUtcSeconds } from '../utils/timezone';
 
+export type TrashObjectType = 'item' | 'stok_jumlah' | 'produk' | 'jenis' | 'box' | 'akun';
+
 export interface TrashItem {
   id: string;
-  jenis_objek: 'item' | 'stok_jumlah' | 'produk' | 'tipe' | 'jenis' | 'box' | 'akun';
+  jenis_objek: TrashObjectType;
   objek_id: string;
   snapshot: string;
   dihapus_oleh: string;
@@ -29,7 +31,7 @@ export class TrashService {
    * Memindahkan objek dan turunannya ke tempat sampah (Permanent Delete Lapis 2)
    */
   static async moveToTrash(input: {
-    jenis_objek: 'item' | 'stok_jumlah' | 'produk' | 'tipe' | 'jenis' | 'box' | 'akun';
+    jenis_objek: TrashObjectType;
     objek_id: string;
     snapshot: any;
     dihapus_oleh: string;
@@ -40,23 +42,34 @@ export class TrashService {
     const trashId = `trash-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
 
     return await runTransaction(async (conn) => {
-      // 1. Catat log aktivitas mutasi
-      const { idAktivitas } = await ActivityLogService.recordActivity({
-        aksi: 'hapus_permanen',
-        pelaku_id: input.dihapus_oleh,
-        catatan: input.catatan || `Hapus permanen ${input.jenis_objek} ID: ${input.objek_id} (Retensi ${retensiHari} hari)`,
-        details: [
-          {
-            item_id: input.jenis_objek === 'item' ? input.objek_id : null,
-            nama_snapshot: input.snapshot?.name || input.snapshot?.nama || `${input.jenis_objek} #${input.objek_id}`,
-            status_sebelum: 'aktif',
-            status_sesudah: 'dihapus_permanen'
-          }
-        ]
-      });
+      const { idAktivitas } = await ActivityLogService.recordActivity(
+        {
+          aksi: 'hapus_permanen',
+          pelaku_id: input.dihapus_oleh,
+          catatan:
+            input.catatan ||
+            `Hapus permanen ${input.jenis_objek} ID: ${input.objek_id} (Retensi ${retensiHari} hari)`,
+          details: [
+            {
+              item_id: input.jenis_objek === 'item' ? input.objek_id : null,
+              produk_id:
+                input.jenis_objek === 'produk'
+                  ? Number(input.objek_id) || null
+                  : input.snapshot?.produk_id
+                    ? Number(input.snapshot.produk_id)
+                    : null,
+              nama_snapshot:
+                input.snapshot?.name || input.snapshot?.nama || `${input.jenis_objek} #${input.objek_id}`,
+              status_sebelum: 'aktif',
+              status_sesudah: 'dihapus_permanen'
+            }
+          ]
+        },
+        conn
+      );
 
-      // 2. Simpan snapshot objek dan turunannya ke tabel sampah_hapus
-      const snapshotJson = typeof input.snapshot === 'string' ? input.snapshot : JSON.stringify(input.snapshot);
+      const snapshotJson =
+        typeof input.snapshot === 'string' ? input.snapshot : JSON.stringify(input.snapshot);
 
       await conn.query(
         `INSERT INTO sampah_hapus (id, jenis_objek, objek_id, snapshot, dihapus_oleh, dihapus_pada, aktivitas_id, purge_setelah, status)
@@ -82,7 +95,7 @@ export class TrashService {
     );
 
     const now = Date.now();
-    return rows.map(r => {
+    return rows.map((r) => {
       const purgeDate = parseToDate(r.purge_setelah);
       const purgeTime = purgeDate ? purgeDate.getTime() : now;
       const diffMs = purgeTime - now;
@@ -114,7 +127,10 @@ export class TrashService {
   /**
    * Memulihkan objek dari tempat sampah (Hanya via Terminal CLI server)
    */
-  static async restoreTrash(trashId: string, dryRun: boolean = false): Promise<{
+  static async restoreTrash(
+    trashId: string,
+    dryRun: boolean = false
+  ): Promise<{
     success: boolean;
     message: string;
     conflicts?: string[];
@@ -126,7 +142,10 @@ export class TrashService {
     }
 
     if (trash.status !== 'menunggu') {
-      return { success: false, message: `Entri sampah ini sudah berstatus "${trash.status}" dan tidak dapat dipulihkan lagi.` };
+      return {
+        success: false,
+        message: `Entri sampah ini sudah berstatus "${trash.status}" dan tidak dapat dipulihkan lagi.`
+      };
     }
 
     let snapshotData: any;
@@ -138,7 +157,6 @@ export class TrashService {
 
     const conflicts: string[] = [];
 
-    // Validasi konflik berdasarkan jenis objek
     if (trash.jenis_objek === 'item') {
       const existing = await executeQuery<any>('SELECT id FROM item WHERE id = ?', [trash.objek_id]);
       if (existing.length > 0) {
@@ -146,15 +164,23 @@ export class TrashService {
       }
       const kodeId = snapshotData.kode_id || snapshotData.sku;
       if (kodeId) {
-        const kodeConflict = await executeQuery<any>('SELECT id FROM item WHERE UPPER(kode_id) = UPPER(?)', [kodeId]);
+        const kodeConflict = await executeQuery<any>(
+          'SELECT id FROM item WHERE UPPER(kode_id) = UPPER(?)',
+          [kodeId]
+        );
         if (kodeConflict.length > 0) {
           conflicts.push(`Kode ID "${kodeId}" saat ini sudah dipakai oleh item lain.`);
         }
       }
     } else if (trash.jenis_objek === 'akun') {
-      const userConflict = await executeQuery<any>('SELECT id FROM users WHERE username = ? OR email = ?', [snapshotData.username, snapshotData.email]);
+      const userConflict = await executeQuery<any>(
+        'SELECT id FROM users WHERE username = ? OR email = ?',
+        [snapshotData.username, snapshotData.email]
+      );
       if (userConflict.length > 0) {
-        conflicts.push(`Username "${snapshotData.username}" atau Email "${snapshotData.email}" sudah digunakan akun aktif.`);
+        conflicts.push(
+          `Username "${snapshotData.username}" atau Email "${snapshotData.email}" sudah digunakan akun aktif.`
+        );
       }
     }
 
@@ -174,40 +200,63 @@ export class TrashService {
       };
     }
 
-    // Eksekusi pemulihan dalam transaksi database
     return await runTransaction(async (conn) => {
-      // 1. Masukkan ulang data sesuai jenis objek
       if (trash.jenis_objek === 'item') {
+        const prodId = Number(snapshotData.produk_id ?? snapshotData.tipe_id ?? 1);
         await conn.query(
-          `INSERT INTO item (id, kode_id, tipe_id, box_id, status, kondisi, catatan_kondisi)
-           VALUES (?, ?, ?, ?, 'aktif', ?, ?)
+          `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status)
+           VALUES (?, ?, ?, ?, 'aktif', ?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE status = 'aktif', box_id = VALUES(box_id)`,
           [
             snapshotData.id,
             snapshotData.kode_id || snapshotData.sku,
-            snapshotData.tipe_id || 1,
+            prodId,
             snapshotData.box_id || 'box-1',
             snapshotData.kondisi || 'Baik',
-            snapshotData.catatan_kondisi || null
+            snapshotData.catatan_kondisi || null,
+            snapshotData.length_initial ?? null,
+            snapshotData.length_remaining ?? null,
+            snapshotData.roll_status ?? null
           ]
         );
       } else if (trash.jenis_objek === 'stok_jumlah') {
+        const prodId = Number(snapshotData.produk_id ?? snapshotData.tipe_id);
         const sjRows = await conn.query(
-          'SELECT jumlah FROM stok_jumlah WHERE tipe_id = ? AND box_id = ?',
-          [snapshotData.tipe_id, snapshotData.box_id]
+          'SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ?',
+          [prodId, snapshotData.box_id]
         );
         const qtyRestore = Number(snapshotData.jumlah || 0);
         if (Array.isArray(sjRows) && sjRows.length > 0) {
           await conn.query(
-            'UPDATE stok_jumlah SET jumlah = jumlah + ? WHERE tipe_id = ? AND box_id = ?',
-            [qtyRestore, snapshotData.tipe_id, snapshotData.box_id]
+            'UPDATE stok_jumlah SET jumlah = jumlah + ? WHERE produk_id = ? AND box_id = ?',
+            [qtyRestore, prodId, snapshotData.box_id]
           );
         } else {
           await conn.query(
-            'INSERT INTO stok_jumlah (tipe_id, box_id, jumlah) VALUES (?, ?, ?)',
-            [snapshotData.tipe_id, snapshotData.box_id, qtyRestore]
+            'INSERT INTO stok_jumlah (produk_id, box_id, jumlah) VALUES (?, ?, ?)',
+            [prodId, snapshotData.box_id, qtyRestore]
           );
         }
+      } else if (trash.jenis_objek === 'produk') {
+        await conn.query(
+          `INSERT INTO produk (jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan, sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci, aktif)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+           ON DUPLICATE KEY UPDATE aktif = 1`,
+          [
+            Number(snapshotData.jenis_id || 1),
+            snapshotData.nama,
+            snapshotData.kategori || 'fast_moving',
+            snapshotData.kategori_barang || 'Barang Habis Pakai',
+            snapshotData.tipe_stok || 'unit',
+            snapshotData.catatan || null,
+            snapshotData.sumber_id || 'scan_sn',
+            snapshotData.mode_stok || 'per_id',
+            snapshotData.prefix_id || null,
+            snapshotData.pola_id || null,
+            snapshotData.roll_length_default ?? null,
+            snapshotData.id_dikunci ? 1 : 0
+          ]
+        );
       } else if (trash.jenis_objek === 'akun') {
         await conn.query(
           `INSERT INTO users (id, username, name, email, role, department, phone, password_hash, salt, status)
@@ -228,30 +277,35 @@ export class TrashService {
         );
       }
 
-      // 2. Perbarui status entri sampah menjadi 'dipulihkan'
-      await conn.query(
-        'UPDATE sampah_hapus SET status = "dipulihkan" WHERE id = ?',
-        [trashId]
-      );
+      await conn.query('UPDATE sampah_hapus SET status = "dipulihkan" WHERE id = ?', [trashId]);
 
-      // 3. Catat di log aktivitas dengan pelaku 'terminal'
-      await ActivityLogService.recordActivity({
-        aksi: 'pulihkan',
-        pelaku_id: 'terminal',
-        catatan: `Pemulihan data dari sampah_hapus ID: ${trashId} (${trash.jenis_objek} #${trash.objek_id}) via CLI terminal`,
-        details: [
-          {
-            item_id: trash.jenis_objek === 'item' ? trash.objek_id : null,
-            nama_snapshot: snapshotData.name || snapshotData.nama || `${trash.jenis_objek} #${trash.objek_id}`,
-            status_sebelum: 'dihapus_permanen',
-            status_sesudah: 'aktif'
-          }
-        ]
-      });
+      await ActivityLogService.recordActivity(
+        {
+          aksi: 'pulihkan',
+          pelaku_id: 'terminal',
+          catatan: `Pemulihan data dari sampah_hapus ID: ${trashId} (${trash.jenis_objek} #${trash.objek_id}) via CLI terminal`,
+          details: [
+            {
+              item_id: trash.jenis_objek === 'item' ? trash.objek_id : null,
+              produk_id:
+                trash.jenis_objek === 'produk'
+                  ? Number(trash.objek_id) || null
+                  : snapshotData.produk_id
+                    ? Number(snapshotData.produk_id)
+                    : null,
+              nama_snapshot:
+                snapshotData.name || snapshotData.nama || `${trash.jenis_objek} #${trash.objek_id}`,
+              status_sebelum: 'dihapus_permanen',
+              status_sesudah: 'aktif'
+            }
+          ]
+        },
+        conn
+      );
 
       return {
         success: true,
-        message: `Berhasil memulihkan ${trash.jenis_objek} "${snapshotData.name || snapshotData.username || trash.objek_id}" ke sistem aktif.`,
+        message: `Berhasil memulihkan ${trash.jenis_objek} "${snapshotData.name || snapshotData.nama || snapshotData.username || trash.objek_id}" ke sistem aktif.`,
         restoredObject: snapshotData
       };
     });
@@ -272,22 +326,25 @@ export class TrashService {
 
     for (const item of expired) {
       await runTransaction(async (conn) => {
-        // Kosongkan snapshot dan ubah status menjadi dibersihkan
         await conn.query(
           `UPDATE sampah_hapus SET status = 'dibersihkan', snapshot = '' WHERE id = ?`,
           [item.id]
         );
 
-        // Catat di log aktivitas
-        await ActivityLogService.recordActivity({
-          aksi: 'dibersihkan_otomatis',
-          pelaku_id: 'system_cron',
-          catatan: `Retensi 14 hari kedaluwarsa. Snapshot ${item.jenis_objek} #${item.objek_id} telah dibersihkan permanen dari server.`
-        });
+        await ActivityLogService.recordActivity(
+          {
+            aksi: 'dibersihkan_otomatis',
+            pelaku_id: 'system_cron',
+            catatan: `Retensi 14 hari kedaluwarsa. Snapshot ${item.jenis_objek} #${item.objek_id} telah dibersihkan permanen dari server.`
+          },
+          conn
+        );
       });
     }
 
-    console.log(`[FieldOps Trash Purge] Sebanyak ${expired.length} entri sampah kedaluwarsa berhasil dibersihkan.`);
+    console.log(
+      `[FieldOps Trash Purge] Sebanyak ${expired.length} entri sampah kedaluwarsa berhasil dibersihkan.`
+    );
     return { purgedCount: expired.length };
   }
 }

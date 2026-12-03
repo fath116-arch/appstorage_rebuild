@@ -1,5 +1,5 @@
 /**
- * Cable Roll-Meter Stock Service
+ * Cable Roll-Meter Stock Service (v1.4.0 Produk-Only Model)
  * FieldOps IT — Sistem Stok Kabel per Roll & Meter
  * - Aritmetika presisi berbasis integer sentimeter (toCm / fromCm) tanpa floating-point drift
  * - Auto-consume multi-roll: TERBUKA terkecil terlebih dahulu -> UTUH FIFO
@@ -23,7 +23,7 @@ export type RollStatus = 'UTUH' | 'TERBUKA' | 'HABIS';
 export interface CableRollRecord {
   id: string;
   kode_id: string;
-  tipe_id: number;
+  produk_id: number;
   box_id: string;
   box_kode?: string;
   box_keterangan?: string | null;
@@ -37,7 +37,7 @@ export interface CableRollRecord {
 }
 
 export interface CableSummary {
-  tipe_id: number;
+  produk_id: number;
   roll_length_default: number | null;
   roll_utuh: number;
   roll_terbuka: number;
@@ -84,7 +84,7 @@ export interface ConsumeCableResult {
   success: boolean;
   transaction_id: string;
   id_aktivitas: string;
-  tipe_id: number;
+  produk_id: number;
   requested_meters: number;
   meters_deducted: number;
   stok_minus: boolean;
@@ -109,36 +109,36 @@ export function computeRollStatus(remainingCm: number, initialCm: number): RollS
   return 'TERBUKA';
 }
 
-// Per-tipe async mutex queue to serialize concurrent mutations cleanly in-process
-const tipeLockQueues = new Map<number, Promise<void>>();
+// Per-produk async mutex queue to serialize concurrent mutations cleanly in-process
+const produkLockQueues = new Map<number, Promise<void>>();
 
-export async function withTipeLock<T>(tipeId: number, fn: () => Promise<T>): Promise<T> {
-  const prev = tipeLockQueues.get(tipeId) || Promise.resolve();
+export async function withProdukLock<T>(produkId: number, fn: () => Promise<T>): Promise<T> {
+  const prev = produkLockQueues.get(produkId) || Promise.resolve();
   let release!: () => void;
   const current = new Promise<void>((resolve) => {
     release = resolve;
   });
   const chained = prev.then(() => current, () => current);
-  tipeLockQueues.set(tipeId, chained);
+  produkLockQueues.set(produkId, chained);
 
   await prev.catch(() => {});
   try {
     return await fn();
   } finally {
     release();
-    if (tipeLockQueues.get(tipeId) === chained) {
-      tipeLockQueues.delete(tipeId);
+    if (produkLockQueues.get(produkId) === chained) {
+      produkLockQueues.delete(produkId);
     }
   }
 }
 
-async function withSortedTipeLocks<T>(tipeIds: number[], fn: () => Promise<T>): Promise<T> {
-  const uniqueSorted = Array.from(new Set(tipeIds.filter((id) => Number.isFinite(id) && id > 0))).sort((a, b) => a - b);
+export async function withSortedProdukLocks<T>(produkIds: number[], fn: () => Promise<T>): Promise<T> {
+  const uniqueSorted = Array.from(new Set(produkIds.filter((id) => Number.isFinite(id) && id > 0))).sort((a, b) => a - b);
   if (uniqueSorted.length === 0) return fn();
 
   const runAt = (idx: number): Promise<T> => {
     if (idx >= uniqueSorted.length) return fn();
-    return withTipeLock(uniqueSorted[idx], () => runAt(idx + 1));
+    return withProdukLock(uniqueSorted[idx], () => runAt(idx + 1));
   };
   return runAt(0);
 }
@@ -155,7 +155,7 @@ export class CableStockService {
     return {
       id: String(row.id),
       kode_id: String(row.kode_id),
-      tipe_id: Number(row.tipe_id),
+      produk_id: Number(row.produk_id),
       box_id: String(row.box_id),
       box_kode: row.box_kode || row.kode_box || '',
       box_keterangan: row.box_keterangan || null,
@@ -194,8 +194,8 @@ export class CableStockService {
     });
   }
 
-  private static async queryRollRowsByTipe(
-    tipeId: number,
+  private static async queryRollRowsByProduk(
+    produkId: number,
     conn?: DbTxConnection,
     forUpdate = false
   ): Promise<CableRollRecord[]> {
@@ -204,29 +204,29 @@ export class CableStockService {
       SELECT i.*, b.kode as box_kode, b.keterangan as box_keterangan
       FROM item i
       LEFT JOIN box b ON i.box_id = b.id
-      WHERE i.tipe_id = ? AND i.status = 'aktif'${demoModeSqlPredicate('i', showDemo)}
+      WHERE i.produk_id = ? AND i.status = 'aktif'${demoModeSqlPredicate('i', showDemo)}
       ORDER BY i.dibuat_pada ASC, i.id ASC
       ${forUpdate ? 'FOR UPDATE' : ''}
     `;
     const rows = conn
-      ? await conn.query<any[]>(sql, [tipeId])
-      : await executeQuery<any>(sql, [tipeId]);
+      ? await conn.query<any[]>(sql, [produkId])
+      : await executeQuery<any>(sql, [produkId]);
 
     return (Array.isArray(rows) ? rows : []).map((r) => this.normalizeRollRow(r));
   }
 
-  static async getCableSummaryByTipe(tipeId: number, conn?: DbTxConnection): Promise<CableSummary> {
-    const tipeRows = conn
-      ? await conn.query<any[]>('SELECT t.id, t.roll_length_default FROM tipe t WHERE t.id = ?', [tipeId])
-      : await executeQuery<any>('SELECT t.id, t.roll_length_default FROM tipe t WHERE t.id = ?', [tipeId]);
+  static async getCableSummaryByProduk(produkId: number, conn?: DbTxConnection): Promise<CableSummary> {
+    const prodRows = conn
+      ? await conn.query<any[]>('SELECT p.id, p.roll_length_default FROM produk p WHERE p.id = ?', [produkId])
+      : await executeQuery<any>('SELECT p.id, p.roll_length_default FROM produk p WHERE p.id = ?', [produkId]);
 
-    const rawDefault = tipeRows?.[0]?.roll_length_default;
+    const rawDefault = prodRows?.[0]?.roll_length_default;
     const rollLengthDefault =
       rawDefault !== null && rawDefault !== undefined && Number(rawDefault) > 0
         ? fromCm(toCm(Number(rawDefault)))
         : null;
 
-    const allRolls = await this.queryRollRowsByTipe(tipeId, conn, false);
+    const allRolls = await this.queryRollRowsByProduk(produkId, conn, false);
     const usableRolls = allRolls.filter((r) => r.kondisi !== 'Rusak');
 
     let rollUtuh = 0;
@@ -259,7 +259,7 @@ export class CableStockService {
     openRolls.sort((a, b) => toCm(a.length_remaining) - toCm(b.length_remaining));
 
     return {
-      tipe_id: tipeId,
+      produk_id: produkId,
       roll_length_default: rollLengthDefault,
       roll_utuh: rollUtuh,
       roll_terbuka: rollTerbuka,
@@ -269,15 +269,15 @@ export class CableStockService {
     };
   }
 
-  static async listCableRollsByTipe(
-    tipeId: number,
+  static async listCableRollsByProduk(
+    produkId: number,
     options?: { includeExhausted?: boolean }
   ): Promise<{
     summary: CableSummary;
     rolls: CableRollRecord[];
   }> {
-    const summary = await this.getCableSummaryByTipe(tipeId);
-    const rawRolls = await this.queryRollRowsByTipe(tipeId);
+    const summary = await this.getCableSummaryByProduk(produkId);
+    const rawRolls = await this.queryRollRowsByProduk(produkId);
     const includeExhausted = options?.includeExhausted !== false;
     const rolls = includeExhausted ? rawRolls : rawRolls.filter((r) => r.roll_status !== 'HABIS');
     rolls.sort((a, b) => {
@@ -346,11 +346,11 @@ export class CableStockService {
   }
 
   private static async generateUniqueRollCodes(
-    tipe: { id: number; prefix_id?: string | null; nama_tipe: string },
+    produk: { id: number; prefix_id?: string | null; nama: string },
     count: number,
     conn?: DbTxConnection
   ): Promise<string[]> {
-    const rawPrefix = (tipe.prefix_id || `CBL-${tipe.id}`).trim().replace(/-+$/, '');
+    const rawPrefix = (produk.prefix_id || `CBL-${produk.id}`).trim().replace(/-+$/, '');
     const prefixUpper = `${rawPrefix}-`.toUpperCase();
 
     const existingRows = conn
@@ -386,10 +386,10 @@ export class CableStockService {
   }
 
   /**
-   * Menambah N roll kabel baru ke stok (Stock IN untuk tipe mode_stok = 'roll_meter')
+   * Menambah N roll kabel baru ke stok (Stock IN untuk produk mode_stok = 'roll_meter')
    */
   static async addCableRolls(input: {
-    tipeId: number;
+    produkId: number;
     boxId: string;
     rollCount?: number;
     rollLength?: number;
@@ -406,12 +406,12 @@ export class CableStockService {
     recipientDestination?: string;
     catatan?: string;
   }) {
-    const tipe = await CatalogService.getTipeById(input.tipeId);
-    if (!tipe || !tipe.aktif) {
-      throw new Error(`Varian tipe #${input.tipeId} tidak ditemukan atau tidak aktif.`);
+    const produk = await CatalogService.getProdukById(input.produkId);
+    if (!produk || !produk.aktif) {
+      throw new Error(`Produk #${input.produkId} tidak ditemukan atau tidak aktif.`);
     }
-    if (tipe.mode_stok !== 'roll_meter') {
-      throw new Error(`Varian "${tipe.nama_tipe}" tidak menggunakan mode stok Roll (meter).`);
+    if (produk.mode_stok !== 'roll_meter') {
+      throw new Error(`Produk "${produk.nama}" tidak menggunakan mode stok Roll (meter).`);
     }
 
     const box = await StockService.getBoxById(input.boxId);
@@ -419,7 +419,7 @@ export class CableStockService {
       throw new Error(`Storage Box "${input.boxId}" tidak ditemukan atau tidak aktif.`);
     }
 
-    const rollLength = fromCm(toCm(Number(input.rollLength ?? tipe.roll_length_default ?? 0)));
+    const rollLength = fromCm(toCm(Number(input.rollLength ?? produk.roll_length_default ?? 0)));
     if (toCm(rollLength) <= 0) {
       throw new Error('Panjang per roll (meter) harus lebih besar dari 0.');
     }
@@ -438,10 +438,10 @@ export class CableStockService {
         if (dup.exists) {
           throw new Error(`Kode roll "${code}" sudah terdaftar di sistem.`);
         }
-        if (tipe.pola_id && tipe.pola_id.trim()) {
-          const re = new RegExp(tipe.pola_id.trim());
+        if (produk.pola_id && produk.pola_id.trim()) {
+          const re = new RegExp(produk.pola_id.trim());
           if (!re.test(code)) {
-            throw new Error(`Kode roll "${code}" tidak cocok dengan pola regex "${tipe.pola_id}".`);
+            throw new Error(`Kode roll "${code}" tidak cocok dengan pola regex "${produk.pola_id}".`);
           }
         }
       }
@@ -456,32 +456,32 @@ export class CableStockService {
       throw new Error('Maksimal 500 roll per batch input.');
     }
 
-    return await withTipeLock(tipe.id, async () => {
+    return await withProdukLock(produk.id, async () => {
       return await runTransaction(async (conn) => {
         const finalCodes =
           customCodes.length > 0
             ? customCodes
-            : await this.generateUniqueRollCodes(tipe, rollCount, conn);
+            : await this.generateUniqueRollCodes(produk, rollCount, conn);
 
         const createdRolls: CableRollRecord[] = [];
         const details: ActivityDetailInput[] = [];
-        const namaSnapshot = `${tipe.produk_nama} - ${tipe.nama_tipe}`;
+        const namaSnapshot = produk.nama;
 
-        const isDemoTipe = Number(tipe.is_demo || 0) === 1 ? 1 : 0;
+        const isDemoProduk = Number(produk.is_demo || 0) === 1 ? 1 : 0;
         const batchTs = Date.now();
         for (let idx = 0; idx < finalCodes.length; idx++) {
           const kode = finalCodes[idx];
           const itemId = `item-${batchTs}-${String(idx).padStart(3, '0')}-${crypto.randomBytes(3).toString('hex')}`;
           await conn.query(
-            `INSERT INTO item (id, kode_id, tipe_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at, is_demo)
+            `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at, is_demo)
              VALUES (?, ?, ?, ?, 'aktif', 'Baik', NULL, ?, ?, 'UTUH', NULL, ?)`,
-            [itemId, kode, tipe.id, box.id, rollLength, rollLength, isDemoTipe]
+            [itemId, kode, produk.id, box.id, rollLength, rollLength, isDemoProduk]
           );
 
           createdRolls.push({
             id: itemId,
             kode_id: kode,
-            tipe_id: tipe.id,
+            produk_id: produk.id,
             box_id: box.id,
             box_kode: box.kode,
             status: 'aktif',
@@ -494,7 +494,7 @@ export class CableStockService {
           });
 
           details.push({
-            tipe_id: tipe.id,
+            produk_id: produk.id,
             item_id: itemId,
             kode_id: kode,
             nama_snapshot: namaSnapshot,
@@ -504,7 +504,7 @@ export class CableStockService {
           });
         }
 
-        await conn.query('UPDATE tipe SET id_dikunci = 1 WHERE id = ?', [tipe.id]);
+        await conn.query('UPDATE produk SET id_dikunci = 1 WHERE id = ?', [produk.id]);
 
         const totalMetersAdded = fromCm(rollCount * toCm(rollLength));
         const txLog = await ActivityLogService.recordActivity(
@@ -524,10 +524,10 @@ export class CableStockService {
             recipient_destination: input.recipientDestination || box.kode,
             qty_total: rollCount,
             requested_meters: totalMetersAdded,
-            cable_tipe_id: tipe.id,
+            cable_produk_id: produk.id,
             tx_status: 'AKTIF',
             box_tujuan: box.kode,
-            is_demo: isDemoTipe,
+            is_demo: isDemoProduk,
             catatan:
               input.catatan ||
               `Input ${rollCount} roll kabel (${rollLength} m/roll, total ${totalMetersAdded} m) ke ${box.kode}`,
@@ -536,7 +536,7 @@ export class CableStockService {
           conn
         );
 
-        const summary = await this.getCableSummaryByTipe(tipe.id, conn);
+        const summary = await this.getCableSummaryByProduk(produk.id, conn);
 
         return {
           success: true,
@@ -557,7 +557,7 @@ export class CableStockService {
    * Menolak roll TERBUKA (harus via consumeCable FIFO meter) atau HABIS/Rusak.
    */
   static async issueWholeRolls(input: {
-    tipeId?: number;
+    produkId?: number;
     boxId?: string;
     rollCount?: number;
     itemIds?: string[];
@@ -570,7 +570,6 @@ export class CableStockService {
     recordedByRole?: string;
     onBehalfReason?: string;
     occurredAt?: string;
-    requestId?: string | null;
     referenceNumber?: string;
     recipientDestination?: string;
     catatan?: string;
@@ -594,9 +593,9 @@ export class CableStockService {
       .filter(Boolean);
 
     if (explicitIdentifiers.length > 0) {
-      const preloadedRows: Array<{ row: any; roll: CableRollRecord; tipe: any }> = [];
+      const preloadedRows: Array<{ row: any; roll: CableRollRecord; produk: any }> = [];
       const seenItemIds = new Set<string>();
-      const involvedTipeIds: number[] = [];
+      const involvedProdukIds: number[] = [];
 
       for (const identifier of explicitIdentifiers) {
         const rows = await executeQuery<any>(
@@ -615,17 +614,17 @@ export class CableStockService {
         }
         seenItemIds.add(roll.id);
 
-        const tipe = await CatalogService.getTipeById(roll.tipe_id);
-        if (!tipe || !tipe.aktif || tipe.mode_stok !== 'roll_meter') {
-          throw new Error(`Item "${roll.kode_id}" bukan varian kabel Roll (meter) yang aktif.`);
+        const produk = await CatalogService.getProdukById(roll.produk_id);
+        if (!produk || !produk.aktif || produk.mode_stok !== 'roll_meter') {
+          throw new Error(`Item "${roll.kode_id}" bukan produk kabel Roll (meter) yang aktif.`);
         }
 
-        preloadedRows.push({ row: rows[0], roll, tipe });
-        involvedTipeIds.push(roll.tipe_id);
+        preloadedRows.push({ row: rows[0], roll, produk });
+        involvedProdukIds.push(roll.produk_id);
       }
 
-      const uniqueTipeIds = Array.from(new Set(involvedTipeIds));
-      const result = await withSortedTipeLocks(uniqueTipeIds, async () => {
+      const uniqueProdukIds = Array.from(new Set(involvedProdukIds));
+      const result = await withSortedProdukLocks(uniqueProdukIds, async () => {
         return await runTransaction(async (conn) => {
           const selectedRolls: CableRollRecord[] = [];
           const details: ActivityDetailInput[] = [];
@@ -646,7 +645,7 @@ export class CableStockService {
               throw new Error(`Roll kabel "${item.roll.kode_id}" tidak ditemukan.`);
             }
             const roll = this.normalizeRollRow(raw);
-            if (Number(raw.is_demo || 0) === 1 || Number(item.tipe.is_demo || 0) === 1) {
+            if (Number(raw.is_demo || 0) === 1 || Number(item.produk.is_demo || 0) === 1) {
               isDemoFlag = 1;
             }
 
@@ -672,10 +671,10 @@ export class CableStockService {
             if (roll.box_kode) boxAsalSet.add(roll.box_kode);
             totalMetersOutCm += toCm(roll.length_remaining);
 
-            const namaSnapshot = `${item.tipe.produk_nama} - ${item.tipe.nama_tipe}`;
+            const namaSnapshot = item.produk.nama;
             selectedRolls.push({ ...roll, status: 'keluar' });
             details.push({
-              tipe_id: roll.tipe_id,
+              produk_id: roll.produk_id,
               item_id: roll.id,
               kode_id: roll.kode_id,
               nama_snapshot: namaSnapshot,
@@ -699,16 +698,15 @@ export class CableStockService {
               recorded_by_role: input.recordedByRole,
               on_behalf_reason: input.onBehalfReason,
               occurred_at: input.occurredAt,
-              request_id: input.requestId || null,
               tipe_mutasi: 'KELUAR',
               reference_type: 'CABLE_ROLL_OUT',
               reference_number: input.referenceNumber || `ROLL-OUT-${selectedRolls.length}`,
               recipient_destination: input.recipientDestination || input.actorName || boxAsal || 'Lapangan',
               qty_total: selectedRolls.length,
               requested_meters: totalMetersOut,
-              cable_tipe_id: uniqueTipeIds.length === 1 ? uniqueTipeIds[0] : (input.tipeId || null),
+              cable_produk_id: uniqueProdukIds.length === 1 ? uniqueProdukIds[0] : (input.produkId || null),
               box_asal: boxAsal,
-              source: input.requestId ? 'REQUEST' : 'MANUAL',
+              source: 'MANUAL',
               tx_status: 'AKTIF',
               is_demo: isDemoFlag,
               catatan:
@@ -720,7 +718,7 @@ export class CableStockService {
           );
 
           const summaryAfter =
-            uniqueTipeIds.length === 1 ? await this.getCableSummaryByTipe(uniqueTipeIds[0], conn) : undefined;
+            uniqueProdukIds.length === 1 ? await this.getCableSummaryByProduk(uniqueProdukIds[0], conn) : undefined;
 
           return {
             success: true,
@@ -736,8 +734,8 @@ export class CableStockService {
       });
 
       if (!input.skipWaAlert) {
-        for (const tid of uniqueTipeIds) {
-          WhatsappAlertService.evaluateAndNotifyCable(tid, {
+        for (const pid of uniqueProdukIds) {
+          WhatsappAlertService.evaluateAndNotifyCable(pid, {
             triggerSource: 'Pengeluaran Roll Utuh Gudang'
           }).catch((err) => {
             console.warn('[CableStockService] Non-fatal WA cable alert error:', err?.message || err);
@@ -748,15 +746,15 @@ export class CableStockService {
       return result;
     }
 
-    if (!input.tipeId) {
-      throw new Error('Pilih varian kabel atau minimal 1 roll kabel UTUH untuk dikeluarkan.');
+    if (!input.produkId) {
+      throw new Error('Pilih produk kabel atau minimal 1 roll kabel UTUH untuk dikeluarkan.');
     }
-    const tipe = await CatalogService.getTipeById(input.tipeId);
-    if (!tipe || !tipe.aktif) {
-      throw new Error(`Varian kabel #${input.tipeId} tidak ditemukan atau tidak aktif.`);
+    const produk = await CatalogService.getProdukById(input.produkId);
+    if (!produk || !produk.aktif) {
+      throw new Error(`Produk kabel #${input.produkId} tidak ditemukan atau tidak aktif.`);
     }
-    if (tipe.mode_stok !== 'roll_meter') {
-      throw new Error(`Varian "${tipe.nama_tipe}" bukan bertipe Roll (meter).`);
+    if (produk.mode_stok !== 'roll_meter') {
+      throw new Error(`Produk "${produk.nama}" bukan bertipe Roll (meter).`);
     }
 
     const count = Math.floor(Number(input.rollCount || 0));
@@ -775,10 +773,10 @@ export class CableStockService {
       }
     }
 
-    const namaSnapshot = `${tipe.produk_nama} - ${tipe.nama_tipe}`;
-    const res = await withTipeLock(tipe.id, async () => {
+    const namaSnapshot = produk.nama;
+    const res = await withProdukLock(produk.id, async () => {
       return await runTransaction(async (conn) => {
-        const allRolls = await this.queryRollRowsByTipe(tipe.id, conn, true);
+        const allRolls = await this.queryRollRowsByProduk(produk.id, conn, true);
         const utuhCandidates = allRolls.filter(
           (r) =>
             r.status === 'aktif' &&
@@ -806,7 +804,7 @@ export class CableStockService {
           totalMetersOutCm += toCm(roll.length_remaining);
           selectedRolls.push({ ...roll, status: 'keluar' });
           details.push({
-            tipe_id: tipe.id,
+            produk_id: produk.id,
             item_id: roll.id,
             kode_id: roll.kode_id,
             nama_snapshot: namaSnapshot,
@@ -818,7 +816,7 @@ export class CableStockService {
 
         const totalMetersOut = fromCm(totalMetersOutCm);
         const boxAsal = Array.from(boxAsalSet).join(', ') || targetBox?.kode || null;
-        const isDemoTipe = Number(tipe.is_demo || 0) === 1 ? 1 : 0;
+        const isDemoProduk = Number(produk.is_demo || 0) === 1 ? 1 : 0;
 
         const txLog = await ActivityLogService.recordActivity(
           {
@@ -831,18 +829,17 @@ export class CableStockService {
             recorded_by_role: input.recordedByRole,
             on_behalf_reason: input.onBehalfReason,
             occurred_at: input.occurredAt,
-            request_id: input.requestId || null,
             tipe_mutasi: 'KELUAR',
             reference_type: 'CABLE_ROLL_OUT',
             reference_number: input.referenceNumber || `ROLL-OUT-${count}`,
             recipient_destination: input.recipientDestination || input.actorName || boxAsal || 'Lapangan',
             qty_total: count,
             requested_meters: totalMetersOut,
-            cable_tipe_id: tipe.id,
+            cable_produk_id: produk.id,
             box_asal: boxAsal,
-            source: input.requestId ? 'REQUEST' : 'MANUAL',
+            source: 'MANUAL',
             tx_status: 'AKTIF',
-            is_demo: isDemoTipe,
+            is_demo: isDemoProduk,
             catatan:
               input.catatan ||
               `Pengeluaran ${count} roll utuh "${namaSnapshot}" (${totalMetersOut} m) dari ${boxAsal || 'Gudang'}`,
@@ -851,7 +848,7 @@ export class CableStockService {
           conn
         );
 
-        const summaryAfter = await this.getCableSummaryByTipe(tipe.id, conn);
+        const summaryAfter = await this.getCableSummaryByProduk(produk.id, conn);
 
         return {
           success: true,
@@ -867,7 +864,7 @@ export class CableStockService {
     });
 
     if (!input.skipWaAlert) {
-      WhatsappAlertService.evaluateAndNotifyCable(tipe.id, {
+      WhatsappAlertService.evaluateAndNotifyCable(produk.id, {
         triggerSource: 'Pengeluaran Roll Utuh Gudang'
       }).catch((err) => {
         console.warn('[CableStockService] Non-fatal WA cable alert error:', err?.message || err);
@@ -885,7 +882,7 @@ export class CableStockService {
    */
   static async consumeCable(
     input: {
-      tipeId: number;
+      produkId: number;
       meters: number;
       userId: string;
       actorId?: string;
@@ -895,11 +892,10 @@ export class CableStockService {
       recordedByRole?: string;
       onBehalfReason?: string;
       occurredAt?: string;
-      source?: 'MANUAL' | 'REQUEST' | 'TICKET';
+      source?: 'MANUAL' | 'TICKET';
       externalRef?: string | null;
       onBehalfOfUserId?: string | null;
       recipientDestination?: string;
-      requestId?: string | null;
       catatan?: string;
       skipWaAlert?: boolean;
     },
@@ -910,17 +906,17 @@ export class CableStockService {
       throw new Error('Panjang kabel yang dipakai harus lebih besar dari 0 meter.');
     }
 
-    const tipe = await CatalogService.getTipeById(input.tipeId);
-    if (!tipe || !tipe.aktif) {
-      throw new Error(`Varian kabel #${input.tipeId} tidak ditemukan atau tidak aktif.`);
+    const produk = await CatalogService.getProdukById(input.produkId);
+    if (!produk || !produk.aktif) {
+      throw new Error(`Produk kabel #${input.produkId} tidak ditemukan atau tidak aktif.`);
     }
-    if (tipe.mode_stok !== 'roll_meter') {
-      throw new Error(`Varian "${tipe.nama_tipe}" bukan bertipe Roll (meter).`);
+    if (produk.mode_stok !== 'roll_meter') {
+      throw new Error(`Produk "${produk.nama}" bukan bertipe Roll (meter).`);
     }
 
     const executeConsume = async () => {
       const inner = async (conn: DbTxConnection): Promise<ConsumeCableResult> => {
-        const allRolls = await this.queryRollRowsByTipe(tipe.id, conn, true);
+        const allRolls = await this.queryRollRowsByProduk(produk.id, conn, true);
         const candidates = this.sortRollsForConsume(
           allRolls.filter(
             (r) =>
@@ -936,7 +932,7 @@ export class CableStockService {
         const deductions: ConsumeCableDeduction[] = [];
         const details: ActivityDetailInput[] = [];
         const boxAsalSet = new Set<string>();
-        const namaSnapshot = `${tipe.produk_nama} - ${tipe.nama_tipe}`;
+        const namaSnapshot = produk.nama;
 
         for (const roll of candidates) {
           if (needCm <= 0) break;
@@ -968,7 +964,7 @@ export class CableStockService {
           });
 
           details.push({
-            tipe_id: tipe.id,
+            produk_id: produk.id,
             item_id: roll.id,
             kode_id: roll.kode_id,
             nama_snapshot: namaSnapshot,
@@ -987,7 +983,7 @@ export class CableStockService {
 
         if (details.length === 0) {
           details.push({
-            tipe_id: tipe.id,
+            produk_id: produk.id,
             item_id: null,
             kode_id: null,
             nama_snapshot: namaSnapshot,
@@ -999,7 +995,7 @@ export class CableStockService {
 
         const cleanExternalRef = input.externalRef ? input.externalRef.trim() : null;
         const activeTicketKey =
-          cleanExternalRef && input.source === 'TICKET' ? `${cleanExternalRef}::${tipe.id}` : null;
+          cleanExternalRef && input.source === 'TICKET' ? `${cleanExternalRef}::${produk.id}` : null;
 
         const rollSummaryNote =
           deductions.length > 0
@@ -1010,7 +1006,7 @@ export class CableStockService {
 
         const txLog = await ActivityLogService.recordActivity(
           {
-            aksi: input.requestId ? 'ambil_request' : 'pemakaian_kabel',
+            aksi: 'pemakaian_kabel',
             pelaku_id: input.actorId || input.userId,
             actor_id: input.actorId || input.userId,
             actor_nama: input.actorName,
@@ -1019,28 +1015,22 @@ export class CableStockService {
             recorded_by_role: input.recordedByRole,
             on_behalf_reason: input.onBehalfReason,
             occurred_at: input.occurredAt,
-            request_id: input.requestId || null,
             tipe_mutasi: 'KELUAR',
-            reference_type:
-              input.source === 'TICKET'
-                ? 'TICKET_CABLE'
-                : input.requestId
-                  ? 'REQUEST_PICKUP'
-                  : 'CABLE_OUT',
+            reference_type: input.source === 'TICKET' ? 'TICKET_CABLE' : 'CABLE_OUT',
             reference_number: cleanExternalRef || `CBL-OUT-${requestedMeters}M`,
             recipient_destination: input.recipientDestination || input.actorName || boxAsal || 'Lapangan',
             qty_total: Math.max(1, Math.round(requestedMeters)),
             box_asal: boxAsal,
             source: input.source || 'MANUAL',
             external_ref: cleanExternalRef,
-            cable_tipe_id: tipe.id,
+            cable_produk_id: produk.id,
             on_behalf_of_user_id: input.onBehalfOfUserId || null,
             tx_status: 'AKTIF',
             stok_minus: stokMinus ? 1 : 0,
             deficit_meters: deficitMeters,
             requested_meters: requestedMeters,
             active_ticket_key: activeTicketKey,
-            is_demo: Number(tipe.is_demo || 0) === 1 ? 1 : 0,
+            is_demo: Number(produk.is_demo || 0) === 1 ? 1 : 0,
             catatan:
               input.catatan ||
               `Pemakaian kabel ${namaSnapshot}: ${requestedMeters} m (${rollSummaryNote})${minusNote}`,
@@ -1049,7 +1039,7 @@ export class CableStockService {
           conn
         );
 
-        const isDemoFlag = Number(tipe.is_demo || 0) === 1 ? 1 : 0;
+        const isDemoFlag = Number(produk.is_demo || 0) === 1 ? 1 : 0;
         for (const d of deductions) {
           const entryId = `cue-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
           await conn.query(
@@ -1059,13 +1049,13 @@ export class CableStockService {
           );
         }
 
-        const summaryAfter = await this.getCableSummaryByTipe(tipe.id, conn);
+        const summaryAfter = await this.getCableSummaryByProduk(produk.id, conn);
 
         return {
           success: true,
           transaction_id: txLog.transaksiId,
           id_aktivitas: txLog.idAktivitas,
-          tipe_id: tipe.id,
+          produk_id: produk.id,
           requested_meters: requestedMeters,
           meters_deducted: fromCm(deductedCm),
           stok_minus: stokMinus,
@@ -1078,7 +1068,7 @@ export class CableStockService {
       const res = options?.conn ? await inner(options.conn) : await runTransaction(inner);
 
       if (!input.skipWaAlert && !options?.conn) {
-        WhatsappAlertService.evaluateAndNotifyCable(tipe.id, {
+        WhatsappAlertService.evaluateAndNotifyCable(produk.id, {
           stokMinus: res.stok_minus,
           deficitMeters: res.deficit_meters,
           triggerSource:
@@ -1094,7 +1084,7 @@ export class CableStockService {
     if (options?._skipLock) {
       return await executeConsume();
     }
-    return await withTipeLock(tipe.id, executeConsume);
+    return await withProdukLock(produk.id, executeConsume);
   }
 
   /**
@@ -1109,7 +1099,7 @@ export class CableStockService {
     transaction_id: string;
     reverted_rolls: number;
     meters_restored: number;
-    cable_tipe_id: number | null;
+    cable_produk_id: number | null;
   }> {
     const txRows = options?.conn
       ? await options.conn.query<any[]>('SELECT * FROM transaksi WHERE id = ?', [transactionId])
@@ -1123,11 +1113,7 @@ export class CableStockService {
       throw new Error(`Transaksi "${existingTx.id_aktivitas || transactionId}" sudah berstatus DIBATALKAN.`);
     }
 
-    const entries = options?.conn
-      ? await options.conn.query<any[]>('SELECT * FROM cable_usage_entries WHERE transaction_id = ?', [transactionId])
-      : await executeQuery<any>('SELECT * FROM cable_usage_entries WHERE transaction_id = ?', [transactionId]);
-
-    const inferTipeId = Number(existingTx.cable_tipe_id || 0);
+    const inferProdukId = Number(existingTx.cable_produk_id || 0);
 
     const runRevert = async () => {
       const inner = async (conn: DbTxConnection) => {
@@ -1173,7 +1159,7 @@ export class CableStockService {
 
           restoredCmTotal += nextCm - curCm;
           restoredDetails.push({
-            tipe_id: roll.tipe_id,
+            produk_id: roll.produk_id,
             item_id: roll.id,
             kode_id: roll.kode_id,
             nama_snapshot: `Revert ${roll.kode_id}`,
@@ -1198,7 +1184,7 @@ export class CableStockService {
             tipe_mutasi: 'SYSTEM',
             reference_type: 'CABLE_REVERT',
             reference_number: existingTx.id_aktivitas || transactionId,
-            cable_tipe_id: inferTipeId || null,
+            cable_produk_id: inferProdukId || null,
             requested_meters: fromCm(restoredCmTotal),
             qty_total: Math.max(0, Math.round(fromCm(restoredCmTotal))),
             is_demo: Number(currentTx.is_demo || 0) === 1 ? 1 : 0,
@@ -1215,17 +1201,17 @@ export class CableStockService {
           transaction_id: transactionId,
           reverted_rolls: restoredDetails.length,
           meters_restored: fromCm(restoredCmTotal),
-          cable_tipe_id: inferTipeId || null
+          cable_produk_id: inferProdukId || null
         };
       };
 
       return options?.conn ? await inner(options.conn) : await runTransaction(inner);
     };
 
-    if (options?._skipLock || !inferTipeId) {
+    if (options?._skipLock || !inferProdukId) {
       return await runRevert();
     }
-    return await withTipeLock(inferTipeId, runRevert);
+    return await withProdukLock(inferProdukId, runRevert);
   }
 
   /**
@@ -1262,8 +1248,8 @@ export class CableStockService {
     }
 
     const seenIds = new Set<string>();
-    const preloadedRolls: Array<{ roll: CableRollRecord; newCm: number }> = [];
-    const involvedTipeIds: number[] = [];
+    const preloadedRolls: Array<{ roll: CableRollRecord; newCm: number; isDemo: number }> = [];
+    const involvedProdukIds: number[] = [];
 
     for (const adj of input.adjustments) {
       const cleanId = String(adj.itemId || '').trim();
@@ -1285,8 +1271,8 @@ export class CableStockService {
       }
 
       const roll = this.normalizeRollRow(rows[0]);
-      const tipe = await CatalogService.getTipeById(roll.tipe_id);
-      if (!tipe || tipe.mode_stok !== 'roll_meter') {
+      const produk = await CatalogService.getProdukById(roll.produk_id);
+      if (!produk || produk.mode_stok !== 'roll_meter') {
         throw new Error(`Item "${roll.kode_id}" bukan bagian dari stok kabel Roll (meter).`);
       }
 
@@ -1298,11 +1284,15 @@ export class CableStockService {
         );
       }
 
-      preloadedRolls.push({ roll, newCm });
-      involvedTipeIds.push(roll.tipe_id);
+      preloadedRolls.push({
+        roll,
+        newCm,
+        isDemo: Number(rows[0].is_demo || 0) === 1 || Number(produk.is_demo || 0) === 1 ? 1 : 0
+      });
+      involvedProdukIds.push(roll.produk_id);
     }
 
-    return await withSortedTipeLocks(involvedTipeIds, async () => {
+    return await withSortedProdukLocks(involvedProdukIds, async () => {
       return await runTransaction(async (conn) => {
         const nowUtcSql = toMysqlUtcDatetime(new Date());
         const nowIso = new Date().toISOString();
@@ -1349,7 +1339,7 @@ export class CableStockService {
           }
 
           details.push({
-            tipe_id: roll.tipe_id,
+            produk_id: roll.produk_id,
             item_id: roll.id,
             kode_id: roll.kode_id,
             nama_snapshot: `Koreksi ${roll.kode_id}`,
@@ -1363,7 +1353,7 @@ export class CableStockService {
           .map((u, idx) => `${u.kode_id}: ${preloadedRolls[idx].roll.length_remaining}m -> ${u.length_remaining}m`)
           .join('; ');
 
-        const isDemoAdjust = preloadedRolls.some((p) => Number((p.roll as any).is_demo || 0) === 1) ? 1 : 0;
+        const isDemoAdjust = preloadedRolls.some((p) => p.isDemo === 1) ? 1 : 0;
         const txLog = await ActivityLogService.recordActivity(
           {
             aksi: 'koreksi_roll_kabel',
@@ -1377,7 +1367,7 @@ export class CableStockService {
             tipe_mutasi: 'SYSTEM',
             reference_type: updatedRolls.length > 1 ? 'CABLE_BULK_ADJUST' : 'CABLE_ADJUST',
             reference_number: `ADJ-${updatedRolls.length}ROLL`,
-            cable_tipe_id: involvedTipeIds[0] || null,
+            cable_produk_id: involvedProdukIds[0] || null,
             requested_meters: fromCm(netAbsCm),
             qty_total: updatedRolls.length,
             is_demo: isDemoAdjust,
@@ -1429,9 +1419,9 @@ export class CableStockService {
     };
   }
 
-  static async findActiveTicketTransaction(ticketId: string, tipeId: number) {
+  static async findActiveTicketTransaction(ticketId: string, produkId: number) {
     const showDemo = await isDemoModeEnabled();
-    const activeTicketKey = `${ticketId.trim()}::${tipeId}`;
+    const activeTicketKey = `${ticketId.trim()}::${produkId}`;
     const rows = await executeQuery<any>(
       `SELECT * FROM transaksi WHERE active_ticket_key = ?${demoModeSqlPredicate(undefined, showDemo)} LIMIT 1`,
       [activeTicketKey]
@@ -1439,24 +1429,22 @@ export class CableStockService {
     return rows && rows.length > 0 ? rows[0] : null;
   }
 
-  static async listDeficitAlerts(tipeId?: number) {
+  static async listDeficitAlerts(produkId?: number) {
     const showDemo = await isDemoModeEnabled();
-    const hasFilter = Number.isFinite(tipeId) && Number(tipeId) > 0;
+    const hasFilter = Number.isFinite(produkId) && Number(produkId) > 0;
     const rows = await executeQuery<any>(
-      `SELECT t.*, p.nama as cable_produk_nama, tp.nama_tipe as cable_tipe_nama
+      `SELECT t.*, p.nama as cable_produk_nama
        FROM transaksi t
-       LEFT JOIN tipe tp ON t.cable_tipe_id = tp.id
-       LEFT JOIN produk p ON tp.produk_id = p.id
-       WHERE t.stok_minus = 1 AND t.tx_status = 'AKTIF'${hasFilter ? ' AND t.cable_tipe_id = ?' : ''}${demoModeSqlPredicate('t', showDemo)}
+       LEFT JOIN produk p ON t.cable_produk_id = p.id
+       WHERE t.stok_minus = 1 AND t.tx_status = 'AKTIF'${hasFilter ? ' AND t.cable_produk_id = ?' : ''}${demoModeSqlPredicate('t', showDemo)}
        ORDER BY COALESCE(t.occurred_at, t.waktu) DESC`,
-      hasFilter ? [Number(tipeId)] : []
+      hasFilter ? [Number(produkId)] : []
     );
     return (Array.isArray(rows) ? rows : []).map((r) => ({
       id: r.id,
       id_aktivitas: r.id_aktivitas,
-      cable_tipe_id: r.cable_tipe_id ? Number(r.cable_tipe_id) : null,
+      cable_produk_id: r.cable_produk_id ? Number(r.cable_produk_id) : null,
       cable_produk_nama: r.cable_produk_nama || null,
-      cable_tipe_nama: r.cable_tipe_nama || null,
       requested_meters: r.requested_meters !== null && r.requested_meters !== undefined ? Number(r.requested_meters) : 0,
       deficit_meters: r.deficit_meters !== null && r.deficit_meters !== undefined ? Number(r.deficit_meters) : 0,
       external_ref: r.external_ref || null,
@@ -1487,7 +1475,7 @@ export class CableStockService {
       correction_of_id: transactionId,
       source: 'KOREKSI',
       tipe_mutasi: 'SYSTEM',
-      cable_tipe_id: rows[0].cable_tipe_id ? Number(rows[0].cable_tipe_id) : null,
+      cable_produk_id: rows[0].cable_produk_id ? Number(rows[0].cable_produk_id) : null,
       is_demo: Number(rows[0].is_demo || 0) === 1 ? 1 : 0,
       catatan: `Menandai alert stok minus ${rows[0].id_aktivitas || transactionId} telah diselesaikan`
     });

@@ -1,17 +1,19 @@
 /**
- * Test Suite: FieldOps IT v1.3.1.0 - Cable Roll & Meter (roll_meter)
- * Covers all 11 mandatory scenarios:
+ * Test Suite: FieldOps IT v1.4.0 - Cable Roll & Meter (Produk-Only Model)
+ * Covers all 13 scenarios directly on Produk (mode_stok = 'roll_meter'):
  *  1. Deduct 80m from intact 1000m roll -> 920m TERBUKA
  *  2. Deduct 80m across 50m open roll + 1000m intact roll -> open 0 HABIS, intact 970m TERBUKA, 2 usage entries
  *  3. Priority ordering: smallest open roll remaining deducted first, then intact FIFO (dibuat_pada ASC)
  *  4. Insufficient stock: transaction stays AKTIF, stok_minus = true, exact deficit_meters, WA alert + 15-min cooldown + Dashboard deficit alert & resolve
  *  5. revertCableUsage: restores meters to origin rolls (HABIS -> TERBUKA -> UTUH), marks tx_status = 'DIBATALKAN' without deleting rows, does not restore deficit
  *  6. Idempotency & upsert on POST /api/integrasi/ticket/pemakaian-kabel + DELETE cancellation + /api/tickets/consume & /api/tickets/refund for roll_meter
- *  7. Concurrent consumes (Promise.all) on same tipe never produce negative length_remaining
+ *  7. Concurrent consumes (Promise.all) on same produk never produce negative length_remaining
  *  8. Random ops invariant: total_meter === SUM(length_remaining) over UTUH + TERBUKA rolls
  *  9. RBAC & 2+ simultaneous roll adjustments: technician 403 on adjust, invalid API key 401, nonexistent user 400, batch adjustment of 2+ rolls with Tier-2 'approve'
  * 10. Changing roll_length_default only affects newly added rolls, never mutates existing rolls
  * 11. Decimal precision (0.5m & 85.5m integer-cm math) & removed /api/catalog/cable/migrate returns 404
+ * 12. Roll-as-Main-Stock (UTUH + TERBUKA), Box exclusion of HABIS, WA Threshold in Rolls, and Technician Bag in Meters
+ * 13. Cable Roll IN/OUT Feed Normalization, Historical Fallback, Whole-Roll UTUH Issue API, TERBUKA Rejection & Weekly Report
  */
 
 import http from 'http';
@@ -60,10 +62,10 @@ async function httpReq(
 
 async function runTests() {
   console.log('================================================================');
-  console.log('  FIELDOPS IT - TEST SISTEM STOK KABEL ROLL & METER (v1.3.1.0)');
+  console.log('  FIELDOPS IT v1.4.0 - TEST SISTEM STOK KABEL ROLL & METER');
   console.log('================================================================\n');
 
-  await initDatabase();
+  await initDatabase({ forceMemory: true });
 
   const app = express();
   app.use(express.json());
@@ -140,16 +142,6 @@ async function runTests() {
       { nama: `Kabel FO-${suffix}`, sumber_id_bawaan: 'tanpa_id' },
       devId
     );
-    const prod = await CatalogService.createProduk(
-      {
-        jenis_id: cat.id,
-        nama: `Dropcore-${suffix}`,
-        kategori: 'fast_moving',
-        kategori_barang: 'Barang Habis Pakai',
-        tipe_stok: 'roll',
-      },
-      devId
-    );
     const box = await StockService.createBox(`BX-CBL-${suffix}`, 'Gudang Kabel', devId);
 
     const createKeyRes = await httpReq(baseUrl, 'POST', '/api/tickets/keys', devBearer, {
@@ -162,12 +154,15 @@ async function runTests() {
     const apiHeaders = { 'X-API-Key': apiKey };
     assert(createKeyRes.status === 201 && apiKey.startsWith('fops_'), 'API Key integrasi dibuat oleh Developer');
 
-    // Helper create cable variant
-    const createCableTipe = async (label: string, defaultLen: number, prefix: string) => {
-      return await CatalogService.createTipe(
+    // Helper create cable product directly (v1.4.0 Produk-Only)
+    const createCableProduk = async (label: string, defaultLen: number, prefix: string) => {
+      return await CatalogService.createProduk(
         {
-          produk_id: prod.id,
-          nama_tipe: `${label}-${suffix}`,
+          jenis_id: cat.id,
+          nama: `Dropcore ${label}-${suffix}`,
+          kategori: 'fast_moving',
+          kategori_barang: 'Barang Habis Pakai',
+          tipe_stok: 'roll',
           sumber_id: 'otomatis',
           mode_stok: 'roll_meter',
           prefix_id: prefix,
@@ -191,9 +186,9 @@ async function runTests() {
     // SCENARIO 1: Deduct 80m from intact 1000m roll -> 920m TERBUKA
     // =========================================================================
     console.log('\n[1] Potong 80m dari 1 roll utuh 1000m -> 920m TERBUKA:');
-    const t1 = await createCableTipe('1Core', 1000, `C1-${suffix}`);
+    const p1 = await createCableProduk('1Core', 1000, `C1-${suffix}`);
     await CableStockService.addCableRolls({
-      tipeId: t1.id,
+      produkId: p1.id,
       boxId: box.id,
       rollCount: 1,
       rollLength: 1000,
@@ -202,14 +197,14 @@ async function runTests() {
       actorName: 'Admin',
     });
     const c1 = await CableStockService.consumeCable({
-      tipeId: t1.id,
+      produkId: p1.id,
       meters: 80,
       userId: adminId,
       actorName: 'Admin',
       source: 'MANUAL',
       skipWaAlert: true,
     });
-    const s1 = await CableStockService.getCableSummaryByTipe(t1.id);
+    const s1 = await CableStockService.getCableSummaryByProduk(p1.id);
     assert(
       c1.meters_deducted === 80 &&
         c1.stok_minus === false &&
@@ -224,9 +219,9 @@ async function runTests() {
     // SCENARIO 2: 50m open roll + 1000m intact roll, deduct 80m -> 0 HABIS & 970m TERBUKA, 2 rows
     // =========================================================================
     console.log('\n[2] Potong 80m saat ada roll terbuka 50m + roll utuh 1000m -> HABIS + 970m (2 entries):');
-    const t2 = await createCableTipe('2Core', 1000, `C2-${suffix}`);
-    const add2 = await CableStockService.addCableRolls({
-      tipeId: t2.id,
+    const p2 = await createCableProduk('2Core', 1000, `C2-${suffix}`);
+    await CableStockService.addCableRolls({
+      produkId: p2.id,
       boxId: box.id,
       rollCount: 2,
       rollLength: 1000,
@@ -234,15 +229,14 @@ async function runTests() {
       userId: adminId,
       actorName: 'Admin',
     });
-    // Consume 950m from roll A so roll A becomes 50m TERBUKA and roll B stays 1000m UTUH
     await CableStockService.consumeCable({
-      tipeId: t2.id,
+      produkId: p2.id,
       meters: 950,
       userId: adminId,
       skipWaAlert: true,
     });
     const c2 = await CableStockService.consumeCable({
-      tipeId: t2.id,
+      produkId: p2.id,
       meters: 80,
       userId: adminId,
       skipWaAlert: true,
@@ -251,7 +245,7 @@ async function runTests() {
       'SELECT * FROM cable_usage_entries WHERE transaction_id = ?',
       [c2.transaction_id]
     );
-    const s2 = await CableStockService.getCableSummaryByTipe(t2.id);
+    const s2 = await CableStockService.getCableSummaryByProduk(p2.id);
     assert(
       c2.deductions.length === 2 &&
         entries2.length === 2 &&
@@ -262,15 +256,14 @@ async function runTests() {
         s2.open_rolls[0].length_remaining === 970,
       `Roll terbuka 50m HABIS & roll utuh menjadi 970m TERBUKA (2 baris cable_usage_entries)`
     );
-    void add2;
 
     // =========================================================================
     // SCENARIO 3: Priority ordering — smallest open roll remaining first, then intact FIFO
     // =========================================================================
     console.log('\n[3] Prioritas: roll terbuka sisa terkecil dulu, lalu roll utuh FIFO (dibuat_pada ASC):');
-    const t3 = await createCableTipe('4Core', 1000, `C4-${suffix}`);
+    const p3 = await createCableProduk('4Core', 1000, `C4-${suffix}`);
     const add3 = await CableStockService.addCableRolls({
-      tipeId: t3.id,
+      produkId: p3.id,
       boxId: box.id,
       rollCount: 4,
       rollLength: 1000,
@@ -278,7 +271,6 @@ async function runTests() {
       userId: adminId,
       skipWaAlert: true,
     } as any);
-    // Adjust R3-OPEN-BIG -> 200m (TERBUKA) and R3-OPEN-SMALL -> 40m (TERBUKA)
     await CableStockService.adjustMultipleRolls({
       adjustments: [
         { itemId: add3.rolls[1].id, newRemaining: 200 },
@@ -289,13 +281,11 @@ async function runTests() {
       actorName: 'Admin',
       actorRole: 'admin',
     });
-    // Set explicit dibuat_pada ordering for intact rolls (INTACT1 older than INTACT2)
     await executeQuery('UPDATE item SET dibuat_pada = ? WHERE id = ?', ['2026-01-01 00:00:00', add3.rolls[0].id]);
     await executeQuery('UPDATE item SET dibuat_pada = ? WHERE id = ?', ['2026-01-05 00:00:00', add3.rolls[3].id]);
 
-    // Deduct 300m: should take 40m (OPEN-SMALL), then 200m (OPEN-BIG), then 60m from INTACT1 (older)
     const c3 = await CableStockService.consumeCable({
-      tipeId: t3.id,
+      produkId: p3.id,
       meters: 300,
       userId: adminId,
       skipWaAlert: true,
@@ -315,24 +305,22 @@ async function runTests() {
     // SCENARIO 4: Insufficient stock -> AKTIF + stok_minus=true + deficit_meters + WA alert + cooldown + resolve
     // =========================================================================
     console.log('\n[4] Stok kurang (defisit): transaksi AKTIF, stok_minus, WA detail roll + cooldown, & Dashboard resolve:');
-    const t4 = await createCableTipe('6Core', 100, `C6-${suffix}`);
+    const p4 = await createCableProduk('6Core', 100, `C6-${suffix}`);
     await CableStockService.addCableRolls({
-      tipeId: t4.id,
+      produkId: p4.id,
       boxId: box.id,
       rollCount: 2,
       rollLength: 100,
       kodeIds: [`R4-${suffix}-1`, `R4-${suffix}-2`],
       userId: adminId,
     });
-    // Open roll 1 partially to 60m (consumed 40m), leaving total 160m (1 utuh 100m, 1 terbuka 60m)
     await CableStockService.consumeCable({
-      tipeId: t4.id,
+      produkId: p4.id,
       meters: 40,
       userId: adminId,
       skipWaAlert: true,
     });
 
-    // Enable WA & capture message sent
     await WhatsappAlertService.updateConfig(
       {
         isEnabled: true,
@@ -353,14 +341,13 @@ async function runTests() {
     );
     await WhatsappAlertService.setThreshold(
       {
-        level: 'tipe',
-        targetId: t4.id,
+        level: 'produk',
+        targetId: p4.id,
         lowStockThreshold: 120,
         earlyWarningThreshold: 200,
       },
       { id: adminId, name: 'Admin' }
     );
-    // Clear lastSentAt so WA fires once cleanly
     await executeQuery('UPDATE wa_config SET last_sent_at = NULL WHERE id = "main"').catch(() => {});
 
     const capturedWaMessages: Array<{ target: string; message: string }> = [];
@@ -371,28 +358,27 @@ async function runTests() {
       },
     };
 
-    // Consume 200m when only 160m remains -> 40m deficit!
     const c4 = await CableStockService.consumeCable({
-      tipeId: t4.id,
+      produkId: p4.id,
       meters: 200,
       userId: adminId,
       source: 'MANUAL',
       skipWaAlert: true,
     });
-    const waFirst = await WhatsappAlertService.evaluateAndNotifyCable(t4.id, {
+    const waFirst = await WhatsappAlertService.evaluateAndNotifyCable(p4.id, {
       stokMinus: c4.stok_minus,
       deficitMeters: c4.deficit_meters,
       triggerSource: 'Test Defisit Kabel',
       customProvider: mockProvider,
     });
-    const waSecondWithinCooldown = await WhatsappAlertService.evaluateAndNotifyCable(t4.id, {
+    const waSecondWithinCooldown = await WhatsappAlertService.evaluateAndNotifyCable(p4.id, {
       stokMinus: c4.stok_minus,
       deficitMeters: c4.deficit_meters,
       triggerSource: 'Test Defisit Ulang',
       customProvider: mockProvider,
     });
 
-    const alertsRes = await httpReq(baseUrl, 'GET', `/api/stock/cable/alerts/deficit?tipe_id=${t4.id}`, adminBearer);
+    const alertsRes = await httpReq(baseUrl, 'GET', `/api/stock/cable/alerts/deficit?produk_id=${p4.id}`, adminBearer);
     const resolveRes = await httpReq(
       baseUrl,
       'POST',
@@ -402,7 +388,7 @@ async function runTests() {
     const alertsAfterResolve = await httpReq(
       baseUrl,
       'GET',
-      `/api/stock/cable/alerts/deficit?tipe_id=${t4.id}`,
+      `/api/stock/cable/alerts/deficit?produk_id=${p4.id}`,
       adminBearer
     );
 
@@ -427,28 +413,26 @@ async function runTests() {
     // SCENARIO 5: revertCableUsage restores origin rolls (HABIS -> TERBUKA -> UTUH), preserves ledger row
     // =========================================================================
     console.log('\n[5] revertCableUsage pulihkan roll asal (HABIS -> TERBUKA -> UTUH) & jaga baris transaksi DIBATALKAN:');
-    const t5 = await createCableTipe('8Core', 100, `C8-${suffix}`);
+    const p5 = await createCableProduk('8Core', 100, `C8-${suffix}`);
     await CableStockService.addCableRolls({
-      tipeId: t5.id,
+      produkId: p5.id,
       boxId: box.id,
       rollCount: 2,
       rollLength: 100,
       kodeIds: [`R5-${suffix}-1`, `R5-${suffix}-2`],
       userId: adminId,
     });
-    // Consume 150m: R5-1 becomes 0 HABIS, R5-2 becomes 50m TERBUKA
     const c5a = await CableStockService.consumeCable({
-      tipeId: t5.id,
+      produkId: p5.id,
       meters: 150,
       userId: adminId,
       skipWaAlert: true,
     });
-    // Now revert c5a -> R5-1 back to 100m UTUH, R5-2 back to 100m UTUH
     const rev5 = await CableStockService.revertCableUsage(c5a.transaction_id, adminId, {
       reason: 'Batalkan test skenario 5',
     });
     const txRow5 = await executeQuery<any>('SELECT * FROM transaksi WHERE id = ?', [c5a.transaction_id]);
-    const s5 = await CableStockService.getCableSummaryByTipe(t5.id);
+    const s5 = await CableStockService.getCableSummaryByProduk(p5.id);
     const rev5Deficit = await CableStockService.revertCableUsage(c4.transaction_id, adminId, {
       reason: 'Uji revert transaksi defisit',
     });
@@ -465,12 +449,12 @@ async function runTests() {
     );
 
     // =========================================================================
-    // SCENARIO 6: Dual Ticket Routes — /api/integrasi/ticket/* (idempotent & upsert & DELETE) + /api/tickets/* (roll_meter consume & refund)
+    // SCENARIO 6: Dual Ticket Routes — /api/integrasi/ticket/* + /api/tickets/* (roll_meter)
     // =========================================================================
     console.log('\n[6] Dual Route Tiket: /api/integrasi/ticket/* & /api/tickets/* (roll_meter):');
-    const t6 = await createCableTipe('12Core', 500, `C12-${suffix}`);
+    const p6 = await createCableProduk('12Core', 500, `C12-${suffix}`);
     await CableStockService.addCableRolls({
-      tipeId: t6.id,
+      produkId: p6.id,
       boxId: box.id,
       rollCount: 2,
       rollLength: 500,
@@ -504,9 +488,8 @@ async function runTests() {
       `/api/integrasi/ticket/pemakaian-kabel/${encodeURIComponent(tckCableId)}`,
       apiHeaders
     );
-    const s6AfterDelete = await CableStockService.getCableSummaryByTipe(t6.id);
+    const s6AfterDelete = await CableStockService.getCableSummaryByProduk(p6.id);
 
-    // Also test /api/tickets/stock + /api/tickets/consume + /api/tickets/refund for roll_meter!
     const tckV2Id = `TCK-V2-CBL-${suffix}`;
     const stockV2 = await httpReq(
       baseUrl,
@@ -527,7 +510,7 @@ async function runTests() {
       technicianName: seedUsers[2].name,
       items: [{ sku: `C12-${suffix}`, quantity: 75.5 }],
     });
-    const s6Final = await CableStockService.getCableSummaryByTipe(t6.id);
+    const s6Final = await CableStockService.getCableSummaryByProduk(p6.id);
 
     assert(
       listJenisRes.status === 200 && listJenisRes.data?.items?.some((x: any) => x.kode === `C12-${suffix}`),
@@ -535,7 +518,7 @@ async function runTests() {
     );
     assert(
       postFirst.status === 201 && postFirst.data?.meters_recorded === 120.5,
-      `POST /api/integrasi/ticket/pemakaian-kabel first status=${postFirst.status}, recorded=${postFirst.data?.meters_recorded}, msg=${postFirst.data?.message}`
+      `POST /api/integrasi/ticket/pemakaian-kabel first status=${postFirst.status}, recorded=${postFirst.data?.meters_recorded}`
     );
     assert(
       postDup.status === 200 && postDup.data?.idempotent === true && postDup.data?.duplicate === true,
@@ -566,10 +549,10 @@ async function runTests() {
     // =========================================================================
     // SCENARIO 7: Concurrent consumes (Promise.all) never drive length_remaining < 0
     // =========================================================================
-    console.log('\n[7] Konkurensi paralel (Promise.all) aman dengan withTipeLock:');
-    const t7 = await createCableTipe('Concurrent', 300, `CC-${suffix}`);
+    console.log('\n[7] Konkurensi paralel (Promise.all) aman dengan withProdukLock:');
+    const p7 = await createCableProduk('Concurrent', 300, `CC-${suffix}`);
     await CableStockService.addCableRolls({
-      tipeId: t7.id,
+      produkId: p7.id,
       boxId: box.id,
       rollCount: 1,
       rollLength: 300,
@@ -579,7 +562,7 @@ async function runTests() {
     const parallelResults = await Promise.all(
       Array.from({ length: 5 }, (_, idx) =>
         CableStockService.consumeCable({
-          tipeId: t7.id,
+          produkId: p7.id,
           meters: 80,
           userId: adminId,
           actorName: `Worker ${idx}`,
@@ -587,7 +570,7 @@ async function runTests() {
         })
       )
     );
-    const r7List = await CableStockService.listCableRollsByTipe(t7.id);
+    const r7List = await CableStockService.listCableRollsByProduk(p7.id);
     const s7 = r7List.summary;
     const totalPhysicalDeducted = parallelResults.reduce((acc, r) => acc + r.meters_deducted, 0);
     const totalDeficit = parallelResults.reduce((acc, r) => acc + r.deficit_meters, 0);
@@ -603,17 +586,17 @@ async function runTests() {
     // SCENARIO 8: Invariant total_meter === SUM(length_remaining) over UTUH + TERBUKA across random ops
     // =========================================================================
     console.log('\n[8] Invarian SUM(length_remaining) pada UTUH + TERBUKA setelah rangkaian operasi acak:');
-    const t8 = await createCableTipe('Invariant', 250, `INV-${suffix}`);
+    const p8 = await createCableProduk('Invariant', 250, `INV-${suffix}`);
     const add8 = await CableStockService.addCableRolls({
-      tipeId: t8.id,
+      produkId: p8.id,
       boxId: box.id,
       rollCount: 3,
       rollLength: 250,
       kodeIds: [`R8-${suffix}-1`, `R8-${suffix}-2`, `R8-${suffix}-3`],
       userId: adminId,
     });
-    const c8a = await CableStockService.consumeCable({ tipeId: t8.id, meters: 37.25, userId: adminId, skipWaAlert: true });
-    await CableStockService.consumeCable({ tipeId: t8.id, meters: 225.5, userId: adminId, skipWaAlert: true });
+    const c8a = await CableStockService.consumeCable({ produkId: p8.id, meters: 37.25, userId: adminId, skipWaAlert: true });
+    await CableStockService.consumeCable({ produkId: p8.id, meters: 225.5, userId: adminId, skipWaAlert: true });
     await CableStockService.revertCableUsage(c8a.transaction_id, adminId);
     await CableStockService.adjustMultipleRolls({
       adjustments: [
@@ -625,7 +608,7 @@ async function runTests() {
       actorName: 'Admin',
       actorRole: 'admin',
     });
-    const rolls8 = await CableStockService.listCableRollsByTipe(t8.id);
+    const rolls8 = await CableStockService.listCableRollsByProduk(p8.id);
     const manualSumCm = rolls8.rolls
       .filter((r) => r.roll_status === 'UTUH' || r.roll_status === 'TERBUKA')
       .reduce((acc, r) => acc + toCm(r.length_remaining), 0);
@@ -635,7 +618,7 @@ async function runTests() {
     );
 
     // =========================================================================
-    // SCENARIO 9: RBAC & Batch Multi-Roll Adjustment (2+ rolls simultaneously)
+    // SCENARIO 9: RBAC & Batch Multi-Roll Adjustment
     // =========================================================================
     console.log('\n[9] RBAC (Teknisi 403, API Key invalid 401, User invalid 400) & Koreksi 2 Roll Simultan:');
     const techSingleAdjust = await httpReq(
@@ -691,22 +674,22 @@ async function runTests() {
     // SCENARIO 10: Changing roll_length_default only affects NEW rolls
     // =========================================================================
     console.log('\n[10] Ubah roll_length_default hanya berlaku untuk roll baru:');
-    const t10 = await createCableTipe('DefaultLen', 1000, `DL-${suffix}`);
+    const p10 = await createCableProduk('DefaultLen', 1000, `DL-${suffix}`);
     const oldBatch = await CableStockService.addCableRolls({
-      tipeId: t10.id,
+      produkId: p10.id,
       boxId: box.id,
       rollCount: 1,
       rollLength: 1000,
       kodeIds: [`R10-OLD-${suffix}`],
       userId: adminId,
     });
-    await CatalogService.updateAturanId(
-      t10.id,
+    await CatalogService.updateAturanIdProduk(
+      p10.id,
       { sumber_id: 'otomatis', roll_length_default: 500, alasan: 'Ubah default panjang roll ke 500m' },
       devId
     );
     const newBatch = await CableStockService.addCableRolls({
-      tipeId: t10.id,
+      produkId: p10.id,
       boxId: box.id,
       rollCount: 1,
       kodeIds: [`R10-NEW-${suffix}`],
@@ -726,22 +709,22 @@ async function runTests() {
     // SCENARIO 11: Decimal precision (0.5m / 85.5m) & Removed Legacy Migration Endpoint
     // =========================================================================
     console.log('\n[11] Presisi desimal (integer-cm) & endpoint migrasi kabel lama dinonaktifkan (404):');
-    const t11 = await createCableTipe('Decimal', 100, `DEC-${suffix}`);
+    const p11 = await createCableProduk('Decimal', 100, `DEC-${suffix}`);
     await CableStockService.addCableRolls({
-      tipeId: t11.id,
+      produkId: p11.id,
       boxId: box.id,
       rollCount: 1,
       rollLength: 100,
       kodeIds: [`R11-${suffix}-1`],
       userId: adminId,
     });
-    await CableStockService.consumeCable({ tipeId: t11.id, meters: 0.1, userId: adminId, skipWaAlert: true });
-    await CableStockService.consumeCable({ tipeId: t11.id, meters: 0.2, userId: adminId, skipWaAlert: true });
-    await CableStockService.consumeCable({ tipeId: t11.id, meters: 14.2, userId: adminId, skipWaAlert: true });
-    const s11 = await CableStockService.getCableSummaryByTipe(t11.id);
+    await CableStockService.consumeCable({ produkId: p11.id, meters: 0.1, userId: adminId, skipWaAlert: true });
+    await CableStockService.consumeCable({ produkId: p11.id, meters: 0.2, userId: adminId, skipWaAlert: true });
+    await CableStockService.consumeCable({ produkId: p11.id, meters: 14.2, userId: adminId, skipWaAlert: true });
+    const s11 = await CableStockService.getCableSummaryByProduk(p11.id);
 
     const migRes = await httpReq(baseUrl, 'POST', '/api/catalog/cable/migrate', adminBearer, {
-      tipe_id: t11.id,
+      produk_id: p11.id,
     });
     assert(
       s11.total_meter === 85.5 && migRes.status === 404,
@@ -750,23 +733,16 @@ async function runTests() {
 
     // =========================================================================
     // SCENARIO 12: Roll-as-Main-Stock (UTUH + TERBUKA), Box exclusion of HABIS,
-    //              WA Threshold in Rolls, and Technician Bag/Request in Meters
+    //              WA Threshold in Rolls, and Technician Bag in Meters
     // =========================================================================
-    console.log('\n[12] Stok Utama Roll (UTUH+TERBUKA), Box eksklusi HABIS, WA Alert Roll, & Request/Bag Meter:');
-    const prodRollTest = await CatalogService.createProduk(
+    console.log('\n[12] Stok Utama Roll (UTUH+TERBUKA), Box eksklusi HABIS, WA Alert Roll, & Bag Meter:');
+    const p12 = await CatalogService.createProduk(
       {
         jenis_id: cat.id,
         nama: `Dropcore-RollMain-${suffix}`,
         kategori: 'fast_moving',
         kategori_barang: 'Barang Habis Pakai',
         tipe_stok: 'roll',
-      },
-      devId
-    );
-    const t12 = await CatalogService.createTipe(
-      {
-        produk_id: prodRollTest.id,
-        nama_tipe: `12C-RollMain-${suffix}`,
         sumber_id: 'otomatis',
         mode_stok: 'roll_meter',
         prefix_id: `RM-${suffix}`,
@@ -776,7 +752,7 @@ async function runTests() {
     );
     const boxRoll = await StockService.createBox(`BX-RM-${suffix}`, 'Rak Kabel Utama', devId);
     await CableStockService.addCableRolls({
-      tipeId: t12.id,
+      produkId: p12.id,
       boxId: boxRoll.id,
       rollCount: 4,
       rollLength: 1000,
@@ -784,35 +760,32 @@ async function runTests() {
       userId: adminId,
       actorName: 'Admin',
     });
-    // Consume 1600m -> Roll 1 HABIS (0m), Roll 2 TERBUKA (400m), Roll 3 & 4 UTUH (1000m each)
-    // Active rolls = 3 (2 UTUH + 1 TERBUKA), Total meter = 2400m, 1 HABIS excluded from main stock & box!
     await CableStockService.consumeCable({
-      tipeId: t12.id,
+      produkId: p12.id,
       meters: 1600,
       userId: adminId,
       skipWaAlert: true,
     });
 
     const allProdsAfter = await CatalogService.listProdukWithFullDetails();
-    const matchedProd12 = allProdsAfter.find((p) => p.id === prodRollTest.id);
-    const matchedTipe12 = matchedProd12?.tipes?.find((x) => x.id === t12.id);
+    const matchedProd12 = allProdsAfter.find((p) => p.id === p12.id);
     const boxList12 = await StockService.listBoxes();
     const matchedBox12 = boxList12.find((b) => b.id === boxRoll.id);
     const boxContents12 = await StockService.getBoxContents(boxRoll.id);
-    const rollStockCount12 = await StockService.getRollStockCount(t12.id);
-    const meterStock12 = await StockService.getStock(t12.id);
+    const rollStockCount12 = await StockService.getRollStockCount(p12.id);
+    const meterStock12 = await StockService.getStock(p12.id);
 
     assert(
       matchedProd12?.total_stok === 3 &&
-        matchedTipe12?.stok_tersedia === 3 &&
-        matchedTipe12?.stok_total === 3 &&
-        matchedTipe12?.cable_summary?.total_meter === 2400 &&
-        matchedTipe12?.cable_summary?.roll_utuh === 2 &&
-        matchedTipe12?.cable_summary?.roll_terbuka === 1 &&
-        matchedTipe12?.cable_summary?.roll_habis === 1 &&
-        matchedTipe12?.sebaran_box?.length === 1 &&
-        matchedTipe12?.sebaran_box[0].jumlah === 3 &&
-        matchedTipe12?.sebaran_box[0].total_meter === 2400,
+        matchedProd12?.stok_tersedia === 3 &&
+        matchedProd12?.stok_total === 3 &&
+        matchedProd12?.cable_summary?.total_meter === 2400 &&
+        matchedProd12?.cable_summary?.roll_utuh === 2 &&
+        matchedProd12?.cable_summary?.roll_terbuka === 1 &&
+        matchedProd12?.cable_summary?.roll_habis === 1 &&
+        matchedProd12?.sebaran_box?.length === 1 &&
+        matchedProd12?.sebaran_box[0].jumlah === 3 &&
+        matchedProd12?.sebaran_box[0].total_meter === 2400,
       `Katalog stok utama = 3 roll (2 utuh + 1 terbuka, HABIS tidak dihitung), sub-info total_meter = 2400 m`
     );
 
@@ -824,11 +797,10 @@ async function runTests() {
       `Box total_item & total_items hanya hitung 3 roll aktif (HABIS dikeluarkan); getRollStockCount=3, getStock(meter)=2400`
     );
 
-    // WA threshold test in Roll unit: threshold = 5 rolls, stock = 3 rolls (2400 m!) -> MENIPIS!
     await WhatsappAlertService.setThreshold(
       {
-        level: 'tipe',
-        targetId: t12.id,
+        level: 'produk',
+        targetId: p12.id,
         lowStockThreshold: 5,
         earlyWarningThreshold: 8,
       },
@@ -837,7 +809,7 @@ async function runTests() {
     await WhatsappAlertService.resetCooldownForTesting();
 
     const matrix12 = await WhatsappAlertService.getDetailedThresholdMatrix();
-    const matrixEntry12 = matrix12.find((m) => m.tipeId === t12.id);
+    const matrixEntry12 = matrix12.find((m) => m.produkId === p12.id);
     const evalSummary12 = await WhatsappAlertService.evaluateStockAlerts();
     const evalLowEntry12 = evalSummary12.lowStock.find((e) => e.sku === `RM-${suffix}`);
     const capturedWa12: Array<{ target: string; message: string }> = [];
@@ -847,7 +819,7 @@ async function runTests() {
         return { success: true, details: 'Mock sent OK' };
       },
     };
-    const waNotify12 = await WhatsappAlertService.evaluateAndNotifyCable(t12.id, {
+    const waNotify12 = await WhatsappAlertService.evaluateAndNotifyCable(p12.id, {
       triggerSource: 'Uji Ambang Roll Kabel',
       customProvider: mockProvider12,
     });
@@ -868,15 +840,14 @@ async function runTests() {
       'WA Matrix, Consolidated Alert, & Cable Alert menilai ambang dengan satuan Roll (3 <= 5 -> MENIPIS walau 2400m) serta menampilkan sub-info meter'
     );
 
-    // Technician Bag Checklist must stay in METERS (150m > 3 rolls would fail if Bag mistakenly checked Roll count!)
     const bag12 = await BagService.createBag({
       namaTas: `Tas Kabel Uji ${suffix}`,
       keterangan: 'Tas kerja instalasi kabel',
-      items: [{ tipe_id: t12.id, jumlah: 150 }],
+      items: [{ produk_id: p12.id, jumlah: 150 }],
       userId: adminId,
       userName: 'Admin',
     });
-    const bagCableEntry = bag12.items.find((b) => b.tipe_id === t12.id);
+    const bagCableEntry = bag12.items.find((b) => b.produk_id === p12.id);
     const removedRequestsRes = await httpReq(baseUrl, 'GET', '/api/requests', adminBearer);
     assert(
       bagCableEntry?.stok_tersedia === 2400 &&
@@ -891,10 +862,13 @@ async function runTests() {
     //              Whole-Roll UTUH Issue API, TERBUKA Rejection & Weekly Report
     // =========================================================================
     console.log('\n[13] Normalisasi Feed Masuk/Keluar Roll vs Meter, Fallback Riwayat Lama, & Keluar Roll Utuh:');
-    const t13 = await CatalogService.createTipe(
+    const p13 = await CatalogService.createProduk(
       {
-        produk_id: prodRollTest.id,
-        nama_tipe: `RollOutFeed-${suffix}`,
+        jenis_id: cat.id,
+        nama: `Dropcore RollOutFeed-${suffix}`,
+        kategori: 'fast_moving',
+        kategori_barang: 'Barang Habis Pakai',
+        tipe_stok: 'roll',
         sumber_id: 'otomatis',
         mode_stok: 'roll_meter',
         prefix_id: `ROF-${suffix}`,
@@ -908,7 +882,7 @@ async function runTests() {
     const rollCode3 = `ROF-${suffix}-3`;
 
     const addRes13 = await httpReq(baseUrl, 'POST', '/api/stock/cable/in', adminBearer, {
-      tipe_id: t13.id,
+      produk_id: p13.id,
       box_id: box13.id,
       roll_count: 3,
       roll_length: 1000,
@@ -917,7 +891,6 @@ async function runTests() {
     });
     assert(addRes13.status === 201 && addRes13.data.totalRolls === 3, 'Input 3 roll kabel via POST /api/stock/cable/in berhasil');
 
-    // Historical legacy IN row simulation (old log stored meters 3000 inside qty_total & null requested_meters)
     const legacyTxId = `tx-leg-${suffix}`;
     const legacyAktId = `AKT-LEG-${suffix}`;
     await executeQuery(
@@ -925,21 +898,20 @@ async function runTests() {
          id, id_aktivitas, aksi, pelaku_id, actor_id, actor_nama,
          recorded_by_id, recorded_by_nama, is_on_behalf,
          reference_type, reference_number, qty_total, tipe_mutasi,
-         cable_tipe_id, requested_meters, catatan, waktu, occurred_at, recorded_at
+         cable_produk_id, requested_meters, catatan, waktu, occurred_at, recorded_at
        ) VALUES (?, ?, 'tambah_roll_kabel', ?, ?, 'Admin', ?, 'Admin', 0, 'CABLE_ROLL_IN', ?, 3000, 'MASUK', ?, NULL, ?, NOW(), NOW(), NOW())`,
-      [legacyTxId, legacyAktId, adminId, adminId, `PO-LEG-${suffix}`, t13.id, `Legacy meter-in-qty ${suffix}`]
+      [legacyTxId, legacyAktId, adminId, adminId, adminId, `PO-LEG-${suffix}`, p13.id, `Legacy meter-in-qty ${suffix}`]
     );
     for (let i = 1; i <= 3; i++) {
       await executeQuery(
-        `INSERT INTO transaksi_detail (transaksi_id, tipe_id, item_id, kode_id, nama_snapshot, jumlah, status_sebelum, status_sesudah, is_demo)
+        `INSERT INTO transaksi_detail (transaksi_id, produk_id, item_id, kode_id, nama_snapshot, jumlah, status_sebelum, status_sesudah, is_demo)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [legacyTxId, t13.id, null, `LEG-R${i}-${suffix}`, `Dropcore Legacy ${suffix}`, 1000, null, 'UTUH (1000 m)', 0]
+        [legacyTxId, p13.id, null, `LEG-R${i}-${suffix}`, `Dropcore Legacy ${suffix}`, 1000, null, 'UTUH (1000 m)', 0]
       );
     }
 
-    // Consume 200m FIFO -> Roll 1 becomes TERBUKA (800m), Roll 2 & 3 remain UTUH (1000m)
     await CableStockService.consumeCable({
-      tipeId: t13.id,
+      produkId: p13.id,
       meters: 200,
       userId: adminId,
       actorName: 'Teknisi Lapangan',
@@ -947,7 +919,6 @@ async function runTests() {
       skipWaAlert: true,
     });
 
-    // Attempting whole-roll issue on TERBUKA Roll 1 must be rejected!
     const rejectOpenRoll = await httpReq(baseUrl, 'POST', '/api/stock/cable/out-rolls', adminBearer, {
       kode_ids: [rollCode1],
       recipient_destination: 'Lokasi Uji',
@@ -958,7 +929,6 @@ async function runTests() {
       'POST /api/stock/cable/out-rolls menolak roll berstatus TERBUKA dan mengarahkan ke Meter FIFO'
     );
 
-    // searchStockItems rejects TERBUKA roll while allowing UTUH roll
     const searchOpen13 = await StockService.searchStockItems(rollCode1);
     const searchUtuh13 = await StockService.searchStockItems(rollCode2);
     assert(
@@ -968,7 +938,6 @@ async function runTests() {
       'searchStockItems menandai roll TERBUKA sebagai non-selectable dan roll UTUH sebagai selectable'
     );
 
-    // Issue specific UTUH Roll 2
     const issueSpecific13 = await httpReq(baseUrl, 'POST', '/api/stock/cable/out-rolls', adminBearer, {
       kode_ids: [rollCode2],
       recipient_destination: 'ODC Timur',
@@ -981,9 +950,8 @@ async function runTests() {
       'POST /api/stock/cable/out-rolls berhasil mengeluarkan 1 roll UTUH spesifik (1000 m)'
     );
 
-    // Issue 1 more UTUH roll by tipe_id + roll_count + box_id
     const issueAuto13 = await httpReq(baseUrl, 'POST', '/api/stock/cable/out-rolls', adminBearer, {
-      tipe_id: t13.id,
+      produk_id: p13.id,
       box_id: box13.id,
       roll_count: 1,
       recipient_destination: 'ODC Barat',
@@ -993,10 +961,10 @@ async function runTests() {
       issueAuto13.status === 200 &&
         issueAuto13.data.totalRolls === 1 &&
         issueAuto13.data.rolls[0]?.kode_id === rollCode3,
-      'POST /api/stock/cable/out-rolls per tipe/box berhasil mengambil roll UTUH FIFO tersisa (Roll 3)'
+      'POST /api/stock/cable/out-rolls per produk/box berhasil mengambil roll UTUH FIFO tersisa (Roll 3)'
     );
 
-    const summary13 = await CableStockService.getCableSummaryByTipe(t13.id);
+    const summary13 = await CableStockService.getCableSummaryByProduk(p13.id);
     assert(
       summary13.roll_utuh === 0 &&
         summary13.roll_terbuka === 1 &&
@@ -1004,7 +972,6 @@ async function runTests() {
       `Setelah 200m terpakai + 2 roll utuh keluar, sisa stok 1 roll terbuka (800 m)`
     );
 
-    // Verify feed normalization (IN in Roll, Whole OUT in Roll, Meter OUT in Meter, & Legacy Fallback untouched in DB)
     const feed13 = await ActivityLogService.getTransactionsFeed({ limit: 50 });
     const txInNew = feed13.find((x) => x.id_aktivitas === addRes13.data.activityId);
     const txInLegacy = feed13.find((x) => x.id === legacyTxId);
@@ -1047,7 +1014,7 @@ async function runTests() {
     );
 
     console.log('\n================================================================');
-    console.log(`  HASIL TEST v1.3.1.5: ${passed} LULUS, ${failed} GAGAL`);
+    console.log(`  HASIL TEST v1.4.0 KABEL ROLL & METER: ${passed} LULUS, ${failed} GAGAL`);
     console.log('================================================================');
     if (failed > 0) process.exitCode = 1;
   } finally {

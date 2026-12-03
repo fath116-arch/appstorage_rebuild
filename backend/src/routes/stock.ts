@@ -1,6 +1,6 @@
 /**
- * Stock Router (Pencarian Item, Input Stok, Output Cart, Arsip, Restore, & Kondisi)
- * FieldOps IT — Single Canonical Model
+ * Stock Router (Pencarian Item, Input Stok, Output Cart, Arsip, Restore, Kondisi, & Kabel Roll/Meter)
+ * FieldOps IT v1.4.0 — Produk-Only Canonical Model
  */
 
 import express from 'express';
@@ -32,11 +32,33 @@ router.get('/check-id/:kode_id', requireAuth, async (req, res) => {
   }
 });
 
-router.get('/types/:id/items', requireAuth, async (req, res) => {
+router.get('/products/:id/items', requireAuth, async (req, res) => {
   try {
-    const tipeId = parseInt(String(req.params.id), 10);
+    const produkId = parseInt(String(req.params.id), 10);
+    if (!Number.isFinite(produkId) || produkId <= 0) {
+      return res.status(400).json({ success: false, message: 'ID produk tidak valid.' });
+    }
     const excludeRusak = req.query.exclude_rusak === 'true';
-    const data = await StockService.getItemsByTipe(tipeId, { excludeRusak });
+    const rawGroup = String(req.query.condition_group || 'all').toLowerCase();
+    const conditionGroup = rawGroup === 'normal' ? 'normal' : rawGroup === 'rusak' ? 'rusak' : 'all';
+    const status = req.query.status ? String(req.query.status) : undefined;
+    const search = req.query.search ? String(req.query.search) : undefined;
+    const includeExhausted = req.query.include_exhausted === 'true';
+    const page = req.query.page ? parseInt(String(req.query.page), 10) : 1;
+    const limit = req.query.limit ? parseInt(String(req.query.limit), 10) : 200;
+
+    const data = await StockService.getItemsByProduk(produkId, {
+      excludeRusak,
+      conditionGroup,
+      status,
+      search,
+      includeExhausted,
+      page,
+      limit
+    });
+    if (!data.produk) {
+      return res.status(404).json({ success: false, message: 'Produk tidak ditemukan.' });
+    }
     return res.json({ success: true, ...data });
   } catch (err: any) {
     return res.status(500).json({ success: false, message: err.message });
@@ -50,7 +72,7 @@ router.post(
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
       const {
-        tipe_id,
+        produk_id,
         box_id,
         kode_id,
         catatan,
@@ -59,16 +81,15 @@ router.post(
         actor_id,
         on_behalf_reason,
         occurred_at,
-        request_id,
         reference_number,
         recipient_destination
       } = req.body;
-      if (!tipe_id || !box_id || !kode_id) {
-        return res.status(400).json({ success: false, message: 'tipe_id, box_id, dan kode_id wajib diisi.' });
+      if (!produk_id || !box_id || !kode_id) {
+        return res.status(400).json({ success: false, message: 'produk_id, box_id, dan kode_id wajib diisi.' });
       }
 
       const result = await StockService.inputStokItemSingle({
-        tipe_id: Number(tipe_id),
+        produk_id: Number(produk_id),
         box_id: String(box_id),
         kode_id: String(kode_id),
         user_id: req.user!.id,
@@ -78,7 +99,6 @@ router.post(
         actorId: actor_id ? String(actor_id) : undefined,
         onBehalfReason: on_behalf_reason ? String(on_behalf_reason) : undefined,
         occurredAt: occurred_at ? String(occurred_at) : undefined,
-        requestId: request_id ? String(request_id) : undefined,
         referenceNumber: reference_number ? String(reference_number) : undefined,
         recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
         kondisi,
@@ -100,7 +120,7 @@ router.post(
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
       const {
-        tipe_id,
+        produk_id,
         box_id,
         kode_ids,
         auto_count,
@@ -109,16 +129,15 @@ router.post(
         actor_id,
         on_behalf_reason,
         occurred_at,
-        request_id,
         reference_number,
         recipient_destination
       } = req.body;
-      if (!tipe_id || !box_id) {
-        return res.status(400).json({ success: false, message: 'tipe_id dan box_id wajib diisi.' });
+      if (!produk_id || !box_id) {
+        return res.status(400).json({ success: false, message: 'produk_id dan box_id wajib diisi.' });
       }
 
       const result = await StockService.inputStokItemBulk({
-        tipe_id: Number(tipe_id),
+        produk_id: Number(produk_id),
         box_id: String(box_id),
         kode_ids,
         auto_count: auto_count ? Number(auto_count) : undefined,
@@ -129,7 +148,6 @@ router.post(
         actorId: actor_id ? String(actor_id) : undefined,
         onBehalfReason: on_behalf_reason ? String(on_behalf_reason) : undefined,
         occurredAt: occurred_at ? String(occurred_at) : undefined,
-        requestId: request_id ? String(request_id) : undefined,
         referenceNumber: reference_number ? String(reference_number) : undefined,
         recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
         catatan,
@@ -150,23 +168,22 @@ router.post(
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
       const {
-        tipe_id,
+        produk_id,
         box_id,
         jumlah,
         catatan,
         actor_id,
         on_behalf_reason,
         occurred_at,
-        request_id,
         reference_number,
         recipient_destination
       } = req.body;
-      if (!tipe_id || !box_id || !jumlah) {
-        return res.status(400).json({ success: false, message: 'tipe_id, box_id, dan jumlah wajib diisi.' });
+      if (!produk_id || !box_id || !jumlah) {
+        return res.status(400).json({ success: false, message: 'produk_id, box_id, dan jumlah wajib diisi.' });
       }
 
       const result = await StockService.inputStokJumlah({
-        tipe_id: Number(tipe_id),
+        produk_id: Number(produk_id),
         box_id: String(box_id),
         jumlah: Number(jumlah),
         user_id: req.user!.id,
@@ -176,7 +193,6 @@ router.post(
         actorId: actor_id ? String(actor_id) : undefined,
         onBehalfReason: on_behalf_reason ? String(on_behalf_reason) : undefined,
         occurredAt: occurred_at ? String(occurred_at) : undefined,
-        requestId: request_id ? String(request_id) : undefined,
         referenceNumber: reference_number ? String(reference_number) : undefined,
         recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
         catatan
@@ -198,7 +214,7 @@ router.post(
       const {
         kode_id,
         item_id,
-        tipe_id,
+        produk_id,
         box_id,
         jumlah,
         catatan,
@@ -206,14 +222,13 @@ router.post(
         actor_id,
         on_behalf_reason,
         occurred_at,
-        request_id,
         reference_number,
         recipient_destination
       } = req.body;
       const result = await StockService.barangKeluarSingle({
         kodeId: kode_id ? String(kode_id) : undefined,
         itemId: item_id ? String(item_id) : undefined,
-        tipeId: tipe_id ? Number(tipe_id) : undefined,
+        produkId: produk_id ? Number(produk_id) : undefined,
         boxId: box_id ? String(box_id) : undefined,
         jumlah: jumlah ? Number(jumlah) : undefined,
         userId: req.user!.id,
@@ -223,7 +238,6 @@ router.post(
         actorId: actor_id ? String(actor_id) : undefined,
         onBehalfReason: on_behalf_reason ? String(on_behalf_reason) : undefined,
         occurredAt: occurred_at ? String(occurred_at) : undefined,
-        requestId: request_id ? String(request_id) : undefined,
         referenceNumber: reference_number ? String(reference_number) : undefined,
         recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
         catatan: catatan ? String(catatan) : undefined,
@@ -249,7 +263,6 @@ router.post(
         actor_id,
         on_behalf_reason,
         occurred_at,
-        request_id,
         reference_number,
         recipient_destination
       } = req.body;
@@ -257,8 +270,16 @@ router.post(
         return res.status(400).json({ success: false, message: 'Array items wajib diisi.' });
       }
 
+      const normalizedItems = items.map((e: any) => ({
+        kodeId: e.kodeId || e.kode_id,
+        itemId: e.itemId || e.item_id,
+        produkId: e.produkId || e.produk_id ? Number(e.produkId || e.produk_id) : undefined,
+        boxId: e.boxId || e.box_id,
+        jumlah: e.jumlah !== undefined ? Number(e.jumlah) : undefined
+      }));
+
       const result = await StockService.barangKeluarBulk({
-        items,
+        items: normalizedItems,
         userId: req.user!.id,
         recordedById: req.user!.id,
         recordedByName: req.user!.name,
@@ -266,7 +287,6 @@ router.post(
         actorId: actor_id ? String(actor_id) : undefined,
         onBehalfReason: on_behalf_reason ? String(on_behalf_reason) : undefined,
         occurredAt: occurred_at ? String(occurred_at) : undefined,
-        requestId: request_id ? String(request_id) : undefined,
         referenceNumber: reference_number ? String(reference_number) : undefined,
         recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
         catatan: catatan ? String(catatan) : undefined,
@@ -450,7 +470,7 @@ router.delete(
     try {
       const rawEntries = Array.isArray(req.body?.entries) ? req.body.entries : [];
       const entries = rawEntries.map((e: any) => ({
-        tipe_id: Number(e.tipe_id),
+        produk_id: Number(e.produk_id),
         box_id: String(e.box_id || '').trim(),
         jumlah: e.jumlah !== undefined ? Number(e.jumlah) : undefined
       }));
@@ -460,7 +480,7 @@ router.delete(
         return res.status(400).json({ success: false, message: preCheck.message || 'Stok jumlah terpilih tidak dapat dihapus.' });
       }
 
-      const targetKeys = preCheck.validated.map(v => `${v.tipe_id}:${v.box_id}`).sort();
+      const targetKeys = preCheck.validated.map(v => `${v.produk_id}:${v.box_id}`).sort();
       const targetId = `bulk:${targetKeys.join(',')}`;
       const confirmationToken = (req.headers['x-confirmation-token'] as string) || req.body?.confirmation_token;
       const validation = await ConfirmationService.consumeConfirmationToken(
@@ -496,16 +516,16 @@ router.delete(
   requireFeature('catalog_manage'),
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
-      const tipeId = Number(req.body?.tipe_id);
+      const produkId = Number(req.body?.produk_id);
       const boxId = String(req.body?.box_id || '').trim();
-      const jumlah = req.body?.jumlah !== undefined ? Number(req.body.jumlah) : undefined;
+      const jumlah = req.body?.jumlah !== undefined ? Number(req.body?.jumlah) : undefined;
 
-      const preCheck = await StockService.canDeleteStokJumlah(tipeId, boxId, jumlah);
+      const preCheck = await StockService.canDeleteStokJumlah(produkId, boxId, jumlah);
       if (!preCheck.canDelete) {
         return res.status(400).json({ success: false, message: preCheck.message || 'Stok jumlah tidak dapat dihapus.' });
       }
 
-      const targetId = `${tipeId}:${boxId}`;
+      const targetId = `${produkId}:${boxId}`;
       const confirmationToken = (req.headers['x-confirmation-token'] as string) || req.body?.confirmation_token;
       const validation = await ConfirmationService.consumeConfirmationToken(
         confirmationToken,
@@ -523,7 +543,7 @@ router.delete(
         });
       }
 
-      const result = await StockService.deleteStokJumlah(tipeId, boxId, req.user!.id, jumlah);
+      const result = await StockService.deleteStokJumlah(produkId, boxId, req.user!.id, jumlah);
       if (!result.success) {
         return res.status(400).json(result);
       }
@@ -548,21 +568,21 @@ router.post(
 
       const {
         item_ids,
-        tipe_asal_id,
+        produk_asal_id,
         box_asal_id,
         jumlah,
         box_tujuan_id,
-        tipe_tujuan_id,
+        produk_tujuan_id,
         catatan
       } = req.body;
 
       const result = await StockService.pindahUnit({
         itemIds: Array.isArray(item_ids) ? item_ids.map(String) : undefined,
-        tipeAsalId: tipe_asal_id ? Number(tipe_asal_id) : undefined,
+        produkAsalId: produk_asal_id ? Number(produk_asal_id) : undefined,
         boxAsalId: box_asal_id ? String(box_asal_id) : undefined,
         jumlah: jumlah ? Number(jumlah) : undefined,
         boxTujuanId: box_tujuan_id ? String(box_tujuan_id) : undefined,
-        tipeTujuanId: tipe_tujuan_id ? Number(tipe_tujuan_id) : undefined,
+        produkTujuanId: produk_tujuan_id ? Number(produk_tujuan_id) : undefined,
         userId: req.user!.id,
         recordedById: req.user!.id,
         recordedByName: req.user!.name,
@@ -580,11 +600,11 @@ router.post(
 // CABLE STOCK MANAGEMENT (MODE_STOK = 'roll_meter')
 // ============================================================================
 
-router.get('/cable/types/:tipeId/rolls', requireAuth, async (req, res) => {
+router.get('/cable/products/:produkId/rolls', requireAuth, async (req, res) => {
   try {
-    const tipeId = parseInt(String(req.params.tipeId), 10);
-    if (!Number.isFinite(tipeId) || tipeId <= 0) {
-      return res.status(400).json({ success: false, message: 'tipeId tidak valid.' });
+    const produkId = parseInt(String(req.params.produkId), 10);
+    if (!Number.isFinite(produkId) || produkId <= 0) {
+      return res.status(400).json({ success: false, message: 'produkId tidak valid.' });
     }
     const includeExhausted =
       req.query.include_exhausted !== undefined
@@ -592,7 +612,7 @@ router.get('/cable/types/:tipeId/rolls', requireAuth, async (req, res) => {
         : req.query.include_habis !== undefined
           ? req.query.include_habis === 'true'
           : true;
-    const data = await CableStockService.listCableRollsByTipe(tipeId, { includeExhausted });
+    const data = await CableStockService.listCableRollsByProduk(produkId, { includeExhausted });
     return res.json({ success: true, ...data });
   } catch (err: any) {
     return res.status(400).json({ success: false, message: err.message });
@@ -616,7 +636,7 @@ router.post(
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
       const {
-        tipe_id,
+        produk_id,
         box_id,
         roll_count,
         roll_length_meters,
@@ -627,8 +647,8 @@ router.post(
         on_behalf_reason,
         occurred_at
       } = req.body;
-      if (!tipe_id || !box_id) {
-        return res.status(400).json({ success: false, message: 'tipe_id dan box_id wajib diisi.' });
+      if (!produk_id || !box_id) {
+        return res.status(400).json({ success: false, message: 'produk_id dan box_id wajib diisi.' });
       }
       const parsedLength =
         roll_length_meters !== undefined && roll_length_meters !== null
@@ -637,7 +657,7 @@ router.post(
             ? Number(roll_length)
             : undefined;
       const result = await CableStockService.addCableRolls({
-        tipeId: Number(tipe_id),
+        produkId: Number(produk_id),
         boxId: String(box_id),
         rollCount: roll_count ? Number(roll_count) : undefined,
         rollLength: parsedLength,
@@ -666,21 +686,20 @@ router.post(
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
       const {
-        tipe_id,
+        produk_id,
         meters,
         catatan,
         actor_id,
         actor_name,
         on_behalf_reason,
         occurred_at,
-        recipient_destination,
-        request_id
+        recipient_destination
       } = req.body;
-      if (!tipe_id || !meters || Number(meters) <= 0) {
-        return res.status(400).json({ success: false, message: 'tipe_id dan panjang meter (> 0) wajib diisi.' });
+      if (!produk_id || !meters || Number(meters) <= 0) {
+        return res.status(400).json({ success: false, message: 'produk_id dan panjang meter (> 0) wajib diisi.' });
       }
       const result = await CableStockService.consumeCable({
-        tipeId: Number(tipe_id),
+        produkId: Number(produk_id),
         meters: Number(meters),
         userId: req.user!.id,
         actorId: actor_id ? String(actor_id) : req.user!.id,
@@ -690,10 +709,9 @@ router.post(
         recordedByRole: req.user!.role,
         onBehalfReason: on_behalf_reason ? String(on_behalf_reason) : undefined,
         occurredAt: occurred_at ? String(occurred_at) : undefined,
-        requestId: request_id ? String(request_id) : null,
         recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
         catatan: catatan ? String(catatan) : undefined,
-        source: request_id ? 'REQUEST' : 'MANUAL'
+        source: 'MANUAL'
       });
       return res.json(result);
     } catch (err: any) {
@@ -709,7 +727,7 @@ router.post(
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
       const {
-        tipe_id,
+        produk_id,
         box_id,
         roll_count,
         item_ids,
@@ -720,11 +738,10 @@ router.post(
         on_behalf_reason,
         occurred_at,
         reference_number,
-        recipient_destination,
-        request_id
+        recipient_destination
       } = req.body;
       const result = await CableStockService.issueWholeRolls({
-        tipeId: tipe_id ? Number(tipe_id) : undefined,
+        produkId: produk_id ? Number(produk_id) : undefined,
         boxId: box_id ? String(box_id) : undefined,
         rollCount: roll_count !== undefined && roll_count !== null ? Number(roll_count) : undefined,
         itemIds: Array.isArray(item_ids) ? item_ids.map(String) : undefined,
@@ -737,7 +754,6 @@ router.post(
         recordedByRole: req.user!.role,
         onBehalfReason: on_behalf_reason ? String(on_behalf_reason) : undefined,
         occurredAt: occurred_at ? String(occurred_at) : undefined,
-        requestId: request_id ? String(request_id) : null,
         referenceNumber: reference_number ? String(reference_number) : undefined,
         recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
         catatan: catatan ? String(catatan) : undefined
@@ -853,8 +869,8 @@ router.post(
 
 router.get('/cable/alerts/deficit', requireAuth, async (req, res) => {
   try {
-    const tipeId = req.query.tipe_id ? parseInt(String(req.query.tipe_id), 10) : undefined;
-    const alerts = await CableStockService.listDeficitAlerts(tipeId);
+    const produkId = req.query.produk_id ? parseInt(String(req.query.produk_id), 10) : undefined;
+    const alerts = await CableStockService.listDeficitAlerts(produkId);
     return res.json({ success: true, alerts });
   } catch (err: any) {
     return res.status(500).json({ success: false, message: err.message });

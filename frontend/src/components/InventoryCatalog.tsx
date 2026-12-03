@@ -7,8 +7,8 @@ import React from 'react';
 import { CatalogV2Manager } from './catalog/CatalogV2Manager';
 
 interface InventoryCatalogProps {
-  onOpenStockIn?: (item?: { kode_id?: string; tipe_id?: number }) => void;
-  onOpenStockOut?: (item?: { kode_id?: string; tipe_id?: number }) => void;
+  onOpenStockIn?: (item?: { kode_id?: string; produk_id?: number }) => void;
+  onOpenStockOut?: (item?: { kode_id?: string; produk_id?: number }) => void;
   onOpenRestore?: () => void;
 }
 

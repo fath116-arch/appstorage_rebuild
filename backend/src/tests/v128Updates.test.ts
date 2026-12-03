@@ -1,12 +1,12 @@
 /**
- * Test Suite: FieldOps IT Inventory v1.2.8 Updates
+ * Test Suite: FieldOps IT Inventory v1.2.8 -> v1.4.0 Updates
  * Covers:
  * 1. Closed public registration (login-only page; POST /api/auth/register -> 403)
- * 2. Unified 3-role RBAC (warehouse_admin/supervisor -> admin; superadmin -> developer) & Admin user scope limits
- * 3. Developer-only per-account feature sliders (PUT /api/auth/users/:id/features & requireFeature enforcement)
- * 4. Developer-only Dual WhatsApp Gateways (gateway1/gateway2 ON/OFF, failover/parallel, Admin isolation)
+ * 2. Unified 3-role RBAC & Admin user scope limits
+ * 3. Developer-only per-account feature sliders
+ * 4. Developer-only Dual WhatsApp Gateways
  * 5. Multi-select bulk delete + "delete" Tier-3 confirmation across Produk, Kategori, Atribut, Box, & Item Fisik
- * 6. Excel (.xlsx/.csv) & Public Google Spreadsheet import (template, URL parsing, preview validation, atomic commit)
+ * 6. Excel (.xlsx/.csv) & Public Google Spreadsheet import (v1.4.0 Produk-only columns)
  */
 
 import http from 'http';
@@ -61,10 +61,10 @@ async function httpJson(
 
 async function runV128Tests() {
   console.log('================================================================');
-  console.log('  FIELDOPS IT v1.2.8 - COMPREHENSIVE UPDATE TEST SUITE');
+  console.log('  FIELDOPS IT - COMPREHENSIVE RBAC, BULK DELETE & IMPORT SUITE');
   console.log('================================================================\n');
 
-  await initDatabase();
+  await initDatabase({ forceMemory: true });
 
   const app = express();
   app.use(express.json({ limit: '15mb' }));
@@ -208,7 +208,6 @@ async function runV128Tests() {
     });
     assert(techEditFeatures.status === 403, 'Teknisi ditolak (403) mengakses PUT /api/auth/users/:id/features');
 
-    // Developer turns OFF catalog_import for Admin -> Admin gets 403 on /api/import/template
     const disableImportRes = await httpJson(baseUrl, 'PUT', `/api/auth/users/${adminId}/features`, devSess.accessToken, {
       featurePermissions: { catalog_import: false }
     });
@@ -217,7 +216,6 @@ async function runV128Tests() {
     const blockedImportRes = await httpJson(baseUrl, 'GET', '/api/import/template', admSess.accessToken);
     assert(blockedImportRes.status === 403, 'Middleware requireFeature("catalog_import") menolak Admin (403) setelah saklar dimatikan');
 
-    // Developer grants catalog_manage to Technician -> Technician passes requireFeature('catalog_manage')
     const grantTechRes = await httpJson(baseUrl, 'PUT', `/api/auth/users/${techId}/features`, devSess.accessToken, {
       featurePermissions: { catalog_manage: true }
     });
@@ -229,7 +227,6 @@ async function runV128Tests() {
     });
     assert(techBoxCreate.status === 201 && techBoxCreate.data?.success === true, 'Teknisi dengan saklar catalog_manage ON diizinkan membuat Storage Box');
 
-    // Reset back to role defaults
     const resetAdminRes = await httpJson(baseUrl, 'PUT', `/api/auth/users/${adminId}/features`, devSess.accessToken, {
       resetToDefault: true
     });
@@ -327,16 +324,28 @@ async function runV128Tests() {
       atributs: [{ kode: `atr_b_${suffix}`, nama: 'Attr Bulk B', tipe_isian: 'teks', wajib: false, urutan: 1, masuk_nama: false }]
     }, devId);
 
-    const prod1 = await CatalogService.createProduk({ jenis_id: jenisA.id, nama: `Prod Bulk 1 ${suffix}`, kategori: 'fast_moving' }, devId);
-    const prod2 = await CatalogService.createProduk({ jenis_id: jenisB.id, nama: `Prod Bulk 2 ${suffix}`, kategori: 'fast_moving' }, devId);
-    const tipe1 = await CatalogService.createTipe({ produk_id: prod1.id, sumber_id: 'manual', nilai_atribut: [] }, devId);
+    const prod1 = await CatalogService.createProduk({
+      jenis_id: jenisA.id,
+      nama: `Prod Bulk 1 ${suffix}`,
+      kategori: 'fast_moving',
+      sumber_id: 'manual',
+      mode_stok: 'per_id'
+    }, devId);
+    const prod2 = await CatalogService.createProduk({
+      jenis_id: jenisB.id,
+      nama: `Prod Bulk 2 ${suffix}`,
+      kategori: 'fast_moving',
+      sumber_id: 'manual',
+      mode_stok: 'per_id'
+    }, devId);
+
     const box1 = await StockService.createBox(`BOX-B1-${suffix}`, 'Box Bulk 1', devId);
     const box2 = await StockService.createBox(`BOX-B2-${suffix}`, 'Box Bulk 2', devId);
 
     const snBulk1 = `SN-BK1-${suffix}`;
     const snBulk2 = `SN-BK2-${suffix}`;
     const snSingle = `SN-SGL-${suffix}`;
-    await StockService.inputStokItemBulk({ tipe_id: tipe1.id, box_id: box1.id, kode_ids: [snBulk1, snBulk2, snSingle], user_id: devId });
+    await StockService.inputStokItemBulk({ produk_id: prod1.id, box_id: box1.id, kode_ids: [snBulk1, snBulk2, snSingle], user_id: devId });
     const itemBulk1 = (await StockService.checkDuplicateKodeId(snBulk1)).item!;
     const itemBulk2 = (await StockService.checkDuplicateKodeId(snBulk2)).item!;
     const itemSingle = (await StockService.checkDuplicateKodeId(snSingle)).item!;
@@ -455,11 +464,10 @@ async function runV128Tests() {
     assert(jenisBulkDel.status === 200 && jenisBulkDel.data?.deletedCount === 2, 'Hapus massal Kategori/Jenis (2 kategori) berhasil dengan konfirmasi "delete"');
 
     // ------------------------------------------------------------------
-    // 6. Excel (.xlsx/.csv) & Google Spreadsheet Import
+    // 6. Excel (.xlsx/.csv) & Google Spreadsheet Import (v1.4.0 Produk-Only Columns)
     // ------------------------------------------------------------------
     console.log('\n[6] Impor Katalog, Box & Stok Awal (Excel / CSV / Google Spreadsheet):');
 
-    // (a) Template download & sheet verification
     const tplRes = await httpJson(baseUrl, 'GET', '/api/import/template', admSess.accessToken);
     assert(tplRes.status === 200 && Boolean(tplRes.rawBuffer && tplRes.rawBuffer.length > 1000), 'GET /api/import/template mengunduh file .xlsx valid');
     const tplWb = new ExcelJS.Workbook();
@@ -469,7 +477,6 @@ async function runV128Tests() {
       'Template Excel memiliki sheet Data_Barang dan Panduan_Isi'
     );
 
-    // (b) parseGoogleSheetUrl helper validation
     const parsedSheet = parseGoogleSheetUrl('https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/edit#gid=456789');
     assert(
       parsedSheet.sheetId === '1AbCdEfGhIjKlMnOpQrStUvWxYz' &&
@@ -486,18 +493,17 @@ async function runV128Tests() {
     }
     assert(invalidSheetRejected, 'parseGoogleSheetUrl menolak URL bukan Google Spreadsheet');
 
-    // (c) CSV Preview + validation (both valid rows and duplicate SN / invalid rows)
     const csvContent = [
-      'Kategori,Produk,Kategori_Barang,Perputaran,Satuan,Tipe_Varian,Sumber_ID,Prefix_ID,Kode_Box,Stok_Awal,Daftar_Serial_Number',
-      `Kabel Uji ${suffix},Kabel UTP Cat6 ${suffix},Barang Habis Pakai,fast_moving,roll,305m Outdoor,tanpa_id,,BOX-IMP-${suffix},4,`,
-      `Perangkat Uji ${suffix},ONT Dualband ${suffix},Alat,recycle,unit,GPON 4P,scan_sn,ONT-${suffix},BOX-IMP-${suffix},2,SNIMP${suffix}A;SNIMP${suffix}B`,
-      `Perangkat Uji ${suffix},ONT Duplikat ${suffix},Alat,recycle,unit,GPON Err,scan_sn,ONT-ERR,BOX-IMP-${suffix},1,SNIMP${suffix}A`
+      'Kategori,Produk,Kategori_Barang,Perputaran,Satuan,Mode_Stok,Panjang_Roll_Meter,Sumber_ID,Prefix_ID,Pola_ID,Kode_Box,Stok_Awal,Daftar_Serial_Number',
+      `Kabel Uji ${suffix},Konektor UTP Cat6 ${suffix},Barang Habis Pakai,fast_moving,pcs,jumlah,,tanpa_id,,,BOX-IMP-${suffix},4,`,
+      `Perangkat Uji ${suffix},ONT Dualband ${suffix},Alat,recycle,unit,per_id,,scan_sn,ONT-${suffix},,BOX-IMP-${suffix},2,SNIMP${suffix}A;SNIMP${suffix}B`,
+      `Perangkat Uji ${suffix},ONT Duplikat ${suffix},Alat,recycle,unit,per_id,,scan_sn,ONT-ERR,,BOX-IMP-${suffix},1,SNIMP${suffix}A`
     ].join('\n');
     const csvBase64 = Buffer.from(csvContent, 'utf-8').toString('base64');
 
     const previewRes = await httpJson(baseUrl, 'POST', '/api/import/preview', admSess.accessToken, {
       sourceType: 'file',
-      fileName: 'data_uji_v128.csv',
+      fileName: 'data_uji_v140.csv',
       fileBase64: csvBase64,
       conflictMode: 'add_stock_only'
     });
@@ -509,25 +515,22 @@ async function runV128Tests() {
       'POST /api/import/preview CSV memvalidasi 2 baris valid dan mendeteksi 1 baris SN duplikat'
     );
 
-    // (d) Commit valid rows via HTTP endpoint
     const validRows = previewRes.data.preview.rows.filter((r: any) => r.rowState !== 'error');
     const commitRes = await httpJson(baseUrl, 'POST', '/api/import/commit', admSess.accessToken, {
       rows: validRows,
       conflictMode: 'add_stock_only',
-      sourceLabel: 'data_uji_v128.csv'
+      sourceLabel: 'data_uji_v140.csv'
     });
     assert(
       commitRes.status === 201 &&
       commitRes.data?.success === true &&
       commitRes.data?.createdJenis === 2 &&
       commitRes.data?.createdProduk === 2 &&
-      commitRes.data?.createdTipe === 2 &&
       commitRes.data?.createdBoxes === 1 &&
       commitRes.data?.addedStockUnits === 6,
-      'POST /api/import/commit membuat 2 Kategori, 2 Produk, 2 Tipe, 1 Box, & 6 unit stok awal secara atomik'
+      'POST /api/import/commit membuat 2 Kategori, 2 Produk, 1 Box, & 6 unit stok awal secara atomik'
     );
 
-    // Verify imported items actually exist in StockService
     const checkSnA = await StockService.checkDuplicateKodeId(`SNIMP${suffix}A`);
     const checkSnB = await StockService.checkDuplicateKodeId(`SNIMP${suffix}B`);
     assert(
@@ -535,14 +538,13 @@ async function runV128Tests() {
       'Item ber-SN hasil impor tersimpan aktif di Box tujuan (BOX-IMP)'
     );
 
-    // (e) Re-preview with skip_existing detects existing catalog variant
     const skipPreviewRes = await ImportService.previewImport({
       sourceType: 'file',
       fileName: 'recheck.csv',
       fileBase64: Buffer.from(
         [
-          'Kategori,Produk,Kategori_Barang,Perputaran,Satuan,Tipe_Varian,Sumber_ID,Prefix_ID,Kode_Box,Stok_Awal,Daftar_Serial_Number',
-          `Kabel Uji ${suffix},Kabel UTP Cat6 ${suffix},Barang Habis Pakai,fast_moving,roll,305m Outdoor,tanpa_id,,BOX-IMP-${suffix},2,`
+          'Kategori,Produk,Kategori_Barang,Perputaran,Satuan,Mode_Stok,Panjang_Roll_Meter,Sumber_ID,Prefix_ID,Pola_ID,Kode_Box,Stok_Awal,Daftar_Serial_Number',
+          `Kabel Uji ${suffix},Konektor UTP Cat6 ${suffix},Barang Habis Pakai,fast_moving,pcs,jumlah,,tanpa_id,,,BOX-IMP-${suffix},2,`
         ].join('\n'),
         'utf-8'
       ).toString('base64'),
@@ -550,7 +552,7 @@ async function runV128Tests() {
     });
     assert(
       skipPreviewRes.rows[0]?.rowState === 'skip' && skipPreviewRes.existingCatalogItems === 1,
-      'Mode konflik skip_existing menandai varian katalog yang sudah ada sebagai skip'
+      'Mode konflik skip_existing menandai produk katalog yang sudah ada sebagai skip'
     );
   } catch (err) {
     console.error('Fatal error in v128Updates.test.ts:', err);
@@ -560,7 +562,7 @@ async function runV128Tests() {
   }
 
   console.log('\n================================================================');
-  console.log(`  HASIL TEST v1.2.8: ${passed} LULUS, ${failed} GAGAL`);
+  console.log(`  HASIL TEST v1.2.8/v1.4.0: ${passed} LULUS, ${failed} GAGAL`);
   console.log('================================================================\n');
   process.exit(failed === 0 ? 0 : 1);
 }

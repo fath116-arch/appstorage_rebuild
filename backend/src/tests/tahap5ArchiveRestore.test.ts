@@ -1,6 +1,6 @@
 /**
- * Unit & Integration Test — Tahap 5: Barang Keluar, Arsip, & Restore
- * FieldOps Inventory v2
+ * Unit & Integration Test — Tahap 5: Barang Keluar, Arsip, & Restore (Produk-Only)
+ * FieldOps Inventory v1.4.0
  */
 
 import { CatalogService } from '../services/catalogService';
@@ -10,7 +10,7 @@ import { initDatabase } from '../db/database';
 
 async function runTahap5Tests() {
   console.log('=== STARTING TAHAP 5 BARANG KELUAR, ARSIP, & RESTORE SUITE ===\n');
-  await initDatabase();
+  await initDatabase({ forceMemory: true });
   let passed = 0;
   let total = 0;
 
@@ -26,9 +26,9 @@ async function runTahap5Tests() {
   }
 
   try {
-    const user = { id: 'usr-admin-demo', username: 'admin', role: 'admin' };
+    const user = { id: 'usr-admin-01', username: 'admin', role: 'admin' };
 
-    // 1. Setup Jenis & Produk & Tipe
+    // 1. Setup Jenis & Produk (per_id & tanpa_id)
     const testJenis = await CatalogService.createJenis({
       nama: `Jenis T5 ${Date.now()}`,
       sumber_id_bawaan: 'manual',
@@ -38,26 +38,18 @@ async function runTahap5Tests() {
       ]
     }, user.id);
 
-    const testProd = await CatalogService.createProduk({
+    const testProdSn = await CatalogService.createProduk({
       jenis_id: testJenis.id,
-      nama: `Switch T5 ${Date.now()}`,
-      kategori: 'fast_moving'
+      nama: `Switch T5 Cisco ${Date.now()}`,
+      kategori: 'fast_moving',
+      sumber_id: 'manual'
     }, user.id);
 
-    const testTipe = await CatalogService.createTipe({
-      produk_id: testProd.id,
-      sumber_id: 'manual',
-      nilai_atribut: [
-        { atribut_id: testJenis.atributs![0].id, nilai_teks: 'Cisco' }
-      ]
-    }, user.id);
-
-    const testTipeJumlah = await CatalogService.createTipe({
-      produk_id: testProd.id,
-      sumber_id: 'tanpa_id',
-      nilai_atribut: [
-        { atribut_id: testJenis.atributs![0].id, nilai_teks: 'Generic' }
-      ]
+    const testProdJumlah = await CatalogService.createProduk({
+      jenis_id: testJenis.id,
+      nama: `Patchcord Generic T5 ${Date.now()}`,
+      kategori: 'fast_moving',
+      sumber_id: 'tanpa_id'
     }, user.id);
 
     // 2. Setup Box
@@ -69,21 +61,21 @@ async function runTahap5Tests() {
     const kodeId2 = `SN-T5-1002-${Date.now()}`;
 
     await StockService.inputStokItemSingle({
-      tipe_id: testTipe.id,
+      produk_id: testProdSn.id,
       box_id: boxA.id,
       kode_id: kodeId1,
       user_id: user.id
     });
 
     await StockService.inputStokItemSingle({
-      tipe_id: testTipe.id,
+      produk_id: testProdSn.id,
       box_id: boxA.id,
       kode_id: kodeId2,
       user_id: user.id
     });
 
     await StockService.inputStokJumlah({
-      tipe_id: testTipeJumlah.id,
+      produk_id: testProdJumlah.id,
       box_id: boxA.id,
       jumlah: 20,
       user_id: user.id
@@ -99,13 +91,12 @@ async function runTahap5Tests() {
     });
     assert(resOutSingle.success, 'Barang keluar tunggal item ber-ID berhasil');
 
-    // Cek item berstatus keluar
     const checkDup1 = await StockService.checkDuplicateKodeId(kodeId1);
     assert(checkDup1.exists && checkDup1.item?.status === 'keluar', 'Status item berubah menjadi KELUAR');
 
     // 5. Uji Barang Keluar Single (Stok Jumlah)
     const resOutJumlah = await StockService.barangKeluarSingle({
-      tipeId: testTipeJumlah.id,
+      produkId: testProdJumlah.id,
       boxId: boxA.id,
       jumlah: 5,
       userId: user.id,
@@ -125,7 +116,7 @@ async function runTahap5Tests() {
 
     // 7. Uji Restore - Pencegahan Duplikasi Item Aktif
     const resRestoreActive: any = await StockService.restoreItemFromArchive({
-      kodeId: kodeId2, // Masih AKTIF
+      kodeId: kodeId2,
       targetBoxId: boxB.id,
       userId: user.id,
       confirmProductMatched: true

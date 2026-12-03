@@ -1,5 +1,5 @@
 /**
- * Ticket Integration Router (v1.3.0.2 Contract)
+ * Ticket Integration Router (v1.4.0 Produk-Only Contract)
  * - Auto-Deduct & Refund with Per-Ticket Mutex, ticket_consumptions / ticket_idempotency, & 2-Phase Atomic Transactions
  * - Pure SHA-256 + crypto.timingSafeEqual API Key Auth, Expiry, Sliding Rate Limit (429)
  * - Tokenized Stock Search (including "modem/zte", SN, notes, boxes), Optional SN Listing, & Semantic Error Codes
@@ -259,7 +259,7 @@ async function recordTicketIntegrationLog(input: RecordTicketLogInput): Promise<
       ]
     );
   } catch {
-    // Non-blocking audit logging: jangan gagalkan operasi utama jika tabel log sedang bermasalah
+    // Non-blocking audit logging
   }
 }
 
@@ -291,7 +291,6 @@ async function authenticateApiKey(
     };
   }
 
-  // Pure SHA-256 lookup + constant-time buffer verification (zero plaintext fallback)
   const keyDigest = crypto.createHash('sha256').update(rawKey).digest();
   const keyHashHex = keyDigest.toString('hex');
 
@@ -391,16 +390,16 @@ async function authenticateApiKey(
   return { valid: true, keyRecord: matched };
 }
 
-async function getStockInTx(conn: DbTxConnection, tipeId: number): Promise<number> {
+async function getStockInTx(conn: DbTxConnection, produkId: number): Promise<number> {
   const showDemo = await isDemoModeEnabled();
   const demoFilter = demoModeSqlPredicate(undefined, showDemo);
   const sjRows = (await conn.query(
-    `SELECT COALESCE(SUM(GREATEST(0, jumlah - COALESCE(reserved_qty, 0))), 0) as total FROM stok_jumlah WHERE tipe_id = ?${demoFilter}`,
-    [tipeId]
+    `SELECT COALESCE(SUM(GREATEST(0, jumlah - COALESCE(reserved_qty, 0))), 0) as total FROM stok_jumlah WHERE produk_id = ?${demoFilter}`,
+    [produkId]
   )) as Array<{ total?: number | string }>;
   const itemRows = (await conn.query(
-    `SELECT COUNT(*) as total FROM item WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')${demoFilter}`,
-    [tipeId]
+    `SELECT COUNT(*) as total FROM item WHERE produk_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')${demoFilter}`,
+    [produkId]
   )) as Array<{ total?: number | string }>;
   return Number(sjRows?.[0]?.total || 0) + Number(itemRows?.[0]?.total || 0);
 }
@@ -492,7 +491,7 @@ interface ConsumeInput {
 interface LockedSnItemRow {
   id: string;
   kode_id: string;
-  tipe_id: number;
+  produk_id: number;
   box_id: string;
   status: string;
   kondisi?: string | null;
@@ -500,25 +499,26 @@ interface LockedSnItemRow {
   length_initial?: number | null;
   length_remaining?: number | null;
   kode_box?: string;
-  nama_tipe?: string;
   nama_produk?: string;
+  produk_nama?: string;
+  mode_stok?: string;
   tipe_stok?: string;
   is_demo?: boolean | number;
 }
 
-interface LockedTipeRow {
+interface LockedProdukRow {
   id: number;
-  nama_tipe: string;
+  nama: string;
+  produk_nama?: string;
   prefix_id?: string | null;
   mode_stok?: string;
   roll_length_default?: number | null;
   is_demo?: boolean | number;
-  produk_nama?: string;
   tipe_stok?: string;
 }
 
 interface LockedStokJumlahRow {
-  tipe_id: number;
+  produk_id: number;
   box_id: string;
   jumlah: number;
   reserved_qty?: number;
@@ -535,13 +535,13 @@ type PlannedConsumeOp =
       kind: 'ROLL_METER';
       sku: string;
       meters: number;
-      tipe: LockedTipeRow;
+      produk: LockedProdukRow;
     }
   | {
       kind: 'QUANTITY';
       sku: string;
       qty: number;
-      tipe: LockedTipeRow;
+      produk: LockedProdukRow;
       targetBox: { id: string; kode: string } | null;
       boxDeductions: Array<{ box_id: string; box_kode: string; take: number }>;
     };
@@ -590,7 +590,6 @@ async function executeTicketConsumption(
     );
   }
 
-  // Pre-validate item syntax before acquiring lock/transaction (decimal allowed here; integer enforced for non-cable in Phase 1)
   const normalizedItems = input.items.map((reqIt) => {
     const sku = String(reqIt?.sku || reqIt?.kode_id || '').trim();
     const rawQtyVal = reqIt?.quantity !== undefined ? reqIt.quantity : reqIt?.qty;
@@ -615,7 +614,7 @@ async function executeTicketConsumption(
     };
   });
 
-  const pendingCableAlerts: Array<{ tipeId: number; stokMinus: boolean; deficitMeters: number }> = [];
+  const pendingCableAlerts: Array<{ produkId: number; stokMinus: boolean; deficitMeters: number }> = [];
 
   const result = await withTicketLock(`CONSUME::${cleanTicketId.toUpperCase()}`, async () => {
     try {
@@ -641,12 +640,11 @@ async function executeTicketConsumption(
 
           // 2a. Check physical item Serial Number (kode_id)
           const itemRows = (await conn.query(
-            `SELECT i.*, b.kode AS kode_box, t.nama_tipe, p.nama AS nama_produk, p.id AS produk_id, p.kategori_barang, p.tipe_stok
+            `SELECT i.*, b.kode AS kode_box, p.nama AS nama_produk, p.mode_stok, p.kategori_barang, p.tipe_stok
              FROM item i
              JOIN box b ON i.box_id = b.id
-             JOIN tipe t ON i.tipe_id = t.id
-             JOIN produk p ON t.produk_id = p.id
-             WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('t', showDemo)}${demoModeSqlPredicate('p', showDemo)}
+             JOIN produk p ON i.produk_id = p.id
+             WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
              FOR UPDATE`,
             [sku]
           )) as LockedSnItemRow[];
@@ -657,7 +655,7 @@ async function executeTicketConsumption(
               throw new TicketApiError(
                 400,
                 'VALIDATION_ERROR',
-                `Kode "${sku}" adalah ID roll kabel individual. Untuk pemakaian kabel roll_meter, kirimkan SKU varian kabel dan jumlah meter.`
+                `Kode "${sku}" adalah ID roll kabel individual. Untuk pemakaian kabel roll_meter, kirimkan SKU produk kabel dan jumlah meter.`
               );
             }
             if (qty !== 1) {
@@ -686,40 +684,41 @@ async function executeTicketConsumption(
             continue;
           }
 
-          // 2b. Match variant SKU (prefix_id / nama_tipe / TIPE-<id> / produk.nama)
-          const tipeRows = (await conn.query(
-            `SELECT t.id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default, t.is_demo, p.nama as produk_nama, p.tipe_stok
-             FROM tipe t
-             JOIN produk p ON t.produk_id = p.id
-             WHERE t.aktif = 1 AND p.aktif = 1${demoModeSqlPredicate('t', showDemo)}${demoModeSqlPredicate('p', showDemo)}
-               AND (UPPER(t.prefix_id) = UPPER(?) OR UPPER(t.nama_tipe) = UPPER(?) OR CONCAT('TIPE-', t.id) = UPPER(?) OR UPPER(p.nama) = UPPER(?))
+          // 2b. Match product SKU (prefix_id / PROD-<id> / p.nama)
+          const produkRows = (await conn.query(
+            `SELECT p.id, p.nama, p.nama as produk_nama, p.prefix_id, p.mode_stok, p.roll_length_default, p.is_demo, p.tipe_stok
+             FROM produk p
+             WHERE p.aktif = 1${demoModeSqlPredicate('p', showDemo)}
+               AND (UPPER(p.prefix_id) = UPPER(?) OR CONCAT('PROD-', p.id) = UPPER(?) OR UPPER(p.nama) = UPPER(?))
              LIMIT 1
              FOR UPDATE`,
-            [sku, sku, sku, sku]
-          )) as LockedTipeRow[];
+            [sku, sku, sku]
+          )) as LockedProdukRow[];
 
-          const matchedTipe = tipeRows?.[0];
-          if (!matchedTipe) {
+          const matchedProduk = produkRows?.[0];
+          if (!matchedProduk) {
             throw new TicketApiError(
               404,
               'SKU_NOT_FOUND',
-              `SKU / Tipe "${sku}" tidak ditemukan di master katalog.`
+              `SKU / Produk "${sku}" tidak ditemukan di master katalog.`
             );
           }
 
-          if (matchedTipe.mode_stok === 'roll_meter') {
+          const prodName = matchedProduk.nama || matchedProduk.produk_nama || sku;
+
+          if (matchedProduk.mode_stok === 'roll_meter') {
             const metersCm = toCm(qty);
-            const maxAllowedMeters = Math.max(Number(matchedTipe.roll_length_default || 1000) * 10, 20000);
+            const maxAllowedMeters = Math.max(Number(matchedProduk.roll_length_default || 1000) * 10, 20000);
             if (metersCm <= 0 || qty > maxAllowedMeters) {
               throw new TicketApiError(
                 400,
                 'VALIDATION_ERROR',
-                `Panjang meter (${qty} m) untuk "${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}" harus > 0 dan maksimal ${maxAllowedMeters} m.`
+                `Panjang meter (${qty} m) untuk "${prodName}" harus > 0 dan maksimal ${maxAllowedMeters} m.`
               );
             }
             const existingCableOp = plannedOps.find(
               (op): op is Extract<PlannedConsumeOp, { kind: 'ROLL_METER' }> =>
-                op.kind === 'ROLL_METER' && op.tipe.id === matchedTipe.id
+                op.kind === 'ROLL_METER' && op.produk.id === matchedProduk.id
             );
             if (existingCableOp) {
               existingCableOp.meters = fromCm(toCm(existingCableOp.meters) + metersCm);
@@ -728,18 +727,18 @@ async function executeTicketConsumption(
                 kind: 'ROLL_METER',
                 sku,
                 meters: fromCm(metersCm),
-                tipe: matchedTipe
+                produk: matchedProduk
               });
             }
             continue;
           }
 
-          // Strict SN Enforcement: serial-tracked variants MUST provide physical SN (kode_id)
-          if (matchedTipe.mode_stok !== 'jumlah') {
+          // Strict SN Enforcement: serial-tracked products MUST provide physical SN (kode_id)
+          if (matchedProduk.mode_stok !== 'jumlah') {
             throw new TicketApiError(
               400,
               'SERIAL_REQUIRED',
-              `Varian "${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}" (${sku}) menggunakan pelacakan Serial Number (serial). Kirimkan kode Serial Number fisik (kode_id) dengan kuantitas 1.`
+              `Produk "${prodName}" (${sku}) menggunakan pelacakan Serial Number (serial). Kirimkan kode Serial Number fisik (kode_id) dengan kuantitas 1.`
             );
           }
 
@@ -756,20 +755,20 @@ async function executeTicketConsumption(
             `SELECT sj.*, b.kode AS box_kode
              FROM stok_jumlah sj
              JOIN box b ON sj.box_id = b.id
-             WHERE sj.tipe_id = ? AND sj.jumlah > 0
+             WHERE sj.produk_id = ? AND sj.jumlah > 0${demoModeSqlPredicate('sj', showDemo)}
              FOR UPDATE`,
-            [matchedTipe.id]
+            [matchedProduk.id]
           )) as LockedStokJumlahRow[];
 
           const eligibleBoxRows = (sjRows || []).filter((sj) => {
             if (targetBox && sj.box_id !== targetBox.id) return false;
-            const alreadyUsed = usedBoxQty.get(`${matchedTipe.id}::${sj.box_id}`) || 0;
+            const alreadyUsed = usedBoxQty.get(`${matchedProduk.id}::${sj.box_id}`) || 0;
             const avail = Math.max(0, Number(sj.jumlah || 0) - Number(sj.reserved_qty || 0) - alreadyUsed);
             return avail > 0;
           });
 
           const availPool = eligibleBoxRows.reduce((sum, sj) => {
-            const alreadyUsed = usedBoxQty.get(`${matchedTipe.id}::${sj.box_id}`) || 0;
+            const alreadyUsed = usedBoxQty.get(`${matchedProduk.id}::${sj.box_id}`) || 0;
             return sum + Math.max(0, Number(sj.jumlah || 0) - Number(sj.reserved_qty || 0) - alreadyUsed);
           }, 0);
 
@@ -778,8 +777,8 @@ async function executeTicketConsumption(
               409,
               'OUT_OF_STOCK',
               targetBox
-                ? `Stok "${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}" di box "${targetBox.kode}" tidak mencukupi! Tersedia: ${availPool}, Diminta: ${qty}.`
-                : `Stok "${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}" (${sku}) tidak mencukupi! Tersedia: ${availPool}, Diminta: ${qty}.`
+                ? `Stok "${prodName}" di box "${targetBox.kode}" tidak mencukupi! Tersedia: ${availPool}, Diminta: ${qty}.`
+                : `Stok "${prodName}" (${sku}) tidak mencukupi! Tersedia: ${availPool}, Diminta: ${qty}.`
             );
           }
 
@@ -787,7 +786,7 @@ async function executeTicketConsumption(
           const boxDeductions: Array<{ box_id: string; box_kode: string; take: number }> = [];
           for (const sj of eligibleBoxRows) {
             if (remainingToDeduct <= 0) break;
-            const boxMapKey = `${matchedTipe.id}::${sj.box_id}`;
+            const boxMapKey = `${matchedProduk.id}::${sj.box_id}`;
             const alreadyUsed = usedBoxQty.get(boxMapKey) || 0;
             const availBox = Math.max(0, Number(sj.jumlah || 0) - Number(sj.reserved_qty || 0) - alreadyUsed);
             if (availBox <= 0) continue;
@@ -805,7 +804,7 @@ async function executeTicketConsumption(
             throw new TicketApiError(
               409,
               'OUT_OF_STOCK',
-              `Stok bebas di box untuk "${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}" tidak mencukupi.`
+              `Stok bebas di box untuk "${prodName}" tidak mencukupi.`
             );
           }
 
@@ -813,7 +812,7 @@ async function executeTicketConsumption(
             kind: 'QUANTITY',
             sku,
             qty,
-            tipe: matchedTipe,
+            produk: matchedProduk,
             targetBox,
             boxDeductions
           });
@@ -843,7 +842,7 @@ async function executeTicketConsumption(
           if (op.kind === 'ROLL_METER') {
             const cableRes = await CableStockService.consumeCable(
               {
-                tipeId: op.tipe.id,
+                produkId: op.produk.id,
                 meters: op.meters,
                 userId: actorId,
                 actorId,
@@ -862,7 +861,7 @@ async function executeTicketConsumption(
 
             if (cableRes.id_aktivitas) activityIds.push(cableRes.id_aktivitas);
             pendingCableAlerts.push({
-              tipeId: op.tipe.id,
+              produkId: op.produk.id,
               stokMinus: cableRes.stok_minus,
               deficitMeters: cableRes.deficit_meters
             });
@@ -870,10 +869,11 @@ async function executeTicketConsumption(
             const rollBoxCodes = Array.from(
               new Set(cableRes.deductions.map((d) => d.box_kode).filter(Boolean) as string[])
             ).join(', ') || null;
+            const prodLabel = op.produk.nama || op.produk.produk_nama || op.sku;
 
             processed.push({
               sku: op.sku,
-              name: `${op.tipe.produk_nama} - ${op.tipe.nama_tipe}`,
+              name: prodLabel,
               deductedQty: cableRes.requested_meters,
               remainingQty: cableRes.summary_after.total_meter,
               unit: 'meter',
@@ -887,13 +887,14 @@ async function executeTicketConsumption(
             });
 
             if (cableRes.stok_minus) {
-              lowStockAlerts.push(`${op.tipe.produk_nama} - ${op.tipe.nama_tipe} (Stok Minus ${cableRes.deficit_meters} m)`);
+              lowStockAlerts.push(`${prodLabel} (Stok Minus ${cableRes.deficit_meters} m)`);
             } else if (cableRes.summary_after.total_meter <= 0) {
-              lowStockAlerts.push(`${op.tipe.produk_nama} - ${op.tipe.nama_tipe} (Habis)`);
+              lowStockAlerts.push(`${prodLabel} (Habis)`);
             }
           } else if (op.kind === 'SN') {
             await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [op.item.id]);
-            const remaining = await getStockInTx(conn, op.item.tipe_id);
+            const remaining = await getStockInTx(conn, op.item.produk_id);
+            const itemName = op.item.nama_produk || op.item.produk_nama || op.item.kode_id;
 
             const act = await ActivityLogService.recordActivity(
               {
@@ -909,13 +910,14 @@ async function executeTicketConsumption(
                 recipient_destination: `${cleanTechnician} (${cleanSystemName})`,
                 box_asal: op.item.kode_box,
                 qty_total: 1,
+                is_demo: Number(op.item.is_demo || 0) === 1 ? 1 : 0,
                 catatan: `${cleanSystemName}: ${cleanTicketTitle}`,
                 details: [
                   {
-                    tipe_id: op.item.tipe_id,
+                    produk_id: op.item.produk_id,
                     item_id: op.item.id,
                     kode_id: op.item.kode_id,
-                    nama_snapshot: `${op.item.nama_produk} - ${op.item.nama_tipe}`,
+                    nama_snapshot: itemName,
                     jumlah: 1,
                     status_sebelum: 'aktif',
                     status_sesudah: 'keluar'
@@ -929,7 +931,7 @@ async function executeTicketConsumption(
 
             processed.push({
               sku: op.item.kode_id,
-              name: `${op.item.nama_produk} - ${op.item.nama_tipe}`,
+              name: itemName,
               deductedQty: 1,
               remainingQty: remaining,
               unit: op.item.tipe_stok || 'unit',
@@ -937,19 +939,20 @@ async function executeTicketConsumption(
               itemCodes: [op.item.kode_id],
               status: remaining === 0 ? 'OUT_OF_STOCK' : remaining <= 3 ? 'LOW_STOCK' : 'NORMAL'
             });
-            if (remaining <= 3) lowStockAlerts.push(`${op.item.nama_produk} - ${op.item.nama_tipe}`);
+            if (remaining <= 3) lowStockAlerts.push(itemName);
           } else {
             const usedBoxes = new Set<string>();
             for (const bd of op.boxDeductions) {
               await conn.query(
-                'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE tipe_id = ? AND box_id = ?',
-                [bd.take, op.tipe.id, bd.box_id]
+                'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ?',
+                [bd.take, op.produk.id, bd.box_id]
               );
               usedBoxes.add(bd.box_kode);
             }
 
-            const nextStock = await getStockInTx(conn, op.tipe.id);
+            const nextStock = await getStockInTx(conn, op.produk.id);
             const boxSummary = op.targetBox?.kode || Array.from(usedBoxes).join(', ') || null;
+            const prodName = op.produk.nama || op.produk.produk_nama || op.sku;
 
             const act = await ActivityLogService.recordActivity(
               {
@@ -965,13 +968,14 @@ async function executeTicketConsumption(
                 recipient_destination: `${cleanTechnician} (${cleanSystemName})`,
                 box_asal: boxSummary || undefined,
                 qty_total: op.qty,
+                is_demo: Number(op.produk.is_demo || 0) === 1 ? 1 : 0,
                 catatan: `${cleanSystemName}: ${cleanTicketTitle}`,
                 details: [
                   {
-                    tipe_id: op.tipe.id,
+                    produk_id: op.produk.id,
                     item_id: null,
-                    kode_id: op.tipe.prefix_id || `TIPE-${op.tipe.id}`,
-                    nama_snapshot: `${op.tipe.produk_nama} - ${op.tipe.nama_tipe}`,
+                    kode_id: op.produk.prefix_id || `PROD-${op.produk.id}`,
+                    nama_snapshot: prodName,
                     jumlah: op.qty,
                     status_sebelum: 'aktif',
                     status_sesudah: 'keluar'
@@ -985,16 +989,16 @@ async function executeTicketConsumption(
 
             processed.push({
               sku: op.sku,
-              name: `${op.tipe.produk_nama} - ${op.tipe.nama_tipe}`,
+              name: prodName,
               deductedQty: op.qty,
               remainingQty: nextStock,
-              unit: op.tipe.tipe_stok || 'unit',
+              unit: op.produk.tipe_stok || 'unit',
               boxKode: boxSummary,
               status: nextStock === 0 ? 'OUT_OF_STOCK' : nextStock <= 3 ? 'LOW_STOCK' : 'NORMAL'
             });
 
             if (nextStock <= 3) {
-              lowStockAlerts.push(`${op.tipe.produk_nama} - ${op.tipe.nama_tipe}`);
+              lowStockAlerts.push(prodName);
             }
           }
         }
@@ -1054,7 +1058,7 @@ async function executeTicketConsumption(
 
   if (!result._idempotentReplay && pendingCableAlerts.length > 0) {
     for (const al of pendingCableAlerts) {
-      WhatsappAlertService.evaluateAndNotifyCable(al.tipeId, {
+      WhatsappAlertService.evaluateAndNotifyCable(al.produkId, {
         stokMinus: al.stokMinus,
         deficitMeters: al.deficitMeters,
         triggerSource: `Integrasi Tiket (${cleanTicketId})`
@@ -1091,10 +1095,10 @@ type PlannedRefundOp =
       targetCondition: string;
     }
   | {
-      kind: 'SN_VARIANT_FROM_ORIGIN';
+      kind: 'SN_PRODUCT_FROM_ORIGIN';
       sku: string;
       qty: number;
-      tipe: LockedTipeRow;
+      produk: LockedProdukRow;
       itemsToRestore: Array<{ item: LockedSnItemRow; boxTarget: { id: string; kode: string } }>;
       targetCondition: string;
     }
@@ -1102,7 +1106,7 @@ type PlannedRefundOp =
       kind: 'ROLL_METER';
       sku: string;
       meters: number;
-      tipe: LockedTipeRow;
+      produk: LockedProdukRow;
       explicitBox: { id: string; kode: string } | null;
       targetCondition: string;
     }
@@ -1110,7 +1114,7 @@ type PlannedRefundOp =
       kind: 'QUANTITY';
       sku: string;
       qty: number;
-      tipe: LockedTipeRow;
+      produk: LockedProdukRow;
       targetBox: { id: string; kode: string };
       targetCondition: string;
     };
@@ -1174,7 +1178,6 @@ async function executeTicketRefund(
   });
 
   return await withTicketLock(`REFUND::${cleanTicketId.toUpperCase()}`, async () => {
-    // Retrieve origin consume hints from ticket_consumptions (or fallback to ticket_idempotency)
     let originProcessedItems: Array<{
       sku?: string;
       boxKode?: string | null;
@@ -1229,12 +1232,11 @@ async function executeTicketRefund(
 
         // 1. Check physical SN kode_id
         const itemRows = (await conn.query(
-          `SELECT i.*, b.kode AS kode_box, t.nama_tipe, p.nama AS nama_produk, p.id AS produk_id, p.kategori_barang, p.tipe_stok
+          `SELECT i.*, b.kode AS kode_box, p.nama AS nama_produk, p.mode_stok, p.kategori_barang, p.tipe_stok
            FROM item i
            JOIN box b ON i.box_id = b.id
-           JOIN tipe t ON i.tipe_id = t.id
-           JOIN produk p ON t.produk_id = p.id
-           WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('t', showDemo)}${demoModeSqlPredicate('p', showDemo)}
+           JOIN produk p ON i.produk_id = p.id
+           WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
            FOR UPDATE`,
           [sku]
         )) as LockedSnItemRow[];
@@ -1265,33 +1267,34 @@ async function executeTicketRefund(
           continue;
         }
 
-        // 2. Match variant tipe
-        const tipeRows = (await conn.query(
-          `SELECT t.id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default, t.is_demo, p.nama as produk_nama, p.tipe_stok
-           FROM tipe t
-           JOIN produk p ON t.produk_id = p.id
-           WHERE t.aktif = 1 AND p.aktif = 1${demoModeSqlPredicate('t', showDemo)}${demoModeSqlPredicate('p', showDemo)}
-             AND (UPPER(t.prefix_id) = UPPER(?) OR UPPER(t.nama_tipe) = UPPER(?) OR CONCAT('TIPE-', t.id) = UPPER(?) OR UPPER(p.nama) = UPPER(?))
+        // 2. Match product SKU
+        const produkRows = (await conn.query(
+          `SELECT p.id, p.nama, p.nama as produk_nama, p.prefix_id, p.mode_stok, p.roll_length_default, p.is_demo, p.tipe_stok
+           FROM produk p
+           WHERE p.aktif = 1${demoModeSqlPredicate('p', showDemo)}
+             AND (UPPER(p.prefix_id) = UPPER(?) OR CONCAT('PROD-', p.id) = UPPER(?) OR UPPER(p.nama) = UPPER(?))
            LIMIT 1
            FOR UPDATE`,
-          [sku, sku, sku, sku]
-        )) as LockedTipeRow[];
+          [sku, sku, sku]
+        )) as LockedProdukRow[];
 
-        const matchedTipe = tipeRows?.[0];
-        if (!matchedTipe) {
+        const matchedProduk = produkRows?.[0];
+        if (!matchedProduk) {
           throw new TicketApiError(
             404,
             'SKU_NOT_FOUND',
-            `SKU / Tipe "${sku}" tidak ditemukan di master katalog.`
+            `SKU / Produk "${sku}" tidak ditemukan di master katalog.`
           );
         }
 
-        if (matchedTipe.mode_stok === 'roll_meter') {
+        const prodName = matchedProduk.nama || matchedProduk.produk_nama || sku;
+
+        if (matchedProduk.mode_stok === 'roll_meter') {
           plannedOps.push({
             kind: 'ROLL_METER',
             sku,
             meters: fromCm(toCm(qty)),
-            tipe: matchedTipe,
+            produk: matchedProduk,
             explicitBox,
             targetCondition
           });
@@ -1301,28 +1304,27 @@ async function executeTicketRefund(
         const originHint = originProcessedItems.find(
           op =>
             String(op.sku || '').toUpperCase() === sku.toUpperCase() ||
-            String(op.sku || '').toUpperCase() === String(matchedTipe.prefix_id || '').toUpperCase() ||
-            String(op.sku || '').toUpperCase() === `TIPE-${matchedTipe.id}`
+            String(op.sku || '').toUpperCase() === String(matchedProduk.prefix_id || '').toUpperCase() ||
+            String(op.sku || '').toUpperCase() === `PROD-${matchedProduk.id}`
         );
 
-        if (matchedTipe.mode_stok !== 'jumlah') {
+        if (matchedProduk.mode_stok !== 'jumlah') {
           const trackedCodes = originHint?.itemCodes || [];
           if (trackedCodes.length < qty) {
             throw new TicketApiError(
               400,
               'SERIAL_REQUIRED',
-              `Varian "${matchedTipe.produk_nama} - ${matchedTipe.nama_tipe}" menggunakan Serial Number (serial). Sertakan kode_id / SN spesifik per unit untuk refund.`
+              `Produk "${prodName}" menggunakan Serial Number (serial). Sertakan kode_id / SN spesifik per unit untuk refund.`
             );
           }
           const codesToRestore = trackedCodes.slice(0, qty);
           const itemsToRestore: Array<{ item: LockedSnItemRow; boxTarget: { id: string; kode: string } }> = [];
           for (const snCode of codesToRestore) {
             const snRows = (await conn.query(
-              `SELECT i.*, b.kode AS kode_box, t.nama_tipe, p.nama AS nama_produk, p.id AS produk_id, p.kategori_barang, p.tipe_stok
+              `SELECT i.*, b.kode AS kode_box, p.nama AS nama_produk, p.mode_stok, p.kategori_barang, p.tipe_stok
                FROM item i
                JOIN box b ON i.box_id = b.id
-               JOIN tipe t ON i.tipe_id = t.id
-               JOIN produk p ON t.produk_id = p.id
+               JOIN produk p ON i.produk_id = p.id
                WHERE UPPER(i.kode_id) = UPPER(?)
                FOR UPDATE`,
               [snCode]
@@ -1342,10 +1344,10 @@ async function executeTicketRefund(
             });
           }
           plannedOps.push({
-            kind: 'SN_VARIANT_FROM_ORIGIN',
+            kind: 'SN_PRODUCT_FROM_ORIGIN',
             sku,
             qty,
-            tipe: matchedTipe,
+            produk: matchedProduk,
             itemsToRestore,
             targetCondition
           });
@@ -1368,8 +1370,8 @@ async function executeTicketRefund(
           }
         }
         if (!targetBox) {
-          const tipeItems = await StockService.getItemsByTipe(matchedTipe.id);
-          const firstExistingSj = tipeItems.stokJumlah[0];
+          const prodItems = await StockService.getItemsByProduk(matchedProduk.id);
+          const firstExistingSj = prodItems.stokJumlah[0];
           if (firstExistingSj?.box_id) {
             targetBox = { id: firstExistingSj.box_id, kode: firstExistingSj.box_kode || firstExistingSj.box_id };
           }
@@ -1382,7 +1384,7 @@ async function executeTicketRefund(
           kind: 'QUANTITY',
           sku,
           qty,
-          tipe: matchedTipe,
+          produk: matchedProduk,
           targetBox,
           targetCondition
         });
@@ -1409,9 +1411,10 @@ async function executeTicketRefund(
 
       for (const op of plannedOps) {
         if (op.kind === 'ROLL_METER') {
+          const prodName = op.produk.nama || op.produk.produk_nama || op.sku;
           const originTxs = (await conn.query(
-            `SELECT * FROM transaksi WHERE external_ref = ? AND cable_tipe_id = ? AND tx_status = 'AKTIF'`,
-            [cleanTicketId, op.tipe.id]
+            `SELECT * FROM transaksi WHERE external_ref = ? AND cable_produk_id = ? AND tx_status = 'AKTIF'`,
+            [cleanTicketId, op.produk.id]
           )) as Array<{ id: string; id_aktivitas?: string; requested_meters?: number; active_ticket_key?: string }>;
 
           let remRefundCm = toCm(op.meters);
@@ -1462,10 +1465,10 @@ async function executeTicketRefund(
             if (rollBoxKode) restoredBoxes.add(rollBoxKode);
             if (!restoredCodes.includes(roll.kode_id)) restoredCodes.push(roll.kode_id);
             restoredDetails.push({
-              tipe_id: op.tipe.id,
+              produk_id: op.produk.id,
               item_id: roll.id,
               kode_id: roll.kode_id,
-              nama_snapshot: `${op.tipe.produk_nama} - ${op.tipe.nama_tipe}`,
+              nama_snapshot: prodName,
               jumlah: fromCm(actualRestoredCm),
               status_sebelum: `${roll.roll_status || 'TERBUKA'} (${fromCm(curCm)} m)`,
               status_sesudah: `${nextStatus} (${fromCm(nextCm)} m)`
@@ -1498,9 +1501,9 @@ async function executeTicketRefund(
               `SELECT i.*, b.kode as kode_box
                FROM item i
                LEFT JOIN box b ON i.box_id = b.id
-               WHERE i.tipe_id = ? AND i.status = 'aktif'
+               WHERE i.produk_id = ? AND i.status = 'aktif'
                FOR UPDATE`,
-              [op.tipe.id]
+              [op.produk.id]
             )) as LockedSnItemRow[];
             const eligible = (Array.isArray(underCapRolls) ? underCapRolls : [])
               .filter(r => toCm(Number(r.length_remaining ?? 0)) < toCm(Number(r.length_initial || 0)))
@@ -1514,22 +1517,21 @@ async function executeTicketRefund(
           }
 
           if (restoredCmTotal === 0 && remRefundCm > 0 && originEntries.length === 0) {
-            // Create remnant returned roll in target box when no partial roll exists (standalone refund)
             const fallbackBox = op.explicitBox || (await resolveDefaultActiveBoxInTx(conn));
-            const defaultLen = Number(op.tipe.roll_length_default || fromCm(remRefundCm));
+            const defaultLen = Number(op.produk.roll_length_default || fromCm(remRefundCm));
             const remLen = fromCm(remRefundCm);
             const initLen = Math.max(defaultLen, remLen);
             const itemId = `item-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
-            const rawPref = (op.tipe.prefix_id || `CBL-${op.tipe.id}`).trim().replace(/-+$/, '');
+            const rawPref = (op.produk.prefix_id || `CBL-${op.produk.id}`).trim().replace(/-+$/, '');
             const rollKode = `${rawPref}-RET-${Date.now().toString().slice(-4)}`;
             const statusRoll = computeRollStatus(toCm(remLen), toCm(initLen));
             await conn.query(
-              `INSERT INTO item (id, kode_id, tipe_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at)
+              `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at)
                VALUES (?, ?, ?, ?, 'aktif', 'Baik', ?, ?, ?, ?, ?)`,
               [
                 itemId,
                 rollKode,
-                op.tipe.id,
+                op.produk.id,
                 fallbackBox.id,
                 `Refund tiket ${cleanTicketId}`,
                 initLen,
@@ -1542,10 +1544,10 @@ async function executeTicketRefund(
             restoredBoxes.add(fallbackBox.kode);
             restoredCodes.push(rollKode);
             restoredDetails.push({
-              tipe_id: op.tipe.id,
+              produk_id: op.produk.id,
               item_id: itemId,
               kode_id: rollKode,
-              nama_snapshot: `${op.tipe.produk_nama} - ${op.tipe.nama_tipe}`,
+              nama_snapshot: prodName,
               jumlah: remLen,
               status_sebelum: 'KELUAR',
               status_sesudah: `${statusRoll} (${remLen} m)`
@@ -1554,7 +1556,7 @@ async function executeTicketRefund(
           }
 
           const finalRefundedMeters = fromCm(restoredCmTotal > 0 ? restoredCmTotal : toCm(op.meters));
-          const summaryAfter = await CableStockService.getCableSummaryByTipe(op.tipe.id, conn);
+          const summaryAfter = await CableStockService.getCableSummaryByProduk(op.produk.id, conn);
           const boxSummary = Array.from(restoredBoxes).join(', ') || op.explicitBox?.kode || 'ROLL-ASAL';
 
           const act = await ActivityLogService.recordActivity(
@@ -1570,9 +1572,10 @@ async function executeTicketRefund(
               reference_number: cleanTicketId,
               recipient_destination: `${cleanTechnician} (${cleanSystemName})`,
               box_tujuan: boxSummary,
-              cable_tipe_id: op.tipe.id,
+              cable_produk_id: op.produk.id,
               requested_meters: finalRefundedMeters,
               qty_total: Math.max(1, Math.round(finalRefundedMeters)),
+              is_demo: Number(op.produk.is_demo || 0) === 1 ? 1 : 0,
               catatan: `Refund kabel ${cleanSystemName}: ${cleanReason} (+${finalRefundedMeters} m ke ${restoredCodes.join(', ') || 'roll asal'})`,
               details: restoredDetails
             },
@@ -1592,7 +1595,7 @@ async function executeTicketRefund(
 
           refunded.push({
             sku: op.sku,
-            name: `${op.tipe.produk_nama} - ${op.tipe.nama_tipe}`,
+            name: prodName,
             refundedQty: finalRefundedMeters,
             remainingQty: summaryAfter.total_meter,
             unit: 'meter',
@@ -1606,7 +1609,8 @@ async function executeTicketRefund(
             [op.boxToRestore.id, op.targetCondition, `Refund tiket ${cleanTicketId}: ${cleanReason}`, op.item.id]
           );
 
-          const nextStock = await getStockInTx(conn, op.item.tipe_id);
+          const nextStock = await getStockInTx(conn, op.item.produk_id);
+          const itemName = op.item.nama_produk || op.item.produk_nama || op.item.kode_id;
           const act = await ActivityLogService.recordActivity(
             {
               aksi: 'tambah_item',
@@ -1621,13 +1625,14 @@ async function executeTicketRefund(
               recipient_destination: `${cleanTechnician} (${cleanSystemName})`,
               box_tujuan: op.boxToRestore.kode,
               qty_total: 1,
+              is_demo: Number(op.item.is_demo || 0) === 1 ? 1 : 0,
               catatan: `Refund ${cleanSystemName}: ${cleanReason}`,
               details: [
                 {
-                  tipe_id: op.item.tipe_id,
+                  produk_id: op.item.produk_id,
                   item_id: op.item.id,
                   kode_id: op.item.kode_id,
-                  nama_snapshot: `${op.item.nama_produk} - ${op.item.nama_tipe}`,
+                  nama_snapshot: itemName,
                   jumlah: 1,
                   status_sebelum: 'keluar',
                   status_sesudah: 'aktif'
@@ -1641,7 +1646,7 @@ async function executeTicketRefund(
 
           refunded.push({
             sku: op.item.kode_id,
-            name: `${op.item.nama_produk} - ${op.item.nama_tipe}`,
+            name: itemName,
             refundedQty: 1,
             remainingQty: nextStock,
             unit: op.item.tipe_stok || 'unit',
@@ -1649,7 +1654,7 @@ async function executeTicketRefund(
             condition: op.targetCondition,
             itemCodes: [op.item.kode_id]
           });
-        } else if (op.kind === 'SN_VARIANT_FROM_ORIGIN') {
+        } else if (op.kind === 'SN_PRODUCT_FROM_ORIGIN') {
           const restoredBoxKodes = new Set<string>();
           const restoredCodes: string[] = [];
           for (const entry of op.itemsToRestore) {
@@ -1661,8 +1666,9 @@ async function executeTicketRefund(
             restoredCodes.push(entry.item.kode_id);
           }
 
-          const nextStock = await getStockInTx(conn, op.tipe.id);
+          const nextStock = await getStockInTx(conn, op.produk.id);
           const boxSummary = Array.from(restoredBoxKodes).join(', ');
+          const prodName = op.produk.nama || op.produk.produk_nama || op.sku;
 
           const act = await ActivityLogService.recordActivity(
             {
@@ -1678,13 +1684,14 @@ async function executeTicketRefund(
               recipient_destination: `${cleanTechnician} (${cleanSystemName})`,
               box_tujuan: boxSummary,
               qty_total: op.qty,
+              is_demo: Number(op.produk.is_demo || 0) === 1 ? 1 : 0,
               catatan: `Refund ${cleanSystemName}: ${cleanReason}`,
               details: [
                 {
-                  tipe_id: op.tipe.id,
+                  produk_id: op.produk.id,
                   item_id: null,
-                  kode_id: op.tipe.prefix_id || `TIPE-${op.tipe.id}`,
-                  nama_snapshot: `${op.tipe.produk_nama} - ${op.tipe.nama_tipe}`,
+                  kode_id: op.produk.prefix_id || `PROD-${op.produk.id}`,
+                  nama_snapshot: prodName,
                   jumlah: op.qty,
                   status_sebelum: 'keluar',
                   status_sesudah: 'aktif'
@@ -1698,33 +1705,34 @@ async function executeTicketRefund(
 
           refunded.push({
             sku: op.sku,
-            name: `${op.tipe.produk_nama} - ${op.tipe.nama_tipe}`,
+            name: prodName,
             refundedQty: op.qty,
             remainingQty: nextStock,
-            unit: op.tipe.tipe_stok || 'unit',
+            unit: op.produk.tipe_stok || 'unit',
             boxKode: boxSummary,
             condition: op.targetCondition,
             itemCodes: restoredCodes
           });
         } else {
           const sjExisting = (await conn.query(
-            'SELECT jumlah FROM stok_jumlah WHERE tipe_id = ? AND box_id = ?',
-            [op.tipe.id, op.targetBox.id]
+            'SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ?',
+            [op.produk.id, op.targetBox.id]
           )) as Array<{ jumlah: number }>;
 
           if (sjExisting && sjExisting.length > 0) {
             await conn.query(
-              'UPDATE stok_jumlah SET jumlah = jumlah + ? WHERE tipe_id = ? AND box_id = ?',
-              [op.qty, op.tipe.id, op.targetBox.id]
+              'UPDATE stok_jumlah SET jumlah = jumlah + ? WHERE produk_id = ? AND box_id = ?',
+              [op.qty, op.produk.id, op.targetBox.id]
             );
           } else {
             await conn.query(
-              'INSERT INTO stok_jumlah (tipe_id, box_id, jumlah, reserved_qty) VALUES (?, ?, ?, 0)',
-              [op.tipe.id, op.targetBox.id, op.qty]
+              'INSERT INTO stok_jumlah (produk_id, box_id, jumlah, reserved_qty) VALUES (?, ?, ?, 0)',
+              [op.produk.id, op.targetBox.id, op.qty]
             );
           }
 
-          const nextStock = await getStockInTx(conn, op.tipe.id);
+          const nextStock = await getStockInTx(conn, op.produk.id);
+          const prodName = op.produk.nama || op.produk.produk_nama || op.sku;
           const act = await ActivityLogService.recordActivity(
             {
               aksi: 'tambah_item',
@@ -1739,13 +1747,14 @@ async function executeTicketRefund(
               recipient_destination: `${cleanTechnician} (${cleanSystemName})`,
               box_tujuan: op.targetBox.kode,
               qty_total: op.qty,
+              is_demo: Number(op.produk.is_demo || 0) === 1 ? 1 : 0,
               catatan: `Refund ${cleanSystemName}: ${cleanReason}`,
               details: [
                 {
-                  tipe_id: op.tipe.id,
+                  produk_id: op.produk.id,
                   item_id: null,
-                  kode_id: op.tipe.prefix_id || `TIPE-${op.tipe.id}`,
-                  nama_snapshot: `${op.tipe.produk_nama} - ${op.tipe.nama_tipe}`,
+                  kode_id: op.produk.prefix_id || `PROD-${op.produk.id}`,
+                  nama_snapshot: prodName,
                   jumlah: op.qty,
                   status_sebelum: 'keluar',
                   status_sesudah: 'aktif'
@@ -1759,10 +1768,10 @@ async function executeTicketRefund(
 
           refunded.push({
             sku: op.sku,
-            name: `${op.tipe.produk_nama} - ${op.tipe.nama_tipe}`,
+            name: prodName,
             refundedQty: op.qty,
             remainingQty: nextStock,
-            unit: op.tipe.tipe_stok || 'unit',
+            unit: op.produk.tipe_stok || 'unit',
             boxKode: op.targetBox.kode,
             condition: op.targetCondition
           });
@@ -1811,8 +1820,7 @@ async function executeTicketRefund(
 
 /**
  * GET /api/tickets/stock
- * Endpoint eksternal terautentikasi API Key untuk mengecek daftar SKU, sisa stok, tracking mode, dan opsional daftar Serial Number aktif.
- * Mendukung pencarian multi-token (?search=modem/zte atau ?q=...) terhadap produk, varian, kategori, catatan, box, dan Serial Number.
+ * Endpoint eksternal terautentikasi API Key untuk mengecek daftar SKU produk, sisa stok, tracking mode, dan opsional daftar Serial Number aktif.
  */
 router.get('/stock', async (req: express.Request, res: express.Response) => {
   try {
@@ -1856,41 +1864,38 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
     const offset = Number.isFinite(offsetRaw) ? Math.max(0, offsetRaw) : 0;
 
     const showDemo = await isDemoModeEnabled();
-    // Fetch active non-Rusak SNs whenever includeSn OR search OR skuFilter is requested so SN/box searches always match
-    const snByTipe = new Map<number, Array<{ kodeId: string; boxKode: string; kondisi: string }>>();
+    const snByProduk = new Map<number, Array<{ kodeId: string; boxKode: string; kondisi: string }>>();
     if (includeSn || Boolean(search) || Boolean(skuFilter)) {
       const snRows = await executeQuery<{
         kode_id: string;
-        tipe_id: number;
+        produk_id: number;
         kondisi?: string | null;
         box_kode: string;
       }>(
-        `SELECT i.kode_id, i.tipe_id, i.kondisi, b.kode AS box_kode
+        `SELECT i.kode_id, i.produk_id, i.kondisi, b.kode AS box_kode
          FROM item i
          JOIN box b ON i.box_id = b.id
          WHERE i.status = 'aktif' AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}
          ORDER BY i.kode_id ASC`
       );
       for (const sn of snRows) {
-        const tId = Number(sn.tipe_id);
-        const arr = snByTipe.get(tId) || [];
+        const pId = Number(sn.produk_id);
+        const arr = snByProduk.get(pId) || [];
         arr.push({
           kodeId: sn.kode_id,
           boxKode: sn.box_kode || '',
           kondisi: sn.kondisi || 'Baik'
         });
-        snByTipe.set(tId, arr);
+        snByProduk.set(pId, arr);
       }
     }
 
     const prods = await CatalogService.listProdukWithFullDetails();
-    const allVariants: Array<{
+    const allProducts: Array<{
       sku: string;
-      tipeId: number;
       produkId: number;
       name: string;
       produkNama: string;
-      namaTipe: string;
       kategoriNama: string;
       kategoriBarang: string;
       unit: string;
@@ -1922,100 +1927,94 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
     }> = [];
 
     for (const p of prods) {
-      for (const t of p.tipes || []) {
-        const sku = (t.prefix_id && t.prefix_id.trim()) ? t.prefix_id.trim() : `TIPE-${t.id}`;
-        const allSnForTipe = snByTipe.get(t.id) || [];
-        const isCable = t.mode_stok === 'roll_meter';
-        const available = isCable && t.cable_summary ? Number(t.cable_summary.total_meter || 0) : Number(t.stok_tersedia || 0);
-        const tracking: 'serial' | 'quantity' | 'roll_meter' = isCable
-          ? 'roll_meter'
-          : t.mode_stok === 'jumlah'
-            ? 'quantity'
-            : 'serial';
-        const boxes = (t.sebaran_box || []).map(sb => ({
-          boxKode: sb.box_kode,
-          available: Number(sb.jumlah || 0),
-          jumlah: Number(sb.jumlah || 0)
-        }));
+      const sku = (p.prefix_id && p.prefix_id.trim()) ? p.prefix_id.trim() : `PROD-${p.id}`;
+      const allSnForProduk = snByProduk.get(p.id) || [];
+      const isCable = p.mode_stok === 'roll_meter';
+      const available = isCable && p.cable_summary ? Number(p.cable_summary.total_meter || 0) : Number(p.stok_tersedia || 0);
+      const tracking: 'serial' | 'quantity' | 'roll_meter' = isCable
+        ? 'roll_meter'
+        : p.mode_stok === 'jumlah'
+          ? 'quantity'
+          : 'serial';
+      const boxes = (p.sebaran_box || []).map(sb => ({
+        boxKode: sb.box_kode,
+        available: Number(sb.jumlah || 0),
+        jumlah: Number(sb.jumlah || 0)
+      }));
 
-        const row = {
-          sku,
-          tipeId: t.id,
-          produkId: p.id,
-          name: `${p.nama} - ${t.nama_tipe}`,
-          produkNama: p.nama,
-          namaTipe: t.nama_tipe,
-          kategoriNama: p.jenis_nama || p.kategori_nama || '-',
-          kategoriBarang: p.kategori_barang || 'Barang Habis Pakai',
-          unit: isCable ? 'meter' : (p.tipe_stok || 'unit'),
-          tracking,
-          modeStok: t.mode_stok,
-          prefixId: t.prefix_id || null,
-          available,
-          reserved: Number(t.stok_dipesan || 0),
-          damaged: Number(t.stok_rusak || 0),
-          stockStatus: t.status_stok || (available === 0 ? 'habis' : 'aman'),
-          boxes,
-          ...(isCable && t.cable_summary
-            ? {
-                cableSummary: {
-                  rollUtuh: t.cable_summary.roll_utuh,
-                  rollTerbuka: t.cable_summary.roll_terbuka,
-                  rollHabis: t.cable_summary.roll_habis,
-                  totalMeter: t.cable_summary.total_meter,
-                  rollLengthDefault: t.cable_summary.roll_length_default,
-                  openRolls: t.cable_summary.open_rolls
-                }
+      const row = {
+        sku,
+        produkId: p.id,
+        name: p.nama,
+        produkNama: p.nama,
+        kategoriNama: p.jenis_nama || p.kategori_nama || '-',
+        kategoriBarang: p.kategori_barang || 'Barang Habis Pakai',
+        unit: isCable ? 'meter' : (p.tipe_stok || 'unit'),
+        tracking,
+        modeStok: p.mode_stok,
+        prefixId: p.prefix_id || null,
+        available,
+        reserved: Number(p.stok_dipesan || 0),
+        damaged: Number(p.stok_rusak || 0),
+        stockStatus: p.status_stok || (available === 0 ? 'habis' : 'aman'),
+        boxes,
+        ...(isCable && p.cable_summary
+          ? {
+              cableSummary: {
+                rollUtuh: p.cable_summary.roll_utuh,
+                rollTerbuka: p.cable_summary.roll_terbuka,
+                rollHabis: p.cable_summary.roll_habis,
+                totalMeter: p.cable_summary.total_meter,
+                rollLengthDefault: p.cable_summary.roll_length_default,
+                openRolls: p.cable_summary.open_rolls
               }
-            : {}),
-          ...(includeSn
-            ? {
-                availableSerialNumbers: allSnForTipe.slice(0, snLimit),
-                availableSerialNumbersTotal: allSnForTipe.length
-              }
-            : {})
-        };
+            }
+          : {}),
+        ...(includeSn
+          ? {
+              availableSerialNumbers: allSnForProduk.slice(0, snLimit),
+              availableSerialNumbersTotal: allSnForProduk.length
+            }
+          : {})
+      };
 
-        if (skuFilter) {
-          const matchesSku =
-            row.sku.toUpperCase() === skuFilter ||
-            `TIPE-${t.id}` === skuFilter ||
-            (t.prefix_id && t.prefix_id.trim().toUpperCase() === skuFilter) ||
-            t.nama_tipe.trim().toUpperCase() === skuFilter ||
-            allSnForTipe.some(s => s.kodeId.toUpperCase() === skuFilter);
-          if (!matchesSku) continue;
-        }
-
-        if (search) {
-          const hay = [
-            row.sku,
-            `TIPE-${t.id}`,
-            row.name,
-            row.produkNama,
-            row.namaTipe,
-            row.kategoriNama,
-            row.prefixId || '',
-            p.catatan || '',
-            t.catatan || '',
-            ...boxes.map(b => b.boxKode),
-            ...(t.cable_summary?.open_rolls || []).map(r => `${r.kode_id} ${r.box_kode || ''}`),
-            ...allSnForTipe.map(s => `${s.kodeId} ${s.boxKode}`)
-          ]
-            .join(' ')
-            .toLowerCase();
-
-          const matchesSearch =
-            hay.includes(search) ||
-            (searchTokens.length > 0 && searchTokens.every(tok => hay.includes(tok)));
-          if (!matchesSearch) continue;
-        }
-
-        allVariants.push(row);
+      if (skuFilter) {
+        const matchesSku =
+          row.sku.toUpperCase() === skuFilter ||
+          `PROD-${p.id}` === skuFilter ||
+          (p.prefix_id && p.prefix_id.trim().toUpperCase() === skuFilter) ||
+          p.nama.trim().toUpperCase() === skuFilter ||
+          allSnForProduk.some(s => s.kodeId.toUpperCase() === skuFilter);
+        if (!matchesSku) continue;
       }
+
+      if (search) {
+        const hay = [
+          row.sku,
+          `PROD-${p.id}`,
+          row.name,
+          row.produkNama,
+          row.kategoriNama,
+          row.prefixId || '',
+          p.catatan || '',
+          ...boxes.map(b => b.boxKode),
+          ...(p.cable_summary?.open_rolls || []).map(r => `${r.kode_id} ${r.box_kode || ''}`),
+          ...allSnForProduk.map(s => `${s.kodeId} ${s.boxKode}`)
+        ]
+          .join(' ')
+          .toLowerCase();
+
+        const matchesSearch =
+          hay.includes(search) ||
+          (searchTokens.length > 0 && searchTokens.every(tok => hay.includes(tok)));
+        if (!matchesSearch) continue;
+      }
+
+      allProducts.push(row);
     }
 
-    const total = allVariants.length;
-    const items = allVariants.slice(offset, offset + limit);
+    const total = allProducts.length;
+    const items = allProducts.slice(offset, offset + limit);
 
     if (authRes.keyRecord?.id) {
       await executeQuery('UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?', [authRes.keyRecord.id]);
@@ -2029,7 +2028,7 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
       apiKeyId: authRes.keyRecord?.id || null,
       apiKeyName: authRes.keyRecord?.name || null,
       isDemo: Number(authRes.keyRecord?.is_demo || 0) === 1,
-      message: `Query stok katalog (${items.length} dari ${total} varian${includeSn ? ', dengan SN' : ''}${skuFilter ? `, filter SKU: ${skuFilter}` : search ? `, pencarian: "${search}"` : ''})`
+      message: `Query stok katalog (${items.length} dari ${total} produk${includeSn ? ', dengan SN' : ''}${skuFilter ? `, filter SKU: ${skuFilter}` : search ? `, pencarian: "${search}"` : ''})`
     });
 
     return res.json({
@@ -2047,7 +2046,6 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
 
 /**
  * POST /api/tickets/consume
- * Webhook resmi auto-deduct data barang oleh sistem tiket eksternal (mendukung boxKode & idempotency ticketId)
  */
 router.post('/consume', async (req: express.Request, res: express.Response) => {
   const { ticketId, ticketTitle, systemName, technicianName, boxKode, items: requestedItems } = req.body || {};
@@ -2140,7 +2138,6 @@ router.post('/consume', async (req: express.Request, res: express.Response) => {
 
 /**
  * POST /api/tickets/refund
- * Endpoint pengembalian / pembatalan stok tiket eksternal secara atomik (memerlukan izin tickets.refund)
  */
 router.post('/refund', async (req: express.Request, res: express.Response) => {
   const { ticketId, ticketTitle, reason, systemName, technicianName, boxKode, items: requestedItems } = req.body || {};
@@ -2233,7 +2230,6 @@ router.post('/refund', async (req: express.Request, res: express.Response) => {
 
 /**
  * POST /api/tickets/simulate
- * Endpoint simulator potong stok di UI Hub Integrasi Tiket
  */
 router.post('/simulate', requireAuth, requireFeature('integration_tickets'), async (req: AuthenticatedRequest, res: express.Response) => {
   const { ticketId, ticketTitle, systemName, technicianName, boxKode, items: requestedItems } = req.body || {};
@@ -2301,7 +2297,6 @@ router.post('/simulate', requireAuth, requireFeature('integration_tickets'), asy
 
 /**
  * POST /api/tickets/simulate-refund
- * Endpoint simulator pengembalian stok tiket di UI Hub Integrasi Tiket
  */
 router.post('/simulate-refund', requireAuth, requireFeature('integration_tickets'), async (req: AuthenticatedRequest, res: express.Response) => {
   const { ticketId, ticketTitle, reason, systemName, technicianName, boxKode, items: requestedItems } = req.body || {};
@@ -2467,7 +2462,7 @@ router.post('/keys', requireAuth, requireFeature('integration_tickets'), async (
   }
 });
 
-// PATCH /api/tickets/keys/:id (Toggle / update expires_at & rate_limit_per_min secara permanen)
+// PATCH /api/tickets/keys/:id
 router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), async (req: AuthenticatedRequest, res) => {
   try {
     const keyId = String(req.params.id || '').trim();
@@ -2578,7 +2573,7 @@ router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), as
   }
 });
 
-// DELETE /api/tickets/keys/:id (Hapus API Key secara permanen)
+// DELETE /api/tickets/keys/:id
 router.delete('/keys/:id', requireAuth, requireFeature('integration_tickets'), async (req: AuthenticatedRequest, res) => {
   try {
     const keyId = String(req.params.id || '').trim();
@@ -2611,7 +2606,7 @@ router.delete('/keys/:id', requireAuth, requireFeature('integration_tickets'), a
   }
 });
 
-// GET /api/tickets/logs (Log Aktivitas Persisten di dalam fitur Integrasi Tiket, maks 1000 per request)
+// GET /api/tickets/logs
 router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (req: AuthenticatedRequest, res: express.Response) => {
   try {
     const source = req.query.source ? String(req.query.source).trim().toUpperCase() : '';

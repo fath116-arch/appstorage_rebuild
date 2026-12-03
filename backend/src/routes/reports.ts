@@ -1,5 +1,5 @@
 /**
- * Weekly Reports, Clock Debug & Data Export Router (Canonical Catalog + Strict WIB Boundaries + CWE-1236)
+ * Weekly Reports, Clock Debug & Data Export Router (v1.4.0 Produk-Only + Strict WIB Boundaries + CWE-1236)
  * FieldOps IT — Single Unified Source of Truth
  */
 
@@ -86,7 +86,6 @@ function sanitizeApprovalConfig(raw: any): ReportApprovalConfig {
 
 /**
  * GET /api/reports/approval-config
- * Mengambil konfigurasi Kop Surat & Penandatangan Lembar Pengesahan Laporan
  */
 router.get('/approval-config', requireAuth, async (_req, res) => {
   try {
@@ -100,7 +99,6 @@ router.get('/approval-config', requireAuth, async (_req, res) => {
 
 /**
  * PUT /api/reports/approval-config
- * Menyimpan konfigurasi Kop Surat & Penandatangan Lembar Pengesahan Laporan secara permanen
  */
 router.put(
   '/approval-config',
@@ -134,7 +132,6 @@ router.put(
 
 /**
  * GET /api/reports/debug-clock
- * Endpoint verifikasi jam server (UTC), WIB (Asia/Jakarta), dan env TZ
  */
 router.get('/debug-clock', requireAuth, (_req, res) => {
   const now = new Date();
@@ -151,8 +148,6 @@ router.get('/debug-clock', requireAuth, (_req, res) => {
 
 /**
  * GET /api/reports/weekly
- * Rekap mingguan (Senin 00:00 WIB - Minggu 23:59:59.999 WIB) + stok katalog tunggal + tren 30 hari WIB
- * Query params: ?week=current|previous|all
  */
 router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, res) => {
   try {
@@ -198,11 +193,11 @@ router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, r
 
       if (tx.type === 'IN' || tx.type === 'OUT') {
         for (const d of tx.details) {
-          const key = d.tipe_id ? `tipe-${d.tipe_id}` : d.nama_snapshot;
+          const key = d.produk_id ? `prod-${d.produk_id}` : d.nama_snapshot;
           const existing = movingStats.get(key) || {
             itemId: key,
             name: d.nama_snapshot,
-            sku: d.kode_id || (d.tipe_id ? `TIPE-${d.tipe_id}` : tx.id_aktivitas),
+            sku: d.kode_id || (d.produk_id ? `PROD-${d.produk_id}` : tx.id_aktivitas),
             outQty: 0,
             inQty: 0
           };
@@ -218,29 +213,22 @@ router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, r
       .sort((a, b) => (b.outQty + b.inQty) - (a.outQty + a.inQty))
       .slice(0, 8);
 
-    // Hitung status stok katalog tunggal saat ini
     let normalCount = 0;
     let lowCount = 0;
     let outCount = 0;
-    let totalTipes = 0;
     let totalAvailableUnits = 0;
     let totalReservedUnits = 0;
     let totalDamagedUnits = 0;
 
     for (const p of products) {
-      const tipes = p.tipes || [];
-      for (const t of tipes) {
-        totalTipes++;
-        totalAvailableUnits += Number(t.stok_tersedia || 0);
-        totalReservedUnits += Number(t.stok_dipesan || 0);
-        totalDamagedUnits += Number(t.stok_rusak || 0);
-        if (t.status_stok === 'habis') outCount++;
-        else if (t.status_stok === 'menipis') lowCount++;
-        else normalCount++;
-      }
+      totalAvailableUnits += Number(p.stok_tersedia || 0);
+      totalReservedUnits += Number(p.stok_dipesan || 0);
+      totalDamagedUnits += Number(p.stok_rusak || 0);
+      if (p.status_stok === 'habis') outCount++;
+      else if (p.status_stok === 'menipis') lowCount++;
+      else normalCount++;
     }
 
-    // Tren harian 30 hari terakhir berbasis kalender WIB
     const daysRange = getWibDaysRange(30, now);
     const all30DayTxs = await ActivityLogService.getTransactionsFeed({
       dateFrom: daysRange.startUtcIso,
@@ -289,7 +277,6 @@ router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, r
         totalInTxCount,
         totalOutTxCount,
         activeProductsCount: products.length,
-        activeTipesCount: totalTipes,
         totalAvailableUnits,
         totalReservedUnits,
         totalDamagedUnits,
@@ -322,11 +309,12 @@ router.get('/export/csv', requireAuth, requireFeature('reports_export'), async (
       'Nama Produk',
       'Kategori Barang',
       'Kategori Perputaran',
-      'Tipe / Varian',
+      'Mode Stok',
       'Aturan ID',
-      'Stok Tersedia',
-      'Stok Dipesan',
-      'Stok Rusak',
+      'Jumlah Total',
+      'Baru / Normal',
+      'Rusak',
+      'Dipesan',
       'Satuan',
       'Status Stok',
       'Sebaran Box'
@@ -334,41 +322,23 @@ router.get('/export/csv', requireAuth, requireFeature('reports_export'), async (
 
     const rows: Array<Array<string | number>> = [];
     for (const p of products) {
-      const tipes = p.tipes || [];
-      if (tipes.length === 0) {
-        rows.push([
-          sanitizeFormulaInput(p.jenis_nama || ''),
-          sanitizeFormulaInput(p.nama),
-          sanitizeFormulaInput(p.kategori_barang || 'Barang Habis Pakai'),
-          sanitizeFormulaInput(p.kategori),
-          '-',
-          '-',
-          p.total_stok || 0,
-          0,
-          p.stok_rusak || 0,
-          sanitizeFormulaInput(p.tipe_stok || 'unit'),
-          sanitizeFormulaInput((p.status_stok || 'habis').toUpperCase()),
-          '-'
-        ]);
-      } else {
-        for (const t of tipes) {
-          const boxesText = (t.sebaran_box || []).map(b => `${b.box_kode}:${b.jumlah}`).join('; ') || '-';
-          rows.push([
-            sanitizeFormulaInput(p.jenis_nama || ''),
-            sanitizeFormulaInput(p.nama),
-            sanitizeFormulaInput(p.kategori_barang || 'Barang Habis Pakai'),
-            sanitizeFormulaInput(p.kategori),
-            sanitizeFormulaInput(t.nama_tipe),
-            sanitizeFormulaInput(t.sumber_id.toUpperCase()),
-            t.stok_tersedia || 0,
-            t.stok_dipesan || 0,
-            t.stok_rusak || 0,
-            sanitizeFormulaInput(p.tipe_stok || 'unit'),
-            sanitizeFormulaInput((t.status_stok || 'aman').toUpperCase()),
-            sanitizeFormulaInput(boxesText)
-          ]);
-        }
-      }
+      const boxesText = (p.sebaran_box || []).map(b => `${b.box_kode}:${b.jumlah}`).join('; ') || '-';
+      const unitLabel = p.mode_stok === 'roll_meter' ? 'roll' : (p.tipe_stok || 'unit');
+      rows.push([
+        sanitizeFormulaInput(p.jenis_nama || ''),
+        sanitizeFormulaInput(p.nama),
+        sanitizeFormulaInput(p.kategori_barang || 'Barang Habis Pakai'),
+        sanitizeFormulaInput(p.kategori),
+        sanitizeFormulaInput((p.mode_stok || 'per_id').toUpperCase()),
+        sanitizeFormulaInput((p.sumber_id || 'scan_sn').toUpperCase()),
+        p.stok_total ?? p.total_stok ?? 0,
+        p.stok_baru_normal ?? 0,
+        p.stok_rusak ?? 0,
+        p.stok_dipesan ?? 0,
+        sanitizeFormulaInput(unitLabel),
+        sanitizeFormulaInput((p.status_stok || 'aman').toUpperCase()),
+        sanitizeFormulaInput(boxesText)
+      ]);
     }
 
     const csvContent = [

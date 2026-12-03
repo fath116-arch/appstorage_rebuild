@@ -1,5 +1,5 @@
 /**
- * Auth, Sessions & Canonical Ledger Memory Query Handler
+ * Auth, Sessions & Canonical Ledger Memory Query Handler (v1.4.0 Produk-Only Model)
  * (users, sessions, audit_logs, pengaturan, sesi, transaksi, transaksi_detail, sampah_hapus, token_konfirmasi)
  */
 
@@ -266,15 +266,15 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
     }
   }
 
-  // TRANSAKSI & TRANSAKSI_DETAIL (Canonical Ledger)
+  // TRANSAKSI & TRANSAKSI_DETAIL (Canonical Ledger v1.4.0 produk_id)
   if (upper.startsWith('SELECT') && upper.includes('FROM TRANSAKSI_DETAIL')) {
     const filterNoDemo = hasNoDemoFilter(upper);
     let list = memoryStore.transaksi_detail_v2;
     if (upper.includes('WHERE TRANSAKSI_ID = ?')) {
       list = list.filter(d => d.transaksi_id === params[0]);
-    } else if (upper.includes('WHERE TIPE_ID = ?') || upper.includes('WHERE TD.TIPE_ID = ?')) {
-      const tId = Number(params[0]);
-      list = list.filter(d => Number(d.tipe_id) === tId);
+    } else if (upper.includes('WHERE PRODUK_ID = ?') || upper.includes('WHERE TD.PRODUK_ID = ?')) {
+      const pId = Number(params[0]);
+      list = list.filter(d => Number(d.produk_id) === pId);
     }
     if (filterNoDemo) {
       list = list.filter(d => {
@@ -321,9 +321,9 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
       if (upper.includes("SOURCE = 'TICKET'")) {
         list = list.filter(t => t.source === 'TICKET');
       }
-      if (upper.includes('CABLE_TIPE_ID = ?') && params[1] !== undefined) {
-        const ctId = parseInt(String(params[1]), 10);
-        list = list.filter(t => Number(t.cable_tipe_id) === ctId);
+      if (upper.includes('CABLE_PRODUK_ID = ?') && params[1] !== undefined) {
+        const cpId = parseInt(String(params[1]), 10);
+        list = list.filter(t => Number(t.cable_produk_id) === cpId);
       }
       if (upper.includes("TX_STATUS = 'AKTIF'")) {
         list = list.filter(t => (t.tx_status || 'AKTIF') === 'AKTIF');
@@ -332,13 +332,10 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
       list = list.filter(
         t => Number(t.stok_minus) === 1 && (t.tx_status || 'AKTIF') === 'AKTIF' && (!filterNoDemo || isNotDemoRow(t))
       );
-      if (upper.includes('AND T.CABLE_TIPE_ID = ?')) {
-        const ctId = parseInt(String(params[0]), 10);
-        list = list.filter(t => Number(t.cable_tipe_id) === ctId);
+      if (upper.includes('AND T.CABLE_PRODUK_ID = ?')) {
+        const cpId = parseInt(String(params[0]), 10);
+        list = list.filter(t => Number(t.cable_produk_id) === cpId);
       }
-    } else if (upper.includes('WHERE T.REQUEST_ID = ?') || upper.includes('WHERE REQUEST_ID = ?')) {
-      const reqId = params[0];
-      list = list.filter(t => t.request_id === reqId);
     } else if (upper.includes('WHERE T.CORRECTION_OF_ID = ?')) {
       const cId = params[0];
       list = list.filter(t => t.correction_of_id === cId);
@@ -346,12 +343,7 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
       if (filterNoDemo) {
         list = list.filter(isNotDemoRow);
       }
-      // Dynamic filter matching ActivityLogService.getLogs
       let pIdx = 0;
-      if (upper.includes('AND T.REQUEST_ID = ?')) {
-        const val = params[pIdx++];
-        list = list.filter(t => t.request_id === val);
-      }
       if (upper.includes('AND T.AKSI = ?')) {
         const val = params[pIdx++];
         list = list.filter(t => t.aksi === val);
@@ -421,8 +413,7 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
       const uRec = memoryStore.users.get(t.recorded_by_id || t.pelaku_id);
       const uApp = t.penyetuju_id ? memoryStore.users.get(t.penyetuju_id) : null;
       const details = memoryStore.transaksi_detail_v2.filter(d => d.transaksi_id === t.id);
-      const cableTipe = t.cable_tipe_id ? memoryStore.tipe.get(Number(t.cable_tipe_id)) : null;
-      const cableProd = cableTipe ? memoryStore.produk.get(cableTipe.produk_id) : null;
+      const cableProd = t.cable_produk_id ? memoryStore.produk.get(Number(t.cable_produk_id)) : null;
       return {
         ...t,
         nama_pelaku: t.actor_nama || uActor?.name || uPelaku?.name || t.pelaku_id,
@@ -431,7 +422,6 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
         actor_nama: t.actor_nama || uActor?.name || uPelaku?.name || t.pelaku_id,
         recorded_by_nama: t.recorded_by_nama || uRec?.name || t.recorded_by_id || t.pelaku_id,
         nama_penyetuju: uApp?.name || null,
-        cable_tipe_nama: cableTipe?.nama_tipe || null,
         cable_produk_nama: cableProd?.nama || null,
         total_items: details.length
       };
@@ -484,7 +474,6 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
         active_ticket_key: null,
         is_demo: 0
       };
-      // Build SQL value tokens so literal NOW() is handled alongside ? placeholders
       const valuesPart = cleanSql.slice(cleanSql.toUpperCase().indexOf('VALUES'));
       const valMatch = valuesPart.match(/VALUES\s*\(([\s\S]*)\)/i);
       if (valMatch && valMatch[1]) {
@@ -496,7 +485,7 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
             const raw = params[pIdx++];
             if (col === 'waktu' || col === 'occurred_at' || col === 'recorded_at') {
               tx[col] = normalizeDbDateToIso(raw) || raw;
-            } else if (col === 'qty_total' || col === 'stok_minus' || col === 'deficit_meters' || col === 'requested_meters' || col === 'cable_tipe_id' || col === 'is_demo') {
+            } else if (col === 'qty_total' || col === 'stok_minus' || col === 'deficit_meters' || col === 'requested_meters' || col === 'cable_produk_id' || col === 'is_demo') {
               tx[col] = raw !== null && raw !== undefined ? Number(raw) : null;
             } else {
               tx[col] = raw;
@@ -534,7 +523,7 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
     const d = {
       id: memoryStore.transaksi_detail_v2.length + 1,
       transaksi_id: params[0],
-      tipe_id: params[1] || null,
+      produk_id: params[1] ? Number(params[1]) : null,
       item_id: params[2] || null,
       kode_id: params[3] || null,
       nama_snapshot: params[4],
@@ -550,7 +539,7 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
   // SAMPAH_HAPUS
   if (upper.startsWith('SELECT') && upper.includes('FROM SAMPAH_HAPUS')) {
     const list = Array.from(memoryStore.sampah_hapus.values());
-    if (upper.includes('WHERE S.STATUS = \'MENUNGGU\'') || upper.includes('WHERE STATUS = \'MENUNGGU\'')) {
+    if (upper.includes("WHERE S.STATUS = 'MENUNGGU'") || upper.includes("WHERE STATUS = 'MENUNGGU'")) {
       if (upper.includes('PURGE_SETELAH <= NOW()')) {
         const now = Date.now();
         return list.filter(s => s.status === 'menunggu' && new Date(s.purge_setelah).getTime() <= now);

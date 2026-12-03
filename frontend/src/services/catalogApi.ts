@@ -1,6 +1,6 @@
 /**
- * Catalog API Service (FieldOps Inventory v2 - Tahap 2)
- * Client-side communication for Jenis, Atribut, Produk, and Tipe
+ * Catalog API Service (FieldOps Inventory v1.4.0 — Produk-Only Model)
+ * Client-side communication for Jenis, Atribut, and Produk
  */
 
 import { apiFetch, getAuthToken, requestJson } from './httpClient';
@@ -36,22 +36,11 @@ export interface Jenis {
   total_produk?: number;
 }
 
-export interface NilaiAtributView {
-  atribut_id: number;
-  atribut_nama: string;
-  tipe_isian: string;
-  satuan?: string;
-  nilai_tampil: string;
-  nilai_angka?: number;
-  opsi_id?: number;
-  nilai_teks?: string;
-}
-
-export interface TipeThresholdInfo {
+export interface ProductThresholdInfo {
   lowStockThreshold?: number;
   earlyWarningThreshold?: number;
-  lowStockSource?: string;
-  earlyWarningSource?: string;
+  lowStockSource?: 'dari produk' | 'dari global' | string;
+  earlyWarningSource?: 'dari produk' | 'dari global' | string;
   isWatchlist?: boolean;
 }
 
@@ -65,7 +54,7 @@ export interface CableOpenRollItem {
 }
 
 export interface CableRollSummary {
-  tipe_id: number;
+  produk_id: number;
   roll_length_default: number | null;
   roll_utuh: number;
   roll_terbuka: number;
@@ -74,47 +63,11 @@ export interface CableRollSummary {
   open_rolls: CableOpenRollItem[];
 }
 
-export interface Tipe {
-  id: number;
-  produk_id: number;
-  produk_nama?: string;
-  jenis_nama?: string;
-  nama_tipe: string;
-  catatan?: string | null;
-  sumber_id: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
-  mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
-  roll_length_default?: number | null;
-  cable_summary?: CableRollSummary | null;
-  prefix_id?: string | null;
-  pola_id?: string | null;
-  id_dikunci: boolean | number;
-  aktif: boolean | number;
-  dibuat_pada: string;
-  stok_total?: number;
-  stok_tersedia?: number;
-  stok_dipesan?: number;
-  stok_rusak?: number;
-  stok_per_kondisi?: {
-    baru: number;
-    baik: number;
-    perlu_perbaikan: number;
-    rusak: number;
-  };
-  sebaran_box?: Array<{ box_id: string; box_kode: string; box_keterangan?: string; jumlah: number; total_meter?: number }>;
-  riwayat_terakhir?: Array<{
-    id_aktivitas: string;
-    aksi: string;
-    waktu: string;
-    catatan?: string;
-    nama_pelaku?: string;
-    jumlah?: number;
-    kode_id?: string;
-    status_sebelum?: string;
-    status_sesudah?: string;
-  }>;
-  nilai_atribut?: NilaiAtributView[];
-  status_stok?: 'aman' | 'menipis' | 'habis';
-  threshold?: TipeThresholdInfo;
+export interface ProductStockBreakdown {
+  baru: number;
+  baik: number;
+  perlu_perbaikan: number;
+  rusak: number;
 }
 
 export interface Produk {
@@ -128,15 +81,38 @@ export interface Produk {
   kategori_barang?: 'Alat' | 'Barang Habis Pakai';
   tipe_stok?: string;
   catatan?: string | null;
+  sumber_id: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+  mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
+  prefix_id?: string | null;
+  pola_id?: string | null;
+  roll_length_default?: number | null;
+  id_dikunci: boolean | number;
   aktif: boolean | number;
+  is_demo?: boolean | number;
   dibuat_oleh?: string | null;
   dibuat_pada: string;
   total_stok?: number;
-  total_dipesan?: number;
+  stok_total?: number;
+  stok_tersedia?: number;
+  stok_dipesan?: number;
+  stok_baru_normal?: number;
   stok_rusak?: number;
-  tipes?: Tipe[];
-  total_tipe?: number;
+  stok_per_kondisi?: ProductStockBreakdown;
+  cable_summary?: CableRollSummary | null;
+  sebaran_box?: Array<{ box_id: string; box_kode: string; box_keterangan?: string; jumlah: number; total_meter?: number }>;
+  riwayat_terakhir?: Array<{
+    id_aktivitas: string;
+    aksi: string;
+    waktu: string;
+    catatan?: string;
+    nama_pelaku?: string;
+    jumlah?: number;
+    kode_id?: string;
+    status_sebelum?: string;
+    status_sesudah?: string;
+  }>;
   status_stok?: 'aman' | 'menipis' | 'habis';
+  threshold?: ProductThresholdInfo;
 }
 
 export const catalogApi = {
@@ -315,7 +291,7 @@ export const catalogApi = {
     return data.option;
   },
 
-  // PRODUK
+  // PRODUK (Single-Level SKU & Aturan ID)
   async listProduk(filters?: { jenis_id?: number; kategori_id?: number; kategori?: string; kategori_barang?: string; search?: string; status?: string }): Promise<Produk[]> {
     const params = new URLSearchParams();
     const jId = filters?.jenis_id || filters?.kategori_id;
@@ -345,12 +321,62 @@ export const catalogApi = {
     kategori_barang?: 'Alat' | 'Barang Habis Pakai';
     tipe_stok?: string;
     catatan?: string;
+    sumber_id?: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+    prefix_id?: string;
+    pola_id?: string;
+    roll_length_default?: number | null;
     stok_awal?: number;
+    box_id?: string;
   }): Promise<Produk> {
     const data = await apiFetch<{ product: Produk }>(
       '/api/catalog/products',
       { method: 'POST', body: JSON.stringify(payload) },
       'Gagal membuat produk baru.'
+    );
+    return data.product;
+  },
+
+  async updateProduk(
+    id: number,
+    payload: {
+      nama?: string;
+      kategori?: 'fast_moving' | 'recycle';
+      kategori_barang?: 'Alat' | 'Barang Habis Pakai';
+      tipe_stok?: string;
+      catatan?: string;
+      sumber_id?: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+      mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+      prefix_id?: string;
+      pola_id?: string;
+      roll_length_default?: number | null;
+    }
+  ): Promise<Produk> {
+    const data = await apiFetch<{ product: Produk }>(
+      `/api/catalog/products/${id}`,
+      { method: 'PUT', body: JSON.stringify(payload) },
+      'Gagal memperbarui produk.'
+    );
+    return data.product;
+  },
+
+  async updateProdukIdRule(
+    produkId: number,
+    payload: {
+      nama?: string;
+      sumber_id: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+      mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+      roll_length_default?: number | null;
+      prefix_id?: string;
+      pola_id?: string;
+      alasan: string;
+      confirmation_token?: string;
+    }
+  ): Promise<Produk> {
+    const data = await apiFetch<{ product: Produk }>(
+      `/api/catalog/products/${produkId}/id-rule`,
+      { method: 'PUT', body: JSON.stringify(payload) },
+      'Gagal memperbarui produk dan aturan ID.'
     );
     return data.product;
   },
@@ -406,102 +432,6 @@ export const catalogApi = {
     );
   },
 
-  // TIPE
-  async listTipeByProduk(produkId: number): Promise<Tipe[]> {
-    const data = await apiFetch<{ types?: Tipe[] }>(
-      `/api/catalog/products/${produkId}/types`,
-      {},
-      'Gagal memuat tipe varian produk.'
-    );
-    return data.types || [];
-  },
-
-  async createTipe(payload: {
-    produk_id: number;
-    nama_tipe?: string;
-    catatan?: string;
-    sumber_id?: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
-    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
-    roll_length_default?: number | null;
-    prefix_id?: string;
-    pola_id?: string;
-    nilai_atribut?: Array<{
-      atribut_id: number;
-      nilai_angka?: number | null;
-      opsi_id?: number | null;
-      opsi_baru?: string | null;
-      nilai_teks?: string | null;
-    }>;
-  }): Promise<Tipe> {
-    const data = await apiFetch<{ type: Tipe }>(
-      '/api/catalog/types',
-      { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal membuat tipe baru.'
-    );
-    return data.type;
-  },
-
-  async updateAturanId(tipeId: number, payload: {
-    nama_tipe?: string;
-    sumber_id: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
-    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
-    roll_length_default?: number | null;
-    prefix_id?: string;
-    pola_id?: string;
-    alasan: string;
-    confirmation_token?: string;
-  }): Promise<Tipe> {
-    const data = await apiFetch<{ type: Tipe }>(
-      `/api/catalog/types/${tipeId}/id-rule`,
-      { method: 'PUT', body: JSON.stringify(payload) },
-      'Gagal memperbarui tipe dan aturan ID.'
-    );
-    return data.type;
-  },
-
-  async moveTipe(tipeId: number, targetProdukId: number): Promise<{ success: boolean; message: string }> {
-    return apiFetch<{ success: boolean; message: string }>(
-      `/api/catalog/types/${tipeId}/move`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ target_produk_id: targetProdukId })
-      },
-      'Gagal memindahkan varian tipe ke produk tujuan.'
-    );
-  },
-
-  async deleteTipe(id: number, confirmationToken?: string): Promise<{ success: boolean; message: string }> {
-    return apiFetch<{ success: boolean; message: string }>(
-      `/api/catalog/types/${id}`,
-      {
-        method: 'DELETE',
-        headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {}
-      },
-      'Gagal menghapus varian tipe.'
-    );
-  },
-
-  async deleteTipeBulk(ids: number[], confirmationToken?: string): Promise<{ success: boolean; deletedCount?: number; message: string }> {
-    return apiFetch<{ success: boolean; deletedCount?: number; message: string }>(
-      '/api/catalog/types/bulk',
-      {
-        method: 'DELETE',
-        headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {},
-        body: JSON.stringify({ ids, confirmation_token: confirmationToken })
-      },
-      'Gagal menghapus varian tipe terpilih.'
-    );
-  },
-
-  async getItemsByTipe(tipeId: number): Promise<{ items: Array<Record<string, unknown>>; stokJumlah: Array<Record<string, unknown>> }> {
-    const data = await apiFetch<{ items?: Array<Record<string, unknown>>; stokJumlah?: Array<Record<string, unknown>> }>(
-      `/api/stock/types/${tipeId}/items`,
-      {},
-      'Gagal memuat item fisik tipe.'
-    );
-    return { items: data.items || [], stokJumlah: data.stokJumlah || [] };
-  },
-
   // IMPOR EXCEL / GOOGLE SPREADSHEET
   async downloadImportTemplate(): Promise<void> {
     const token = getAuthToken();
@@ -546,10 +476,11 @@ export const catalogApi = {
       kategoriBarang: 'Alat' | 'Barang Habis Pakai';
       perputaran: 'fast_moving' | 'recycle';
       satuan: string;
-      tipeVarian: string;
+      modeStok: 'per_id' | 'jumlah' | 'roll_meter';
       sumberId: 'tanpa_id' | 'manual' | 'otomatis' | 'scan_sn';
       prefixId: string | null;
       polaId: string | null;
+      rollLengthDefault?: number | null;
       kodeBox: string | null;
       stokAwal: number;
       serialNumbers: string[];
@@ -574,7 +505,6 @@ export const catalogApi = {
     message: string;
     createdJenis: number;
     createdProduk: number;
-    createdTipe: number;
     createdBoxes: number;
     addedStockUnits: number;
     skippedRows: number;

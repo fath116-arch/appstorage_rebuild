@@ -1,11 +1,12 @@
 /**
- * Test Suite: FieldOps IT v1.3.1.5 - DEMO_MODE Isolation, Cable Roll Demo, demo:seed, & demo:clean
+ * Test Suite: FieldOps IT v1.4.0 - Clean First-Time DB Startup, DEMO_MODE Isolation, Cable Roll Demo, demo:seed, & demo:clean
  * Menguji:
+ *  0. Database startup awal bersih (0 jenis, produk, box, item, stok_jumlah, transaksi — hanya pengaturan & akun login)
  *  1. Idempotensi DemoDataService.seedDemoData() dan penanda is_demo = 1 pada seluruh modul (termasuk Kabel Roll & Meter)
- *  2. Toggle DEMO_MODE=false menyembunyikan seluruh entitas is_demo=1 tanpa menghapusnya (katalog, stok, kabel roll_meter, box, ledger, /api/tickets/* & /api/integrasi/ticket/*)
+ *  2. Toggle DEMO_MODE=false menyembunyikan seluruh entitas is_demo=1 tanpa menghapusnya
  *  3. Toggle DEMO_MODE=true menampilkan kembali seluruh data demo tanpa re-seed
- *  4. Dry-run preview, penolakan guard produksi (NODE_ENV=production), & cleanDemoData hanya menghapus is_demo=1 sementara 100% data asli (termasuk kabel real) aman
- *  5. Eksekusi CLI demoSeed.ts & demoClean.ts (--memory, --dry-run, --yes, non-TTY refusal, & production block)
+ *  4. Dry-run preview, penolakan guard produksi (NODE_ENV=production), & cleanDemoData hanya menghapus is_demo=1
+ *  5. Eksekusi CLI demoSeed.ts & demoClean.ts (--memory, --dry-run, --yes, & production block)
  */
 
 import http from 'http';
@@ -68,7 +69,7 @@ function runCliExpectExit(cmd: string, envExtra: Record<string, string> = {}): {
 
 async function runTests() {
   console.log('================================================================');
-  console.log('  FIELDOPS IT - TEST DEMO_MODE, KABEL ROLL, & SCRIPTS (v1.3.1.5)');
+  console.log('  FIELDOPS IT v1.4.0 - TEST STARTUP BERSIH, DEMO_MODE & SCRIPTS');
   console.log('================================================================\n');
 
   await initDatabase({ forceMemory: true });
@@ -99,6 +100,20 @@ async function runTests() {
   };
 
   try {
+    // 0. Clean First-Time Startup Check (0 business data!)
+    console.log('[0] Verifikasi Inisialisasi Database Pertama Kali Bersih (0 Data Katalog/Stok/Transaksi):');
+    const initialCounts = await DemoDataService.getDemoDataCounts();
+    assert(
+      initialCounts.real.jenis === 0 &&
+        initialCounts.real.produk === 0 &&
+        initialCounts.real.box === 0 &&
+        initialCounts.real.item === 0 &&
+        initialCounts.real.stok_jumlah === 0 &&
+        initialCounts.real.transaksi === 0 &&
+        initialCounts.demo.total === 0,
+      'Startup pertama kali database bersih total (0 data sampel katalog/box/stok/transaksi)'
+    );
+
     const suffix = Date.now().toString().slice(-6);
     const { hash, salt } = AuthService.hashPassword('DemoTest123!@#');
     const devId = `usr-demo-test-${suffix}`;
@@ -124,28 +139,32 @@ async function runTests() {
     );
     const adminBearer = { Authorization: `Bearer ${devSess.accessToken}` };
 
-    // 1. Create real (non-demo) records first
-    console.log('[1] Membuat Data Asli (is_demo = 0) di Katalog, Stok, Kabel Roll, dan API Key:');
+    // 1. Create real (non-demo) records directly on Produk
+    console.log('\n[1] Membuat Data Asli (is_demo = 0) di Katalog, Stok, Kabel Roll, dan API Key:');
     const realJenis = await CatalogService.createJenis(
       { nama: `RealJenis-${suffix}`, sumber_id_bawaan: 'scan_sn' },
       devId
     );
     const realProduk = await CatalogService.createProduk(
-      { jenis_id: realJenis.id, nama: `RealRouter-${suffix}`, kategori: 'recycle', kategori_barang: 'Alat', tipe_stok: 'unit' },
-      devId
-    );
-    const realTipe = await CatalogService.createTipe(
-      { produk_id: realProduk.id, nama_tipe: `RealVar-${suffix}`, sumber_id: 'scan_sn', prefix_id: `RL-${suffix}` },
+      {
+        jenis_id: realJenis.id,
+        nama: `RealRouter-${suffix}`,
+        kategori: 'recycle',
+        kategori_barang: 'Alat',
+        tipe_stok: 'unit',
+        sumber_id: 'scan_sn',
+        mode_stok: 'per_id',
+        prefix_id: `RL-${suffix}`
+      },
       devId
     );
     const realKabelProduk = await CatalogService.createProduk(
-      { jenis_id: realJenis.id, nama: `RealKabel-${suffix}`, kategori: 'fast_moving', kategori_barang: 'Barang Habis Pakai', tipe_stok: 'meter' },
-      devId
-    );
-    const realKabelTipe = await CatalogService.createTipe(
       {
-        produk_id: realKabelProduk.id,
-        nama_tipe: `RealRoll-${suffix}`,
+        jenis_id: realJenis.id,
+        nama: `RealKabel-${suffix}`,
+        kategori: 'fast_moving',
+        kategori_barang: 'Barang Habis Pakai',
+        tipe_stok: 'meter',
         sumber_id: 'otomatis',
         mode_stok: 'roll_meter',
         roll_length_default: 500,
@@ -155,7 +174,7 @@ async function runTests() {
     );
     const realBox = await StockService.createBox(`REAL-BOX-${suffix}`, 'Box Produksi Asli', devId);
     const realCableAdded = await CableStockService.addCableRolls({
-      tipeId: realKabelTipe.id,
+      produkId: realKabelProduk.id,
       boxId: realBox.id,
       rollCount: 1,
       rollLength: 500,
@@ -164,7 +183,7 @@ async function runTests() {
     });
     assert(realCableAdded.rolls.length === 1, 'Roll kabel asli (is_demo = 0) berhasil dibuat');
     const realItem = await StockService.inputStokItemSingle({
-      tipe_id: realTipe.id,
+      produk_id: realProduk.id,
       box_id: realBox.id,
       kode_id: `REAL-SN-${suffix}`,
       user_id: devId
@@ -178,7 +197,6 @@ async function runTests() {
     const realRawKey = String(keyCreateRes.data.apiKey);
     assert(Boolean(realItem.itemId), 'Item asli berhasil dibuat');
 
-    // Konsumsi kabel asli untuk menguji bahwa cable_usage_entries asli aman saat demo:clean
     const realCableUseRes = await httpReq(baseUrl, 'POST', '/api/integrasi/ticket/pemakaian-kabel', { 'X-API-Key': realRawKey }, {
       ticket_id: `REAL-KBL-${suffix}`,
       jenis_kabel: `RK-${suffix}`,
@@ -241,7 +259,7 @@ async function runTests() {
 
     const countsBeforeHide = await DemoDataService.getDemoDataCounts();
 
-    // 4. DEMO_MODE=false hiding checks (without deleting!)
+    // 4. DEMO_MODE=false hiding checks
     console.log('\n[4] Toggle DEMO_MODE = false (Sembunyikan Tanpa Menghapus):');
     const toggleOff = await httpReq(baseUrl, 'POST', '/api/setup/demo-mode', adminBearer, { enabled: false });
     assert(toggleOff.status === 200 && toggleOff.data.enabled === false, 'POST /api/setup/demo-mode enabled=false sukses');
@@ -258,7 +276,7 @@ async function runTests() {
     const ticketLogsOff = await httpReq(baseUrl, 'GET', '/api/tickets/logs', adminBearer);
     const demoKeyStockOff = await httpReq(baseUrl, 'GET', '/api/tickets/stock', { 'X-API-Key': seed1.demoApiKeyToken });
     const demoKeyCableOff = await httpReq(baseUrl, 'GET', '/api/integrasi/ticket/jenis-kabel', { 'X-API-Key': seed1.demoApiKeyToken });
-    const realKeyStockOff = await httpReq(baseUrl, 'GET', `/api/tickets/stock?q=RealVar-${suffix}`, { 'X-API-Key': realRawKey });
+    const realKeyStockOff = await httpReq(baseUrl, 'GET', `/api/tickets/stock?q=${encodeURIComponent(`RealRouter-${suffix}`)}`, { 'X-API-Key': realRawKey });
     const realKeyCableOff = await httpReq(baseUrl, 'GET', '/api/integrasi/ticket/jenis-kabel', { 'X-API-Key': realRawKey });
     const realKeyDemoCableStockOff = await httpReq(baseUrl, 'GET', '/api/tickets/stock?q=DM-KBL1C', { 'X-API-Key': realRawKey });
 
@@ -318,7 +336,7 @@ async function runTests() {
 
     const realProdukAfter = await CatalogService.listProduk();
     const realItemAfter = await StockService.searchStockItems(`REAL-SN-${suffix}`);
-    const realCableSummaryAfter = await CableStockService.getCableSummaryByTipe(realKabelTipe.id);
+    const realCableSummaryAfter = await CableStockService.getCableSummaryByProduk(realKabelProduk.id);
     assert(realProdukAfter.some((p) => p.id === realProduk.id) && realProdukAfter.some((p) => p.id === realKabelProduk.id), 'Produk asli (termasuk Kabel Roll asli) tetap tersedia setelah clean');
     assert(realItemAfter.some((it) => it.kode_id === `REAL-SN-${suffix}`), 'Stok item SN asli tetap tersedia setelah clean');
     assert(realCableSummaryAfter.total_meter === 480 && cleanRes.afterCounts.real.cable_usage_entries >= 1, 'Roll kabel & cable_usage_entries asli tetap utuh 480m setelah clean');
@@ -331,7 +349,7 @@ async function runTests() {
 
     const cliDry = runCliExpectExit('npx tsx backend/src/scripts/demoClean.ts --memory --dry-run --json');
     const cliDryJson = JSON.parse(cliDry.stdout);
-    assert(cliDry.code === 0 && cliDryJson.dryRun === true && cliDryJson.beforeCounts.real.total > 0, 'CLI demoClean.ts --memory --dry-run --json menampilkan preview counts & melindungi data asli');
+    assert(cliDry.code === 0 && cliDryJson.dryRun === true && cliDryJson.beforeCounts.real.total === 0, 'CLI demoClean.ts --memory --dry-run --json memverifikasi database startup bersih (real=0) sebelum seed');
 
     const cliProdBlock = runCliExpectExit('npx tsx backend/src/scripts/demoClean.ts --memory --dry-run --json', { NODE_ENV: 'production' });
     assert(cliProdBlock.code === 2 && cliProdBlock.stdout.includes('blockedByProductionGuard'), 'CLI demoClean.ts menolak eksekusi saat NODE_ENV=production tanpa --allow-production');
@@ -343,7 +361,7 @@ async function runTests() {
     assert(cliHelp.code === 0 && cliHelp.stdout.includes('--dry-run') && cliHelp.stdout.includes('--allow-production'), 'CLI demoClean.ts --help menampilkan opsi keamanan lengkap');
 
     console.log('\n================================================================');
-    console.log(`  HASIL TEST DEMO_MODE & SCRIPTS: ${passed} PASS, ${failed} FAIL`);
+    console.log(`  HASIL TEST STARTUP BERSIH & DEMO_MODE: ${passed} PASS, ${failed} FAIL`);
     console.log('================================================================\n');
     if (failed > 0) process.exit(1);
   } finally {

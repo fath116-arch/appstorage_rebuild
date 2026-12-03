@@ -1,14 +1,14 @@
 /**
- * Catalog Service (Jenis, Atribut, Produk, Tipe)
- * FieldOps Inventory v2 - Tahap 2: Katalog Bertingkat
- * Mengelola struktur katalog modular, nama tipe otomatis, dan aturan ID per tipe.
+ * Catalog Service (Jenis, Atribut, Produk) — v1.4.0 Produk-Only Model
+ * Mengelola struktur katalog modular (Jenis -> Produk), aturan ID & mode stok langsung pada Produk,
+ * serta ringkasan stok per kondisi (Jumlah Total, Baru/Normal, Rusak).
  */
 
 import { executeQuery, runTransaction } from '../db/database';
 import { ActivityLogService } from './activityLogService';
 import { TrashService } from './trashService';
 import { ThresholdResolution, WhatsappAlertService } from './whatsappAlertService';
-import type { CableSummary } from './cableStockService';
+import { CableStockService, type CableSummary } from './cableStockService';
 import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
 
 export interface AtributOpsi {
@@ -42,51 +42,23 @@ export interface Jenis {
   total_produk?: number;
 }
 
-export interface Produk {
-  id: number;
-  jenis_id: number;
-  jenis_nama?: string;
-  kategori_id?: number;
-  kategori_nama?: string;
-  nama: string;
-  kategori: 'fast_moving' | 'recycle';
-  kategori_barang?: 'Alat' | 'Barang Habis Pakai';
-  tipe_stok?: string;
-  catatan?: string | null;
-  aktif: boolean | number;
-  dibuat_oleh?: string | null;
-  dibuat_pada: string;
-  total_stok?: number;
-  stok_rusak?: number;
-  tipes?: Tipe[];
-  total_tipe?: number;
-  status_stok?: 'aman' | 'menipis' | 'habis';
-}
-
-export interface NilaiAtributInput {
-  atribut_id: number;
-  nilai_angka?: number | null;
-  opsi_id?: number | null;
-  opsi_baru?: string | null;
-  nilai_teks?: string | null;
-}
-
-export interface TipeStockBreakdown {
+export interface ProductStockBreakdown {
   baru: number;
   baik: number;
   perlu_perbaikan: number;
   rusak: number;
 }
 
-export interface TipeStockSummary {
+export interface ProductStockSummary {
   stok_tersedia: number;
   stok_dipesan: number;
+  stok_baru_normal: number;
   stok_rusak: number;
   stok_total: number;
-  stok_per_kondisi: TipeStockBreakdown;
+  stok_per_kondisi: ProductStockBreakdown;
 }
 
-export interface TipeBoxDistribution {
+export interface ProductBoxDistribution {
   box_id: string;
   box_kode: string;
   box_keterangan?: string;
@@ -94,7 +66,7 @@ export interface TipeBoxDistribution {
   total_meter?: number;
 }
 
-export interface TipeHistoryEntry {
+export interface ProductHistoryEntry {
   id_aktivitas: string;
   aksi: string;
   waktu: string;
@@ -106,23 +78,16 @@ export interface TipeHistoryEntry {
   status_sesudah?: string;
 }
 
-export interface TipeNilaiView {
-  atribut_id: number;
-  atribut_nama: string;
-  tipe_isian: string;
-  satuan?: string;
-  nilai_tampil: string;
-  nilai_angka?: number;
-  opsi_id?: number;
-  nilai_teks?: string;
-}
-
-export interface Tipe {
+export interface Produk {
   id: number;
-  produk_id: number;
-  produk_nama?: string;
+  jenis_id: number;
   jenis_nama?: string;
-  nama_tipe: string;
+  kategori_id?: number;
+  kategori_nama?: string;
+  nama: string;
+  kategori: 'fast_moving' | 'recycle';
+  kategori_barang?: 'Alat' | 'Barang Habis Pakai';
+  tipe_stok?: string;
   catatan?: string | null;
   sumber_id: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
   mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
@@ -132,25 +97,20 @@ export interface Tipe {
   id_dikunci: boolean | number;
   aktif: boolean | number;
   is_demo?: boolean | number;
+  dibuat_oleh?: string | null;
   dibuat_pada: string;
+  total_stok?: number;
   stok_total?: number;
   stok_tersedia?: number;
   stok_dipesan?: number;
+  stok_baru_normal?: number;
   stok_rusak?: number;
-  stok_per_kondisi?: TipeStockBreakdown;
+  stok_per_kondisi?: ProductStockBreakdown;
   cable_summary?: CableSummary | null;
-  sebaran_box?: TipeBoxDistribution[];
-  riwayat_terakhir?: TipeHistoryEntry[];
-  nilai_atribut?: TipeNilaiView[];
+  sebaran_box?: ProductBoxDistribution[];
+  riwayat_terakhir?: ProductHistoryEntry[];
   status_stok?: 'aman' | 'menipis' | 'habis';
   threshold?: ThresholdResolution;
-}
-
-export interface ListTipeOptions {
-  includeHistory?: boolean;
-  includeBoxDistribution?: boolean;
-  includeAttributes?: boolean;
-  includeStock?: boolean;
 }
 
 interface PhysicalCountRow {
@@ -159,6 +119,7 @@ interface PhysicalCountRow {
   baru?: number | string;
   baik?: number | string;
   perlu_perbaikan?: number | string;
+  baru_normal?: number | string;
 }
 
 interface TotalCountRow {
@@ -170,54 +131,23 @@ interface InsertResultRow {
   id?: number;
 }
 
-interface TipeNilaiRow {
-  atribut_id: number;
-  atribut_nama: string;
-  tipe_isian: string;
-  satuan?: string;
-  nilai_angka?: number;
-  opsi_id?: number;
-  opsi_nilai?: string;
-  nilai_teks?: string;
-}
-
 export class CatalogService {
   /**
-   * Helper tunggal untuk memformat nilai atribut sesuai tipe isiannya
+   * Menghitung ringkasan stok produk berdasarkan kondisi & mode_stok:
+   * - stok_total: seluruh item aktif+dipesan (atau roll UTUH/TERBUKA + rusak untuk roll_meter) + stok_jumlah
+   * - stok_baru_normal: STRICT kondisi 'Baru' dan 'Baik' saja (+ stok_jumlah untuk mode jumlah)
+   * - stok_rusak: kondisi 'Rusak' saja
+   * - stok_tersedia: item layak / roll aktif UTUH+TERBUKA / stok_jumlah bebas
    */
-  private static formatAttributeValue(
-    tipeIsian: string,
-    params: {
-      nilai_angka?: number | null;
-      satuan?: string | null;
-      opsi_nilai?: string | null;
-      nilai_teks?: string | null;
-    }
-  ): string {
-    if (tipeIsian === 'angka' && typeof params.nilai_angka === 'number') {
-      return `${params.nilai_angka}${params.satuan || ''}`;
-    }
-    if (tipeIsian === 'pilihan') {
-      return (params.opsi_nilai || '').trim();
-    }
-    if (tipeIsian === 'teks') {
-      return (params.nilai_teks || '').trim();
-    }
-    return '';
-  }
-
-  /**
-   * Helper tunggal untuk menghitung stok fisik, rusak, dan breakdown kondisi per tipe
-   */
-  private static async computeTipeStockSummary(tipeId: number, modeStok?: string): Promise<TipeStockSummary> {
+  static async computeProdukStockSummary(produkId: number, modeStok?: string): Promise<ProductStockSummary> {
     const showDemo = await isDemoModeEnabled();
     let resolvedMode = modeStok;
     if (!resolvedMode) {
       const modeRows = await executeQuery<{ mode_stok?: string }>(
-        'SELECT t.mode_stok FROM tipe t WHERE t.id = ?',
-        [tipeId]
+        'SELECT p.mode_stok FROM produk p WHERE p.id = ?',
+        [produkId]
       );
-      resolvedMode = modeRows?.[0]?.mode_stok;
+      resolvedMode = modeRows?.[0]?.mode_stok || 'per_id';
     }
 
     if (resolvedMode === 'roll_meter') {
@@ -226,41 +156,45 @@ export class CatalogService {
         roll_utuh?: number | string;
         roll_terbuka?: number | string;
         roll_habis?: number | string;
+        roll_rusak?: number | string;
+        roll_baru_normal?: number | string;
+        baru?: number | string;
+        baik?: number | string;
+        perlu_perbaikan?: number | string;
       }>(
         `SELECT
-           COALESCE(SUM(length_remaining), 0) as total_meter,
-           SUM(CASE WHEN roll_status = 'UTUH' AND length_remaining > 0 THEN 1 ELSE 0 END) as roll_utuh,
-           SUM(CASE WHEN roll_status = 'TERBUKA' AND length_remaining > 0 THEN 1 ELSE 0 END) as roll_terbuka,
-           SUM(CASE WHEN roll_status = 'HABIS' OR length_remaining <= 0 THEN 1 ELSE 0 END) as roll_habis
+           COALESCE(SUM(CASE WHEN (kondisi IS NULL OR kondisi != 'Rusak') AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN length_remaining ELSE 0 END), 0) as total_meter,
+           SUM(CASE WHEN (kondisi IS NULL OR kondisi != 'Rusak') AND roll_status = 'UTUH' AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_utuh,
+           SUM(CASE WHEN (kondisi IS NULL OR kondisi != 'Rusak') AND roll_status = 'TERBUKA' AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_terbuka,
+           SUM(CASE WHEN (kondisi IS NULL OR kondisi != 'Rusak') AND (roll_status = 'HABIS' OR COALESCE(length_remaining, 0) <= 0) THEN 1 ELSE 0 END) as roll_habis,
+           SUM(CASE WHEN kondisi = 'Rusak' THEN 1 ELSE 0 END) as roll_rusak,
+           SUM(CASE WHEN (kondisi IS NULL OR kondisi IN ('Baru', 'Baik')) AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_baru_normal,
+           SUM(CASE WHEN kondisi = 'Baru' AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as baru,
+           SUM(CASE WHEN (kondisi = 'Baik' OR kondisi IS NULL) AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as baik,
+           SUM(CASE WHEN kondisi = 'Perlu Perbaikan' AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as perlu_perbaikan
          FROM item
-         WHERE tipe_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')${demoModeSqlPredicate(undefined, showDemo)}`,
-        [tipeId]
+         WHERE produk_id = ? AND status = 'aktif'${demoModeSqlPredicate(undefined, showDemo)}`,
+        [produkId]
       );
-      const rollUtuh = Number(cableRows[0]?.roll_utuh || 0);
-      const rollTerbuka = Number(cableRows[0]?.roll_terbuka || 0);
+
+      const row = cableRows[0] || {};
+      const rollUtuh = Number(row.roll_utuh || 0);
+      const rollTerbuka = Number(row.roll_terbuka || 0);
       const activeRolls = rollUtuh + rollTerbuka;
-      const physicalRows = await executeQuery<PhysicalCountRow>(
-        `SELECT
-           COUNT(id) as total,
-           SUM(CASE WHEN kondisi = 'Rusak' THEN 1 ELSE 0 END) as rusak,
-           SUM(CASE WHEN kondisi = 'Baru' THEN 1 ELSE 0 END) as baru,
-           SUM(CASE WHEN kondisi = 'Baik' OR kondisi IS NULL THEN 1 ELSE 0 END) as baik,
-           SUM(CASE WHEN kondisi = 'Perlu Perbaikan' THEN 1 ELSE 0 END) as perlu_perbaikan
-         FROM item
-         WHERE tipe_id = ? AND status = 'aktif'${demoModeSqlPredicate(undefined, showDemo)}`,
-        [tipeId]
-      );
-      const row = physicalRows[0] || {};
-      const countRusak = Number(row.rusak || 0);
+      const countRusak = Number(row.roll_rusak || 0);
+      const countBaruNormal = Number(row.roll_baru_normal ?? (Number(row.baru || 0) + Number(row.baik || 0)));
+      const countPerluPerbaikan = Number(row.perlu_perbaikan ?? Math.max(0, activeRolls - countBaruNormal));
+
       return {
         stok_tersedia: activeRolls,
         stok_dipesan: 0,
+        stok_baru_normal: countBaruNormal,
         stok_rusak: countRusak,
         stok_total: activeRolls + countRusak,
         stok_per_kondisi: {
           baru: Number(row.baru || 0),
-          baik: Number(row.baik || 0),
-          perlu_perbaikan: Number(row.perlu_perbaikan || 0),
+          baik: Number(row.baik ?? countBaruNormal),
+          perlu_perbaikan: countPerluPerbaikan,
           rusak: countRusak
         }
       };
@@ -275,41 +209,47 @@ export class CatalogService {
          SUM(CASE WHEN kondisi = 'Perlu Perbaikan' THEN 1 ELSE 0 END) as perlu_perbaikan,
          SUM(CASE WHEN status = 'dipesan' THEN 1 ELSE 0 END) as dipesan
        FROM item
-       WHERE tipe_id = ? AND status = 'aktif'${demoModeSqlPredicate(undefined, showDemo)}`,
-      [tipeId]
+       WHERE produk_id = ? AND status = 'aktif'${demoModeSqlPredicate(undefined, showDemo)}`,
+      [produkId]
     );
 
     const reservedRows = await executeQuery<TotalCountRow>(
-      `SELECT COUNT(id) as total FROM item WHERE tipe_id = ? AND status = 'dipesan'${demoModeSqlPredicate(undefined, showDemo)}`,
-      [tipeId]
+      `SELECT COUNT(id) as total FROM item WHERE produk_id = ? AND status = 'dipesan'${demoModeSqlPredicate(undefined, showDemo)}`,
+      [produkId]
     );
 
     const row = physicalRows[0] || {};
     const countPhysicalTotal = Number(row.total || 0);
     const countRusakItem = Number(row.rusak || 0);
+    const countBaruItem = Number(row.baru || 0);
+    const countBaikItem = Number(row.baik || 0);
+    const countPerluPerbaikanItem = Number(row.perlu_perbaikan || 0);
     const countAvailableItem = Math.max(0, countPhysicalTotal - countRusakItem);
     const countDipesanItem = Number(reservedRows[0]?.total || row.dipesan || 0);
 
     const sjStok = await executeQuery<TotalCountRow & { reserved?: number | string }>(
       `SELECT COALESCE(SUM(GREATEST(0, jumlah - COALESCE(reserved_qty, 0))), 0) as total,
               COALESCE(SUM(COALESCE(reserved_qty, 0)), 0) as reserved
-       FROM stok_jumlah WHERE tipe_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
-      [tipeId]
+       FROM stok_jumlah WHERE produk_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+      [produkId]
     );
     const countSjAvailable = Number(sjStok[0]?.total || 0);
     const countSjReserved = Number(sjStok[0]?.reserved || 0);
 
     const stokTersedia = countAvailableItem + countSjAvailable;
     const stokDipesan = countDipesanItem + countSjReserved;
+    const stokBaruNormal = countBaruItem + countBaikItem + countSjAvailable;
+
     return {
       stok_tersedia: stokTersedia,
       stok_dipesan: stokDipesan,
+      stok_baru_normal: stokBaruNormal,
       stok_rusak: countRusakItem,
       stok_total: stokTersedia + stokDipesan + countRusakItem,
       stok_per_kondisi: {
-        baru: Number(row.baru || 0),
-        baik: Number(row.baik || 0),
-        perlu_perbaikan: Number(row.perlu_perbaikan || 0),
+        baru: countBaruItem,
+        baik: countBaikItem + countSjAvailable,
+        perlu_perbaikan: countPerluPerbaikanItem,
         rusak: countRusakItem
       }
     };
@@ -406,7 +346,7 @@ export class CatalogService {
       await ActivityLogService.recordActivity({
         aksi: 'tambah_jenis',
         pelaku_id: userId,
-        catatan: `Menambahkan Jenis baru: ${cleanNama}`
+        catatan: `Menambahkan Kategori baru: ${cleanNama}`
       });
 
       const created = await this.getJenisById(jenisId);
@@ -592,12 +532,11 @@ export class CatalogService {
       return { canDelete: true, existing, activeProductCount: prods.length };
     }
 
-    // mode === 'cascade'
     const blockers: string[] = [];
     for (const p of prods) {
       const prodCheck = await this.canDeleteProduk(p.id);
       if (!prodCheck.canDelete) {
-        blockers.push(prodCheck.message || `Produk "${p.nama}" masih memiliki stok atau request aktif.`);
+        blockers.push(prodCheck.message || `Produk "${p.nama}" masih memiliki stok aktif.`);
       }
     }
     if (blockers.length > 0) {
@@ -656,7 +595,6 @@ export class CatalogService {
       };
     }
 
-    // mode === 'cascade'
     const prods = await executeQuery<{ id: number; nama: string }>(
       'SELECT id, nama FROM produk WHERE jenis_id = ? AND aktif = 1',
       [id]
@@ -815,48 +753,13 @@ export class CatalogService {
       throw new Error(`Kode atribut "${cleanKode}" sudah digunakan pada kategori yang sama.`);
     }
 
-    const usedRows = await executeQuery<TotalCountRow>(
-      `SELECT COUNT(*) as total
-       FROM tipe_nilai tn
-       JOIN tipe t ON tn.tipe_id = t.id
-       WHERE tn.atribut_id = ? AND t.aktif = 1`,
-      [id]
-    );
-    const activeUsageCount = Number(usedRows[0]?.total || 0);
     const targetTipeIsian = input.tipe_isian || existing.tipe_isian;
-
-    if (targetTipeIsian !== existing.tipe_isian && activeUsageCount > 0) {
-      throw new Error(
-        `Tipe isian atribut "${existing.nama}" tidak dapat diubah karena sudah dipakai oleh ${activeUsageCount} varian tipe aktif.`
-      );
-    }
 
     const normalizedOpsi: Array<{ id?: number; nilai: string }> = Array.isArray(input.opsi)
       ? input.opsi
           .map((item) => (typeof item === 'string' ? { nilai: item.trim() } : { id: item.id, nilai: String(item.nilai || '').trim() }))
           .filter((item) => item.nilai.length > 0)
       : [];
-
-    if (targetTipeIsian === 'pilihan' && input.opsi !== undefined) {
-      const existingOpsi = existing.opsi || [];
-      const keptIds = new Set(normalizedOpsi.map((o) => o.id).filter((v): v is number => typeof v === 'number'));
-      for (const oldOpt of existingOpsi) {
-        if (!keptIds.has(oldOpt.id)) {
-          const optUsage = await executeQuery<TotalCountRow>(
-            `SELECT COUNT(*) as total
-             FROM tipe_nilai tn
-             JOIN tipe t ON tn.tipe_id = t.id
-             WHERE tn.opsi_id = ? AND t.aktif = 1`,
-            [oldOpt.id]
-          );
-          if (Number(optUsage[0]?.total || 0) > 0) {
-            throw new Error(
-              `Opsi "${oldOpt.nilai}" tidak dapat dihapus karena masih dipakai oleh varian tipe aktif.`
-            );
-          }
-        }
-      }
-    }
 
     await runTransaction(async (conn) => {
       await conn.query(
@@ -925,23 +828,6 @@ export class CatalogService {
     if (!existing) {
       return { canDelete: false, message: 'Atribut tidak ditemukan.' };
     }
-
-    const usedRows = await executeQuery<TotalCountRow>(
-      `SELECT COUNT(*) as total
-       FROM tipe_nilai tn
-       JOIN tipe t ON tn.tipe_id = t.id
-       WHERE tn.atribut_id = ? AND t.aktif = 1`,
-      [id]
-    );
-    const activeUsageCount = Number(usedRows[0]?.total || 0);
-    if (activeUsageCount > 0) {
-      return {
-        canDelete: false,
-        existing,
-        message: `Tidak dapat menghapus Atribut "${existing.nama}" karena sudah dipakai oleh ${activeUsageCount} varian tipe aktif.`
-      };
-    }
-
     return { canDelete: true, existing };
   }
 
@@ -953,7 +839,6 @@ export class CatalogService {
     const existing = check.existing;
 
     await runTransaction(async (conn) => {
-      await conn.query('DELETE FROM tipe_nilai WHERE atribut_id = ?', [id]);
       await conn.query('DELETE FROM atribut_opsi WHERE atribut_id = ?', [id]);
       await conn.query('DELETE FROM atribut WHERE id = ?', [id]);
 
@@ -990,7 +875,6 @@ export class CatalogService {
     }
     await runTransaction(async (conn) => {
       for (const existing of check.items) {
-        await conn.query('DELETE FROM tipe_nilai WHERE atribut_id = ?', [existing.id]);
         await conn.query('DELETE FROM atribut_opsi WHERE atribut_id = ?', [existing.id]);
         await conn.query('DELETE FROM atribut WHERE id = ?', [existing.id]);
       }
@@ -1032,17 +916,75 @@ export class CatalogService {
   }
 
   // ============================================================================
-  // 3. PRODUK
+  // 3. PRODUK (Single-Level SKU + Aturan ID + Mode Stok + 3-Condition Summary)
   // ============================================================================
+
+  private static async getBoxDistributionForProduk(produkId: number): Promise<ProductBoxDistribution[]> {
+    const showDemo = await isDemoModeEnabled();
+    const itemBoxes = await executeQuery<ProductBoxDistribution>(
+      `SELECT b.id as box_id, b.kode as box_kode, b.keterangan as box_keterangan,
+              COUNT(i.id) as jumlah,
+              COALESCE(SUM(CASE WHEN i.length_remaining IS NOT NULL THEN i.length_remaining ELSE 0 END), 0) as total_meter
+       FROM item i
+       JOIN box b ON i.box_id = b.id
+       WHERE i.produk_id = ? AND i.status = 'aktif'
+         AND (i.roll_status IS NULL OR (i.roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(i.length_remaining, 0) > 0 AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')))${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}
+       GROUP BY b.id, b.kode, b.keterangan`,
+      [produkId]
+    );
+
+    const sjBoxes = await executeQuery<ProductBoxDistribution>(
+      `SELECT b.id as box_id, b.kode as box_kode, b.keterangan as box_keterangan, sj.jumlah
+       FROM stok_jumlah sj
+       JOIN box b ON sj.box_id = b.id
+       WHERE sj.produk_id = ? AND sj.jumlah > 0${demoModeSqlPredicate('sj', showDemo)}${demoModeSqlPredicate('b', showDemo)}`,
+      [produkId]
+    );
+
+    const boxMap: Record<string, ProductBoxDistribution> = {};
+    for (const ib of itemBoxes) {
+      const meterVal = Number((Math.round(Number(ib.total_meter || 0) * 100) / 100).toFixed(2));
+      boxMap[ib.box_id] = {
+        box_id: ib.box_id,
+        box_kode: ib.box_kode,
+        box_keterangan: ib.box_keterangan,
+        jumlah: Number(ib.jumlah),
+        ...(meterVal > 0 ? { total_meter: meterVal } : {})
+      };
+    }
+    for (const sb of sjBoxes) {
+      if (boxMap[sb.box_id]) {
+        boxMap[sb.box_id].jumlah += Number(sb.jumlah);
+      } else {
+        boxMap[sb.box_id] = {
+          box_id: sb.box_id,
+          box_kode: sb.box_kode,
+          box_keterangan: sb.box_keterangan,
+          jumlah: Number(sb.jumlah)
+        };
+      }
+    }
+    return Object.values(boxMap);
+  }
+
+  private static normalizeProdukFields(p: Produk): Produk {
+    p.kategori_barang = p.kategori_barang || 'Barang Habis Pakai';
+    p.tipe_stok = p.tipe_stok || (p.mode_stok === 'roll_meter' ? 'roll' : 'unit');
+    p.sumber_id = p.sumber_id || (p.mode_stok === 'jumlah' ? 'tanpa_id' : 'scan_sn');
+    p.mode_stok = p.mode_stok || (p.sumber_id === 'tanpa_id' ? 'jumlah' : 'per_id');
+    p.id_dikunci = Number(p.id_dikunci || 0);
+    p.kategori_id = p.jenis_id;
+    p.kategori_nama = p.jenis_nama;
+    return p;
+  }
 
   static async listProduk(filters?: { jenis_id?: number; kategori?: string; kategori_barang?: string; search?: string }): Promise<Produk[]> {
     const showDemo = await isDemoModeEnabled();
     let sql = `
-      SELECT p.*, j.nama as jenis_nama, COUNT(DISTINCT t.id) as total_tipe
+      SELECT p.*, j.nama as jenis_nama
       FROM produk p
       JOIN jenis j ON p.jenis_id = j.id
-      LEFT JOIN tipe t ON p.id = t.produk_id AND t.aktif = 1${demoModeSqlPredicate('t', showDemo)}
-      WHERE p.aktif = 1${demoModeSqlPredicate('p', showDemo)}
+      WHERE p.aktif = 1${demoModeSqlPredicate('p', showDemo)}${demoModeSqlPredicate('j', showDemo)}
     `;
     const params: unknown[] = [];
 
@@ -1062,43 +1004,33 @@ export class CatalogService {
     }
 
     if (filters?.search) {
-      sql += ' AND (LOWER(p.nama) LIKE ? OR LOWER(j.nama) LIKE ?)';
-      params.push(`%${filters.search.toLowerCase()}%`, `%${filters.search.toLowerCase()}%`);
+      const q = `%${filters.search.toLowerCase()}%`;
+      sql += ' AND (LOWER(p.nama) LIKE ? OR LOWER(j.nama) LIKE ? OR LOWER(COALESCE(p.prefix_id, "")) LIKE ?)';
+      params.push(q, q, q);
     }
 
-    sql += ' GROUP BY p.id ORDER BY p.nama ASC';
+    sql += ' ORDER BY p.nama ASC';
 
     const prods = await executeQuery<Produk>(sql, params);
 
     for (const p of prods) {
-      const pId = Number(p.id);
-      p.kategori_barang = p.kategori_barang || 'Barang Habis Pakai';
-      p.tipe_stok = p.tipe_stok || 'unit';
-
-      const tipes = await executeQuery<{ id: number; mode_stok?: string }>(
-        `SELECT id, mode_stok FROM tipe WHERE produk_id = ? AND aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`,
-        [pId]
-      );
-      let totalAvailable = 0;
-      let totalRusak = 0;
-
-      for (const t of tipes) {
-        const summary = await this.computeTipeStockSummary(Number(t.id), t.mode_stok);
-        totalAvailable += summary.stok_tersedia;
-        totalRusak += summary.stok_rusak;
-      }
-
-      p.total_stok = Number(totalAvailable.toFixed(2));
-      p.stok_rusak = totalRusak;
-      p.total_tipe = Number(p.total_tipe || tipes.length);
+      this.normalizeProdukFields(p);
+      const summary = await this.computeProdukStockSummary(Number(p.id), p.mode_stok);
+      p.stok_tersedia = summary.stok_tersedia;
+      p.stok_dipesan = summary.stok_dipesan;
+      p.stok_baru_normal = summary.stok_baru_normal;
+      p.stok_rusak = summary.stok_rusak;
+      p.stok_total = summary.stok_total;
+      p.total_stok = Number(summary.stok_tersedia.toFixed(2));
+      p.stok_per_kondisi = summary.stok_per_kondisi;
     }
 
     return prods;
   }
 
   /**
-   * Unified Single Read API: Daftar Produk beserta varian lengkap, stok aktual,
-   * ambang batas bertingkat WhatsApp Alert, dan status stok teragregasi (Aman / Menipis / Habis).
+   * Unified Single Read API: Daftar Produk lengkap dengan stok aktual,
+   * ringkasan kabel (jika roll_meter), sebaran box, riwayat, dan ambang batas WA Alert.
    */
   static async listProdukWithFullDetails(filters?: {
     jenis_id?: number;
@@ -1108,6 +1040,7 @@ export class CatalogService {
     search?: string;
     status?: string;
   }): Promise<Produk[]> {
+    const showDemo = await isDemoModeEnabled();
     const jId = filters?.jenis_id || filters?.kategori_id;
     const prods = await this.listProduk({
       jenis_id: jId,
@@ -1119,42 +1052,36 @@ export class CatalogService {
     const enrichedProducts: Produk[] = [];
 
     for (const p of prods) {
-      const tipes = await this.listTipeByProduk(p.id);
+      const threshold = await WhatsappAlertService.resolveThreshold(p.id);
+      p.threshold = threshold;
 
-      let allOutOfStock = true;
-      let hasLowStockOrOutOfStock = false;
-
-      for (const t of tipes) {
-        const threshold = await WhatsappAlertService.resolveThreshold(p.id, t.id);
-        t.threshold = threshold;
-
-        const available = t.stok_tersedia ?? 0;
-        if (available > 0) {
-          allOutOfStock = false;
-        }
-
-        if (available <= 0) {
-          t.status_stok = 'habis';
-          hasLowStockOrOutOfStock = true;
-        } else if (available <= threshold.lowStockThreshold) {
-          t.status_stok = 'menipis';
-          hasLowStockOrOutOfStock = true;
-        } else {
-          t.status_stok = 'aman';
-        }
+      if (p.mode_stok === 'roll_meter') {
+        p.cable_summary = await CableStockService.getCableSummaryByProduk(p.id);
+      } else {
+        p.cable_summary = null;
       }
 
+      p.sebaran_box = await this.getBoxDistributionForProduk(p.id);
+      p.riwayat_terakhir = await executeQuery<ProductHistoryEntry>(
+        `SELECT tr.id_aktivitas, tr.aksi, COALESCE(tr.occurred_at, tr.waktu) as waktu, tr.catatan,
+                COALESCE(tr.actor_nama, u.name) as nama_pelaku, td.jumlah, td.kode_id, td.status_sebelum, td.status_sesudah
+         FROM transaksi_detail td
+         JOIN transaksi tr ON td.transaksi_id = tr.id
+         LEFT JOIN users u ON COALESCE(tr.actor_id, tr.pelaku_id) = u.id
+         WHERE td.produk_id = ?${demoModeSqlPredicate('tr', showDemo)}
+         ORDER BY COALESCE(tr.occurred_at, tr.waktu) DESC
+         LIMIT 5`,
+        [p.id]
+      );
+
+      const available = p.stok_tersedia ?? 0;
       let productStatus: 'aman' | 'menipis' | 'habis' = 'aman';
-      if (tipes.length === 0 || allOutOfStock) {
+      if (available <= 0) {
         productStatus = 'habis';
-      } else if (hasLowStockOrOutOfStock) {
+      } else if (available <= threshold.lowStockThreshold) {
         productStatus = 'menipis';
       }
-
-      p.tipes = tipes;
       p.status_stok = productStatus;
-      p.kategori_id = p.jenis_id;
-      p.kategori_nama = p.jenis_nama;
 
       if (filters?.status && filters.status !== 'ALL') {
         const targetStatus = filters.status.toLowerCase();
@@ -1170,6 +1097,7 @@ export class CatalogService {
   }
 
   static async getProdukById(id: number): Promise<Produk | null> {
+    const showDemo = await isDemoModeEnabled();
     const rows = await executeQuery<Produk>(
       `SELECT p.*, j.nama as jenis_nama
        FROM produk p
@@ -1179,10 +1107,35 @@ export class CatalogService {
     );
 
     if (!rows || rows.length === 0) return null;
-    const prod = rows[0];
-    prod.kategori_barang = prod.kategori_barang || 'Barang Habis Pakai';
-    prod.tipe_stok = prod.tipe_stok || 'unit';
-    prod.tipes = await this.listTipeByProduk(id);
+    const prod = this.normalizeProdukFields(rows[0]);
+    const summary = await this.computeProdukStockSummary(prod.id, prod.mode_stok);
+    prod.stok_tersedia = summary.stok_tersedia;
+    prod.stok_dipesan = summary.stok_dipesan;
+    prod.stok_baru_normal = summary.stok_baru_normal;
+    prod.stok_rusak = summary.stok_rusak;
+    prod.stok_total = summary.stok_total;
+    prod.total_stok = Number(summary.stok_tersedia.toFixed(2));
+    prod.stok_per_kondisi = summary.stok_per_kondisi;
+
+    if (prod.mode_stok === 'roll_meter') {
+      prod.cable_summary = await CableStockService.getCableSummaryByProduk(prod.id);
+    } else {
+      prod.cable_summary = null;
+    }
+
+    prod.sebaran_box = await this.getBoxDistributionForProduk(prod.id);
+    prod.riwayat_terakhir = await executeQuery<ProductHistoryEntry>(
+      `SELECT tr.id_aktivitas, tr.aksi, COALESCE(tr.occurred_at, tr.waktu) as waktu, tr.catatan,
+              COALESCE(tr.actor_nama, u.name) as nama_pelaku, td.jumlah, td.kode_id, td.status_sebelum, td.status_sesudah
+       FROM transaksi_detail td
+       JOIN transaksi tr ON td.transaksi_id = tr.id
+       LEFT JOIN users u ON COALESCE(tr.actor_id, tr.pelaku_id) = u.id
+       WHERE td.produk_id = ?${demoModeSqlPredicate('tr', showDemo)}
+       ORDER BY COALESCE(tr.occurred_at, tr.waktu) DESC
+       LIMIT 5`,
+      [prod.id]
+    );
+
     return prod;
   }
 
@@ -1193,67 +1146,158 @@ export class CatalogService {
     kategori_barang?: 'Alat' | 'Barang Habis Pakai';
     tipe_stok?: string;
     catatan?: string;
+    sumber_id?: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+    prefix_id?: string | null;
+    pola_id?: string | null;
+    roll_length_default?: number | null;
     stok_awal?: number;
+    box_id?: string;
   }, userId: string): Promise<Produk> {
     const cleanNama = input.nama.trim();
+    if (!cleanNama) {
+      throw new Error('Nama produk wajib diisi.');
+    }
+
     const kategoriBarang = input.kategori_barang || 'Barang Habis Pakai';
-    const tipeStok = (input.tipe_stok || 'unit').trim().toLowerCase();
+    const rawPolaId = input.pola_id ? String(input.pola_id).trim() : null;
+    if (rawPolaId) {
+      try {
+        new RegExp(rawPolaId);
+      } catch {
+        throw new Error(`Pola Regex "${rawPolaId}" tidak valid.`);
+      }
+    }
+
+    const dup = await executeQuery<{ id: number }>(
+      'SELECT id FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND aktif = 1',
+      [input.jenis_id, cleanNama]
+    );
+    if (dup && dup.length > 0) {
+      throw new Error(`Produk dengan nama "${cleanNama}" sudah ada di kategori ini.`);
+    }
+
+    const sumberId = input.sumber_id || (input.mode_stok === 'roll_meter' ? 'otomatis' : input.mode_stok === 'jumlah' ? 'tanpa_id' : 'scan_sn');
+    const modeStok: 'per_id' | 'jumlah' | 'roll_meter' =
+      input.mode_stok === 'roll_meter'
+        ? 'roll_meter'
+        : sumberId === 'tanpa_id'
+        ? 'jumlah'
+        : 'per_id';
+
+    let rollLengthDefault: number | null = null;
+    if (modeStok === 'roll_meter') {
+      if (sumberId === 'tanpa_id') {
+        throw new Error('Mode stok Roll (meter) membutuhkan ID roll (gunakan Otomatis, Manual, atau Scan SN).');
+      }
+      const parsedLen = Number(input.roll_length_default);
+      if (!Number.isFinite(parsedLen) || parsedLen <= 0) {
+        throw new Error('Panjang per roll standar (meter) wajib lebih besar dari 0 untuk mode Roll (meter).');
+      }
+      rollLengthDefault = Number((Math.round(parsedLen * 100) / 100).toFixed(2));
+    }
+
+    const tipeStok = (input.tipe_stok || (modeStok === 'roll_meter' ? 'roll' : 'unit')).trim().toLowerCase();
+    const prefixId = input.prefix_id ? String(input.prefix_id).trim() : null;
     const stokAwal = Math.max(0, parseInt(String(input.stok_awal || 0), 10));
 
-    const res = (await executeQuery<InsertResultRow>(
-      `INSERT INTO produk (jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan, aktif, dibuat_oleh)
-       VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
-      [input.jenis_id, cleanNama, input.kategori, kategoriBarang, tipeStok, input.catatan || null, userId]
-    )) as unknown as InsertResultRow;
+    let targetBox: { id: string; kode: string } | null = null;
+    if (stokAwal > 0 && modeStok === 'jumlah') {
+      if (input.box_id) {
+        const rows = await executeQuery<{ id: string; kode: string }>(
+          'SELECT id, kode FROM box WHERE id = ? AND aktif = 1',
+          [input.box_id]
+        );
+        if (!rows || rows.length === 0) {
+          throw new Error(`Storage Box "${input.box_id}" tidak ditemukan.`);
+        }
+        targetBox = rows[0];
+      } else {
+        const showDemo = await isDemoModeEnabled();
+        const rows = await executeQuery<{ id: string; kode: string }>(
+          `SELECT id, kode FROM box WHERE aktif = 1${demoModeSqlPredicate(undefined, showDemo)} ORDER BY kode ASC LIMIT 1`
+        );
+        if (!rows || rows.length === 0) {
+          throw new Error('Belum ada Storage Box aktif. Buat Storage Box terlebih dahulu sebelum mengisi saldo awal.');
+        }
+        targetBox = rows[0];
+      }
+    }
 
-    const prodId = Number(res.insertId || res.id);
+    const prodId = await runTransaction(async (conn) => {
+      const inactiveDup = (await conn.query(
+        'SELECT id, nama FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND aktif = 0',
+        [input.jenis_id, cleanNama]
+      )) as Array<{ id: number; nama: string }>;
+      if (Array.isArray(inactiveDup) && inactiveDup.length > 0) {
+        for (const arch of inactiveDup) {
+          await conn.query('UPDATE produk SET nama = ? WHERE id = ?', [
+            `${arch.nama} [arsip-${arch.id}-${Date.now().toString().slice(-4)}]`,
+            arch.id
+          ]);
+        }
+      }
 
-    await ActivityLogService.recordActivity({
-      aksi: 'tambah_produk',
-      pelaku_id: userId,
-      catatan: `Menambahkan Produk baru: "${cleanNama}" (${kategoriBarang}, Tipe Stok: ${tipeStok}${stokAwal > 0 ? `, Stok Awal: ${stokAwal} ${tipeStok}` : ''})`
-    });
+      const res = (await conn.query(
+        `INSERT INTO produk (jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan, sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci, aktif, dibuat_oleh)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?)`,
+        [
+          input.jenis_id,
+          cleanNama,
+          input.kategori,
+          kategoriBarang,
+          tipeStok,
+          input.catatan || null,
+          sumberId,
+          modeStok,
+          prefixId,
+          rawPolaId,
+          rollLengthDefault,
+          userId
+        ]
+      )) as InsertResultRow;
 
-    if (stokAwal > 0) {
-      const tRes = (await executeQuery<InsertResultRow>(
-        `INSERT INTO tipe (produk_id, nama_tipe, mode_stok, sumber_id, id_dikunci, aktif)
-         VALUES (?, 'Standar', 'jumlah', 'tanpa_id', 0, 1)`,
-        [prodId]
-      )) as unknown as InsertResultRow;
-      const tipeId = Number(tRes.insertId || tRes.id);
-
-      const boxes = await executeQuery<{ id: string; kode?: string }>('SELECT id, kode FROM box WHERE kode = "BOX-A-01"');
-      const boxId = boxes && boxes.length > 0 ? boxes[0].id : 'box-1';
-      const boxKode = boxes && boxes.length > 0 && boxes[0].kode ? boxes[0].kode : 'BOX-A-01';
-
-      await executeQuery(
-        `INSERT INTO stok_jumlah (tipe_id, box_id, jumlah) VALUES (?, ?, ?)`,
-        [tipeId, boxId, stokAwal]
-      );
+      const createdId = Number(res.insertId || res.id);
 
       await ActivityLogService.recordActivity({
-        aksi: 'saldo_awal',
+        aksi: 'tambah_produk',
         pelaku_id: userId,
-        tipe_mutasi: 'MASUK',
-        reference_type: 'SALDO_AWAL',
-        reference_number: `SALDO-AWAL-PRD-${prodId}`,
-        recipient_destination: boxKode,
-        box_tujuan: boxKode,
-        qty_total: stokAwal,
-        catatan: `Saldo awal saat pendaftaran produk baru "${cleanNama}" (${stokAwal} ${tipeStok})`,
-        details: [
-          {
-            tipe_id: tipeId,
-            item_id: null,
-            kode_id: null,
-            nama_snapshot: `${cleanNama} - Standar`,
-            jumlah: stokAwal,
-            status_sebelum: null,
-            status_sesudah: 'aktif'
-          }
-        ]
-      });
-    }
+        catatan: `Menambahkan Produk baru: "${cleanNama}" (${kategoriBarang}, Mode: ${modeStok}, Satuan: ${tipeStok}${stokAwal > 0 ? `, Stok Awal: ${stokAwal} ${tipeStok}` : ''})`
+      }, conn);
+
+      if (stokAwal > 0 && modeStok === 'jumlah' && targetBox) {
+        await conn.query(
+          `INSERT INTO stok_jumlah (produk_id, box_id, jumlah) VALUES (?, ?, ?)`,
+          [createdId, targetBox.id, stokAwal]
+        );
+        await conn.query('UPDATE produk SET id_dikunci = 1 WHERE id = ?', [createdId]);
+
+        await ActivityLogService.recordActivity({
+          aksi: 'saldo_awal',
+          pelaku_id: userId,
+          tipe_mutasi: 'MASUK',
+          reference_type: 'SALDO_AWAL',
+          reference_number: `SALDO-AWAL-PRD-${createdId}`,
+          recipient_destination: targetBox.kode,
+          box_tujuan: targetBox.kode,
+          qty_total: stokAwal,
+          catatan: `Saldo awal saat pendaftaran produk baru "${cleanNama}" (${stokAwal} ${tipeStok})`,
+          details: [
+            {
+              produk_id: createdId,
+              item_id: null,
+              kode_id: null,
+              nama_snapshot: cleanNama,
+              jumlah: stokAwal,
+              status_sebelum: null,
+              status_sesudah: 'aktif'
+            }
+          ]
+        }, conn);
+      }
+
+      return createdId;
+    });
 
     const created = await this.getProdukById(prodId);
     return created!;
@@ -1265,23 +1309,196 @@ export class CatalogService {
     kategori_barang?: 'Alat' | 'Barang Habis Pakai';
     tipe_stok?: string;
     catatan?: string;
+    sumber_id?: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+    prefix_id?: string | null;
+    pola_id?: string | null;
+    roll_length_default?: number | null;
   }, userId: string): Promise<Produk> {
-    const cleanNama = input.nama.trim();
-    const kategoriBarang = input.kategori_barang || 'Barang Habis Pakai';
-    const tipeStok = (input.tipe_stok || 'unit').trim().toLowerCase();
+    const existing = await this.getProdukById(id);
+    if (!existing) {
+      throw new Error(`Produk #${id} tidak ditemukan.`);
+    }
 
-    await executeQuery(
-      `UPDATE produk SET nama = ?, kategori = ?, kategori_barang = ?, tipe_stok = ?, catatan = ? WHERE id = ?`,
-      [cleanNama, input.kategori, kategoriBarang, tipeStok, input.catatan || null, id]
-    );
+    const cleanNama = input.nama.trim();
+    if (!cleanNama) {
+      throw new Error('Nama produk wajib diisi.');
+    }
+
+    const kategoriBarang = input.kategori_barang || 'Barang Habis Pakai';
+    const tipeStok = (input.tipe_stok || existing.tipe_stok || 'unit').trim().toLowerCase();
+
+    const hasIdRuleInput =
+      input.sumber_id !== undefined ||
+      input.mode_stok !== undefined ||
+      input.prefix_id !== undefined ||
+      input.pola_id !== undefined ||
+      input.roll_length_default !== undefined;
+
+    if (hasIdRuleInput && existing.id_dikunci) {
+      const requestedSumber = input.sumber_id || existing.sumber_id;
+      const requestedMode =
+        input.mode_stok === 'roll_meter'
+          ? 'roll_meter'
+          : requestedSumber === 'tanpa_id'
+          ? 'jumlah'
+          : input.mode_stok || existing.mode_stok;
+      if (requestedSumber !== existing.sumber_id || requestedMode !== existing.mode_stok) {
+        throw new Error('Sumber ID / mode stok sudah dikunci karena sudah ada stok. Gunakan Koreksi Aturan ID.');
+      }
+    }
+
+    if (hasIdRuleInput) {
+      const nextSumber = input.sumber_id || existing.sumber_id;
+      const nextMode: 'per_id' | 'jumlah' | 'roll_meter' =
+        input.mode_stok === 'roll_meter'
+          ? 'roll_meter'
+          : nextSumber === 'tanpa_id'
+          ? 'jumlah'
+          : 'per_id';
+      const rawPola = input.pola_id !== undefined ? (input.pola_id ? String(input.pola_id).trim() : null) : existing.pola_id || null;
+      if (rawPola) {
+        try {
+          new RegExp(rawPola);
+        } catch {
+          throw new Error(`Pola Regex "${rawPola}" tidak valid.`);
+        }
+      }
+      let nextRollLen = input.roll_length_default !== undefined ? input.roll_length_default : existing.roll_length_default ?? null;
+      if (nextMode === 'roll_meter') {
+        const len = Number(nextRollLen);
+        if (!Number.isFinite(len) || len <= 0) {
+          throw new Error('Panjang per roll standar (meter) wajib lebih besar dari 0 untuk mode Roll (meter).');
+        }
+        nextRollLen = Number((Math.round(len * 100) / 100).toFixed(2));
+      } else {
+        nextRollLen = null;
+      }
+      const nextPrefix = input.prefix_id !== undefined ? (input.prefix_id ? String(input.prefix_id).trim() : null) : existing.prefix_id || null;
+
+      await executeQuery(
+        `UPDATE produk SET nama = ?, kategori = ?, kategori_barang = ?, tipe_stok = ?, catatan = ?, sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ?, roll_length_default = ? WHERE id = ?`,
+        [cleanNama, input.kategori, kategoriBarang, tipeStok, input.catatan || null, nextSumber, nextMode, nextPrefix, rawPola, nextRollLen, id]
+      );
+    } else {
+      await executeQuery(
+        `UPDATE produk SET nama = ?, kategori = ?, kategori_barang = ?, tipe_stok = ?, catatan = ? WHERE id = ?`,
+        [cleanNama, input.kategori, kategoriBarang, tipeStok, input.catatan || null, id]
+      );
+    }
 
     await ActivityLogService.recordActivity({
       aksi: 'ubah_produk',
       pelaku_id: userId,
-      catatan: `Memperbarui Produk #${id} ("${cleanNama}", ${kategoriBarang}, Tipe Stok: ${tipeStok})`
+      catatan: `Memperbarui Produk #${id} ("${cleanNama}", ${kategoriBarang}, Satuan: ${tipeStok})`
     });
 
     const updated = await this.getProdukById(id);
+    return updated!;
+  }
+
+  /**
+   * Koreksi Aturan ID & Mode Stok langsung pada Produk
+   */
+  static async updateAturanIdProduk(produkId: number, input: {
+    nama?: string;
+    sumber_id: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
+    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
+    roll_length_default?: number | null;
+    prefix_id?: string | null;
+    pola_id?: string | null;
+    alasan: string;
+  }, userId: string): Promise<Produk> {
+    const existing = await this.getProdukById(produkId);
+    if (!existing) {
+      throw new Error(`Produk #${produkId} tidak ditemukan.`);
+    }
+
+    const nextNama = input.nama !== undefined ? input.nama.trim() : existing.nama;
+    if (!nextNama) {
+      throw new Error('Nama produk tidak boleh kosong.');
+    }
+
+    if (input.pola_id && input.pola_id.trim().length > 0) {
+      try {
+        new RegExp(input.pola_id.trim());
+      } catch {
+        throw new Error(`Pola Regex "${input.pola_id.trim()}" tidak valid.`);
+      }
+    }
+
+    if (nextNama.toLowerCase() !== existing.nama.toLowerCase()) {
+      const dup = await executeQuery<{ id: number }>(
+        'SELECT id FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND id != ? AND aktif = 1',
+        [existing.jenis_id, nextNama, produkId]
+      );
+      if (dup && dup.length > 0) {
+        throw new Error(`Nama produk "${nextNama}" sudah digunakan di kategori ini.`);
+      }
+    }
+
+    const targetModeStok: 'per_id' | 'jumlah' | 'roll_meter' =
+      input.mode_stok === 'roll_meter'
+        ? 'roll_meter'
+        : input.mode_stok === 'per_id' || input.mode_stok === 'jumlah'
+        ? (input.sumber_id === 'tanpa_id' ? 'jumlah' : 'per_id')
+        : existing.mode_stok === 'roll_meter'
+        ? 'roll_meter'
+        : input.sumber_id === 'tanpa_id'
+        ? 'jumlah'
+        : 'per_id';
+
+    const isRollBoundaryCross =
+      Boolean(existing.id_dikunci) &&
+      (targetModeStok === 'roll_meter' || existing.mode_stok === 'roll_meter') &&
+      targetModeStok !== existing.mode_stok;
+    if (isRollBoundaryCross) {
+      throw new Error(
+        'Mode stok Roll (meter) tidak dapat diubah langsung setelah produk memiliki stok atau riwayat transaksi.'
+      );
+    }
+
+    let rollLengthDefault: number | null = existing.roll_length_default ?? null;
+    if (targetModeStok === 'roll_meter') {
+      if (input.sumber_id === 'tanpa_id') {
+        throw new Error('Mode stok Roll (meter) membutuhkan ID roll (gunakan Otomatis, Manual, atau Scan SN).');
+      }
+      const candidateLen =
+        input.roll_length_default !== undefined ? Number(input.roll_length_default) : Number(existing.roll_length_default);
+      if (!Number.isFinite(candidateLen) || candidateLen <= 0) {
+        throw new Error('Panjang per roll standar (meter) wajib lebih besar dari 0 untuk mode Roll (meter).');
+      }
+      rollLengthDefault = Number((Math.round(candidateLen * 100) / 100).toFixed(2));
+    } else {
+      rollLengthDefault = null;
+    }
+
+    await runTransaction(async (conn) => {
+      if (nextNama !== existing.nama) {
+        await conn.query('UPDATE produk SET nama = ? WHERE id = ?', [nextNama, produkId]);
+      }
+
+      await conn.query(
+        `UPDATE produk SET sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ?, roll_length_default = ? WHERE id = ?`,
+        [
+          input.sumber_id,
+          targetModeStok,
+          input.prefix_id ? input.prefix_id.trim() : null,
+          input.pola_id ? input.pola_id.trim() : null,
+          rollLengthDefault,
+          produkId
+        ]
+      );
+
+      const renameNote = nextNama !== existing.nama ? `Nama: "${existing.nama}" -> "${nextNama}", ` : '';
+      await ActivityLogService.recordActivity({
+        aksi: 'koreksi_aturan_id',
+        pelaku_id: userId,
+        catatan: `Koreksi Produk & Aturan ID "${nextNama}" (${renameNote}Sumber: ${existing.sumber_id} -> ${input.sumber_id}, Mode: ${targetModeStok}): ${input.alasan}`
+      }, conn);
+    });
+
+    const updated = await this.getProdukById(produkId);
     return updated!;
   }
 
@@ -1303,8 +1520,7 @@ export class CatalogService {
     const itemRows = await executeQuery<TotalCountRow>(
       `SELECT COUNT(*) as total
        FROM item i
-       JOIN tipe t ON i.tipe_id = t.id
-       WHERE t.produk_id = ? AND i.status IN ('aktif', 'dipesan') AND (i.roll_status IS NULL OR i.roll_status != 'HABIS')`,
+       WHERE i.produk_id = ? AND i.status IN ('aktif', 'dipesan') AND (i.roll_status IS NULL OR i.roll_status != 'HABIS')`,
       [id]
     );
     const activeItems = Number(itemRows[0]?.total || 0);
@@ -1313,8 +1529,7 @@ export class CatalogService {
       `SELECT COALESCE(SUM(sj.jumlah), 0) as total,
               COALESCE(SUM(COALESCE(sj.reserved_qty, 0)), 0) as reserved
        FROM stok_jumlah sj
-       JOIN tipe t ON sj.tipe_id = t.id
-       WHERE t.produk_id = ?`,
+       WHERE sj.produk_id = ?`,
       [id]
     );
     const activeSj = Number(sjRows[0]?.total || 0);
@@ -1346,7 +1561,6 @@ export class CatalogService {
       catatan: `Hapus Produk "${existing.nama}"`
     });
 
-    await executeQuery('UPDATE tipe SET aktif = 0 WHERE produk_id = ?', [id]);
     await executeQuery('UPDATE produk SET aktif = 0 WHERE id = ?', [id]);
     return { success: true, message: `Produk "${existing.nama}" berhasil dihapus (disimpan di Kotak Sampah 14 hari).` };
   }
@@ -1380,7 +1594,6 @@ export class CatalogService {
         dihapus_oleh: userId,
         catatan: `Hapus Massal Produk "${existing.nama}"`
       });
-      await executeQuery('UPDATE tipe SET aktif = 0 WHERE produk_id = ?', [existing.id]);
       await executeQuery('UPDATE produk SET aktif = 0 WHERE id = ?', [existing.id]);
     }
     return {
@@ -1390,9 +1603,6 @@ export class CatalogService {
     };
   }
 
-  /**
-   * Memindahkan satu atau banyak Produk ke Kategori (Jenis) lain
-   */
   static async moveProdukToCategory(
     produkIds: number[],
     targetJenisId: number,
@@ -1473,619 +1683,8 @@ export class CatalogService {
     };
   }
 
-  // ============================================================================
-  // 4. TIPE (Varian Produk & Otomatisasi Nama Tipe)
-  // ============================================================================
-
   /**
-   * Membentuk nama tipe otomatis dari nilai-nilai atribut yang masuk_nama = 1
-   */
-  static generateTipeName(atributs: Atribut[], values: NilaiAtributInput[]): string {
-    const nameParts: string[] = [];
-    const sortedAtributs = [...atributs].sort((a, b) => a.urutan - b.urutan);
-
-    for (const a of sortedAtributs) {
-      if (!a.masuk_nama) continue;
-
-      const val = values.find(v => v.atribut_id === a.id);
-      if (!val) continue;
-
-      const opsiNilai = val.opsi_baru
-        || (val.opsi_id && a.opsi ? a.opsi.find(o => o.id === val.opsi_id)?.nilai : undefined)
-        || null;
-
-      const formatted = this.formatAttributeValue(a.tipe_isian, {
-        nilai_angka: val.nilai_angka,
-        satuan: a.satuan,
-        opsi_nilai: opsiNilai,
-        nilai_teks: val.nilai_teks
-      });
-      if (formatted) {
-        nameParts.push(formatted);
-      }
-    }
-
-    return nameParts.length > 0 ? nameParts.join(' / ') : 'Standar';
-  }
-
-  private static async getBoxDistributionForTipe(tipeId: number): Promise<TipeBoxDistribution[]> {
-    const showDemo = await isDemoModeEnabled();
-    const itemBoxes = await executeQuery<TipeBoxDistribution>(
-      `SELECT b.id as box_id, b.kode as box_kode, b.keterangan as box_keterangan,
-              COUNT(i.id) as jumlah,
-              COALESCE(SUM(CASE WHEN i.length_remaining IS NOT NULL THEN i.length_remaining ELSE 0 END), 0) as total_meter
-       FROM item i
-       JOIN box b ON i.box_id = b.id
-       WHERE i.tipe_id = ? AND i.status = 'aktif'
-         AND (i.roll_status IS NULL OR (i.roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(i.length_remaining, 0) > 0 AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')))${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}
-       GROUP BY b.id, b.kode, b.keterangan`,
-      [tipeId]
-    );
-
-    const sjBoxes = await executeQuery<TipeBoxDistribution>(
-      `SELECT b.id as box_id, b.kode as box_kode, b.keterangan as box_keterangan, sj.jumlah
-       FROM stok_jumlah sj
-       JOIN box b ON sj.box_id = b.id
-       WHERE sj.tipe_id = ? AND sj.jumlah > 0${demoModeSqlPredicate('sj', showDemo)}${demoModeSqlPredicate('b', showDemo)}`,
-      [tipeId]
-    );
-
-    const boxMap: Record<string, TipeBoxDistribution> = {};
-    for (const ib of itemBoxes) {
-      const meterVal = Number((Math.round(Number(ib.total_meter || 0) * 100) / 100).toFixed(2));
-      boxMap[ib.box_id] = {
-        box_id: ib.box_id,
-        box_kode: ib.box_kode,
-        box_keterangan: ib.box_keterangan,
-        jumlah: Number(ib.jumlah),
-        ...(meterVal > 0 ? { total_meter: meterVal } : {})
-      };
-    }
-    for (const sb of sjBoxes) {
-      if (boxMap[sb.box_id]) {
-        boxMap[sb.box_id].jumlah += Number(sb.jumlah);
-      } else {
-        boxMap[sb.box_id] = {
-          box_id: sb.box_id,
-          box_kode: sb.box_kode,
-          box_keterangan: sb.box_keterangan,
-          jumlah: Number(sb.jumlah)
-        };
-      }
-    }
-    return Object.values(boxMap);
-  }
-
-  static async listTipeByProduk(produkId: number, options: ListTipeOptions = {}): Promise<Tipe[]> {
-    const showDemo = await isDemoModeEnabled();
-    const {
-      includeHistory = true,
-      includeBoxDistribution = true,
-      includeAttributes = true,
-      includeStock = true
-    } = options;
-
-    const tipes = await executeQuery<Tipe>(
-      `SELECT t.*, p.nama as produk_nama, j.nama as jenis_nama
-       FROM tipe t
-       JOIN produk p ON t.produk_id = p.id
-       JOIN jenis j ON p.jenis_id = j.id
-       WHERE t.produk_id = ? AND t.aktif = 1${demoModeSqlPredicate('t', showDemo)}
-       ORDER BY t.nama_tipe ASC`,
-      [produkId]
-    );
-
-    for (const t of tipes) {
-      if (includeAttributes) {
-        t.nilai_atribut = await this.getNilaiAtributTipe(t.id);
-      }
-
-      if (includeStock) {
-        const stockSummary = await this.computeTipeStockSummary(t.id, t.mode_stok);
-        t.stok_tersedia = stockSummary.stok_tersedia;
-        t.stok_dipesan = stockSummary.stok_dipesan;
-        t.stok_rusak = stockSummary.stok_rusak;
-        t.stok_total = stockSummary.stok_total;
-        t.stok_per_kondisi = stockSummary.stok_per_kondisi;
-        if (t.mode_stok === 'roll_meter') {
-          const { CableStockService } = await import('./cableStockService');
-          t.cable_summary = await CableStockService.getCableSummaryByTipe(t.id);
-        } else {
-          t.cable_summary = null;
-        }
-      }
-
-      if (includeBoxDistribution) {
-        t.sebaran_box = await this.getBoxDistributionForTipe(t.id);
-      }
-
-      if (includeHistory) {
-        t.riwayat_terakhir = await executeQuery<TipeHistoryEntry>(
-          `SELECT tr.id_aktivitas, tr.aksi, COALESCE(tr.occurred_at, tr.waktu) as waktu, tr.catatan,
-                  COALESCE(tr.actor_nama, u.name) as nama_pelaku, td.jumlah, td.kode_id, td.status_sebelum, td.status_sesudah
-           FROM transaksi_detail td
-           JOIN transaksi tr ON td.transaksi_id = tr.id
-           LEFT JOIN users u ON COALESCE(tr.actor_id, tr.pelaku_id) = u.id
-           WHERE td.tipe_id = ?${demoModeSqlPredicate('tr', showDemo)}
-           ORDER BY COALESCE(tr.occurred_at, tr.waktu) DESC
-           LIMIT 5`,
-          [t.id]
-        );
-      }
-    }
-
-    return tipes;
-  }
-
-  static async getTipeById(id: number): Promise<Tipe | null> {
-    const rows = await executeQuery<Tipe>(
-      `SELECT t.*, p.nama as produk_nama, j.nama as jenis_nama
-       FROM tipe t
-       JOIN produk p ON t.produk_id = p.id
-       JOIN jenis j ON p.jenis_id = j.id
-       WHERE t.id = ?`,
-      [id]
-    );
-
-    if (!rows || rows.length === 0) return null;
-    const t = rows[0];
-    t.nilai_atribut = await this.getNilaiAtributTipe(id);
-
-    const stockSummary = await this.computeTipeStockSummary(t.id, t.mode_stok);
-    t.stok_tersedia = stockSummary.stok_tersedia;
-    t.stok_dipesan = stockSummary.stok_dipesan;
-    t.stok_rusak = stockSummary.stok_rusak;
-    t.stok_total = stockSummary.stok_total;
-    t.stok_per_kondisi = stockSummary.stok_per_kondisi;
-    if (t.mode_stok === 'roll_meter') {
-      const { CableStockService } = await import('./cableStockService');
-      t.cable_summary = await CableStockService.getCableSummaryByTipe(t.id);
-    } else {
-      t.cable_summary = null;
-    }
-
-    return t;
-  }
-
-  static async getNilaiAtributTipe(tipeId: number): Promise<TipeNilaiView[]> {
-    const rows = await executeQuery<TipeNilaiRow>(
-      `SELECT tn.*, a.nama as atribut_nama, a.tipe_isian, a.satuan, ao.nilai as opsi_nilai
-       FROM tipe_nilai tn
-       JOIN atribut a ON tn.atribut_id = a.id
-       LEFT JOIN atribut_opsi ao ON tn.opsi_id = ao.id
-       WHERE tn.tipe_id = ?
-       ORDER BY a.urutan ASC`,
-      [tipeId]
-    );
-
-    return rows.map(r => ({
-      atribut_id: r.atribut_id,
-      atribut_nama: r.atribut_nama,
-      tipe_isian: r.tipe_isian,
-      satuan: r.satuan,
-      nilai_tampil: this.formatAttributeValue(r.tipe_isian, {
-        nilai_angka: r.nilai_angka,
-        satuan: r.satuan,
-        opsi_nilai: r.opsi_nilai,
-        nilai_teks: r.nilai_teks
-      }),
-      nilai_angka: r.nilai_angka,
-      opsi_id: r.opsi_id,
-      nilai_teks: r.nilai_teks
-    }));
-  }
-
-  static async createTipe(input: {
-    produk_id: number;
-    nama_tipe?: string;
-    catatan?: string;
-    sumber_id?: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
-    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
-    roll_length_default?: number | null;
-    prefix_id?: string;
-    pola_id?: string;
-    nilai_atribut?: NilaiAtributInput[];
-  }, userId: string): Promise<Tipe> {
-    const prod = await this.getProdukById(input.produk_id);
-    if (!prod || !prod.aktif) {
-      throw new Error(`Produk #${input.produk_id} tidak ditemukan.`);
-    }
-
-    const manualName = input.nama_tipe ? input.nama_tipe.trim() : '';
-    const nilaiAtributList = Array.isArray(input.nilai_atribut) ? input.nilai_atribut : [];
-
-    let finalTipeName = manualName;
-    if (!finalTipeName) {
-      const atributs = await this.listAtributByJenis(prod.jenis_id);
-      if (atributs.length > 0 && Array.isArray(input.nilai_atribut)) {
-        for (const a of atributs) {
-          if (a.wajib) {
-            const val = nilaiAtributList.find(v => v.atribut_id === a.id);
-            const hasVal = val && (
-              val.nilai_angka !== undefined ||
-              val.opsi_id !== undefined ||
-              (val.opsi_baru && val.opsi_baru.trim().length > 0) ||
-              (val.nilai_teks && val.nilai_teks.trim().length > 0)
-            );
-            if (!hasVal) {
-              throw new Error(`Atribut wajib "${a.nama}" belum diisi.`);
-            }
-          }
-        }
-        for (const v of nilaiAtributList) {
-          if (v.opsi_baru && v.opsi_baru.trim().length > 0) {
-            const added = await this.addAtributOpsi(v.atribut_id, v.opsi_baru.trim());
-            v.opsi_id = added.id;
-          }
-        }
-        finalTipeName = this.generateTipeName(atributs, nilaiAtributList);
-      } else {
-        throw new Error('Nama varian tipe wajib diisi.');
-      }
-    }
-
-    if (input.pola_id && input.pola_id.trim().length > 0) {
-      try {
-        new RegExp(input.pola_id.trim());
-      } catch {
-        throw new Error(`Pola Regex "${input.pola_id.trim()}" tidak valid.`);
-      }
-    }
-
-    // Cek duplikasi nama tipe di produk yang sama (case-insensitive)
-    const duplicate = await executeQuery<{ id: number }>(
-      'SELECT id FROM tipe WHERE produk_id = ? AND LOWER(nama_tipe) = LOWER(?) AND aktif = 1',
-      [input.produk_id, finalTipeName]
-    );
-    if (duplicate && duplicate.length > 0) {
-      throw new Error(`Tipe "${finalTipeName}" sudah terdaftar untuk produk "${prod.nama}".`);
-    }
-
-    let sumberId = input.sumber_id || (input.mode_stok === 'roll_meter' ? 'otomatis' : 'manual');
-    let modeStok: 'per_id' | 'jumlah' | 'roll_meter' =
-      input.mode_stok === 'roll_meter'
-        ? 'roll_meter'
-        : sumberId === 'tanpa_id'
-        ? 'jumlah'
-        : 'per_id';
-
-    let rollLengthDefault: number | null = null;
-    if (modeStok === 'roll_meter') {
-      if (sumberId === 'tanpa_id') {
-        throw new Error('Mode stok Roll (meter) membutuhkan ID roll (gunakan Otomatis, Manual, atau Scan SN).');
-      }
-      const parsedLen = Number(input.roll_length_default);
-      if (!Number.isFinite(parsedLen) || parsedLen <= 0) {
-        throw new Error('Panjang per roll standar (meter) wajib lebih besar dari 0 untuk mode Roll (meter).');
-      }
-      rollLengthDefault = Number((Math.round(parsedLen * 100) / 100).toFixed(2));
-    }
-
-    return await runTransaction(async (conn) => {
-      const inactiveDup = (await conn.query(
-        'SELECT id, nama_tipe FROM tipe WHERE produk_id = ? AND LOWER(nama_tipe) = LOWER(?) AND aktif = 0',
-        [input.produk_id, finalTipeName]
-      )) as Array<{ id: number; nama_tipe: string }>;
-      if (Array.isArray(inactiveDup) && inactiveDup.length > 0) {
-        for (const arch of inactiveDup) {
-          await conn.query('UPDATE tipe SET nama_tipe = ? WHERE id = ?', [
-            `${arch.nama_tipe} [arsip-${arch.id}-${Date.now().toString().slice(-4)}]`,
-            arch.id
-          ]);
-        }
-      }
-
-      const res = (await conn.query(
-        `INSERT INTO tipe (produk_id, nama_tipe, catatan, sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci, aktif)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1)`,
-        [
-          input.produk_id,
-          finalTipeName,
-          input.catatan || null,
-          sumberId,
-          modeStok,
-          input.prefix_id || null,
-          input.pola_id ? input.pola_id.trim() : null,
-          rollLengthDefault
-        ]
-      )) as InsertResultRow;
-
-      const tipeId = Number(res.insertId || res.id);
-
-      for (const v of nilaiAtributList) {
-        await conn.query(
-          `INSERT INTO tipe_nilai (tipe_id, atribut_id, nilai_angka, opsi_id, nilai_teks)
-           VALUES (?, ?, ?, ?, ?)`,
-          [
-            tipeId,
-            v.atribut_id,
-            typeof v.nilai_angka === 'number' ? v.nilai_angka : null,
-            v.opsi_id || null,
-            v.nilai_teks || null
-          ]
-        );
-      }
-
-      await ActivityLogService.recordActivity({
-        aksi: 'tambah_tipe',
-        pelaku_id: userId,
-        catatan: `Menambahkan Tipe varian baru "${finalTipeName}" pada produk "${prod.nama}"`
-      }, conn);
-
-      const created = await this.getTipeById(tipeId);
-      return created!;
-    });
-  }
-
-  /**
-   * Koreksi Aturan ID & Rename Nama Varian Tipe (Sekaligus pada modal Atur ID)
-   */
-  static async updateAturanId(tipeId: number, input: {
-    nama_tipe?: string;
-    sumber_id: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
-    mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
-    roll_length_default?: number | null;
-    prefix_id?: string;
-    pola_id?: string;
-    alasan: string;
-  }, userId: string): Promise<Tipe> {
-    const existing = await this.getTipeById(tipeId);
-    if (!existing) {
-      throw new Error(`Tipe #${tipeId} tidak ditemukan.`);
-    }
-
-    const nextNamaTipe = input.nama_tipe !== undefined ? input.nama_tipe.trim() : existing.nama_tipe;
-    if (!nextNamaTipe) {
-      throw new Error('Nama varian tipe tidak boleh kosong.');
-    }
-
-    if (input.pola_id && input.pola_id.trim().length > 0) {
-      try {
-        new RegExp(input.pola_id.trim());
-      } catch {
-        throw new Error(`Pola Regex "${input.pola_id.trim()}" tidak valid.`);
-      }
-    }
-
-    const isRenamed = nextNamaTipe.toLowerCase() !== existing.nama_tipe.toLowerCase();
-    if (isRenamed || nextNamaTipe !== existing.nama_tipe) {
-      const dup = await executeQuery<{ id: number }>(
-        'SELECT id FROM tipe WHERE produk_id = ? AND LOWER(nama_tipe) = LOWER(?) AND id != ? AND aktif = 1',
-        [existing.produk_id, nextNamaTipe, tipeId]
-      );
-      if (dup && dup.length > 0) {
-        throw new Error(`Nama tipe "${nextNamaTipe}" sudah digunakan varian lain pada produk ini.`);
-      }
-    }
-
-    const targetModeStok: 'per_id' | 'jumlah' | 'roll_meter' =
-      input.mode_stok === 'roll_meter'
-        ? 'roll_meter'
-        : input.mode_stok === 'per_id' || input.mode_stok === 'jumlah'
-        ? (input.sumber_id === 'tanpa_id' ? 'jumlah' : 'per_id')
-        : existing.mode_stok === 'roll_meter'
-        ? 'roll_meter'
-        : input.sumber_id === 'tanpa_id'
-        ? 'jumlah'
-        : 'per_id';
-
-    const isRollBoundaryCross =
-      Boolean(existing.id_dikunci) &&
-      (targetModeStok === 'roll_meter' || existing.mode_stok === 'roll_meter') &&
-      targetModeStok !== existing.mode_stok;
-    if (isRollBoundaryCross) {
-      throw new Error(
-        'Mode stok Roll (meter) tidak dapat diubah langsung setelah memiliki stok/transaksi. Gunakan menu Migrasi Kabel Legacy untuk konversi ke mode Roll (meter).'
-      );
-    }
-
-    let rollLengthDefault: number | null = existing.roll_length_default ?? null;
-    if (targetModeStok === 'roll_meter') {
-      if (input.sumber_id === 'tanpa_id') {
-        throw new Error('Mode stok Roll (meter) membutuhkan ID roll (gunakan Otomatis, Manual, atau Scan SN).');
-      }
-      const candidateLen =
-        input.roll_length_default !== undefined ? Number(input.roll_length_default) : Number(existing.roll_length_default);
-      if (!Number.isFinite(candidateLen) || candidateLen <= 0) {
-        throw new Error('Panjang per roll standar (meter) wajib lebih besar dari 0 untuk mode Roll (meter).');
-      }
-      rollLengthDefault = Number((Math.round(candidateLen * 100) / 100).toFixed(2));
-    } else {
-      rollLengthDefault = null;
-    }
-
-    await runTransaction(async (conn) => {
-      if (nextNamaTipe !== existing.nama_tipe) {
-        const inactiveDup = (await conn.query(
-          'SELECT id, nama_tipe FROM tipe WHERE produk_id = ? AND LOWER(nama_tipe) = LOWER(?) AND id != ? AND aktif = 0',
-          [existing.produk_id, nextNamaTipe, tipeId]
-        )) as Array<{ id: number; nama_tipe: string }>;
-        if (Array.isArray(inactiveDup) && inactiveDup.length > 0) {
-          for (const arch of inactiveDup) {
-            await conn.query('UPDATE tipe SET nama_tipe = ? WHERE id = ?', [
-              `${arch.nama_tipe} [arsip-${arch.id}-${Date.now().toString().slice(-4)}]`,
-              arch.id
-            ]);
-          }
-        }
-      }
-
-      await conn.query(
-        `UPDATE tipe SET nama_tipe = ?, sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ?, roll_length_default = ? WHERE id = ?`,
-        [nextNamaTipe, input.sumber_id, targetModeStok, input.prefix_id || null, input.pola_id ? input.pola_id.trim() : null, rollLengthDefault, tipeId]
-      );
-
-      const renameNote = nextNamaTipe !== existing.nama_tipe ? `Nama: "${existing.nama_tipe}" -> "${nextNamaTipe}", ` : '';
-      await ActivityLogService.recordActivity({
-        aksi: 'koreksi_aturan_id',
-        pelaku_id: userId,
-        catatan: `Koreksi Tipe & Aturan ID (${renameNote}Sumber: ${existing.sumber_id} -> ${input.sumber_id}, Mode: ${targetModeStok}): ${input.alasan}`
-      }, conn);
-    });
-
-    const updated = await this.getTipeById(tipeId);
-    return updated!;
-  }
-
-  /**
-   * Memindahkan Varian Tipe ke Produk lain (tetap mempertahankan item fisik, stok jumlah, & riwayat)
-   */
-  static async moveTipeToProduk(
-    tipeId: number,
-    targetProdukId: number,
-    userId: string
-  ): Promise<{ success: boolean; message: string; type: Tipe }> {
-    const existing = await this.getTipeById(tipeId);
-    if (!existing || !existing.aktif) {
-      throw new Error(`Varian tipe #${tipeId} tidak ditemukan atau tidak aktif.`);
-    }
-
-    const targetProduk = await this.getProdukById(targetProdukId);
-    if (!targetProduk || !targetProduk.aktif) {
-      throw new Error(`Produk tujuan #${targetProdukId} tidak ditemukan atau tidak aktif.`);
-    }
-
-    if (existing.produk_id === targetProdukId) {
-      return {
-        success: true,
-        message: `Tipe "${existing.nama_tipe}" sudah berada di produk "${targetProduk.nama}".`,
-        type: existing
-      };
-    }
-
-    const activeDup = await executeQuery<{ id: number }>(
-      'SELECT id FROM tipe WHERE produk_id = ? AND LOWER(nama_tipe) = LOWER(?) AND id != ? AND aktif = 1',
-      [targetProdukId, existing.nama_tipe, tipeId]
-    );
-    if (activeDup && activeDup.length > 0) {
-      throw new Error(
-        `Produk tujuan "${targetProduk.nama}" sudah memiliki tipe bernama "${existing.nama_tipe}". Ubah nama tipe terlebih dahulu sebelum memindahkan.`
-      );
-    }
-
-    await runTransaction(async (conn) => {
-      const inactiveDup = (await conn.query(
-        'SELECT id, nama_tipe FROM tipe WHERE produk_id = ? AND LOWER(nama_tipe) = LOWER(?) AND id != ? AND aktif = 0',
-        [targetProdukId, existing.nama_tipe, tipeId]
-      )) as Array<{ id: number; nama_tipe: string }>;
-      if (Array.isArray(inactiveDup) && inactiveDup.length > 0) {
-        for (const arch of inactiveDup) {
-          await conn.query('UPDATE tipe SET nama_tipe = ? WHERE id = ?', [
-            `${arch.nama_tipe} [arsip-${arch.id}-${Date.now().toString().slice(-4)}]`,
-            arch.id
-          ]);
-        }
-      }
-
-      await conn.query('UPDATE tipe SET produk_id = ? WHERE id = ?', [targetProdukId, tipeId]);
-
-      await ActivityLogService.recordActivity({
-        aksi: 'pindah_tipe_produk',
-        pelaku_id: userId,
-        catatan: `Memindahkan varian tipe "${existing.nama_tipe}" dari produk "${existing.produk_nama || existing.produk_id}" ke "${targetProduk.nama}"`
-      }, conn);
-    });
-
-    const updated = await this.getTipeById(tipeId);
-    return {
-      success: true,
-      message: `Varian tipe "${existing.nama_tipe}" berhasil dipindahkan ke produk "${targetProduk.nama}".`,
-      type: updated!
-    };
-  }
-
-  static async canDeleteTipe(id: number): Promise<{ canDelete: boolean; message?: string; existing?: Tipe }> {
-    const existing = await this.getTipeById(id);
-    if (!existing || !existing.aktif) {
-      return { canDelete: false, message: 'Varian tipe tidak ditemukan.' };
-    }
-
-    const itemRows = await executeQuery<TotalCountRow>(
-      `SELECT COUNT(*) as total FROM item WHERE tipe_id = ? AND status IN ('aktif', 'dipesan') AND (roll_status IS NULL OR roll_status != 'HABIS')`,
-      [id]
-    );
-    const activeItems = Number(itemRows[0]?.total || 0);
-
-    const sjRows = await executeQuery<{ total: number | string; reserved: number | string }>(
-      `SELECT COALESCE(SUM(jumlah), 0) as total, COALESCE(SUM(COALESCE(reserved_qty, 0)), 0) as reserved FROM stok_jumlah WHERE tipe_id = ?`,
-      [id]
-    );
-    const activeSj = Number(sjRows[0]?.total || 0);
-    const reservedSj = Number(sjRows[0]?.reserved || 0);
-
-    if (activeItems > 0 || activeSj > 0 || reservedSj > 0) {
-      return {
-        canDelete: false,
-        existing,
-        message: `Tidak dapat menghapus Tipe "${existing.nama_tipe}" karena masih memiliki stok aktif atau dipesan (${activeItems} item ber-ID, ${activeSj} stok jumlah).`
-      };
-    }
-
-    return { canDelete: true, existing };
-  }
-
-  static async deleteTipe(id: number, userId: string): Promise<{ success: boolean; message: string }> {
-    const check = await this.canDeleteTipe(id);
-    if (!check.canDelete || !check.existing) {
-      return { success: false, message: check.message || 'Varian tipe tidak dapat dihapus.' };
-    }
-    const existing = check.existing;
-
-    await TrashService.moveToTrash({
-      jenis_objek: 'tipe',
-      objek_id: String(id),
-      snapshot: { ...existing, name: `${existing.produk_nama || ''} - ${existing.nama_tipe}` },
-      dihapus_oleh: userId,
-      catatan: `Hapus Varian Tipe "${existing.nama_tipe}" (${existing.produk_nama || ''})`
-    });
-
-    await executeQuery('UPDATE tipe SET aktif = 0 WHERE id = ?', [id]);
-    return {
-      success: true,
-      message: `Varian tipe "${existing.nama_tipe}" berhasil dihapus (disimpan di Kotak Sampah 14 hari).`
-    };
-  }
-
-  static async canDeleteTipeBulk(ids: number[]): Promise<{ canDelete: boolean; message?: string; items: Tipe[] }> {
-    const uniqueIds = Array.from(new Set(ids.filter(id => Number.isFinite(id) && id > 0)));
-    if (uniqueIds.length === 0) {
-      return { canDelete: false, message: 'Pilih minimal 1 varian tipe untuk dihapus.', items: [] };
-    }
-    const items: Tipe[] = [];
-    for (const id of uniqueIds) {
-      const check = await this.canDeleteTipe(id);
-      if (!check.canDelete || !check.existing) {
-        return { canDelete: false, message: check.message || `Tipe #${id} tidak dapat dihapus.`, items: [] };
-      }
-      items.push(check.existing);
-    }
-    return { canDelete: true, items };
-  }
-
-  static async deleteTipeBulk(ids: number[], userId: string): Promise<{ success: boolean; deletedCount: number; message: string }> {
-    const check = await this.canDeleteTipeBulk(ids);
-    if (!check.canDelete) {
-      return { success: false, deletedCount: 0, message: check.message || 'Varian tipe terpilih tidak dapat dihapus.' };
-    }
-    for (const existing of check.items) {
-      await TrashService.moveToTrash({
-        jenis_objek: 'tipe',
-        objek_id: String(existing.id),
-        snapshot: { ...existing, name: `${existing.produk_nama || ''} - ${existing.nama_tipe}` },
-        dihapus_oleh: userId,
-        catatan: `Hapus Massal Varian Tipe "${existing.nama_tipe}" (${existing.produk_nama || ''})`
-      });
-      await executeQuery('UPDATE tipe SET aktif = 0 WHERE id = ?', [existing.id]);
-    }
-    return {
-      success: true,
-      deletedCount: check.items.length,
-      message: `${check.items.length} varian tipe berhasil dihapus (disimpan di Kotak Sampah 14 hari).`
-    };
-  }
-
-  /**
-   * Data Batch Labeling & Cetak Presisi A4 (Tahap 7)
+   * Data Batch Labeling & Cetak Presisi A4 (level Produk langsung tanpa Tipe Varian)
    */
   static async getLabelData(filters?: { jenis_id?: number }) {
     const jenisList = await this.listJenis();
@@ -2098,19 +1697,10 @@ export class CatalogService {
     for (const j of jenisList) {
       if (filters?.jenis_id && j.id !== filters.jenis_id) continue;
       const prods = await this.listProduk({ jenis_id: j.id });
-      const pItems: Array<[string, string]> = [];
-
-      for (const p of prods) {
-        const tipes = await this.listTipeByProduk(p.id, {
-          includeAttributes: false,
-          includeStock: false,
-          includeBoxDistribution: false,
-          includeHistory: false
-        });
-        for (const t of tipes) {
-          pItems.push([p.nama, t.nama_tipe]);
-        }
-      }
+      const pItems: Array<[string, string]> = prods.map(p => [
+        p.nama,
+        p.prefix_id || p.tipe_stok || 'unit'
+      ]);
 
       if (pItems.length > 0) {
         result.push({

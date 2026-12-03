@@ -1,6 +1,6 @@
 /**
  * Activity Log & Canonical Transaction Ledger Service (Append-Only)
- * FieldOps IT — Single Unified Ledger
+ * FieldOps IT v1.4.0 Produk-Only Model — Single Unified Ledger
  * Mencatat seluruh mutasi & aktivitas dengan UTC storage, WIB AKT-YYYYMMDD-NNNN ID,
  * pemisahan actor vs recorded_by, occurred_at vs recorded_at, serta koreksi teraudit.
  */
@@ -18,7 +18,7 @@ import {
 } from '../utils/timezone';
 
 export interface ActivityDetailInput {
-  tipe_id?: number | null;
+  produk_id?: number | null;
   item_id?: string | null;
   kode_id?: string | null;
   nama_snapshot: string;
@@ -38,7 +38,6 @@ export interface CreateActivityInput {
   on_behalf_reason?: string | null;
   occurred_at?: string | Date | null;
   penyetuju_id?: string | null;
-  request_id?: string | null;
   correction_of_id?: string | null;
   reference_type?: string | null;
   reference_number?: string | null;
@@ -50,7 +49,7 @@ export interface CreateActivityInput {
   catatan?: string | null;
   source?: string | null;
   external_ref?: string | null;
-  cable_tipe_id?: number | null;
+  cable_produk_id?: number | null;
   on_behalf_of_user_id?: string | null;
   tx_status?: 'AKTIF' | 'DIBATALKAN';
   stok_minus?: number | boolean;
@@ -124,7 +123,6 @@ export interface ActivityLogRow {
   recorded_at?: string | null;
   penyetuju_id?: string | null;
   nama_penyetuju?: string | null;
-  request_id?: string | null;
   correction_of_id?: string | null;
   reference_type?: string | null;
   reference_number?: string | null;
@@ -136,7 +134,7 @@ export interface ActivityLogRow {
   catatan?: string | null;
   source?: string | null;
   external_ref?: string | null;
-  cable_tipe_id?: number | null;
+  cable_produk_id?: number | null;
   on_behalf_of_user_id?: string | null;
   tx_status?: string | null;
   stok_minus?: number | boolean;
@@ -150,7 +148,7 @@ export interface ActivityLogRow {
 export interface ActivityDetailRow {
   id: number;
   transaksi_id: string;
-  tipe_id?: number | null;
+  produk_id?: number | null;
   item_id?: string | null;
   kode_id?: string | null;
   nama_snapshot: string;
@@ -166,7 +164,7 @@ export interface CanonicalTransactionView {
   type: 'IN' | 'OUT' | 'TRANSFER' | 'SYSTEM';
   tipe_mutasi: 'MASUK' | 'KELUAR' | 'TRANSFER' | 'SYSTEM';
   item_id: string;
-  tipe_id?: number | null;
+  produk_id?: number | null;
   item_name: string;
   item_sku: string;
   item_unit: string;
@@ -195,7 +193,6 @@ export interface CanonicalTransactionView {
   recorded_at: string;
   created_at: string;
   waktu: string;
-  request_id?: string | null;
   correction_of_id?: string | null;
   box_asal?: string | null;
   box_tujuan?: string | null;
@@ -230,14 +227,12 @@ function inferTipeMutasi(aksi: string): 'MASUK' | 'KELUAR' | 'TRANSFER' | 'SYSTE
     case 'restore_item':
     case 'saldo_awal':
     case 'kembali_alat':
-    case 'kembalikan_request':
       return 'MASUK';
     case 'barang_keluar':
     case 'barang_keluar_jumlah':
     case 'barang_keluar_massal':
     case 'keluar_roll_kabel':
     case 'pemakaian_kabel':
-    case 'ambil_request':
       return 'KELUAR';
     case 'pindah_box':
       return 'TRANSFER';
@@ -355,13 +350,13 @@ export class ActivityLogService {
         `INSERT INTO transaksi (
            id, id_aktivitas, aksi, pelaku_id, actor_id, actor_nama,
            recorded_by_id, recorded_by_nama, is_on_behalf, on_behalf_reason,
-           penyetuju_id, request_id, correction_of_id, reference_type, reference_number,
+           penyetuju_id, correction_of_id, reference_type, reference_number,
            recipient_destination, qty_total, tipe_mutasi,
            box_asal, box_tujuan, catatan,
-           source, external_ref, cable_tipe_id, on_behalf_of_user_id,
+           source, external_ref, cable_produk_id, on_behalf_of_user_id,
            tx_status, stok_minus, deficit_meters, requested_meters, active_ticket_key,
            is_demo, waktu, occurred_at, recorded_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           transaksiId,
           idAktivitas,
@@ -374,7 +369,6 @@ export class ActivityLogService {
           isOnBehalf ? 1 : 0,
           isOnBehalf ? input.on_behalf_reason!.trim() : null,
           input.penyetuju_id || null,
-          input.request_id || null,
           input.correction_of_id || null,
           input.reference_type || input.aksi.toUpperCase(),
           input.reference_number || idAktivitas,
@@ -386,7 +380,7 @@ export class ActivityLogService {
           input.catatan || null,
           input.source || null,
           input.external_ref || null,
-          input.cable_tipe_id || null,
+          input.cable_produk_id || null,
           input.on_behalf_of_user_id || null,
           input.tx_status || 'AKTIF',
           input.stok_minus ? 1 : 0,
@@ -403,11 +397,11 @@ export class ActivityLogService {
       if (input.details && input.details.length > 0) {
         for (const d of input.details) {
           await c.query(
-            `INSERT INTO transaksi_detail (transaksi_id, tipe_id, item_id, kode_id, nama_snapshot, jumlah, status_sebelum, status_sesudah, is_demo)
+            `INSERT INTO transaksi_detail (transaksi_id, produk_id, item_id, kode_id, nama_snapshot, jumlah, status_sebelum, status_sesudah, is_demo)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               transaksiId,
-              d.tipe_id || null,
+              d.produk_id || null,
               d.item_id || null,
               d.kode_id || null,
               d.nama_snapshot,
@@ -438,7 +432,6 @@ export class ActivityLogService {
     actions?: readonly string[];
     excludeActions?: readonly string[];
     actorId?: string;
-    requestId?: string;
     dateFrom?: string;
     dateTo?: string;
     limit?: number;
@@ -459,11 +452,11 @@ export class ActivityLogService {
              COALESCE(t.recorded_by_nama, ur.name, t.pelaku_id) as recorded_by_nama,
              t.is_on_behalf, t.on_behalf_reason,
              t.penyetuju_id, up.name as nama_penyetuju,
-             t.request_id, t.correction_of_id,
+             t.correction_of_id,
              t.reference_type, t.reference_number, t.recipient_destination,
              t.qty_total, t.tipe_mutasi,
              t.box_asal, t.box_tujuan, t.catatan,
-             t.source, t.external_ref, t.cable_tipe_id, t.on_behalf_of_user_id,
+             t.source, t.external_ref, t.cable_produk_id, t.on_behalf_of_user_id,
              t.tx_status, t.stok_minus, t.deficit_meters, t.requested_meters, t.active_ticket_key,
              COALESCE(t.occurred_at, t.waktu) as occurred_at,
              COALESCE(t.recorded_at, t.waktu) as recorded_at,
@@ -477,11 +470,6 @@ export class ActivityLogService {
       WHERE 1=1${demoModeSqlPredicate('t', showDemo)}
     `;
     const params: unknown[] = [];
-
-    if (filters.requestId) {
-      sql += ' AND t.request_id = ?';
-      params.push(filters.requestId);
-    }
 
     if (filters.action) {
       sql += ' AND t.aksi = ?';
@@ -533,7 +521,7 @@ export class ActivityLogService {
    */
   static async getActivityDetails(transaksiId: string): Promise<ActivityDetailRow[]> {
     return await executeQuery<ActivityDetailRow>(
-      `SELECT id, transaksi_id, tipe_id, item_id, kode_id, nama_snapshot, jumlah, status_sebelum, status_sesudah
+      `SELECT id, transaksi_id, produk_id, item_id, kode_id, nama_snapshot, jumlah, status_sebelum, status_sesudah
        FROM transaksi_detail WHERE transaksi_id = ?`,
       [transaksiId]
     );
@@ -591,7 +579,6 @@ export class ActivityLogService {
   static async getTransactionsFeed(filters?: {
     type?: 'IN' | 'OUT' | 'TRANSFER' | 'SYSTEM';
     actorId?: string;
-    requestId?: string;
     dateFrom?: string;
     dateTo?: string;
     search?: string;
@@ -600,7 +587,6 @@ export class ActivityLogService {
   }): Promise<CanonicalTransactionView[]> {
     const logs = await this.getLogs({
       actorId: filters?.actorId,
-      requestId: filters?.requestId,
       dateFrom: filters?.dateFrom,
       dateTo: filters?.dateTo,
       excludeActions: filters?.includeUserLogs ? undefined : USER_ACTIVITY_ACTIONS,
@@ -620,16 +606,16 @@ export class ActivityLogService {
       }
 
       const firstDetail = details[0];
-      const refTipeId = firstDetail?.tipe_id || log.cable_tipe_id || null;
+      const refProdukId = firstDetail?.produk_id || log.cable_produk_id || null;
       let resolvedTipeStok: string | null = null;
       let resolvedModeStok: string | null = null;
-      if (refTipeId) {
-        const tipeRows = await executeQuery<{ tipe_stok?: string; mode_stok?: string }>(
-          `SELECT p.tipe_stok, t.mode_stok FROM tipe t JOIN produk p ON t.produk_id = p.id WHERE t.id = ?`,
-          [refTipeId]
+      if (refProdukId) {
+        const prodRows = await executeQuery<{ tipe_stok?: string; mode_stok?: string }>(
+          `SELECT p.tipe_stok, p.mode_stok FROM produk p WHERE p.id = ?`,
+          [refProdukId]
         );
-        resolvedTipeStok = tipeRows[0]?.tipe_stok || null;
-        resolvedModeStok = tipeRows[0]?.mode_stok || null;
+        resolvedTipeStok = prodRows[0]?.tipe_stok || null;
+        resolvedModeStok = prodRows[0]?.mode_stok || null;
       }
 
       const totalDetailQty = details.reduce((acc, d) => acc + (Number(d.jumlah) || 0), 0);
@@ -641,8 +627,8 @@ export class ActivityLogService {
         !isRollCableAction &&
         (METER_CABLE_ACTIONS.has(log.aksi) ||
           hasMeterMetric ||
-          log.cable_tipe_id != null ||
-          (resolvedModeStok === 'roll_meter' && (log.aksi === 'ambil_request' || log.reference_type === 'TICKET_CABLE')));
+          log.cable_produk_id != null ||
+          (resolvedModeStok === 'roll_meter' && log.reference_type === 'TICKET_CABLE'));
       const isCable = isRollCableAction || isMeterCableAction || resolvedModeStok === 'roll_meter';
 
       let quantity = 0;
@@ -697,7 +683,7 @@ export class ActivityLogService {
       if (details.length > 1) {
         itemName = `${firstDetail.nama_snapshot} (+${details.length - 1} ${isCable ? 'roll' : 'item'})`;
       }
-      const itemSku = firstDetail?.kode_id || (firstDetail?.tipe_id ? `TIPE-${firstDetail.tipe_id}` : log.id_aktivitas);
+      const itemSku = firstDetail?.kode_id || (firstDetail?.produk_id ? `PROD-${firstDetail.produk_id}` : log.id_aktivitas);
 
       const occurredIso = normalizeDbDateToIso(log.occurred_at || log.waktu) || new Date().toISOString();
       const recordedIso = normalizeDbDateToIso(log.recorded_at || log.waktu) || occurredIso;
@@ -713,8 +699,8 @@ export class ActivityLogService {
         aksi: log.aksi,
         type: txType,
         tipe_mutasi: tipeMutasi,
-        item_id: firstDetail?.item_id || (firstDetail?.tipe_id ? String(firstDetail.tipe_id) : log.id),
-        tipe_id: firstDetail?.tipe_id || log.cable_tipe_id || null,
+        item_id: firstDetail?.item_id || (firstDetail?.produk_id ? String(firstDetail.produk_id) : log.id),
+        produk_id: firstDetail?.produk_id || log.cable_produk_id || null,
         item_name: itemName,
         item_sku: itemSku,
         item_unit: unit,
@@ -743,7 +729,6 @@ export class ActivityLogService {
         recorded_at: recordedIso,
         created_at: occurredIso,
         waktu: occurredIso,
-        request_id: log.request_id || null,
         correction_of_id: log.correction_of_id || null,
         box_asal: log.box_asal || null,
         box_tujuan: log.box_tujuan || null,
@@ -813,7 +798,6 @@ export class ActivityLogService {
           ? `Koreksi transaksi ${target.id_aktivitas}: ${input.alasanKoreksi.trim()}`
           : null,
       occurred_at: input.occurredAt || target.occurred_at || target.waktu,
-      request_id: target.request_id || null,
       correction_of_id: target.id,
       reference_type: 'KOREKSI_AUDIT',
       reference_number: `KOR-${target.id_aktivitas}`,
@@ -824,7 +808,7 @@ export class ActivityLogService {
       box_tujuan: target.box_tujuan || null,
       catatan: `Koreksi atas ${target.id_aktivitas}: ${input.alasanKoreksi.trim()}`,
       details: targetDetails.map(d => ({
-        tipe_id: d.tipe_id || null,
+        produk_id: d.produk_id || null,
         item_id: d.item_id || null,
         kode_id: d.kode_id || null,
         nama_snapshot: d.nama_snapshot,

@@ -32,6 +32,8 @@ export type SettingsSectionId =
 export interface CatalogJumpTarget {
   subTab: 'produk' | 'kategori' | 'boxes' | 'kelola';
   boxId?: string;
+  produkId?: number;
+  conditionTab?: 'all' | 'normal' | 'rusak';
 }
 
 interface InventoryContextType {
@@ -223,13 +225,8 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const lowOrOutCount = useMemo(() => {
     let count = 0;
     for (const p of products) {
-      const tipes = p.tipes || [];
-      if (tipes.length === 0) {
-        if (p.status_stok === 'menipis' || p.status_stok === 'habis') count++;
-      } else {
-        for (const t of tipes) {
-          if (t.status_stok === 'menipis' || t.status_stok === 'habis') count++;
-        }
+      if (p.status_stok === 'menipis' || p.status_stok === 'habis') {
+        count++;
       }
     }
     return count;

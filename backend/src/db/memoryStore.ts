@@ -1,6 +1,7 @@
 /**
  * In-Memory Database Store
  * Holds fallback collections when MariaDB is unavailable during local/preview runs.
+ * Schema v1.4.0: Produk-only model (without tipe/tipe_nilai/request).
  */
 
 export class MemoryDbStore {
@@ -27,13 +28,12 @@ export class MemoryDbStore {
   atribut: Map<number, any> = new Map();
   atribut_opsi: Map<number, any> = new Map();
   produk: Map<number, any> = new Map();
-  tipe: Map<number, any> = new Map();
-  tipe_nilai: Map<string, any> = new Map();
   box: Map<string, any> = new Map();
   item_v2: Map<string, any> = new Map();
   stok_jumlah: Map<string, any> = new Map();
-  request: Map<string, any> = new Map();
   cable_usage_entries: any[] = [];
 }
 
-export const memoryStore = new MemoryDbStore();
+const globalScope = globalThis as unknown as { __fieldopsMemoryStore?: MemoryDbStore };
+export const memoryStore: MemoryDbStore =
+  globalScope.__fieldopsMemoryStore || (globalScope.__fieldopsMemoryStore = new MemoryDbStore());

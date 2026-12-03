@@ -1,8 +1,8 @@
 /**
  * Catalog Manage Tab (Pusat Pengaturan & Perubahan Massal Katalog)
- * FieldOps IT - Sub-tab Kelola & Pengaturan
+ * FieldOps IT v1.4.0 — Sub-tab Kelola & Pengaturan (Produk-Only Model)
  * Mendukung Mode Data Display (Kartu, Tabel Padat, Daftar Ringkas) & Batch Data (10, 25, 50, 100)
- * pada Kartu 01 (Produk & Varian), Kartu 02 (Kategori & Anggota), dan Kartu 03 (Storage Box).
+ * pada Kartu 01 (Produk & Aturan ID), Kartu 02 (Kategori & Anggota), dan Kartu 03 (Storage Box).
  */
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -25,7 +25,7 @@ import {
   Lock,
   Unlock
 } from 'lucide-react';
-import { Jenis, Produk, Tipe } from '../../services/catalogApi';
+import { Jenis, Produk } from '../../services/catalogApi';
 import { useInventory } from '../../context/InventoryContext';
 import {
   CatalogDisplayToolbar,
@@ -41,19 +41,15 @@ interface CatalogManageTabProps {
   canManageCatalog: boolean;
   canImportCatalog?: boolean;
   initialFocusCategoryId?: number | null;
-  // Product & Type Management (Card 1)
+  // Product Management (Card 1)
   selectedProductIds: number[];
   onToggleProductSelect: (prodId: number) => void;
   onToggleSelectAllProducts: (filteredIds: number[]) => void;
   onMoveProductsBulk: (produkIds: number[], targetJenisId: number) => Promise<void>;
   onDeleteProductsBulk: (chosenProducts: Produk[]) => void;
   onMoveSingleProduct: (prod: Produk) => void;
-  onMoveSingleType: (tipe: Tipe, sourceProd: Produk) => void;
-  onEditTypeAndIdRule: (tipe: Tipe) => void;
-  onDeleteSingleType: (tipe: Tipe, prod: Produk) => void;
-  selectedTypeIds: number[];
-  onToggleTypeSelect: (tipeId: number) => void;
-  onDeleteTypesBulk: (chosenTypes: Array<{ tipe: Tipe; produkNama: string }>) => void;
+  onEditProductAndIdRule: (prod: Produk) => void;
+  onDeleteSingleProduct: (prod: Produk) => void;
   // Category & Manual Membership Management (Card 2)
   onOpenAddCategory: () => void;
   onEditCategory: (category: Jenis) => void;
@@ -91,12 +87,8 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
   onMoveProductsBulk,
   onDeleteProductsBulk,
   onMoveSingleProduct,
-  onMoveSingleType,
-  onEditTypeAndIdRule,
-  onDeleteSingleType,
-  selectedTypeIds,
-  onToggleTypeSelect,
-  onDeleteTypesBulk,
+  onEditProductAndIdRule,
+  onDeleteSingleProduct,
   onOpenAddCategory,
   onEditCategory,
   onDeleteCategory,
@@ -119,7 +111,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 }) => {
   const { globalSearchQuery, setGlobalSearchQuery } = useInventory();
 
-  // Card 1 State: Produk & Varian filter + bulk move destination
+  // Card 1 State: Produk filter + bulk move destination
   const [prodCategoryFilter, setProdCategoryFilter] = useState<string>('ALL');
   const [bulkMoveTargetJenisId, setBulkMoveTargetJenisId] = useState<string>('');
   const [bulkMovingProducts, setBulkMovingProducts] = useState(false);
@@ -132,7 +124,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
   const [selectedToAssignProdIds, setSelectedToAssignProdIds] = useState<number[]>([]);
   const [assigningMembers, setAssigningMembers] = useState(false);
 
-  // Mode Tampilan & Batch Data (10 / 25 / 50 / 100) untuk tiap kartu Kelola
+  // Display & batch state (10 / 25 / 50 / 100)
   const prodDisplay = useCatalogDisplayState('catalog_manage_produk', 'list', 25);
   const catDisplay = useCatalogDisplayState('catalog_manage_kategori', 'list', 25);
   const boxDisplay = useCatalogDisplayState('catalog_manage_boxes', 'list', 25);
@@ -178,14 +170,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
         return false;
       }
       if (!q) return true;
-      const matchesProd =
-        p.nama.toLowerCase().includes(q) || (p.jenis_nama || '').toLowerCase().includes(q);
-      const matchesTipe = (p.tipes || []).some(
-        (t) =>
-          t.nama_tipe.toLowerCase().includes(q) ||
-          (t.prefix_id || '').toLowerCase().includes(q)
+      return (
+        p.nama.toLowerCase().includes(q) ||
+        (p.jenis_nama || '').toLowerCase().includes(q) ||
+        (p.prefix_id || '').toLowerCase().includes(q)
       );
-      return matchesProd || matchesTipe;
     });
   }, [products, globalSearchQuery, prodCategoryFilter]);
 
@@ -206,18 +195,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
     () => products.filter((p) => selectedProductIds.includes(p.id)),
     [products, selectedProductIds]
   );
-
-  const selectedTypesEntries = useMemo(() => {
-    const out: Array<{ tipe: Tipe; produkNama: string }> = [];
-    for (const p of products) {
-      for (const t of p.tipes || []) {
-        if (selectedTypeIds.includes(t.id)) {
-          out.push({ tipe: t, produkNama: p.nama });
-        }
-      }
-    }
-    return out;
-  }, [products, selectedTypeIds]);
 
   // Card 2 derived lists
   const catPagination = useMemo(
@@ -295,10 +272,26 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
     }
   };
 
+  const formatProdStock = (prod: Produk) => {
+    if (prod.mode_stok === 'roll_meter' && prod.cable_summary) {
+      const rolls = prod.cable_summary.roll_utuh + prod.cable_summary.roll_terbuka;
+      return `${rolls} Roll (${prod.cable_summary.total_meter.toLocaleString('id-ID')} m · ${prod.roll_length_default || 1000}m/roll)`;
+    }
+    const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
+    return `${avail} ${prod.tipe_stok || 'unit'}`;
+  };
+
+  const formatProdMode = (prod: Produk) => {
+    if (prod.mode_stok === 'roll_meter') {
+      return `Roll (${prod.roll_length_default || 1000}m)`;
+    }
+    return prod.mode_stok === 'jumlah' ? 'Jumlah (Bulk)' : `Ber-ID (${prod.sumber_id})`;
+  };
+
   return (
     <div className="space-y-6">
       {/* Intro Bar */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
+      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
@@ -309,7 +302,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               Kelola Produk, Anggota Kategori, Storage Box &amp; Pemulihan Data
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Seluruh perubahan massal, penetapan manual anggota kategori, penghapusan kategori, serta pengaturan ID dikelompokkan sesuai masing-masing tab katalog dengan kontrol tampilan &amp; batch 10/25/50/100.
+              Seluruh perubahan massal, penetapan manual anggota kategori, penghapusan kategori, serta pengaturan ID dikelompokkan per fitur dengan kontrol tampilan &amp; batch 10/25/50/100.
             </p>
           </div>
           <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums shrink-0">
@@ -323,9 +316,9 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       </div>
 
       {/* ===================================================================== */}
-      {/* KARTU 1: PENGATURAN PRODUK & VARIAN (MEWAKILI TAB PRODUK & VARIAN)    */}
+      {/* KARTU 1: PENGATURAN PRODUK & ATURAN ID                                */}
       {/* ===================================================================== */}
-      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -333,25 +326,12 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                01. Pengaturan Produk &amp; Varian Tipe
+                01. Pengaturan Produk &amp; Aturan ID
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Pilih banyak produk atau varian tipe sekaligus untuk pindah kategori massal, ubah aturan ID, atau hapus massal.
+                Ubah spesifikasi produk dan aturan ID secara langsung, pindah kategori massal, atau hapus produk kosong secara serentak.
               </p>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {selectedTypesEntries.length > 0 && canManageCatalog && (
-              <button
-                type="button"
-                onClick={() => onDeleteTypesBulk(selectedTypesEntries)}
-                className="px-3 py-1.5 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Hapus Tipe Terpilih ({selectedTypesEntries.length})</span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -361,7 +341,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             {globalSearchQuery.trim() !== '' && (
               <div className="flex items-center justify-between gap-2 px-3 py-2 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-lg text-emerald-800 dark:text-emerald-300 flex-1">
                 <span>
-                  Pencarian aktif: <strong className="font-semibold">"{globalSearchQuery}"</strong>
+                  Pencarian aktif: <strong className="font-semibold">&ldquo;{globalSearchQuery}&rdquo;</strong>
                 </span>
                 <button
                   type="button"
@@ -460,7 +440,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           compact
         />
 
-        {/* Product & Variant View Modes */}
         {filteredProducts.length === 0 ? (
           <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800">
             Tidak ada produk yang cocok dengan filter.
@@ -472,7 +451,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 <tr>
                   {canManageCatalog && <th className="py-2 px-3 w-8"></th>}
                   <th className="py-2 px-3">Produk &amp; Kategori</th>
-                  <th className="py-2 px-3">Varian Tipe</th>
+                  <th className="py-2 px-3">Mode &amp; Aturan ID</th>
                   <th className="py-2 px-3 text-right">Stok</th>
                   {canManageCatalog && <th className="py-2 px-3 text-right">Aksi</th>}
                 </tr>
@@ -480,7 +459,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {prodPagination.pagedItems.map((prod) => {
                   const isProdChecked = selectedProductIds.includes(prod.id);
-                  const tipes = prod.tipes || [];
                   return (
                     <tr key={prod.id} className="align-top hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                       {canManageCatalog && (
@@ -497,82 +475,53 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       <td className="py-2.5 px-3">
                         <div className="font-bold text-slate-900 dark:text-white">{prod.nama}</div>
                         <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {prod.jenis_nama || 'Tanpa Kategori'} · {prod.kategori === 'recycle' ? 'Recycle' : 'Fast Moving'}
+                          {prod.jenis_nama || 'Tanpa Kategori'} · {prod.kategori === 'recycle' ? 'Recycle' : 'Fast Moving'} · {prod.kategori_barang || 'Barang Habis Pakai'}
                         </div>
                       </td>
-                      <td className="py-2.5 px-3">
-                        {tipes.length === 0 ? (
-                          <span className="text-slate-400 text-[11px]">Tidak ada varian</span>
-                        ) : (
-                          <div className="space-y-1">
-                            {tipes.map((t) => {
-                              const isTypeChecked = selectedTypeIds.includes(t.id);
-                              return (
-                                <div key={t.id} className="flex items-center justify-between gap-2 py-1 px-2 rounded bg-slate-50 dark:bg-slate-950/60">
-                                  <div className="flex items-center gap-1.5 min-w-0">
-                                    {canManageCatalog && (
-                                      <input
-                                        type="checkbox"
-                                        checked={isTypeChecked}
-                                        onChange={() => onToggleTypeSelect(t.id)}
-                                        aria-label={`Pilih tipe ${t.nama_tipe}`}
-                                        className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer shrink-0"
-                                      />
-                                    )}
-                                    <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
-                                      {t.nama_tipe}
-                                    </span>
-                                    <span className="font-mono tabular-nums text-[10px] text-slate-500">
-                                      {t.mode_stok === 'roll_meter' && t.cable_summary
-                                        ? `(${t.cable_summary.roll_utuh} Utuh · ${t.cable_summary.roll_terbuka} Terbuka · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m)`
-                                        : `(${t.stok_tersedia ?? t.stok_total ?? 0}${t.mode_stok === 'roll_meter' ? ' m' : ''})`}
-                                    </span>
-                                  </div>
-                                  {canManageCatalog && (
-                                    <div className="flex items-center gap-1 shrink-0">
-                                      <button
-                                        type="button"
-                                        onClick={() => onEditTypeAndIdRule(t)}
-                                        className="px-1.5 py-0.5 text-[10px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded"
-                                      >
-                                        Ubah ID
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => onMoveSingleType(t, prod)}
-                                        className="px-1.5 py-0.5 text-[10px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded"
-                                      >
-                                        Pindah
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => onDeleteSingleType(t, prod)}
-                                        className="p-0.5 text-rose-500 hover:text-rose-700"
-                                        title={`Hapus Varian ${t.nama_tipe}`}
-                                      >
-                                        <Trash2 className="w-3 h-3" />
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                        <div className="inline-flex items-center gap-1.5">
+                          {prod.id_dikunci ? (
+                            <Lock className="w-3 h-3 text-amber-500" />
+                          ) : (
+                            <Unlock className="w-3 h-3 text-slate-400" />
+                          )}
+                          <span>{formatProdMode(prod)}</span>
+                        </div>
+                        {prod.prefix_id && (
+                          <div className="text-[10px] text-slate-500">Prefix: {prod.prefix_id}</div>
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                        {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
+                        {formatProdStock(prod)}
                       </td>
                       {canManageCatalog && (
                         <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => onMoveSingleProduct(prod)}
-                            className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md inline-flex items-center gap-1"
-                          >
-                            <ArrowRightLeft className="w-3 h-3" />
-                            <span>Pindah Kategori</span>
-                          </button>
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => onEditProductAndIdRule(prod)}
+                              className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md inline-flex items-center gap-1"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>Produk &amp; ID</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onMoveSingleProduct(prod)}
+                              className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md inline-flex items-center gap-1"
+                            >
+                              <ArrowRightLeft className="w-3 h-3" />
+                              <span>Pindah</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteSingleProduct(prod)}
+                              className="p-1 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md"
+                              title={`Hapus Produk ${prod.nama}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </td>
                       )}
                     </tr>
@@ -585,7 +534,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 border-t border-slate-100 dark:border-slate-800 pt-3">
             {prodPagination.pagedItems.map((prod) => {
               const isProdChecked = selectedProductIds.includes(prod.id);
-              const tipes = prod.tipes || [];
               return (
                 <div
                   key={prod.id}
@@ -608,82 +556,49 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       )}
                       <div className="min-w-0">
                         <div className="font-bold text-slate-900 dark:text-white truncate">{prod.nama}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                          {prod.jenis_nama || '-'} · {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
+                          {prod.jenis_nama || '-'} · {formatProdStock(prod)}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-1.5 mt-0.5">
+                          {prod.id_dikunci ? (
+                            <Lock className="w-3 h-3 text-amber-500 shrink-0" />
+                          ) : (
+                            <Unlock className="w-3 h-3 text-slate-400 shrink-0" />
+                          )}
+                          <span>{formatProdMode(prod)}</span>
+                          {prod.prefix_id && <span>· {prod.prefix_id}</span>}
                         </div>
                       </div>
                     </div>
+
                     {canManageCatalog && (
-                      <button
-                        type="button"
-                        onClick={() => onMoveSingleProduct(prod)}
-                        className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md flex items-center gap-1 whitespace-nowrap shrink-0"
-                      >
-                        <ArrowRightLeft className="w-3 h-3" />
-                        <span>Pindah</span>
-                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onEditProductAndIdRule(prod)}
+                          className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md"
+                        >
+                          ID
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onMoveSingleProduct(prod)}
+                          className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md"
+                          title="Pindah Kategori"
+                        >
+                          <ArrowRightLeft className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteSingleProduct(prod)}
+                          className="p-1 text-rose-500 hover:text-rose-700 dark:text-rose-400 rounded-md"
+                          title={`Hapus Produk ${prod.nama}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     )}
                   </div>
-
-                  {tipes.length > 0 && (
-                    <div className="space-y-1 pt-2 border-t border-slate-200/70 dark:border-slate-800">
-                      {tipes.map((t) => {
-                        const isTypeChecked = selectedTypeIds.includes(t.id);
-                        return (
-                          <div
-                            key={t.id}
-                            className="flex items-center justify-between gap-2 py-1 px-2 rounded bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800"
-                          >
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              {canManageCatalog && (
-                                <input
-                                  type="checkbox"
-                                  checked={isTypeChecked}
-                                  onChange={() => onToggleTypeSelect(t.id)}
-                                  aria-label={`Pilih tipe ${t.nama_tipe}`}
-                                  className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer shrink-0"
-                                />
-                              )}
-                              <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                                {t.nama_tipe}
-                              </span>
-                              <span className="text-[10px] font-mono tabular-nums text-slate-500">
-                                {t.mode_stok === 'roll_meter' && t.cable_summary
-                                  ? `(${t.cable_summary.roll_utuh}U · ${t.cable_summary.roll_terbuka}T · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m)`
-                                  : `(${t.stok_tersedia ?? t.stok_total ?? 0}${t.mode_stok === 'roll_meter' ? ' m' : ''})`}
-                              </span>
-                            </div>
-                            {canManageCatalog && (
-                              <div className="flex items-center gap-1 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => onEditTypeAndIdRule(t)}
-                                  className="px-1.5 py-0.5 text-[10px] bg-slate-100 dark:bg-slate-800 rounded"
-                                >
-                                  ID
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => onMoveSingleType(t, prod)}
-                                  className="px-1.5 py-0.5 text-[10px] bg-slate-100 dark:bg-slate-800 rounded"
-                                >
-                                  Pindah
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => onDeleteSingleType(t, prod)}
-                                  className="p-0.5 text-rose-500 hover:text-rose-700"
-                                  title={`Hapus Varian ${t.nama_tipe}`}
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
                 </div>
               );
             })}
@@ -692,114 +607,66 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           <div className="divide-y divide-slate-100 dark:divide-slate-800 border-t border-slate-100 dark:border-slate-800">
             {prodPagination.pagedItems.map((prod) => {
               const isProdChecked = selectedProductIds.includes(prod.id);
-              const tipes = prod.tipes || [];
               return (
-                <div key={prod.id} className="py-3 space-y-2 text-xs">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      {canManageCatalog && (
-                        <input
-                          type="checkbox"
-                          checked={isProdChecked}
-                          onChange={() => onToggleProductSelect(prod.id)}
-                          aria-label={`Pilih produk ${prod.nama}`}
-                          className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer shrink-0"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <div className="font-bold text-slate-900 dark:text-white truncate">
-                          {prod.nama}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2 font-mono tabular-nums">
-                          <span>{prod.jenis_nama || 'Tanpa Kategori'}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{prod.kategori === 'recycle' ? 'Recycle' : 'Fast Moving'}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>Tersedia {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{tipes.length} varian</span>
-                        </div>
+                <div key={prod.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    {canManageCatalog && (
+                      <input
+                        type="checkbox"
+                        checked={isProdChecked}
+                        onChange={() => onToggleProductSelect(prod.id)}
+                        aria-label={`Pilih produk ${prod.nama}`}
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 dark:text-white truncate">
+                        {prod.nama}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-2 font-mono tabular-nums mt-0.5">
+                        <span>{prod.jenis_nama || 'Tanpa Kategori'}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1">
+                          {prod.id_dikunci ? (
+                            <Lock className="w-3 h-3 text-amber-500" />
+                          ) : (
+                            <Unlock className="w-3 h-3 text-slate-400" />
+                          )}
+                          <span>{formatProdMode(prod)}</span>
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                          {formatProdStock(prod)}
+                        </span>
                       </div>
                     </div>
-
-                    {canManageCatalog && (
-                      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                        <button
-                          type="button"
-                          onClick={() => onMoveSingleProduct(prod)}
-                          className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md flex items-center gap-1 whitespace-nowrap"
-                        >
-                          <ArrowRightLeft className="w-3 h-3" />
-                          <span>Pindah Kategori</span>
-                        </button>
-                      </div>
-                    )}
                   </div>
 
-                  {tipes.length > 0 && (
-                    <div className="pl-6 space-y-1">
-                      {tipes.map((t) => {
-                        const isTypeChecked = selectedTypeIds.includes(t.id);
-                        return (
-                          <div
-                            key={t.id}
-                            className="flex flex-wrap items-center justify-between gap-2 py-1.5 px-2.5 rounded-md bg-slate-50 dark:bg-slate-950/60"
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              {canManageCatalog && (
-                                <input
-                                  type="checkbox"
-                                  checked={isTypeChecked}
-                                  onChange={() => onToggleTypeSelect(t.id)}
-                                  aria-label={`Pilih tipe ${t.nama_tipe}`}
-                                  className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer shrink-0"
-                                />
-                              )}
-                              <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                                {t.nama_tipe}
-                              </span>
-                              <span className="text-[11px] text-slate-500 font-mono tabular-nums flex items-center gap-1">
-                                {t.id_dikunci ? <Lock className="w-3 h-3 text-amber-500" /> : <Unlock className="w-3 h-3 text-slate-400" />}
-                                <span>{t.mode_stok === 'roll_meter' ? `Roll (${t.roll_length_default || 1000}m)` : t.sumber_id}</span>
-                                <span aria-hidden="true">·</span>
-                                <span>
-                                  {t.mode_stok === 'roll_meter' && t.cable_summary
-                                    ? `${t.cable_summary.roll_utuh} Utuh · ${t.cable_summary.roll_terbuka} Terbuka · ${t.cable_summary.total_meter.toLocaleString('id-ID')} m`
-                                    : `${t.stok_tersedia ?? t.stok_total ?? 0} ${t.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}`}
-                                </span>
-                              </span>
-                            </div>
-
-                            {canManageCatalog && (
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => onEditTypeAndIdRule(t)}
-                                  className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors whitespace-nowrap"
-                                >
-                                  Ubah Tipe &amp; ID
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => onMoveSingleType(t, prod)}
-                                  className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 rounded transition-colors whitespace-nowrap"
-                                >
-                                  Pindah Produk
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => onDeleteSingleType(t, prod)}
-                                  className="p-1 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded transition-colors"
-                                  title={`Hapus Varian ${t.nama_tipe}`}
-                                  aria-label={`Hapus Varian ${t.nama_tipe}`}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                  {canManageCatalog && (
+                    <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                      <button
+                        type="button"
+                        onClick={() => onEditProductAndIdRule(prod)}
+                        className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md whitespace-nowrap"
+                      >
+                        Ubah Produk &amp; ID
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onMoveSingleProduct(prod)}
+                        className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md flex items-center gap-1 whitespace-nowrap"
+                      >
+                        <ArrowRightLeft className="w-3 h-3" />
+                        <span>Pindah Kategori</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteSingleProduct(prod)}
+                        className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md transition-colors"
+                        title={`Hapus Produk ${prod.nama}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   )}
                 </div>
@@ -823,7 +690,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* ===================================================================== */}
       {/* KARTU 2: PENGATURAN JELAJAH KATEGORI & ANGGOTA BARANG MANUAL          */}
       {/* ===================================================================== */}
-      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -887,9 +754,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           compact
         />
 
-        {/* Category List & Manual Member Manager Split */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
-          {/* Left: Daftar Kategori */}
           <div className="lg:col-span-5 space-y-2.5">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Daftar Kategori ({categories.length})
@@ -939,9 +804,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                           )}
                           <td className="py-2 px-2.5">
                             <div className="font-bold text-slate-900 dark:text-white">{cat.nama}</div>
-                            <div className="text-[10px] font-mono text-slate-500">{cat.sumber_id_bawaan}</div>
+                            <div className="text-[10px] font-mono text-slate-500">
+                              {cat.sumber_id_bawaan}{cat.prefix_id_bawaan ? ` (${cat.prefix_id_bawaan})` : ''}
+                            </div>
                           </td>
-                          <td className="py-2 px-2.5 text-right font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-200">
+                          <td className="py-2 px-2.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                             {countInCat}
                           </td>
                           {canManageCatalog && (
@@ -1084,7 +951,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                             onClick={() => onEditCategory(cat)}
                             className="p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 rounded transition-colors"
                             title={`Ubah Kategori ${cat.nama}`}
-                            aria-label={`Ubah Kategori ${cat.nama}`}
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -1093,7 +959,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                             onClick={() => onDeleteCategory(cat)}
                             className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded transition-colors"
                             title={`Hapus Kategori ${cat.nama}`}
-                            aria-label={`Hapus Kategori ${cat.nama}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1132,7 +997,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   </div>
                 </div>
 
-                {/* Current Members */}
                 <div className="space-y-1.5">
                   <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     Produk yang saat ini ada di kategori ini:
@@ -1150,7 +1014,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                               {p.nama}
                             </span>
                             <span className="text-[11px] text-slate-500 font-mono tabular-nums">
-                              {p.total_tipe ?? p.tipes?.length ?? 0} varian · {p.total_stok ?? 0} {p.tipe_stok || 'unit'}
+                              {formatProdMode(p)} · {formatProdStock(p)}
                             </span>
                           </div>
                           {canManageCatalog && (
@@ -1169,7 +1033,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   )}
                 </div>
 
-                {/* Assign Products from Other Categories */}
                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
@@ -1236,7 +1099,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                                   {p.nama}
                                 </span>
                                 <span className="text-[11px] text-slate-500">
-                                  Dari: {p.jenis_nama || '-'} · {p.total_stok ?? 0} {p.tipe_stok || 'unit'}
+                                  Dari: {p.jenis_nama || '-'} · {formatProdStock(p)}
                                 </span>
                               </div>
                             </div>
@@ -1257,9 +1120,9 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       </section>
 
       {/* ===================================================================== */}
-      {/* KARTU 3: PENGATURAN STORAGE BOX (MEWAKILI TAB STORAGE BOX)            */}
+      {/* KARTU 3: PENGATURAN STORAGE BOX                                       */}
       {/* ===================================================================== */}
-      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -1270,7 +1133,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 03. Pengaturan Storage Box
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Buat box baru, pilih banyak box untuk penghapusan massal, atau buka isi box untuk memindahkan barang antar box &amp; varian tipe.
+                Buat box baru, pilih banyak box untuk penghapusan massal, atau buka isi box untuk memindahkan barang antar box &amp; produk.
               </p>
             </div>
           </div>
@@ -1310,21 +1173,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             </div>
           )}
         </div>
-
-        {globalSearchQuery.trim() !== '' && (
-          <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-lg text-emerald-800 dark:text-emerald-300">
-            <span>
-              Filter box dari pencarian header: <strong className="font-semibold">"{globalSearchQuery}"</strong>
-            </span>
-            <button
-              type="button"
-              onClick={() => setGlobalSearchQuery('')}
-              className="px-2 py-0.5 font-semibold bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-700 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
-            >
-              Reset
-            </button>
-          </div>
-        )}
 
         <CatalogDisplayToolbar
           displayMode={boxDisplay.displayMode}
@@ -1512,7 +1360,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         onClick={() => onDeleteBox(box)}
                         className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md transition-colors"
                         title={`Hapus Box ${box.kode}`}
-                        aria-label={`Hapus Box ${box.kode}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1537,19 +1384,19 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       </section>
 
       {/* ===================================================================== */}
-      {/* KARTU 4: ATURAN SERIAL NUMBER, IMPOR MULTI-TIPE & PEMULIHAN           */}
+      {/* KARTU 4: ATURAN SERIAL NUMBER, IMPOR & PEMULIHAN DATA                 */}
       {/* ===================================================================== */}
-      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
         <div className="flex items-start gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
             <Settings className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              04. Aturan ID, Impor Multi-Tipe &amp; Pemulihan Data
+              04. Aturan ID, Impor Massal &amp; Pemulihan Data
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Konfigurasi standar regex Serial Number global, impor massal katalog dengan banyak varian tipe dalam 1 produk, cadangan data, dan kotak sampah.
+              Konfigurasi standar regex Serial Number global, impor massal katalog produk &amp; stok awal via Excel/Sheets, cadangan data, dan kotak sampah.
             </p>
           </div>
         </div>
@@ -1562,7 +1409,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               className="px-4 py-2 font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap"
             >
               <FileSpreadsheet className="w-4 h-4" />
-              <span>Impor Excel / Google Sheets Multi-Tipe</span>
+              <span>Impor Excel / Google Sheets</span>
             </button>
           )}
 

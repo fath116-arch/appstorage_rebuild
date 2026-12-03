@@ -17,7 +17,6 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: express.Resp
       ? (typeParam as 'IN' | 'OUT' | 'TRANSFER' | 'SYSTEM')
       : undefined;
     const requestedActorId = req.query.actorId ? String(req.query.actorId) : undefined;
-    const requestId = req.query.requestId ? String(req.query.requestId) : undefined;
     const dateFrom = req.query.dateFrom ? String(req.query.dateFrom) : undefined;
     const dateTo = req.query.dateTo ? String(req.query.dateTo) : undefined;
     const search = req.query.search ? String(req.query.search) : undefined;
@@ -32,7 +31,6 @@ router.get('/', requireAuth, async (req: AuthenticatedRequest, res: express.Resp
     const transactions = await ActivityLogService.getTransactionsFeed({
       type,
       actorId,
-      requestId,
       dateFrom,
       dateTo,
       search,

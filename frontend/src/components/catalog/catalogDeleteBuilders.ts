@@ -1,4 +1,4 @@
-import { catalogApi, Jenis, Produk, Tipe } from '../../services/catalogApi';
+import { catalogApi, Jenis, Produk } from '../../services/catalogApi';
 import { stockApi } from '../../services/stockApi';
 import { DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 
@@ -11,9 +11,9 @@ export function buildDeleteProductTarget(
   prod: Produk,
   hooks: DeleteRefreshHooks & { onAfterDelete: () => void }
 ): DeleteConfirmTarget {
-  const activeStock = Number(prod.total_stok || 0);
-  const reservedStock = Number(prod.total_dipesan || 0);
-  const damagedStock = Number(prod.stok_rusak || 0);
+  const activeStock = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
+  const reservedStock = Number(prod.stok_dipesan ?? 0);
+  const damagedStock = Number(prod.stok_rusak ?? 0);
   const hasStock = activeStock > 0 || reservedStock > 0 || damagedStock > 0;
   return {
     actionType: 'delete_product',
@@ -37,7 +37,10 @@ export function buildDeleteProductsBulkTarget(
   hooks: DeleteRefreshHooks & { onAfterDelete: () => void }
 ): DeleteConfirmTarget {
   const blocked = chosenProducts.filter(
-    (p) => Number(p.total_stok || 0) > 0 || Number(p.total_dipesan || 0) > 0 || Number(p.stok_rusak || 0) > 0
+    (p) =>
+      Number(p.stok_tersedia ?? p.total_stok ?? 0) > 0 ||
+      Number(p.stok_dipesan ?? 0) > 0 ||
+      Number(p.stok_rusak ?? 0) > 0
   );
   const sortedIds = chosenProducts.map((p) => String(p.id)).sort();
   return {
@@ -157,7 +160,10 @@ export function buildDeleteCategoryCascadeTarget(
   hooks: DeleteRefreshHooks & { onAfterDelete: () => void }
 ): DeleteConfirmTarget {
   const withStock = activeProducts.filter(
-    (p) => Number(p.total_stok || 0) > 0 || Number(p.total_dipesan || 0) > 0 || Number(p.stok_rusak || 0) > 0
+    (p) =>
+      Number(p.stok_tersedia ?? p.total_stok ?? 0) > 0 ||
+      Number(p.stok_dipesan ?? 0) > 0 ||
+      Number(p.stok_rusak ?? 0) > 0
   );
   return {
     actionType: 'delete_kind',
@@ -204,63 +210,7 @@ export function buildDeleteCategoriesBulkTarget(
   };
 }
 
-export function buildDeleteTypeTarget(
-  tipe: Tipe,
-  prod: Produk,
-  hooks: DeleteRefreshHooks & { onAfterDelete: () => void }
-): DeleteConfirmTarget {
-  const activeStock = Number(tipe.stok_tersedia ?? tipe.stok_total ?? 0);
-  const reservedStock = Number(tipe.stok_dipesan ?? 0);
-  const damagedStock = Number(tipe.stok_rusak ?? 0);
-  const hasStock = activeStock > 0 || reservedStock > 0 || damagedStock > 0;
-  return {
-    actionType: 'delete_type',
-    targetId: String(tipe.id),
-    targetName: `${prod.nama} — ${tipe.nama_tipe}`,
-    entityLabel: 'Varian Tipe',
-    blockerMessage: hasStock
-      ? `Varian "${tipe.nama_tipe}" masih memiliki stok tersimpan (Tersedia: ${activeStock}, Dipesan: ${reservedStock}, Rusak: ${damagedStock}).`
-      : null,
-    onConfirm: async (token) => {
-      const res = await catalogApi.deleteTipe(tipe.id, token);
-      hooks.showToast(res.message, 'success');
-      hooks.onAfterDelete();
-      await hooks.refreshAll();
-    }
-  };
-}
-
-export function buildDeleteTypesBulkTarget(
-  chosenEntries: Array<{ tipe: Tipe; produkNama: string }>,
-  hooks: DeleteRefreshHooks & { onAfterDelete: () => void }
-): DeleteConfirmTarget {
-  const blocked = chosenEntries.filter(
-    ({ tipe }) =>
-      Number(tipe.stok_tersedia ?? tipe.stok_total ?? 0) > 0 ||
-      Number(tipe.stok_dipesan ?? 0) > 0 ||
-      Number(tipe.stok_rusak ?? 0) > 0
-  );
-  const sortedIds = chosenEntries.map(({ tipe }) => String(tipe.id)).sort();
-  return {
-    actionType: 'delete_type',
-    targetId: `bulk:${sortedIds.join(',')}`,
-    targetName: `${chosenEntries.length} Varian Tipe`,
-    entityLabel: 'Varian Tipe',
-    itemCount: chosenEntries.length,
-    itemLabels: chosenEntries.map(({ tipe, produkNama }) => `${produkNama} — ${tipe.nama_tipe}`),
-    blockerMessage: blocked.length > 0
-      ? `Varian berikut masih memiliki stok tersimpan: ${blocked.map(({ tipe }) => tipe.nama_tipe).join(', ')}.`
-      : null,
-    onConfirm: async (token) => {
-      const res = await catalogApi.deleteTipeBulk(chosenEntries.map(({ tipe }) => tipe.id), token);
-      hooks.showToast(res.message, 'success');
-      hooks.onAfterDelete();
-      await hooks.refreshAll();
-    }
-  };
-}
-
-export function buildDeleteTypeItemTarget(
+export function buildDeleteItemTarget(
   it: any,
   hooks: DeleteRefreshHooks & { onAfterDelete: () => Promise<void> }
 ): DeleteConfirmTarget {
@@ -281,7 +231,7 @@ export function buildDeleteTypeItemTarget(
   };
 }
 
-export function buildDeleteTypeItemsBulkTarget(
+export function buildDeleteItemsBulkTarget(
   chosenItems: any[],
   hooks: DeleteRefreshHooks & { onAfterDelete: () => Promise<void> }
 ): DeleteConfirmTarget {

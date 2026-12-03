@@ -26,12 +26,10 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
   const [customLowStock, setCustomLowStock] = useState<number | ''>('');
   const [customEarlyWarning, setCustomEarlyWarning] = useState<number | ''>('');
   const [customWatchlist, setCustomWatchlist] = useState<boolean>(false);
-  const [customLevel, setCustomLevel] = useState<'tipe' | 'produk'>('tipe');
 
   const handleOpenEditThreshold = (item: ThresholdMatrixItem) => {
     if (!canEdit) return;
     setEditingItem(item);
-    setCustomLevel('tipe');
     setCustomLowStock(item.lowStockThreshold);
     setCustomEarlyWarning(item.earlyWarningThreshold);
     setCustomWatchlist(item.isWatchlist);
@@ -40,17 +38,16 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
   const handleSaveCustomThreshold = async () => {
     if (!editingItem || !canEdit) return;
 
-    const targetId = customLevel === 'tipe' ? editingItem.tipeId : editingItem.produkId;
     const res = await whatsappService.setThreshold({
-      level: customLevel,
-      targetId,
+      level: 'produk',
+      targetId: editingItem.produkId,
       lowStockThreshold: customLowStock === '' ? null : Number(customLowStock),
       earlyWarningThreshold: customEarlyWarning === '' ? null : Number(customEarlyWarning),
       isWatchlist: customWatchlist
     });
 
     if (res.success) {
-      showToast(`Ambang khusus (${customLevel}) berhasil disimpan!`, 'success');
+      showToast(`Ambang khusus produk (${editingItem.produkNama}) berhasil disimpan!`, 'success');
       setEditingItem(null);
       onRefresh();
     } else {
@@ -64,8 +61,8 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
       const q = searchQuery.toLowerCase();
       return (
         it.produkNama.toLowerCase().includes(q) ||
-        it.tipeNama.toLowerCase().includes(q) ||
-        it.kodeTipe.toLowerCase().includes(q)
+        it.kodeProduk.toLowerCase().includes(q) ||
+        (it.jenisNama || '').toLowerCase().includes(q)
       );
     }
     return true;
@@ -76,7 +73,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 className="font-bold text-slate-900 dark:text-white text-sm">
-            Matriks Ambang Berjenjang: Tipe &gt; Produk &gt; Global
+            Matriks Ambang Berjenjang: Produk &gt; Global
           </h3>
           <p className="text-slate-500 text-xs">
             Sistem otomatis memilih ambang yang paling spesifik. Item berkondisi Rusak tidak dihitung sebagai stok tersedia.
@@ -86,7 +83,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
         <div className="flex items-center gap-2">
           <input
             type="text"
-            placeholder="Cari produk / tipe..."
+            placeholder="Cari produk / kode..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             className="py-1.5 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
@@ -109,7 +106,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold">
             <tr>
-              <th className="py-2.5 px-3">Produk &amp; Varian Tipe</th>
+              <th className="py-2.5 px-3">Produk</th>
               <th className="py-2.5 px-3">Kategori</th>
               <th className="py-2.5 px-3 text-right">Stok Tersedia</th>
               <th className="py-2.5 px-3">Ambang Menipis</th>
@@ -123,18 +120,18 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
             {filteredThresholdItems.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-8 text-center text-slate-500">
-                  Tidak ada produk atau tipe yang cocok dengan filter pencarian.
+                  Tidak ada produk yang cocok dengan filter pencarian.
                 </td>
               </tr>
             ) : (
               filteredThresholdItems.map(item => (
-                <tr key={`${item.produkId}_${item.tipeId}`} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/50">
+                <tr key={item.produkId} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/50">
                   <td className="py-2.5 px-3">
                     <span className="font-bold text-slate-900 dark:text-white block">
                       {item.produkNama}
                     </span>
                     <span className="text-[11px] font-mono text-slate-500">
-                      {item.tipeNama} [{item.kodeTipe}]
+                      {item.jenisNama ? `${item.jenisNama} · ` : ''}{item.kodeProduk}
                     </span>
                   </td>
                   <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
@@ -233,32 +230,10 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
             </div>
 
             <div className="space-y-3">
-              <div>
-                <label className="block font-semibold mb-1">Tingkat Penyetelan Ambang</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setCustomLevel('tipe')}
-                    className={`py-1.5 px-3 rounded text-xs font-bold border ${
-                      customLevel === 'tipe'
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
-                    }`}
-                  >
-                    Per Varian Tipe ({editingItem.tipeNama})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCustomLevel('produk')}
-                    className={`py-1.5 px-3 rounded text-xs font-bold border ${
-                      customLevel === 'produk'
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
-                    }`}
-                  >
-                    Per Produk Induk ({editingItem.produkNama})
-                  </button>
-                </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs">
+                <span className="text-slate-500 dark:text-slate-400">Target Ambang Produk:</span>{' '}
+                <strong className="text-slate-900 dark:text-white">{editingItem.produkNama}</strong>{' '}
+                <span className="font-mono text-slate-500">[{editingItem.kodeProduk}]</span>
               </div>
 
               <div>

@@ -40,7 +40,7 @@ INSERT IGNORE INTO pengaturan (kunci, nilai, keterangan) VALUES
 ('REAUTH_MENIT', '15', 'Batas waktu re-autentikasi password untuk aksi tingkat 3'),
 ('RETENSI_SAMPAH_HARI', '14', 'Masa simpan sampah hapus permanen sebelum dibersihkan'),
 ('CONFIRMATION_TOKEN_TTL_DETIK', '120', 'Masa berlaku token konfirmasi bertingkat sekali pakai'),
-('CONFIRMATION_TIERS', '{"stock_move_single":0,"notes_update":0,"stock_out_single":1,"restore_single":1,"request_approve":2,"request_reject":2,"bulk_stock_out":2,"bulk_stock_in":2,"permanent_delete":3,"delete_product":3,"delete_type":3,"delete_kind":3,"delete_box":3,"correct_item_id":3,"change_role":3,"change_id_rule":3}', 'Pemetaan tingkat konfirmasi bertingkat (Tingkat 0-3)');
+('CONFIRMATION_TIERS', '{"stock_move_single":0,"notes_update":0,"stock_out_single":1,"restore_single":1,"bulk_stock_out":2,"bulk_stock_in":2,"permanent_delete":3,"delete_product":3,"delete_kind":3,"delete_box":3,"delete_attribute":3,"delete_item":3,"correct_item_id":3,"change_role":3,"change_id_rule":3}', 'Pemetaan tingkat konfirmasi bertingkat (Tingkat 0-3)');
 
 -- 3. Tabel TRANSAKSI & TRANSAKSI_DETAIL: Log Mutasi Append-Only dengan ID Aktivitas
 CREATE TABLE IF NOT EXISTS transaksi (

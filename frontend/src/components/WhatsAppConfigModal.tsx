@@ -261,7 +261,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
               Pengaturan WhatsApp Alert{canManageCredentials ? ' & Gateway Ganda' : ''}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              4 Slot Penerima (Saklar ON/OFF), Ambang Berjenjang (Tipe &gt; Produk &gt; Global), Jeda 15 Menit
+              4 Slot Penerima (Saklar ON/OFF), Ambang Berjenjang (Produk &gt; Global), Jeda 15 Menit
             </p>
           </div>
         </div>

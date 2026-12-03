@@ -1,8 +1,30 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.3.5-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.4.0-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+## 🚀 [v1.4.0] - Penghapusan Total Tipe Varian, Dropdown 3 Kartu Kondisi & Layar Stok 3-Tab Produk, Satuan Roll vs Meter Kabel Konsisten, & Startup Database Bersih + Demo Mode - 2026-12-03
+- **1. Penghapusan Total Fitur & Tabel `Tipe Varian` (`19_v140_remove_tipe_variant.sql`, `CatalogService`, `StockService`, `CableStockService`)**:
+  - Menghapus tabel `tipe`, `tipe_nilai`, dan tabel legacy `request` secara permanen pada migrasi `19_v140_remove_tipe_variant.sql`. Seluruh referensi stok, mutasi, keranjang, checklist tas, ambang WA, impor Excel, dan integrasi tiket kini terikat langsung ke **`produk_id`** (hierarki katalog: **`jenis` → `produk` → `item` / `stok_jumlah`**).
+  - Memindahkan kolom aturan ID & mode stok (`sumber_id`, `mode_stok`: `'per_id' | 'jumlah' | 'roll_meter'`, `prefix_id`, `pola_id`, `roll_length_default`, `id_dikunci`) langsung ke tabel `produk`, mengganti `cable_tipe_id` → `cable_produk_id` pada `transaksi`, menghapus action tier `request_approve`, `request_reject`, dan `delete_type` dari `CONFIRMATION_TIERS`, serta menghapus file sisa `v1.3.5` yang tidak terpakai (`LegacyMigrationBanner.tsx`, `CableLegacyMigrationModal.tsx`, `CatalogBoxesTab.tsx`, `TechnicianRequestsView.tsx`, dsb.).
+- **2. Dropdown 3 Kartu Kondisi & Layar Daftar Stok Produk 3-Tab (`CatalogV2Manager.tsx`, `CatalogBrowseCategoriesTab.tsx`, `ProductStockDetailScreen.tsx`, `GET /api/stock/products/:id/items`)**:
+  - Mengklik kartu/baris **Produk** di halaman Katalog kini membuka panel dropdown berisi **3 kartu ringkasan kondisi**:
+    1. **Jumlah Total** (`stok_total` — seluruh unit aktif/dipesan dan rusak),
+    2. **Baru / Normal** (`stok_baru_normal` — khusus kondisi **`Baru`** + **`Baik`**; mengecualikan *Perlu Perbaikan* & *Rusak*),
+    3. **Rusak** (`stok_rusak` — khusus kondisi **`Rusak`**).
+  - Mengklik salah satu dari ketiga kartu membuka layar penuh **`ProductStockDetailScreen.tsx`** di dalam tab Katalog dengan **3 tab** (`Semua Stok`, `Baru / Normal`, `Rusak`) yang otomatis mengaktifkan tab sesuai kartu yang diklik, lengkap dengan aksi koreksi kondisi, pindah box, input/keluar stok, dan kelola roll kabel.
+- **3. Konsistensi Satuan Kabel Roll vs Meter di Katalog, Form Gudang, Riwayat, Dashboard, WA Alert, & Laporan (`StockInOutModal.tsx`, `TransactionHistory.tsx`, `WeeklyReport.tsx`, `WhatsappAlertService`)**:
+  - Ringkasan stok Katalog & evaluasi ambang WhatsApp (`MENIPIS` / `HABIS` / `PERINGATAN_DINI`) untuk produk `roll_meter` kini dihitung dalam **satuan Roll aktif** (`UTUH + TERBUKA`, mengecualikan `HABIS` & `Rusak`) dengan sub-informasi **`Total Meter Tersisa`**.
+  - **Barang Masuk** kabel membaca & mencatat dalam satuan **`Roll`** (+ sub-info panjang meter per roll). **Barang Keluar** gudang (`StockInOutModal.tsx`) menyediakan pilihan eksplisit **Keluar Roll Utuh** (`POST /api/stock/cable/out-rolls` dalam satuan **`Roll`**; roll berstatus `TERBUKA` ditolak & diarahkan ke Meter FIFO) atau **Keluar Meter FIFO** (`POST /api/stock/cable/out` dalam satuan **`Meter`**).
+  - Normalisasi tampilan feed Riwayat, Dashboard, & Laporan (`formatCableHistoryMetrics`) menyesuaikan pembacaan historis tanpa memodifikasi log asli di database, dan Laporan Mingguan memisahkan total meter kabel (`totalInMeters`, `totalOutMeters`) dari ringkasan unit/roll.
+- **4. Startup Database Bersih (`is_demo = 0`) & Pemindahan Seluruh Contoh Data ke `DemoDataService` (`is_demo = 1`)**:
+  - Inisialisasi database pertama kali (`initDatabase` / `seedMemoryDb`) kini hanya mengisi **`pengaturan`**, **`wa_config`** (tanpa kredensial hardcoded), dan **4 akun awal** (`auth_seed.json`: `developer`, `admin`, `staff`, `teknisi`) sehingga database produksi awal **100% bersih** tanpa data katalog/kotak/transaksi bawaan.
+  - Seluruh contoh kategori, produk, storage box, item SN, roll kabel, transaksi, checklist tas, dan API key demo dipindahkan ke **`DemoDataService`** (`is_demo = 1`) yang dapat dinyalakan/dimatikan lewat **`Mode Demo`** atau CLI `npm run demo:seed` / `npm run demo:clean`.
+- **5. Verifikasi Kompilasi, Lint, & 29 Suite Pengujian Otomatis**:
+  - Seluruh 17 test terdahulu ditulis ulang ke model Produk-only `v1.4.0`, inkonsistensi memory handler `computeProdukStockSummary` & singleton `memoryStore` diperbaiki, **29/29 file uji `backend/src/tests/*.ts` LULUS 100%**, serta `npm run lint` dan `npm run build` lulus tanpa error.
+
+---
 
 ## 🚀 [v1.3.5] - Penyederhanaan Alur Gudang, Penggabungan Laporan & Aktifitas, Navbar Mobile Input Tengah, Global Search Header, & Penghapusan Request/Migrasi Kabel - 2026-12-02
 - **1. Penghapusan Fitur Migrasi Data Kabel Lama (`CableLegacyMigrationModal.tsx`, `routes/catalog.ts`, `cableStockService.ts`)**:

@@ -1,8 +1,24 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.3.5-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.4.0-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
+
+---
+
+## 🚀 [v1.4.0] - Penghapusan Total Tipe Varian, Dropdown 3 Kartu Kondisi & Layar Stok 3-Tab Produk, Satuan Roll vs Meter Kabel Konsisten, & Startup Database Bersih + Demo Mode - 2026-12-03
+- **1. Penghapusan Total Fitur & Tabel `Tipe Varian` (`19_v140_remove_tipe_variant.sql`, `CatalogService`, `StockService`, `CableStockService`)**:
+  - Menghapus tabel `tipe`, `tipe_nilai`, dan tabel historis `request` melalui migrasi `19_v140_remove_tipe_variant.sql`. Hierarki inventori disederhanakan menjadi **`jenis` → `produk` → `item` / `stok_jumlah`** dengan atribut aturan ID & mode stok (`sumber_id`, `mode_stok`, `prefix_id`, `pola_id`, `roll_length_default`, `id_dikunci`) langsung di tabel `produk` serta `cable_produk_id` di tabel `transaksi`.
+  - Menghapus file sisa `v1.3.5` yang tidak terpakai dan menyelaraskan `CONFIRMATION_TIERS` (tanpa `request_approve`, `request_reject`, `delete_type`).
+- **2. Dropdown 3 Kartu Kondisi & Layar Stok Produk 3-Tab (`CatalogV2Manager.tsx`, `CatalogBrowseCategoriesTab.tsx`, `ProductStockDetailScreen.tsx`)**:
+  - Klik **Produk** di Katalog membuka dropdown 3 kartu: **Jumlah Total** (`stok_total`), **Baru / Normal** (hanya kondisi **`Baru`** + **`Baik`**), dan **Rusak** (`stok_rusak`).
+  - Mengklik kartu langsung membuka **`ProductStockDetailScreen.tsx`** (halaman penuh di dalam tab Katalog) pada tab yang sesuai (`Semua Stok`, `Baru / Normal`, atau `Rusak`) melalui endpoint `GET /api/stock/products/:id/items`.
+- **3. Satuan Kabel Roll vs Meter Konsisten (`StockInOutModal.tsx`, `TransactionHistory.tsx`, `WeeklyReport.tsx`, `WhatsappAlertService`)**:
+  - Katalog & WA Alert mengevaluasi kabel `roll_meter` dalam satuan **Roll aktif (`UTUH + TERBUKA`)** disertai sub-info **Total Meter**.
+  - **Masuk** membaca satuan **`Roll`**; **Keluar** gudang memilih **Roll Utuh** (`POST /api/stock/cable/out-rolls`, menolak roll `TERBUKA`) atau **Meter FIFO** (`POST /api/stock/cable/out`); feed Riwayat & Laporan menyesuaikan pembacaan historis tanpa memodifikasi log asli.
+- **4. Startup Database Bersih (`is_demo = 0`) & Mode Demo Terisolasi (`DemoDataService`, `is_demo = 1`)**:
+  - Startup pertama kali hanya menyemai **`pengaturan`**, **`wa_config`**, dan **4 akun awal** (`auth_seed.json`), sedangkan contoh kategori/produk/box/roll/transaksi/API key dipindahkan sepenuhnya ke `DemoDataService` (`is_demo = 1`).
+- **5. Verifikasi**: Seluruh **29/29 test suite `backend/src/tests/*.ts` LULUS 100%**, `npm run lint` bersih, & `npm run build` sukses.
 
 ---
 

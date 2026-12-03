@@ -1,7 +1,7 @@
 /**
- * Catalog Summary Cards (Status Stok Berjenjang & Klik-Filter)
- * FieldOps IT - Sub-tab Produk
- * Menghitung status berdasarkan ambang berjenjang WhatsApp Alert (tipe > produk > global)
+ * Catalog Summary Cards (Status Stok & Klik-Filter)
+ * FieldOps IT v1.4.0 — Produk-Only Model
+ * Menghitung status berdasarkan ambang batas WhatsApp Alert (produk > global)
  */
 
 import React from 'react';
@@ -19,15 +19,14 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
   selectedStatus,
   onSelectStatus,
 }) => {
-  // Hitung jumlah produk berdasarkan status agregasi varian
-  const { totalCount, amanCount, menipisCount, habisCount, totalVariants } = React.useMemo(() => {
+  const { totalCount, amanCount, menipisCount, habisCount, totalUnits } = React.useMemo(() => {
     let aman = 0;
     let menipis = 0;
     let habis = 0;
-    let variants = 0;
+    let units = 0;
 
     for (const p of products) {
-      variants += Number(p.total_tipe || (p.tipes ? p.tipes.length : 0));
+      units += Number(p.stok_tersedia ?? p.total_stok ?? 0);
       const s = p.status_stok || 'aman';
       if (s === 'habis') {
         habis++;
@@ -43,7 +42,7 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       amanCount: aman,
       menipisCount: menipis,
       habisCount: habis,
-      totalVariants: variants,
+      totalUnits: units,
     };
   }, [products]);
 
@@ -52,7 +51,7 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       id: 'ALL' as const,
       label: 'Semua Produk',
       count: totalCount,
-      sublabel: `${totalVariants} total varian`,
+      sublabel: `${totalUnits.toLocaleString('id-ID')} total stok`,
       icon: Package,
       activeRing: 'border-slate-900 dark:border-emerald-500 bg-slate-50/80 dark:bg-slate-800/80',
       iconColor: 'text-slate-700 dark:text-slate-300',
@@ -79,7 +78,7 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       id: 'habis' as const,
       label: 'Stok Habis',
       count: habisCount,
-      sublabel: 'Varian kosong (0 unit)',
+      sublabel: 'Produk kosong (0 tersedia)',
       icon: XCircle,
       activeRing: 'border-rose-600 dark:border-rose-500 bg-rose-50/60 dark:bg-rose-950/40',
       iconColor: 'text-rose-600 dark:text-rose-400',
@@ -99,7 +98,7 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
             onClick={() => onSelectStatus(card.id)}
             className={`text-left p-3.5 rounded-xl border transition-all relative overflow-hidden flex flex-col justify-between ${
               isActive
-                ? `${card.activeRing} shadow-xs ring-1 ring-slate-900/10 dark:ring-emerald-500/30`
+                ? `${card.activeRing} ring-1 ring-slate-900/10 dark:ring-emerald-500/30`
                 : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50/50 dark:hover:bg-slate-800/40'
             }`}
           >

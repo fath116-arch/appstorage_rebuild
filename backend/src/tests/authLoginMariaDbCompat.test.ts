@@ -144,16 +144,16 @@ async function runTests() {
     // 8. Audit SQL Timestamp: ConfirmationService & TrashService menggunakan format UTC MariaDB yang sah
     const confirmReq = await ConfirmationService.requestConfirmationToken({
       userId: testUserId,
-      actionType: 'request_approve',
-      targetId: 'req-audit-1',
+      actionType: 'bulk_stock_out',
+      targetId: 'bulk-audit-1',
       objectNameTyped: 'approve'
     });
     assert(confirmReq.success && Boolean(confirmReq.token), 'ConfirmationService.requestConfirmationToken succeeds with SQL UTC expiry');
     const consumeRes = await ConfirmationService.consumeConfirmationToken(
       confirmReq.token,
       testUserId,
-      'request_approve',
-      'req-audit-1'
+      'bulk_stock_out',
+      'bulk-audit-1'
     );
     assert(consumeRes.valid, 'ConfirmationService.consumeConfirmationToken validates UTC expiry cleanly');
 

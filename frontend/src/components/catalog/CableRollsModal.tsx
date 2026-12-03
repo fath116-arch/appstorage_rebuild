@@ -1,10 +1,7 @@
 /**
  * CableRollsModal.tsx
- * Modal Manajemen Roll Kabel per Varian Tipe (mode_stok = 'roll_meter')
- * - Ringkasan Roll Utuh, Roll Terbuka, Habis, dan Total Meter
- * - Daftar roll fisik dengan progres panjang & filter status
- * - Drawer/Panel Detail Riwayat Pemakaian Roll (cable_usage_entries)
- * - Penyesuaian Panjang Sisa Roll (Tunggal maupun 2+ Roll secara simultan)
+ * Modal Manajemen Roll Kabel per Produk (mode_stok = 'roll_meter')
+ * FieldOps IT v1.4.0 — Produk-Only Model
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -20,7 +17,7 @@ import {
   CheckCircle2,
   ArrowRight
 } from 'lucide-react';
-import { Tipe, CableRollSummary } from '../../services/catalogApi';
+import { Produk, CableRollSummary } from '../../services/catalogApi';
 import {
   stockApi,
   CableRollRecord,
@@ -34,8 +31,7 @@ import { getErrorMessage } from '../../utils/errorUtils';
 
 interface CableRollsModalProps {
   isOpen: boolean;
-  tipe: Tipe | null;
-  produkNama?: string;
+  produk: Produk | null;
   canManage?: boolean;
   onClose: () => void;
   onSuccess?: () => void;
@@ -48,8 +44,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export const CableRollsModal: React.FC<CableRollsModalProps> = ({
   isOpen,
-  tipe,
-  produkNama,
+  produk,
   canManage = false,
   onClose,
   onSuccess
@@ -77,11 +72,11 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
   const [adjustError, setAdjustError] = useState<string | null>(null);
 
   const loadRolls = useCallback(async () => {
-    if (!tipe?.id) return;
+    if (!produk?.id) return;
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await stockApi.getCableRolls(tipe.id, { includeExhausted: true });
+      const res = await stockApi.getCableRolls(produk.id, { includeExhausted: true });
       setSummary(res.summary);
       setRolls(res.rolls);
       setRemainingInputs((prev) => {
@@ -96,24 +91,27 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [tipe?.id]);
+  }, [produk?.id]);
 
-  const loadHistory = useCallback(async (rollId: string) => {
-    setSelectedRollId(rollId);
-    setHistoryLoading(true);
-    try {
-      const res = await stockApi.getCableRollDetail(rollId);
-      setRollHistory(res.history || []);
-    } catch (err) {
-      showToast(getErrorMessage(err, 'Gagal memuat riwayat roll.'), 'error');
-      setRollHistory([]);
-    } finally {
-      setHistoryLoading(false);
-    }
-  }, [showToast]);
+  const loadHistory = useCallback(
+    async (rollId: string) => {
+      setSelectedRollId(rollId);
+      setHistoryLoading(true);
+      try {
+        const res = await stockApi.getCableRollDetail(rollId);
+        setRollHistory(res.history || []);
+      } catch (err) {
+        showToast(getErrorMessage(err, 'Gagal memuat riwayat roll.'), 'error');
+        setRollHistory([]);
+      } finally {
+        setHistoryLoading(false);
+      }
+    },
+    [showToast]
+  );
 
   useEffect(() => {
-    if (isOpen && tipe?.id) {
+    if (isOpen && produk?.id) {
       setActiveTab('rolls');
       setStatusFilter('ALL');
       setSelectedRollId(null);
@@ -124,7 +122,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
       setAdjustError(null);
       loadRolls();
     }
-  }, [isOpen, tipe?.id, loadRolls]);
+  }, [isOpen, produk?.id, loadRolls]);
 
   const filteredRolls = useMemo(() => {
     if (statusFilter === 'ALL') return rolls;
@@ -294,9 +292,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
     }
   };
 
-  if (!isOpen || !tipe) return null;
-
-  const displayName = produkNama ? `${produkNama} — ${tipe.nama_tipe}` : tipe.nama_tipe;
+  if (!isOpen || !produk) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs">
@@ -311,9 +307,9 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
               </h3>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              {displayName}
-              {tipe.prefix_id ? ` · Prefix ${tipe.prefix_id}` : ''}
-              {tipe.roll_length_default ? ` · Standar ${tipe.roll_length_default} m/roll` : ''}
+              {produk.nama}
+              {produk.prefix_id ? ` · Prefix ${produk.prefix_id}` : ''}
+              {produk.roll_length_default ? ` · Standar ${produk.roll_length_default} m/roll` : ''}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -340,25 +336,25 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-6 py-3.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Panjang Tersedia</div>
-            <div className="text-lg font-bold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+            <div className="text-lg font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums mt-0.5">
               {summary ? `${summary.total_meter.toLocaleString('id-ID')} m` : '—'}
             </div>
           </div>
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Roll Utuh</div>
-            <div className="text-lg font-bold text-emerald-700 dark:text-emerald-400 tabular-nums mt-0.5">
+            <div className="text-lg font-bold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums mt-0.5">
               {summary ? `${summary.roll_utuh} roll` : '—'}
             </div>
           </div>
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Roll Terbuka (Aktif)</div>
-            <div className="text-lg font-bold text-amber-700 dark:text-amber-400 tabular-nums mt-0.5">
+            <div className="text-lg font-bold text-amber-700 dark:text-amber-400 font-mono tabular-nums mt-0.5">
               {summary ? `${summary.roll_terbuka} roll` : '—'}
             </div>
           </div>
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Roll Habis</div>
-            <div className="text-lg font-bold text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+            <div className="text-lg font-bold text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
               {summary ? `${summary.roll_habis} roll` : '—'}
             </div>
           </div>
@@ -370,7 +366,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('rolls')}
-              className={`py-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+              className={`py-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === 'rolls'
                   ? 'border-cyan-600 text-cyan-700 dark:text-cyan-400 dark:border-cyan-400'
                   : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
@@ -383,7 +379,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('adjust')}
-                className={`py-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
+                className={`py-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
                   activeTab === 'adjust'
                     ? 'border-cyan-600 text-cyan-700 dark:text-cyan-400 dark:border-cyan-400'
                     : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
@@ -507,7 +503,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                                 </span>
                               </td>
                               <td className="py-2.5 px-3 min-w-[140px]">
-                                <div className="flex items-baseline justify-between gap-2 tabular-nums">
+                                <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
                                   <span className="font-bold text-slate-900 dark:text-slate-100">
                                     {roll.length_remaining} m
                                   </span>
@@ -580,7 +576,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                       <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 font-mono">
                         Riwayat {selectedDetailRoll.kode_id}
                       </h4>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
                         Sisa {selectedDetailRoll.length_remaining} m dari {selectedDetailRoll.length_initial} m
                       </p>
                     </div>
@@ -607,10 +603,8 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                         return (
                           <div
                             key={h.id}
-                            className={`p-3 rounded-lg border text-xs bg-white dark:bg-slate-900 ${
-                              isCancelled
-                                ? 'border-slate-200 dark:border-slate-800 opacity-65'
-                                : 'border-slate-200 dark:border-slate-800'
+                            className={`p-3 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 ${
+                              isCancelled ? 'opacity-65' : ''
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -647,14 +641,13 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
               )}
             </div>
           ) : (
-            /* Adjustment Tab: 1 or 2+ Rolls Simultaneously */
+            /* Adjustment Tab */
             <form onSubmit={handleSubmitAdjustment} className="space-y-4">
               <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300">
-                Centang satu atau beberapa roll yang sama-sama terpakai di lapangan, lalu atur panjang sisa aktual masing-masing roll. Sistem mencatat seluruh perubahan dalam satu transaksi atomik.
+                Centang satu atau beberapa roll yang terpakai di lapangan, lalu atur panjang sisa aktual masing-masing roll. Sistem mencatat seluruh perubahan dalam satu transaksi atomik.
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                {/* Roll selector list */}
                 <div className="lg:col-span-5 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden max-h-[380px] overflow-y-auto">
                   <div className="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
                     Pilih Roll Kabel ({checkedRollIds.length} aktif)
@@ -697,7 +690,6 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                   </div>
                 </div>
 
-                {/* Adjustment editor */}
                 <div className="lg:col-span-7 space-y-4">
                   {adjustmentPreview.items.length === 0 ? (
                     <div className="border border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center text-xs text-slate-500 dark:text-slate-400">
@@ -708,7 +700,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                       <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                         <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
                           <span>Penyesuaian Sisa Panjang</span>
-                          <span className="tabular-nums normal-case font-semibold text-slate-700 dark:text-slate-200">
+                          <span className="font-mono tabular-nums normal-case font-semibold text-slate-700 dark:text-slate-200">
                             Total: {adjustmentPreview.totalBefore} m → {adjustmentPreview.totalAfter} m (
                             {adjustmentPreview.netDelta >= 0 ? `+${adjustmentPreview.netDelta}` : adjustmentPreview.netDelta} m)
                           </span>
@@ -720,7 +712,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                                 <div className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                                   {item.roll.kode_id}
                                 </div>
-                                <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                                   Saat ini: {item.roll.length_remaining} m · Maks: {item.roll.length_initial} m · Status baru: {item.nextStatus}
                                 </div>
                                 {item.error && (

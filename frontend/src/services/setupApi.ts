@@ -142,12 +142,9 @@ export interface DemoEntityCounts {
   atribut: number;
   atribut_opsi: number;
   produk: number;
-  tipe: number;
-  tipe_nilai: number;
   box: number;
   item: number;
   stok_jumlah: number;
-  request: number;
   transaksi: number;
   transaksi_detail: number;
   api_keys: number;

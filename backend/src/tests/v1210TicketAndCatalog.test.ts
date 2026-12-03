@@ -1,6 +1,6 @@
 /**
- * Test Suite: FieldOps IT v1.2.10 / v1.2.11 - External Ticket Integration API,
- * Idempotency, Strict SN Enforcement, Semantic Errors, Key CRUD & Persistent Logs
+ * Test Suite: FieldOps IT v1.2.10 / v1.4.0 - External Ticket Integration API,
+ * Idempotency, Strict SN Enforcement, Semantic Errors, Key CRUD & Persistent Logs (Produk-Only Model)
  */
 
 import http from 'http';
@@ -41,10 +41,10 @@ async function httpReq(
 
 async function runTests() {
   console.log('================================================================');
-  console.log('  FIELDOPS IT v1.2.11 - TEST INTEGRASI TIKET, IDEMPOTENSI & SN');
+  console.log('  FIELDOPS IT - TEST INTEGRASI TIKET, IDEMPOTENSI & SN (v1.4.0)');
   console.log('================================================================\n');
 
-  await initDatabase();
+  await initDatabase({ forceMemory: true });
 
   const app = express();
   app.use(express.json());
@@ -96,37 +96,39 @@ async function runTests() {
     );
     const adminBearer = { Authorization: `Bearer ${devSess.accessToken}` };
 
-    // 1. Seed catalog + stock (non-SN and physical SN)
+    // 1. Seed catalog + stock (non-SN and physical SN directly on Produk)
     console.log('[1] Seed Katalog (Quantity & Physical Serial Number):');
     const cat = await CatalogService.createJenis(
       { nama: `TicketCat-${suffix}`, sumber_id_bawaan: 'tanpa_id' },
       devId
     );
-    const prod = await CatalogService.createProduk(
-      { jenis_id: cat.id, nama: `Patchcord-${suffix}`, kategori: 'fast_moving', tipe_stok: 'pcs' },
-      devId
-    );
-    const tipeBulk = await CatalogService.createTipe(
+    const prodBulk = await CatalogService.createProduk(
       {
-        produk_id: prod.id,
-        nama_tipe: `LC-UPC 3M ${suffix}`,
+        jenis_id: cat.id,
+        nama: `Patchcord LC-UPC 3M ${suffix}`,
+        kategori: 'fast_moving',
+        tipe_stok: 'pcs',
         sumber_id: 'tanpa_id',
+        mode_stok: 'jumlah',
         prefix_id: `PC3M-${suffix}`,
       },
       devId
     );
-    const tipeSn = await CatalogService.createTipe(
+    const prodSn = await CatalogService.createProduk(
       {
-        produk_id: prod.id,
-        nama_tipe: `ONT ZTE ${suffix}`,
+        jenis_id: cat.id,
+        nama: `ONT ZTE ${suffix}`,
+        kategori: 'fast_moving',
+        tipe_stok: 'unit',
         sumber_id: 'manual',
+        mode_stok: 'per_id',
         prefix_id: `ONT-${suffix}`,
       },
       devId
     );
     const box = await StockService.createBox(`BX-TCK-${suffix}`, 'Box Ticket Test', devId);
     await StockService.inputStokJumlah({
-      tipe_id: tipeBulk.id,
+      produk_id: prodBulk.id,
       box_id: box.id,
       jumlah: 10,
       user_id: devId,
@@ -134,18 +136,18 @@ async function runTests() {
     const snCode = `SNTCK${suffix}01`;
     const snCode2 = `SNTCK${suffix}02`;
     await StockService.inputStokItemSingle({
-      tipe_id: tipeSn.id,
+      produk_id: prodSn.id,
       box_id: box.id,
       kode_id: snCode,
       user_id: devId,
     });
     await StockService.inputStokItemSingle({
-      tipe_id: tipeSn.id,
+      produk_id: prodSn.id,
       box_id: box.id,
       kode_id: snCode2,
       user_id: devId,
     });
-    assert(true, `Seed produk & varian (${tipeBulk.prefix_id}, ${snCode}, ${snCode2}) berhasil`);
+    assert(true, `Seed produk (${prodBulk.prefix_id}, ${snCode}, ${snCode2}) berhasil`);
 
     // 2. API Key CRUD + Scope Validation + Strict SHA-256 Enforcement
     console.log('\n[2] Pembuatan API Key, Scope & Penolakan Plaintext Legacy:');
@@ -173,7 +175,6 @@ async function runTests() {
     const consumeOnlyToken = createConsumeOnlyKey.data.apiKey as string;
     const consumeOnlyId = createConsumeOnlyKey.data.keyId as string;
 
-    // Insert non-SHA256 plaintext token directly to verify strict hash-only lookup rejects it
     const legacyPlainToken = `legacy_plain_${suffix}`;
     await executeQuery(
       `INSERT INTO api_keys (id, name, api_key_hash, system_name, allowed_actions, is_active)
@@ -200,7 +201,7 @@ async function runTests() {
       'GET /api/tickets/keys menampilkan daftar key tanpa membocorkan api_key_hash'
     );
 
-    // 3. GET /api/tickets/stock (Clean New Contract + tracking + search + limit)
+    // 3. GET /api/tickets/stock
     console.log('\n[3] Endpoint Eksternal GET /api/tickets/stock:');
     const stockUnauth = await httpReq(baseUrl, 'GET', '/api/tickets/stock');
     assert(
@@ -250,7 +251,7 @@ async function runTests() {
       'GET /api/tickets/stock?search=...&limit=1 mengenali tracking: serial dengan available: 2'
     );
 
-    // 4. POST /api/tickets/consume (Strict SN Enforcement, Atomicity, Semantic Errors)
+    // 4. POST /api/tickets/consume
     console.log('\n[4] POST /api/tickets/consume (Strict SN, Semantic Errors, Atomicity):');
     const missingSnForSerialRes = await httpReq(
       baseUrl,
@@ -259,7 +260,7 @@ async function runTests() {
       { 'X-API-Key': fullKeyToken },
       {
         ticketId: `TCK-NOSN-${suffix}`,
-        ticketTitle: 'Minta varian serial tanpa SN fisik',
+        ticketTitle: 'Minta produk serial tanpa SN fisik',
         items: [{ sku: `ONT-${suffix}`, quantity: 1 }],
       }
     );
@@ -268,7 +269,7 @@ async function runTests() {
         missingSnForSerialRes.data?.ok === false &&
         missingSnForSerialRes.data?.code === 'SERIAL_REQUIRED' &&
         missingSnForSerialRes.data?.retryable === false,
-      'Mengirim SKU varian bertipe serial tanpa SN fisik ditolak HTTP 400 SERIAL_REQUIRED'
+      'Mengirim SKU produk bertipe serial tanpa SN fisik ditolak HTTP 400 SERIAL_REQUIRED'
     );
 
     const badSnQtyRes = await httpReq(
@@ -319,7 +320,7 @@ async function runTests() {
         ],
       }
     );
-    const bulkStockAfterFailedAtomic = await StockService.getStock(tipeBulk.id);
+    const bulkStockAfterFailedAtomic = await StockService.getStock(prodBulk.id);
     assert(
       unknownSkuAtomicRes.status === 404 &&
         unknownSkuAtomicRes.data?.ok === false &&
@@ -387,7 +388,7 @@ async function runTests() {
       'POST /api/tickets/consume menolak pemotongan melebihi sisa stok (HTTP 409 OUT_OF_STOCK)'
     );
 
-    // 5. Idempotensi Sequential & Concurrent (ticketId Ganda)
+    // 5. Idempotensi Sequential & Concurrent
     console.log('\n[5] Idempotensi Sekuensial & Konkuren (ticketId Ganda):');
     const dupSeqRes = await httpReq(
       baseUrl,
@@ -400,7 +401,7 @@ async function runTests() {
         items: [{ sku: `PC3M-${suffix}`, quantity: 3 }],
       }
     );
-    const stockAfterSeqDup = await StockService.getStock(tipeBulk.id);
+    const stockAfterSeqDup = await StockService.getStock(prodBulk.id);
     const logsForSeqTicket = await httpReq(
       baseUrl,
       'GET',
@@ -442,7 +443,7 @@ async function runTests() {
         }
       ),
     ]);
-    const stockAfterRace = await StockService.getStock(tipeBulk.id);
+    const stockAfterRace = await StockService.getStock(prodBulk.id);
     const raceDupFlags = [raceA.data?.duplicate, raceB.data?.duplicate].sort();
     const logsForRace = await httpReq(
       baseUrl,
@@ -511,7 +512,7 @@ async function runTests() {
       'API Key yang sudah dihapus ditolak HTTP 401 INVALID_KEY'
     );
 
-    // 7. POST /api/tickets/simulate (termasuk SN fisik & idempotency simulator)
+    // 7. POST /api/tickets/simulate
     console.log('\n[7] Simulator Server POST /api/tickets/simulate:');
     const simUnauth = await httpReq(baseUrl, 'POST', '/api/tickets/simulate', {}, {
       ticketId: `SIM-${suffix}`,
@@ -550,11 +551,11 @@ async function runTests() {
       simDup.status === 200 &&
         simDup.data?.ok === true &&
         simDup.data?.duplicate === true &&
-        (await StockService.getStock(tipeBulk.id)) === 3,
+        (await StockService.getStock(prodBulk.id)) === 3,
       'Simulator dengan ticketId yang sama mengembalikan HTTP 200 duplicate: true tanpa memotong stok lagi'
     );
 
-    // 8. GET /api/tickets/logs (Persistent Log Activity & Filters)
+    // 8. GET /api/tickets/logs
     console.log('\n[8] Log Aktivitas Persisten GET /api/tickets/logs:');
     const logsAll = await httpReq(baseUrl, 'GET', `/api/tickets/logs?limit=100`, adminBearer);
     const logsSim = await httpReq(
@@ -602,7 +603,7 @@ async function runTests() {
     );
 
     console.log('\n================================================================');
-    console.log(`  HASIL TEST v1.2.11: ${passed} LULUS, ${failed} GAGAL`);
+    console.log(`  HASIL TEST v1.2.10/v1.4.0: ${passed} LULUS, ${failed} GAGAL`);
     console.log('================================================================');
     if (failed > 0) process.exitCode = 1;
   } finally {

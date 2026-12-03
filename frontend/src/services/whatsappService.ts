@@ -94,14 +94,14 @@ export interface ThresholdMatrixItem {
   produkId: number;
   produkNama: string;
   kategoriBarang: string;
-  tipeId: number;
-  tipeNama: string;
-  kodeTipe: string;
+  jenisNama?: string;
+  kodeProduk: string;
+  modeStok: 'per_id' | 'jumlah' | 'roll_meter';
   availableStock: number;
   lowStockThreshold: number;
-  lowStockSource: 'dari tipe' | 'dari produk' | 'dari global';
+  lowStockSource: 'dari produk' | 'dari global';
   earlyWarningThreshold: number;
-  earlyWarningSource: 'dari tipe' | 'dari produk' | 'dari global';
+  earlyWarningSource: 'dari produk' | 'dari global';
   isWatchlist: boolean;
   currentStatus: 'NORMAL' | 'PERINGATAN_DINI' | 'MENIPIS' | 'HABIS';
   isCable?: boolean;
@@ -201,7 +201,7 @@ export class WhatsAppService {
    * Set specific threshold or toggle watchlist for product / type
    */
   async setThreshold(payload: {
-    level: 'produk' | 'tipe';
+    level: 'produk';
     targetId: number;
     lowStockThreshold?: number | null;
     earlyWarningThreshold?: number | null;

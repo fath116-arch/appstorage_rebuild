@@ -74,7 +74,7 @@ export interface DbConnectionTestResult {
   error?: string;
 }
 
-const CORE_TABLES = ['users', 'jenis', 'produk', 'tipe', 'item', 'request', 'wa_config', 'pengaturan'];
+const CORE_TABLES = ['users', 'jenis', 'produk', 'item', 'stok_jumlah', 'wa_config', 'pengaturan'];
 
 export function getDbRuntimeStatus() {
   return {

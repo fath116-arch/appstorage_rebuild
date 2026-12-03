@@ -1,4 +1,4 @@
-# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.3.5)
+# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.4.0)
 
 Dokumen ini ditujukan bagi tim pengembang dan administrator IT untuk menghubungkan aplikasi helpdesk, ticketing, atau portal web internal (seperti **Jira Service Management**, **Zendesk**, **GLPI**, **ServiceNow**, **Laravel/PHP**, **Node.js**, maupun skrip Python) ke **FieldOps IT**.
 
@@ -53,10 +53,10 @@ Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.
 ### A. Cek Sisa Stok, Daftar SKU, & Serial Number Opsional (`GET /api/tickets/stock`)
 - **Izin Wajib**: `inventory.read`
 - **Query Parameters (Opsional)**:
-  - `search` *(string, alias: `q`)*: Pencarian bebas multi-token (dipisah spasi, `/`, `,`, `|`, `-`) sehingga kueri seperti `modem/zte` cocok lintas `sku`, `TIPE-<id>`, `nama_produk`, `nama_tipe`, `kategori`, `catatan`, kode `boxKode`, maupun Serial Number aktif (`kode_id`).
-  - `sku` *(string)*: Filter presisi terhadap `prefix_id`, `TIPE-<id>`, atau `nama_tipe` (case-insensitive).
-  - `includeSn` *(boolean `true` | `1`, default `false`)*: Bila diaktifkan, menyertakan daftar Serial Number fisik aktif non-`Rusak` (`availableSerialNumbers` + `availableSerialNumbersTotal`) per varian.
-  - `snLimit` *(number, default `100`, maks `500`)*: Batas jumlah Serial Number per varian yang dikembalikan saat `includeSn=true`.
+  - `search` *(string, alias: `q`)*: Pencarian bebas multi-token (dipisah spasi, `/`, `,`, `|`, `-`) sehingga kueri seperti `modem/zte` cocok lintas `sku`, `PROD-<id>`, `nama_produk` / `name`, `kategori`, `catatan` produk, kode `boxKode`, maupun Serial Number aktif (`kode_id`).
+  - `sku` *(string)*: Filter presisi terhadap `prefix_id`, `PROD-<id>`, atau `nama_produk` (case-insensitive).
+  - `includeSn` *(boolean `true` | `1`, default `false`)*: Bila diaktifkan, menyertakan daftar Serial Number fisik aktif non-`Rusak` (`availableSerialNumbers` + `availableSerialNumbersTotal`) per produk.
+  - `snLimit` *(number, default `100`, maks `500`)*: Batas jumlah Serial Number per produk yang dikembalikan saat `includeSn=true`.
   - `limit` *(number, default `50`, maks `1000`)*: Jumlah data per respons.
   - `offset` *(number, default `0`)*: Posisi awal paginasi.
 
@@ -71,11 +71,9 @@ Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.
   "items": [
     {
       "sku": "ONT-ZTE",
-      "tipeId": 1,
       "produkId": 1,
-      "name": "ONT Dual Band - ZTE F670L",
-      "produkNama": "ONT Dual Band",
-      "namaTipe": "ZTE F670L",
+      "name": "ONT Dual Band ZTE F670L",
+      "produkNama": "ONT Dual Band ZTE F670L",
       "kategoriNama": "Modem / ONT",
       "kategoriBarang": "Barang Habis Pakai",
       "unit": "unit",
@@ -83,7 +81,7 @@ Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.
       "modeStok": "per_id",
       "prefixId": "ONT-ZTE",
       "available": 14,
-      "reserved": 2,
+      "reserved": 0,
       "damaged": 1,
       "stockStatus": "aman",
       "boxes": [
@@ -116,10 +114,10 @@ Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.
 #### Aturan Resolusi `sku`, Serial Number Wajib, `boxKode`, & Idempotensi
 1. **Idempotent Replay (`ticketId`)**: Jika `ticketId` sudah pernah berhasil dipotong sebelumnya (tercatat di `ticket_consumptions` maupun `ticket_idempotency`), server langsung mengembalikan `HTTP 200 OK` dengan `ok: true` dan `duplicate: true` **tanpa memotong stok kedua kali**, serta mencatat event `CONSUME_IDEMPOTENT`.
 2. **Serial Number Fisik (`item.kode_id`)**: Jika `sku` cocok persis dengan `kode_id` unit ber-SN (misal `ZTEGD1234567`), unit tersebut langsung dikeluarkan (`status = 'keluar'`). **Wajib `quantity = 1`** (`SERIAL_QUANTITY_INVALID` bila `!== 1`), berstatus `'aktif'`, bukan `'Rusak'`, dan berada di `boxKode` yang diminta (jika diisi).
-3. **Varian Tipe (`prefix_id` → `nama_tipe` → `TIPE-<id>` → `produk.nama`)**:
-   - Pada varian **`tracking: "serial"` (`mode_stok = 'per_id'`)**, sistem eksternal **WAJIB** mengirimkan `kode_id` Serial Number fisik pada `sku`. Mengirimkan SKU varian generik pada item `serial` langsung ditolak dengan **`HTTP 400 SERIAL_REQUIRED`**.
-   - Pada varian **`tracking: "quantity"` (`mode_stok = 'jumlah'`)**, memotong stok bebas (`jumlah - reserved_qty > 0`) dari `boxKode` yang diminta (atau otomatis lintas box bila kosong).
-   - Pada varian **`tracking: "roll_meter"` (`mode_stok = 'roll_meter'`)**, `quantity` menerima panjang meter desimal (`> 0`, presisi 2 desimal), dipotong otomatis FIFO dari roll `TERBUKA` paling sedikit tersisa lalu roll `UTUH` terlama. Bila sisa total meter di gudang kurang, transaksi tetap tercatat (`stokMinus: true`, `deficitMeters`) serta memicu notifikasi WhatsApp & peringatan defisit di Dashboard.
+3. **Produk (`prefix_id` → `PROD-<id>` → `produk.nama`)**:
+   - Pada produk **`tracking: "serial"` (`mode_stok = 'per_id'`)**, sistem eksternal **WAJIB** mengirimkan `kode_id` Serial Number fisik pada `sku`. Mengirimkan SKU produk generik pada item `serial` langsung ditolak dengan **`HTTP 400 SERIAL_REQUIRED`**.
+   - Pada produk **`tracking: "quantity"` (`mode_stok = 'jumlah'`)**, memotong stok bebas (`jumlah - reserved_qty > 0`) dari `boxKode` yang diminta (atau otomatis lintas box bila kosong).
+   - Pada produk **`tracking: "roll_meter"` (`mode_stok = 'roll_meter'`)**, `quantity` menerima panjang meter desimal (`> 0`, presisi 2 desimal), dipotong otomatis FIFO dari roll `TERBUKA` paling sedikit tersisa lalu roll `UTUH` terlama. Bila sisa total meter di gudang kurang, transaksi tetap tercatat (`stokMinus: true`, `deficitMeters`) serta memicu notifikasi WhatsApp & peringatan defisit di Dashboard.
 4. Seluruh item divalidasi 2-fase sebelum mutasi dan dieksekusi dalam **1 transaksi database atomik** (gagal 1 item = rollback penuh).
 
 #### Contoh Respons `200 OK`
@@ -204,9 +202,9 @@ Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.
 Rute ini dirancang khusus bagi aplikasi tiket yang ingin melaporkan pemakaian kabel per tiket dengan kontrak field sederhana (`ticket_id`, `jenis_kabel`, `meter`, `user`), menggunakan API Key yang sama (`X-API-Key` / `Authorization: Bearer`):
 
 1. **`GET /api/integrasi/ticket/jenis-kabel`** *(Scope: `inventory.read`)*
-   - Mengembalikan `{ ok: true, items: [...] }` berisi seluruh varian kabel `mode_stok = 'roll_meter'` lengkap dengan `tipe_id`, `kode`, `nama`, `roll_length_default`, `total_meter`, `roll_utuh`, `roll_terbuka`, `roll_habis`, dan `open_rolls`.
+   - Mengembalikan `{ ok: true, items: [...] }` berisi seluruh produk kabel `mode_stok = 'roll_meter'` lengkap dengan `produk_id`, `kode`, `nama`, `roll_length_default`, `total_meter`, `roll_utuh`, `roll_terbuka`, `roll_habis`, dan `open_rolls`.
 2. **`POST /api/integrasi/ticket/pemakaian-kabel`** *(Scope: `tickets.consume`)*
-   - Body: `{ "ticket_id": "TCK-9910", "jenis_kabel": "CBL-DC2C", "meter": 85.5, "user": "teknisi1", "catatan": "Opsional" }`.
+   - Body: `{ "ticket_id": "TCK-9910", "jenis_kabel": "CBL-DC2C", "meter": 85.5, "user": "teknisi1", "catatan": "Opsional" }`. (`jenis_kabel` menerima `prefix_id`, `PROD-<id>`, atau `produk.nama`).
    - `user` divalidasi terhadap user aktif (`id` / `username` / `email` / `name`); bila tidak ditemukan mengembalikan `HTTP 400 USER_NOT_FOUND`.
    - Jika `(ticket_id, jenis_kabel)` sudah aktif dengan **meter sama** → mengembalikan `HTTP 200` `{ ok: true, idempotent: true, duplicate: true, updated: false }` tanpa memotong ulang.
    - Jika `(ticket_id, jenis_kabel)` sudah aktif dengan **meter berbeda** → server membatalkan potongan lama ke roll asal (`tx_status = 'DIBATALKAN'`) dan memotong ulang sesuai meter baru secara atomik, mengembalikan `HTTP 200` `{ ok: true, updated: true }`.
@@ -348,7 +346,7 @@ $payload = json_encode([
     'technicianName' => 'Budi Santoso',
     'items'          => [
         ['sku' => 'ZTEGD1234567', 'quantity' => 1, 'boxKode' => 'BOX-A-01'],
-        ['sku' => 'TIPE-5', 'quantity' => 2, 'boxKode' => 'BOX-A-01'],
+        ['sku' => 'PROD-5', 'quantity' => 2, 'boxKode' => 'BOX-A-01'],
     ],
 ]);
 

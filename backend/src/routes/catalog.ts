@@ -1,6 +1,5 @@
 /**
- * Catalog Router (Jenis, Atribut, Produk, Tipe)
- * FieldOps Inventory v2 - Tahap 2: Katalog Bertingkat
+ * Catalog Router (Jenis, Atribut, Produk, Labels) — v1.4.0 Produk-Only Model
  */
 
 import express from 'express';
@@ -11,7 +10,7 @@ import { ConfirmationService } from '../services/confirmationService';
 const router = express.Router();
 
 // ============================================================================
-// JENIS (Golongan Besar)
+// JENIS (Kategori Utama)
 // ============================================================================
 
 router.get('/jenis', requireAuth, async (_req, res) => {
@@ -351,7 +350,7 @@ router.post(
 );
 
 // ============================================================================
-// PRODUK
+// PRODUK (Single-Level SKU & Aturan ID)
 // ============================================================================
 
 router.get('/tipe-stok-suggestions', requireAuth, async (_req, res) => {
@@ -396,7 +395,21 @@ router.post(
   requireFeature('catalog_manage'),
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
-      const { jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan, stok_awal } = req.body;
+      const {
+        jenis_id,
+        nama,
+        kategori,
+        kategori_barang,
+        tipe_stok,
+        catatan,
+        sumber_id,
+        mode_stok,
+        prefix_id,
+        pola_id,
+        roll_length_default,
+        stok_awal,
+        box_id
+      } = req.body;
       if (!jenis_id || !nama) {
         return res.status(400).json({ success: false, message: 'Jenis dan nama produk wajib diisi.' });
       }
@@ -407,16 +420,22 @@ router.post(
           nama,
           kategori: kategori === 'recycle' ? 'recycle' : 'fast_moving',
           kategori_barang: kategori_barang === 'Alat' ? 'Alat' : 'Barang Habis Pakai',
-          tipe_stok: tipe_stok ? String(tipe_stok) : 'unit',
+          tipe_stok: tipe_stok ? String(tipe_stok) : undefined,
           catatan,
-          stok_awal: stok_awal ? parseInt(String(stok_awal), 10) : 0
+          sumber_id,
+          mode_stok,
+          prefix_id,
+          pola_id,
+          roll_length_default: roll_length_default !== undefined && roll_length_default !== null ? Number(roll_length_default) : undefined,
+          stok_awal: stok_awal ? parseInt(String(stok_awal), 10) : 0,
+          box_id: box_id ? String(box_id) : undefined
         },
         req.user!.id
       );
 
       return res.status(201).json({ success: true, message: 'Produk berhasil dibuat.', product: created });
     } catch (err: any) {
-      return res.status(500).json({ success: false, message: err.message });
+      return res.status(400).json({ success: false, message: err.message });
     }
   }
 );
@@ -428,7 +447,18 @@ router.put(
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
       const id = parseInt(String(req.params.id), 10);
-      const { nama, kategori, kategori_barang, tipe_stok, catatan } = req.body;
+      const {
+        nama,
+        kategori,
+        kategori_barang,
+        tipe_stok,
+        catatan,
+        sumber_id,
+        mode_stok,
+        prefix_id,
+        pola_id,
+        roll_length_default
+      } = req.body;
 
       const updated = await CatalogService.updateProduk(
         id,
@@ -436,15 +466,76 @@ router.put(
           nama,
           kategori: kategori === 'recycle' ? 'recycle' : 'fast_moving',
           kategori_barang: kategori_barang === 'Alat' ? 'Alat' : 'Barang Habis Pakai',
-          tipe_stok: tipe_stok ? String(tipe_stok) : 'unit',
-          catatan
+          tipe_stok: tipe_stok ? String(tipe_stok) : undefined,
+          catatan,
+          sumber_id,
+          mode_stok,
+          prefix_id,
+          pola_id,
+          roll_length_default: roll_length_default !== undefined ? (roll_length_default === null ? null : Number(roll_length_default)) : undefined
         },
         req.user!.id
       );
 
       return res.json({ success: true, message: 'Produk berhasil diperbarui.', product: updated });
     } catch (err: any) {
-      return res.status(500).json({ success: false, message: err.message });
+      return res.status(400).json({ success: false, message: err.message });
+    }
+  }
+);
+
+router.put(
+  '/products/:id/id-rule',
+  requireAuth,
+  requireFeature('catalog_manage'),
+  async (req: AuthenticatedRequest, res: express.Response) => {
+    try {
+      const produkId = parseInt(String(req.params.id), 10);
+      const { nama, sumber_id, mode_stok, roll_length_default, prefix_id, pola_id, alasan, confirmation_token } = req.body;
+
+      if (!alasan || String(alasan).trim().length === 0) {
+        return res.status(400).json({ success: false, message: 'Alasan koreksi wajib diisi.' });
+      }
+
+      const prod = await CatalogService.getProdukById(produkId);
+      if (!prod) return res.status(404).json({ success: false, message: 'Produk tidak ditemukan.' });
+
+      if (prod.id_dikunci) {
+        const token = (req.headers['x-confirmation-token'] as string) || confirmation_token;
+        const validation = await ConfirmationService.consumeConfirmationToken(
+          token,
+          req.user!.id,
+          'change_id_rule',
+          String(produkId)
+        );
+        if (!validation.valid) {
+          return res.status(403).json({
+            success: false,
+            message: `Aturan ID produk ini sudah dikunci karena sudah pernah ada stok masuk. ${validation.message}`,
+            requiresConfirmation: true,
+            actionType: 'change_id_rule',
+            targetId: String(produkId)
+          });
+        }
+      }
+
+      const updated = await CatalogService.updateAturanIdProduk(
+        produkId,
+        {
+          nama: typeof nama === 'string' ? nama : undefined,
+          sumber_id,
+          mode_stok,
+          roll_length_default: roll_length_default !== undefined && roll_length_default !== null ? Number(roll_length_default) : undefined,
+          prefix_id,
+          pola_id,
+          alasan
+        },
+        req.user!.id
+      );
+
+      return res.json({ success: true, message: 'Produk & aturan ID berhasil diperbarui.', product: updated });
+    } catch (err: any) {
+      return res.status(400).json({ success: false, message: err.message });
     }
   }
 );
@@ -556,214 +647,7 @@ router.delete(
 );
 
 // ============================================================================
-// TIPE (Varian Produk & Otomatisasi Nama Tipe)
-// ============================================================================
-
-router.get('/products/:id/types', requireAuth, async (req, res) => {
-  try {
-    const prodId = parseInt(String(req.params.id), 10);
-    const types = await CatalogService.listTipeByProduk(prodId);
-    return res.json({ success: true, types });
-  } catch (err: any) {
-    return res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-router.post(
-  '/types',
-  requireAuth,
-  requireFeature('catalog_manage'),
-  async (req: AuthenticatedRequest, res: express.Response) => {
-    try {
-      const { produk_id, nama_tipe, catatan, sumber_id, mode_stok, roll_length_default, prefix_id, pola_id, nilai_atribut } = req.body;
-      const hasNamaTipe = typeof nama_tipe === 'string' && nama_tipe.trim().length > 0;
-      const hasNilaiAtribut = Array.isArray(nilai_atribut) && nilai_atribut.length > 0;
-      if (!produk_id || (!hasNamaTipe && !hasNilaiAtribut)) {
-        return res.status(400).json({ success: false, message: 'produk_id dan nama_tipe wajib disertakan.' });
-      }
-
-      const created = await CatalogService.createTipe(
-        {
-          produk_id: parseInt(String(produk_id), 10),
-          nama_tipe: hasNamaTipe ? String(nama_tipe).trim() : undefined,
-          catatan,
-          sumber_id,
-          mode_stok,
-          roll_length_default: roll_length_default !== undefined && roll_length_default !== null ? Number(roll_length_default) : undefined,
-          prefix_id,
-          pola_id,
-          nilai_atribut: Array.isArray(nilai_atribut) ? nilai_atribut : []
-        },
-        req.user!.id
-      );
-
-      return res.status(201).json({ success: true, message: 'Tipe berhasil ditambahkan.', type: created });
-    } catch (err: any) {
-      return res.status(400).json({ success: false, message: err.message });
-    }
-  }
-);
-
-router.put(
-  '/types/:id/id-rule',
-  requireAuth,
-  requireFeature('catalog_manage'),
-  async (req: AuthenticatedRequest, res: express.Response) => {
-    try {
-      const tipeId = parseInt(String(req.params.id), 10);
-      const { nama_tipe, sumber_id, mode_stok, roll_length_default, prefix_id, pola_id, alasan, confirmation_token } = req.body;
-
-      if (!alasan || String(alasan).trim().length === 0) {
-        return res.status(400).json({ success: false, message: 'Alasan koreksi wajib diisi.' });
-      }
-
-      const tipe = await CatalogService.getTipeById(tipeId);
-      if (!tipe) return res.status(404).json({ success: false, message: 'Tipe tidak ditemukan.' });
-
-      // Jika id_dikunci = 1, wajibkan token konfirmasi tingkat 3!
-      if (tipe.id_dikunci) {
-        const validation = await ConfirmationService.consumeConfirmationToken(
-          confirmation_token,
-          req.user!.id,
-          'change_id_rule',
-          String(tipeId)
-        );
-        if (!validation.valid) {
-          return res.status(403).json({
-            success: false,
-            message: `Aturan ID tipe ini sudah dikunci karena sudah pernah ada stok masuk. ${validation.message}`,
-            requiresConfirmation: true,
-            actionType: 'change_id_rule',
-            targetId: String(tipeId)
-          });
-        }
-      }
-
-      const updated = await CatalogService.updateAturanId(
-        tipeId,
-        {
-          nama_tipe: typeof nama_tipe === 'string' ? nama_tipe : undefined,
-          sumber_id,
-          mode_stok,
-          roll_length_default: roll_length_default !== undefined && roll_length_default !== null ? Number(roll_length_default) : undefined,
-          prefix_id,
-          pola_id,
-          alasan
-        },
-        req.user!.id
-      );
-
-      return res.json({ success: true, message: 'Tipe & aturan ID berhasil diperbarui.', type: updated });
-    } catch (err: any) {
-      return res.status(400).json({ success: false, message: err.message });
-    }
-  }
-);
-
-router.post(
-  '/types/:id/move',
-  requireAuth,
-  requireFeature('catalog_manage'),
-  async (req: AuthenticatedRequest, res: express.Response) => {
-    try {
-      const tipeId = parseInt(String(req.params.id), 10);
-      const targetProdukId = parseInt(String(req.body?.target_produk_id || 0), 10);
-      if (!Number.isFinite(tipeId) || tipeId <= 0 || !Number.isFinite(targetProdukId) || targetProdukId <= 0) {
-        return res.status(400).json({ success: false, message: 'Parameter tipeId dan target_produk_id wajib diisi.' });
-      }
-
-      const result = await CatalogService.moveTipeToProduk(tipeId, targetProdukId, req.user!.id);
-      return res.json(result);
-    } catch (err: any) {
-      return res.status(400).json({ success: false, message: err.message });
-    }
-  }
-);
-
-router.delete(
-  '/types/bulk',
-  requireAuth,
-  requireFeature('catalog_manage'),
-  async (req: AuthenticatedRequest, res: express.Response) => {
-    try {
-      const rawIds = Array.isArray(req.body?.ids) ? req.body.ids : [];
-      const ids = Array.from(new Set(rawIds.map((x: unknown) => parseInt(String(x), 10)).filter((n: number) => Number.isFinite(n) && n > 0))) as number[];
-      const preCheck = await CatalogService.canDeleteTipeBulk(ids);
-      if (!preCheck.canDelete) {
-        return res.status(400).json({ success: false, message: preCheck.message || 'Varian tipe terpilih tidak dapat dihapus.' });
-      }
-
-      const targetId = `bulk:${ids.map(String).sort().join(',')}`;
-      const confirmationToken = (req.headers['x-confirmation-token'] as string) || req.body?.confirmation_token;
-      const validation = await ConfirmationService.consumeConfirmationToken(
-        confirmationToken,
-        req.user!.id,
-        'delete_type',
-        targetId
-      );
-      if (!validation.valid) {
-        return res.status(403).json({
-          success: false,
-          message: validation.message,
-          requiresConfirmation: true,
-          actionType: 'delete_type',
-          targetId
-        });
-      }
-
-      const result = await CatalogService.deleteTipeBulk(ids, req.user!.id);
-      if (!result.success) {
-        return res.status(400).json(result);
-      }
-      return res.json(result);
-    } catch (err: any) {
-      return res.status(500).json({ success: false, message: err.message });
-    }
-  }
-);
-
-router.delete(
-  '/types/:id',
-  requireAuth,
-  requireFeature('catalog_manage'),
-  async (req: AuthenticatedRequest, res: express.Response) => {
-    try {
-      const id = parseInt(String(req.params.id), 10);
-      const preCheck = await CatalogService.canDeleteTipe(id);
-      if (!preCheck.canDelete) {
-        return res.status(400).json({ success: false, message: preCheck.message || 'Varian tipe tidak dapat dihapus.' });
-      }
-
-      const confirmationToken = (req.headers['x-confirmation-token'] as string) || req.body?.confirmation_token;
-      const validation = await ConfirmationService.consumeConfirmationToken(
-        confirmationToken,
-        req.user!.id,
-        'delete_type',
-        String(id)
-      );
-      if (!validation.valid) {
-        return res.status(403).json({
-          success: false,
-          message: validation.message,
-          requiresConfirmation: true,
-          actionType: 'delete_type',
-          targetId: String(id)
-        });
-      }
-
-      const result = await CatalogService.deleteTipe(id, req.user!.id);
-      if (!result.success) {
-        return res.status(400).json(result);
-      }
-      return res.json(result);
-    } catch (err: any) {
-      return res.status(500).json({ success: false, message: err.message });
-    }
-  }
-);
-
-// ============================================================================
-// LABELS (Tahap 7: Label Batch & Cetak A4 Presisi)
+// LABELS (Label Batch & Cetak A4 Presisi)
 // ============================================================================
 
 router.get('/labels', requireAuth, async (req, res) => {

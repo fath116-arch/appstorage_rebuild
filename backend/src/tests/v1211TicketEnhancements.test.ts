@@ -1,8 +1,5 @@
 /**
- * Test Suite: FieldOps IT v1.2.11 - Ticket Integration Enhancements
- * Covers: Idempotency (Consume & Refund), Stock Refund Endpoint & Simulator,
- * Optional Serial Number Listing (?includeSn=true), Source/Target boxKode Selection,
- * API Key Expiration, Per-Key Sliding Rate Limit (HTTP 429), and Pagination Limits (1000).
+ * Test Suite: FieldOps IT v1.2.11 / v1.4.0 - Ticket Integration Enhancements (Produk-Only Model)
  */
 
 import http from 'http';
@@ -43,10 +40,10 @@ async function httpReq(
 
 async function runTests() {
   console.log('================================================================');
-  console.log('  FIELDOPS IT - TEST PENINGKATAN INTEGRASI TIKET (v1.2.11)');
+  console.log('  FIELDOPS IT - TEST PENINGKATAN INTEGRASI TIKET (v1.4.0)');
   console.log('================================================================\n');
 
-  await initDatabase();
+  await initDatabase({ forceMemory: true });
 
   const app = express();
   app.use(express.json());
@@ -98,30 +95,32 @@ async function runTests() {
     );
     const adminBearer = { Authorization: `Bearer ${devSess.accessToken}` };
 
-    // 1. Seed 2 boxes, Non-SN bulk variant, and Physical SN variant
+    // 1. Seed 2 boxes, Non-SN bulk product, and Physical SN product
     console.log('[1] Seed Katalog & 2 Storage Box:');
     const cat = await CatalogService.createJenis(
       { nama: `EnhCat-${suffix}`, sumber_id_bawaan: 'tanpa_id' },
       devId
     );
-    const prod = await CatalogService.createProduk(
-      { jenis_id: cat.id, nama: `CableOnt-${suffix}`, kategori: 'fast_moving', tipe_stok: 'pcs' },
-      devId
-    );
-    const tipeBulk = await CatalogService.createTipe(
+    const prodBulk = await CatalogService.createProduk(
       {
-        produk_id: prod.id,
-        nama_tipe: `Bulk-${suffix}`,
+        jenis_id: cat.id,
+        nama: `CableOnt Bulk ${suffix}`,
+        kategori: 'fast_moving',
+        tipe_stok: 'pcs',
         sumber_id: 'tanpa_id',
+        mode_stok: 'jumlah',
         prefix_id: `BLK-${suffix}`,
       },
       devId
     );
-    const tipeSn = await CatalogService.createTipe(
+    const prodSn = await CatalogService.createProduk(
       {
-        produk_id: prod.id,
-        nama_tipe: `SN-${suffix}`,
+        jenis_id: cat.id,
+        nama: `CableOnt SN ${suffix}`,
+        kategori: 'fast_moving',
+        tipe_stok: 'unit',
         sumber_id: 'manual',
+        mode_stok: 'per_id',
         prefix_id: `SNV-${suffix}`,
       },
       devId
@@ -129,16 +128,16 @@ async function runTests() {
     const boxA = await StockService.createBox(`BX-A-${suffix}`, 'Box A', devId);
     const boxB = await StockService.createBox(`BX-B-${suffix}`, 'Box B', devId);
 
-    await StockService.inputStokJumlah({ tipe_id: tipeBulk.id, box_id: boxA.id, jumlah: 8, user_id: devId });
-    await StockService.inputStokJumlah({ tipe_id: tipeBulk.id, box_id: boxB.id, jumlah: 4, user_id: devId });
+    await StockService.inputStokJumlah({ produk_id: prodBulk.id, box_id: boxA.id, jumlah: 8, user_id: devId });
+    await StockService.inputStokJumlah({ produk_id: prodBulk.id, box_id: boxB.id, jumlah: 4, user_id: devId });
 
     const sn1 = `SN1-${suffix}`;
     const sn2 = `SN2-${suffix}`;
     const snRusak = `SNR-${suffix}`;
-    await StockService.inputStokItemSingle({ tipe_id: tipeSn.id, box_id: boxA.id, kode_id: sn1, user_id: devId });
-    await StockService.inputStokItemSingle({ tipe_id: tipeSn.id, box_id: boxB.id, kode_id: sn2, user_id: devId });
+    await StockService.inputStokItemSingle({ produk_id: prodSn.id, box_id: boxA.id, kode_id: sn1, user_id: devId });
+    await StockService.inputStokItemSingle({ produk_id: prodSn.id, box_id: boxB.id, kode_id: sn2, user_id: devId });
     await StockService.inputStokItemSingle({
-      tipe_id: tipeSn.id,
+      produk_id: prodSn.id,
       box_id: boxA.id,
       kode_id: snRusak,
       user_id: devId,
@@ -147,7 +146,7 @@ async function runTests() {
 
     assert(true, `Seed 2 Box (${boxA.kode}, ${boxB.kode}), Bulk (8+4), & SN (${sn1}, ${sn2}, ${snRusak} Rusak) berhasil`);
 
-    // 2. Create API Keys (full scope + consume-only without refund + high rate limit)
+    // 2. Create API Keys
     console.log('\n[2] API Key dengan Scope Lengkap, Expiry, & Rate Limit:');
     const createFull = await httpReq(baseUrl, 'POST', '/api/tickets/keys', adminBearer, {
       name: `FullKey-${suffix}`,
@@ -162,7 +161,6 @@ async function runTests() {
       'POST /api/tickets/keys menyimpan izin tickets.refund & rateLimitPerMin=200'
     );
     const fullToken = createFull.data.apiKey as string;
-    const fullKeyId = createFull.data.keyId as string;
 
     const createNoRefund = await httpReq(baseUrl, 'POST', '/api/tickets/keys', adminBearer, {
       name: `NoRefund-${suffix}`,
@@ -213,21 +211,20 @@ async function runTests() {
       devId
     );
     const modemProd = await CatalogService.createProduk(
-      { jenis_id: modemCat.id, nama: `Modem GPON ${suffix}`, kategori: 'fast_moving', tipe_stok: 'unit' },
-      devId
-    );
-    const modemTipe = await CatalogService.createTipe(
       {
-        produk_id: modemProd.id,
-        nama_tipe: `ZTE F670L ${suffix}`,
+        jenis_id: modemCat.id,
+        nama: `Modem GPON ZTE F670L ${suffix}`,
+        kategori: 'fast_moving',
+        tipe_stok: 'unit',
         sumber_id: 'manual',
+        mode_stok: 'per_id',
         prefix_id: `MDM-ZTE-${suffix}`,
       },
       devId
     );
     const modemSn = `ZTEGD${suffix}99`;
     await StockService.inputStokItemSingle({
-      tipe_id: modemTipe.id,
+      produk_id: modemProd.id,
       box_id: boxA.id,
       kode_id: modemSn,
       user_id: devId,
@@ -311,7 +308,6 @@ async function runTests() {
       'POST /api/tickets/consume memotong tepat dari Box B (total bulk 12->9) & SN1 di Box A'
     );
 
-    // Verify Box B specifically now has 1 left (4 - 3 = 1)
     const checkBoxBStock = await httpReq(
       baseUrl,
       'GET',
@@ -321,7 +317,6 @@ async function runTests() {
     const boxBSebaran = checkBoxBStock.data?.items?.[0]?.boxes?.find((b: any) => b.boxKode === boxB.kode);
     assert(boxBSebaran?.available === 1, 'Sisa stok di Box B tepat 1 pcs (Box A tetap 8 pcs)');
 
-    // Idempotent Replay on Consume
     const replayConsumeRes = await httpReq(
       baseUrl,
       'POST',
@@ -415,7 +410,6 @@ async function runTests() {
       'Retry POST /api/tickets/refund mengembalikan duplicate: true tanpa duplikasi stok'
     );
 
-    // Simulator refund unauth vs auth
     const simRefundUnauth = await httpReq(baseUrl, 'POST', '/api/tickets/simulate-refund', {}, {
       ticketId: `SIM-REF-${suffix}`,
       items: [{ sku: `BLK-${suffix}`, quantity: 1 }],
@@ -492,7 +486,7 @@ async function runTests() {
     );
 
     console.log('\n================================================================');
-    console.log(`  HASIL TEST v1.2.11: ${passed} LULUS, ${failed} GAGAL`);
+    console.log(`  HASIL TEST v1.2.11/v1.4.0: ${passed} LULUS, ${failed} GAGAL`);
     console.log('================================================================');
     if (failed > 0) process.exitCode = 1;
   } finally {

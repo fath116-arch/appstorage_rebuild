@@ -10,7 +10,7 @@ import qrcode from 'qrcode-generator';
 interface LabelItem {
   id: string;
   nama: string;
-  p: Array<[string, string]>; // [Nama Produk, Nama Tipe]
+  p: Array<[string, string]>; // [Nama Produk, Kode / Satuan]
 }
 
 interface BatchLabelPrintModalProps {
@@ -388,7 +388,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                           <span className="truncate">{item.nama}</span>
                         </div>
                         <span className="font-mono text-[10px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded-full border border-slate-700">
-                          {item.p.length} varian
+                          {item.p.length} produk
                         </span>
                       </div>
                     );
@@ -522,7 +522,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                             const cells: React.ReactNode[] = [
                               <div key="h1" className="c h font-black bg-slate-200 border-r border-b border-slate-700 text-[6.5pt] flex items-center justify-center">NO</div>,
                               <div key="h2" className="c h font-black bg-slate-200 border-r border-b border-slate-700 text-[6.5pt] flex items-center justify-center">NAMA PRODUK</div>,
-                              <div key="h3" className="c h font-black bg-slate-200 border-b border-slate-700 text-[6.5pt] flex items-center justify-center">TIPE</div>
+                              <div key="h3" className="c h font-black bg-slate-200 border-b border-slate-700 text-[6.5pt] flex items-center justify-center">KODE / SATUAN</div>
                             ];
 
                             for (let r = startRow; r < startRow + ROWS_PER_TABLE; r++) {

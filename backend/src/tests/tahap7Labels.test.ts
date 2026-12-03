@@ -1,14 +1,14 @@
 /**
- * Unit & Integration Test — Tahap 7: Label Batch & Cetak A4 Presisi
- * FieldOps Inventory v2
+ * Unit & Integration Test — Tahap 7: Label Batch & Cetak A4 Presisi (v1.4.0 Produk-Only)
+ * FieldOps Inventory
  */
 
 import { CatalogService } from '../services/catalogService';
 import { initDatabase } from '../db/database';
 
 async function runTahap7Tests() {
-  console.log('=== STARTING TAHAP 7 LABEL BATCH & CETAK A4 PRESI SUITE ===\n');
-  await initDatabase();
+  console.log('=== STARTING TAHAP 7 LABEL BATCH & CETAK A4 PRESISI SUITE ===\n');
+  await initDatabase({ forceMemory: true });
   let passed = 0;
   let total = 0;
 
@@ -24,47 +24,38 @@ async function runTahap7Tests() {
   }
 
   try {
-    const user = { id: 'usr-admin-demo', username: 'admin', role: 'admin' };
+    const user = { id: 'usr-admin-01', username: 'admin', role: 'admin' };
 
-    // 1. Setup Jenis & Beberapa Produk & Tipe
+    // 1. Setup Kategori & Beberapa Produk (Model Produk-Only v1.4.0)
     const testJenis = await CatalogService.createJenis({
       nama: `Katalog Cetak T7 ${Date.now()}`,
       sumber_id_bawaan: 'manual',
       prefix_id_bawaan: 'T7-',
-      atributs: [
-        { kode: 'kapasitas', nama: 'Kapasitas', tipe_isian: 'teks', wajib: true, urutan: 1, masuk_nama: true }
-      ]
+      atributs: []
     }, user.id);
 
-    const prod1 = await CatalogService.createProduk({
+    await CatalogService.createProduk({
       jenis_id: testJenis.id,
-      nama: `SSD Enterprise ${Date.now()}`,
-      kategori: 'fast_moving'
+      nama: `SSD Enterprise 512GB ${Date.now()}`,
+      kategori: 'fast_moving',
+      sumber_id: 'manual',
+      prefix_id: 'SSD512'
     }, user.id);
 
-    const prod2 = await CatalogService.createProduk({
+    await CatalogService.createProduk({
       jenis_id: testJenis.id,
-      nama: `RAM Server ${Date.now()}`,
-      kategori: 'fast_moving'
+      nama: `SSD Enterprise 1TB ${Date.now()}`,
+      kategori: 'fast_moving',
+      sumber_id: 'manual',
+      prefix_id: 'SSD1TB'
     }, user.id);
 
-    // Tambah varian tipe
-    await CatalogService.createTipe({
-      produk_id: prod1.id,
+    await CatalogService.createProduk({
+      jenis_id: testJenis.id,
+      nama: `RAM Server 32GB ${Date.now()}`,
+      kategori: 'fast_moving',
       sumber_id: 'manual',
-      nilai_atribut: [{ atribut_id: testJenis.atributs![0].id, nilai_teks: '512GB NVMe' }]
-    }, user.id);
-
-    await CatalogService.createTipe({
-      produk_id: prod1.id,
-      sumber_id: 'manual',
-      nilai_atribut: [{ atribut_id: testJenis.atributs![0].id, nilai_teks: '1TB NVMe' }]
-    }, user.id);
-
-    await CatalogService.createTipe({
-      produk_id: prod2.id,
-      sumber_id: 'manual',
-      nilai_atribut: [{ atribut_id: testJenis.atributs![0].id, nilai_teks: '32GB DDR4' }]
+      prefix_id: 'RAM32'
     }, user.id);
 
     assert(true, 'Setup data katalog sampel untuk cetak label berhasil');
@@ -74,9 +65,9 @@ async function runTahap7Tests() {
     assert(Array.isArray(allLabels) && allLabels.length > 0, 'CatalogService.getLabelData mengembalikan array label');
 
     const targetLabel = allLabels.find(l => l.id === `jenis-${testJenis.id}`);
-    assert(!!targetLabel, 'Label untuk Jenis yang baru dibuat ditemukan di daftar label');
-    assert(targetLabel?.nama === testJenis.nama, 'Nama header label sesuai nama Jenis');
-    assert(targetLabel?.p.length === 3, 'Total varian produk di label bernilai 3 pasang [Nama Produk, Nama Tipe]');
+    assert(!!targetLabel, 'Label untuk Kategori yang baru dibuat ditemukan di daftar label');
+    assert(targetLabel?.nama === testJenis.nama, 'Nama header label sesuai nama Kategori');
+    assert(targetLabel?.p.length === 3, 'Total produk di label bernilai 3 pasang [Nama Produk, Info/Prefix]');
 
     // 3. Uji Penyaringan Data Label Berdasarkan jenis_id
     const filteredLabels = await CatalogService.getLabelData({ jenis_id: testJenis.id });

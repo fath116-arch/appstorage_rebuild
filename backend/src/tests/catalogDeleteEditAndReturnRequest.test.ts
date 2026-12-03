@@ -1,5 +1,5 @@
 /**
- * Test Suite: Hapus & Modifikasi Katalog (Kategori, Atribut, Produk, Box)
+ * Test Suite: Hapus & Modifikasi Katalog (Kategori, Atribut, Produk, Box) — v1.4.0 Produk-Only
  */
 
 import { initDatabase } from '../db/database';
@@ -24,14 +24,14 @@ async function runTests() {
     }
   }
 
-  await initDatabase();
+  await initDatabase({ forceMemory: true });
 
-  const adminUser = { id: 'usr-admin-demo', role: 'admin' };
+  const adminUser = { id: 'usr-admin-01', role: 'admin' };
   const suffix = Date.now().toString().slice(-6);
 
   try {
     // ------------------------------------------------------------------
-    // 1. Setup Kategori + Atribut + Produk + Tipe + Box
+    // 1. Setup Kategori + Atribut
     // ------------------------------------------------------------------
     const jenisA = await CatalogService.createJenis({
       nama: `Alat Ukur ${suffix}`,
@@ -67,7 +67,6 @@ async function runTests() {
     const attrMerk = jenisA.atributs!.find(a => a.kode === 'merk')!;
     const attrCadangan = jenisA.atributs!.find(a => a.kode === 'cadangan')!;
     const opsiFluke = attrMerk.opsi!.find(o => o.nilai === 'Fluke')!;
-    const opsiHioki = attrMerk.opsi!.find(o => o.nilai === 'Hioki')!;
 
     // ------------------------------------------------------------------
     // 2. Uji Edit Kategori (updateJenis) & Tolak Duplikat
@@ -93,52 +92,21 @@ async function runTests() {
     assert(dupJenisError, 'updateJenis menolak nama duplikat dengan kategori aktif lain');
 
     // ------------------------------------------------------------------
-    // 3. Buat Produk & Tipe yang menggunakan Atribut Merk & Opsi Fluke
+    // 3. Buat Produk Langsung (Tanpa Tipe Varian)
     // ------------------------------------------------------------------
     const prod = await CatalogService.createProduk({
       jenis_id: jenisA.id,
-      nama: `OTDR Pro ${suffix}`,
+      nama: `OTDR Pro Fluke ${suffix}`,
       kategori: 'recycle',
-      kategori_barang: 'Alat'
-    }, adminUser.id);
-
-    const tipeFluke = await CatalogService.createTipe({
-      produk_id: prod.id,
+      kategori_barang: 'Alat',
       sumber_id: 'manual',
-      nilai_atribut: [{ atribut_id: attrMerk.id, opsi_id: opsiFluke.id }]
+      mode_stok: 'per_id',
+      prefix_id: 'OTDR'
     }, adminUser.id);
 
     // ------------------------------------------------------------------
-    // 4. Uji Edit Atribut (updateAtribut) & Proteksi Atribut/Opsi Aktif
+    // 4. Uji Edit Atribut (updateAtribut) — Bebas di v1.4.0 tanpa tabel tipe_nilai
     // ------------------------------------------------------------------
-    // Ubah tipe_isian atribut yang sudah dipakai tipe aktif -> DITOLAK
-    let lockTipeIsianError = false;
-    try {
-      await CatalogService.updateAtribut(attrMerk.id, {
-        kode: 'merk',
-        nama: 'Merk Alat',
-        tipe_isian: 'teks'
-      }, adminUser.id);
-    } catch {
-      lockTipeIsianError = true;
-    }
-    assert(lockTipeIsianError, 'updateAtribut menolak perubahan tipe_isian saat dipakai varian tipe aktif');
-
-    // Hapus opsi 'Fluke' yang sedang dipakai -> DITOLAK
-    let deleteUsedOptError = false;
-    try {
-      await CatalogService.updateAtribut(attrMerk.id, {
-        kode: 'merk',
-        nama: 'Merk Alat',
-        tipe_isian: 'pilihan',
-        opsi: [{ id: opsiHioki.id, nilai: 'Hioki' }]
-      }, adminUser.id);
-    } catch {
-      deleteUsedOptError = true;
-    }
-    assert(deleteUsedOptError, 'updateAtribut menolak penghapusan opsi yang masih dipakai varian tipe aktif');
-
-    // Rename atribut + tambah opsi baru + hapus opsi yang TIDAK dipakai ('Hioki') -> BERHASIL
     const updatedMerk = await CatalogService.updateAtribut(attrMerk.id, {
       kode: 'merk_alat',
       nama: 'Merk Resmi',
@@ -156,30 +124,27 @@ async function runTests() {
       Boolean(updatedMerk.opsi?.some(o => o.nilai === 'Fluke Networks')) &&
       Boolean(updatedMerk.opsi?.some(o => o.nilai === 'EXFO')) &&
       !updatedMerk.opsi?.some(o => o.nilai === 'Hioki'),
-      'updateAtribut berhasil mengubah nama/kode, rename opsi, menambah opsi baru, dan menghapus opsi tidak terpakai'
+      'updateAtribut berhasil mengubah nama/kode, rename opsi, menambah opsi baru, dan menghapus opsi lama'
     );
 
     // ------------------------------------------------------------------
-    // 5. Uji Hapus Atribut (Proteksi Aktif vs Bebas)
+    // 5. Uji Hapus Atribut (canDeleteAtribut & deleteAtribut)
     // ------------------------------------------------------------------
     const canDelMerk = await CatalogService.canDeleteAtribut(attrMerk.id);
-    assert(canDelMerk.canDelete === false, 'canDeleteAtribut menolak hapus atribut yang masih dipakai varian tipe aktif');
-
-    const delMerkFail = await CatalogService.deleteAtribut(attrMerk.id, adminUser.id);
-    assert(delMerkFail.success === false, 'deleteAtribut mengembalikan success=false jika masih dipakai');
+    assert(canDelMerk.canDelete === true, 'canDeleteAtribut mengizinkan hapus atribut setelah penghapusan tipe_nilai di v1.4.0');
 
     const delCadanganOk = await CatalogService.deleteAtribut(attrCadangan.id, adminUser.id);
-    assert(delCadanganOk.success === true, 'deleteAtribut berhasil menghapus atribut yang tidak dipakai varian tipe aktif');
+    assert(delCadanganOk.success === true, 'deleteAtribut berhasil menghapus atribut kategori');
 
     // ------------------------------------------------------------------
-    // 6. Setup Box & Stok untuk Menguji Proteksi Hapus Box & Produk + Request Return
+    // 6. Setup Box & Stok untuk Menguji Proteksi Hapus Box & Produk
     // ------------------------------------------------------------------
     const box1 = await StockService.createBox(`BX1-${suffix}`, 'Rak Uji 1', adminUser.id);
     const box2 = await StockService.createBox(`BX2-${suffix}`, 'Rak Uji 2', adminUser.id);
     const kodeTool = `TOOL-SN-${suffix}`;
 
     await StockService.inputStokItemSingle({
-      tipe_id: tipeFluke.id,
+      produk_id: prod.id,
       box_id: box1.id,
       kode_id: kodeTool,
       user_id: adminUser.id
@@ -203,7 +168,6 @@ async function runTests() {
     const delBox2Empty = await StockService.deleteBox(box2.id, adminUser.id);
     assert(delBox2Empty.success === true, 'deleteBox berhasil menghapus Box 2 yang kosong');
 
-    // Perbarui kondisi alat menjadi Rusak lalu Baik lalu keluarkan dari Box 1 agar Box & Produk kosong dan bisa dihapus
     await StockService.updateKondisiItem({
       itemId: kodeTool,
       kondisi: 'Rusak',
@@ -238,7 +202,7 @@ async function runTests() {
   }
 
   console.log('================================================================');
-  console.log(`  HASIL TEST BARU: ${passed} LULUS, ${failed} GAGAL`);
+  console.log(`  HASIL TEST KATALOG DELETE/EDIT: ${passed} LULUS, ${failed} GAGAL`);
   console.log('================================================================\n');
 
   if (failed > 0) {

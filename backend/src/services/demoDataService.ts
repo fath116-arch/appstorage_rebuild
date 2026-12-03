@@ -1,6 +1,7 @@
 /**
- * Demo Data Management Service (MariaDB + Memory Mode)
- * - Idempotent demo seeding across Catalog, Stock, Requests, Ledger, and Ticket Integration (is_demo = 1)
+ * Demo Data Management Service (MariaDB + Memory Mode - v1.4.0 Produk-Only Model)
+ * - Idempotent demo seeding across Catalog, Box/Stock, Ledger, and Ticket Integration (is_demo = 1)
+ * - All former dev/example catalog, box, item, cable, and transaction seed data now live exclusively here
  * - Safe demo cleanup (deletes ONLY is_demo = 1 records & linked logs, never touches is_demo = 0 real data)
  * - Production environment detection guard
  */
@@ -14,12 +15,9 @@ export interface DemoEntityCounts {
   atribut: number;
   atribut_opsi: number;
   produk: number;
-  tipe: number;
-  tipe_nilai: number;
   box: number;
   item: number;
   stok_jumlah: number;
-  request: number;
   transaksi: number;
   transaksi_detail: number;
   cable_usage_entries: number;
@@ -74,12 +72,9 @@ function emptyCounts(): DemoEntityCounts {
     atribut: 0,
     atribut_opsi: 0,
     produk: 0,
-    tipe: 0,
-    tipe_nilai: 0,
     box: 0,
     item: 0,
     stok_jumlah: 0,
-    request: 0,
     transaksi: 0,
     transaksi_detail: 0,
     cable_usage_entries: 0,
@@ -97,12 +92,9 @@ function sumCounts(c: Omit<DemoEntityCounts, 'total'>): DemoEntityCounts {
     c.atribut +
     c.atribut_opsi +
     c.produk +
-    c.tipe +
-    c.tipe_nilai +
     c.box +
     c.item +
     c.stok_jumlah +
-    c.request +
     c.transaksi +
     c.transaksi_detail +
     c.cable_usage_entries +
@@ -194,7 +186,6 @@ export class DemoDataService {
 
   private static getMemoryCounts(): DemoDataCountSummary {
     const demoJenisIds = new Set<number>();
-    const demoTipeIds = new Set<number>();
     const demoAttrIds = new Set<number>();
     const demoItemIds = new Set<string>();
     const demoTxIds = new Set<string>();
@@ -207,9 +198,6 @@ export class DemoDataService {
     }
     for (const a of memoryStore.atribut.values()) {
       if (demoJenisIds.has(Number(a.jenis_id))) demoAttrIds.add(Number(a.id));
-    }
-    for (const t of memoryStore.tipe.values()) {
-      if (isDemo(t)) demoTipeIds.add(Number(t.id));
     }
     for (const it of memoryStore.item_v2.values()) {
       if (isDemo(it)) demoItemIds.add(String(it.id));
@@ -238,12 +226,9 @@ export class DemoDataService {
     const attrC = splitCount(memoryStore.atribut.values(), (a) => demoJenisIds.has(Number(a.jenis_id)));
     const attrOpsiC = splitCount(memoryStore.atribut_opsi.values(), (o) => demoAttrIds.has(Number(o.atribut_id)));
     const produkC = splitCount(memoryStore.produk.values(), isDemo);
-    const tipeC = splitCount(memoryStore.tipe.values(), isDemo);
-    const tipeNilaiC = splitCount(memoryStore.tipe_nilai.values(), (tn) => demoTipeIds.has(Number(tn.tipe_id)));
     const boxC = splitCount(memoryStore.box.values(), isDemo);
     const itemC = splitCount(memoryStore.item_v2.values(), isDemo);
     const sjC = splitCount(memoryStore.stok_jumlah.values(), isDemo);
-    const reqC = splitCount(memoryStore.request.values(), isDemo);
     const txC = splitCount(memoryStore.transaksi_v2.values(), isDemo);
     const tdC = splitCount(
       memoryStore.transaksi_detail_v2,
@@ -268,12 +253,9 @@ export class DemoDataService {
         atribut: attrC.demo,
         atribut_opsi: attrOpsiC.demo,
         produk: produkC.demo,
-        tipe: tipeC.demo,
-        tipe_nilai: tipeNilaiC.demo,
         box: boxC.demo,
         item: itemC.demo,
         stok_jumlah: sjC.demo,
-        request: reqC.demo,
         transaksi: txC.demo,
         transaksi_detail: tdC.demo,
         cable_usage_entries: cueC.demo,
@@ -287,12 +269,9 @@ export class DemoDataService {
         atribut: attrC.real,
         atribut_opsi: attrOpsiC.real,
         produk: produkC.real,
-        tipe: tipeC.real,
-        tipe_nilai: tipeNilaiC.real,
         box: boxC.real,
         item: itemC.real,
         stok_jumlah: sjC.real,
-        request: reqC.real,
         transaksi: txC.real,
         transaksi_detail: tdC.real,
         cable_usage_entries: cueC.real,
@@ -318,12 +297,9 @@ export class DemoDataService {
       attrC,
       attrOpsiC,
       produkC,
-      tipeC,
-      tipeNilaiC,
       boxC,
       itemC,
       sjC,
-      reqC,
       txC,
       tdC,
       cueC,
@@ -336,12 +312,9 @@ export class DemoDataService {
       countSplit('SELECT SUM(CASE WHEN COALESCE(j.is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(j.is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM atribut a JOIN jenis j ON a.jenis_id = j.id'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(j.is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(j.is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM atribut_opsi ao JOIN atribut a ON ao.atribut_id = a.id JOIN jenis j ON a.jenis_id = j.id'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM produk'),
-      countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM tipe'),
-      countSplit('SELECT SUM(CASE WHEN COALESCE(t.is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(t.is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM tipe_nilai tn JOIN tipe t ON tn.tipe_id = t.id'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM box'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM item'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM stok_jumlah'),
-      countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM request'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM transaksi'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(td.is_demo,0)=1 OR COALESCE(tr.is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(td.is_demo,0)=0 AND COALESCE(tr.is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM transaksi_detail td LEFT JOIN transaksi tr ON td.transaksi_id = tr.id'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(c.is_demo,0)=1 OR COALESCE(t.is_demo,0)=1 OR COALESCE(i.is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(c.is_demo,0)=0 AND COALESCE(t.is_demo,0)=0 AND COALESCE(i.is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM cable_usage_entries c LEFT JOIN transaksi t ON c.transaction_id = t.id LEFT JOIN item i ON c.item_id = i.id'),
@@ -358,12 +331,9 @@ export class DemoDataService {
         atribut: attrC.demo,
         atribut_opsi: attrOpsiC.demo,
         produk: produkC.demo,
-        tipe: tipeC.demo,
-        tipe_nilai: tipeNilaiC.demo,
         box: boxC.demo,
         item: itemC.demo,
         stok_jumlah: sjC.demo,
-        request: reqC.demo,
         transaksi: txC.demo,
         transaksi_detail: tdC.demo,
         cable_usage_entries: cueC.demo,
@@ -377,12 +347,9 @@ export class DemoDataService {
         atribut: attrC.real,
         atribut_opsi: attrOpsiC.real,
         produk: produkC.real,
-        tipe: tipeC.real,
-        tipe_nilai: tipeNilaiC.real,
         box: boxC.real,
         item: itemC.real,
         stok_jumlah: sjC.real,
-        request: reqC.real,
         transaksi: txC.real,
         transaksi_detail: tdC.real,
         cable_usage_entries: cueC.real,
@@ -403,11 +370,9 @@ export class DemoDataService {
       atribut: 0,
       atribut_opsi: 0,
       produk: 0,
-      tipe: 0,
       box: 0,
       item: 0,
       stok_jumlah: 0,
-      request: 0,
       transaksi: 0,
       cable_usage_entries: 0,
       api_keys: 0,
@@ -458,71 +423,49 @@ export class DemoDataService {
       return id;
     };
 
-    const ensureAtribut = (
-      jenisId: number,
-      kode: string,
-      nama: string,
-      tipeIsian: 'angka' | 'pilihan' | 'teks',
-      satuan: string | null,
-      urutan: number
-    ): number => {
-      const existing = Array.from(memoryStore.atribut.values()).find(
-        (a) => a.jenis_id === jenisId && a.kode === kode
-      );
-      if (existing) return existing.id;
-      const id = nextNumericId(memoryStore.atribut);
-      memoryStore.atribut.set(id, {
-        id,
-        jenis_id: jenisId,
-        kode,
-        nama,
-        tipe_isian: tipeIsian,
-        satuan,
-        wajib: 1,
-        urutan,
-        masuk_nama: 1,
-        dibuat_pada: nowIso
-      });
-      created.atribut++;
-      return id;
-    };
-
-    const ensureOpsi = (atributId: number, nilai: string, urutan: number): number => {
-      const existing = Array.from(memoryStore.atribut_opsi.values()).find(
-        (o) => o.atribut_id === atributId && o.nilai === nilai
-      );
-      if (existing) return existing.id;
-      const id = nextNumericId(memoryStore.atribut_opsi);
-      memoryStore.atribut_opsi.set(id, { id, atribut_id: atributId, nilai, urutan });
-      created.atribut_opsi++;
-      return id;
-    };
-
-    const ensureProduk = (
-      jenisId: number,
-      nama: string,
-      kategori: 'fast_moving' | 'recycle',
-      kategoriBarang: 'Alat' | 'Barang Habis Pakai',
-      tipeStok: string,
-      catatan: string
-    ): number => {
+    const ensureProduk = (params: {
+      jenisId: number;
+      nama: string;
+      kategori: 'fast_moving' | 'recycle';
+      kategoriBarang: 'Alat' | 'Barang Habis Pakai';
+      tipeStok: string;
+      catatan: string;
+      sumberId: string;
+      modeStok: string;
+      prefixId: string | null;
+      polaId?: string | null;
+      rollLengthDefault?: number | null;
+      idDikunci?: number;
+    }): number => {
       const existing = Array.from(memoryStore.produk.values()).find(
-        (p) => p.jenis_id === jenisId && p.nama === nama
+        (p) => p.jenis_id === params.jenisId && p.nama === params.nama
       );
       if (existing) {
         existing.is_demo = 1;
         existing.aktif = 1;
+        existing.sumber_id = params.sumberId;
+        existing.mode_stok = params.modeStok;
+        existing.prefix_id = params.prefixId;
+        existing.pola_id = params.polaId ?? null;
+        if (params.rollLengthDefault !== undefined) existing.roll_length_default = params.rollLengthDefault;
+        if (params.idDikunci !== undefined) existing.id_dikunci = params.idDikunci;
         return existing.id;
       }
       const id = nextNumericId(memoryStore.produk);
       memoryStore.produk.set(id, {
         id,
-        jenis_id: jenisId,
-        nama,
-        kategori,
-        kategori_barang: kategoriBarang,
-        tipe_stok: tipeStok,
-        catatan,
+        jenis_id: params.jenisId,
+        nama: params.nama,
+        kategori: params.kategori,
+        kategori_barang: params.kategoriBarang,
+        tipe_stok: params.tipeStok,
+        catatan: params.catatan,
+        sumber_id: params.sumberId,
+        mode_stok: params.modeStok,
+        prefix_id: params.prefixId,
+        pola_id: params.polaId ?? null,
+        roll_length_default: params.rollLengthDefault ?? null,
+        id_dikunci: params.idDikunci ?? 0,
         aktif: 1,
         is_demo: 1,
         dibuat_oleh: actor.id,
@@ -532,116 +475,106 @@ export class DemoDataService {
       return id;
     };
 
-    const ensureTipe = (
-      produkId: number,
-      namaTipe: string,
-      sumberId: string,
-      modeStok: string,
-      prefixId: string,
-      catatan: string,
-      options?: { rollLengthDefault?: number | null; idDikunci?: number }
-    ): number => {
-      const existing = Array.from(memoryStore.tipe.values()).find(
-        (t) => t.produk_id === produkId && t.nama_tipe === namaTipe
-      );
-      if (existing) {
-        existing.is_demo = 1;
-        existing.aktif = 1;
-        if (options?.rollLengthDefault !== undefined) existing.roll_length_default = options.rollLengthDefault;
-        if (options?.idDikunci !== undefined) existing.id_dikunci = options.idDikunci;
-        return existing.id;
-      }
-      const id = nextNumericId(memoryStore.tipe);
-      memoryStore.tipe.set(id, {
-        id,
-        produk_id: produkId,
-        nama_tipe: namaTipe,
-        catatan,
-        sumber_id: sumberId,
-        mode_stok: modeStok,
-        prefix_id: prefixId,
-        pola_id: null,
-        roll_length_default: options?.rollLengthDefault ?? null,
-        id_dikunci: options?.idDikunci ?? 0,
-        aktif: 1,
-        is_demo: 1,
-        dibuat_pada: nowIso
-      });
-      created.tipe++;
-      return id;
-    };
-
-    // 1. Katalog
+    // 1. Katalog (Dev & Demo Sample Categories/Products directly under Produk)
+    const jenisAdaptor = ensureJenis('[DEMO] Adaptor & Power', 'otomatis', 'DM-ADP');
+    const jenisOnu = ensureJenis('[DEMO] Modem/ONU', 'scan_sn', 'DM-ONU');
     const jenisRouter = ensureJenis('[DEMO] Router & Switch', 'scan_sn', 'DM-RTR');
-    const attrSpeed = ensureAtribut(jenisRouter, 'port_speed', 'Kecepatan Port', 'pilihan', null, 1);
-    const attrPort = ensureAtribut(jenisRouter, 'jumlah_port', 'Jumlah Port', 'angka', 'Port', 2);
-    const opsiGigabit = ensureOpsi(attrSpeed, 'Gigabit', 0);
-    ensureOpsi(attrSpeed, '10G SFP+', 1);
+    const jenisFiber = ensureJenis('[DEMO] Kabel & Aksesoris Fiber', 'tanpa_id', 'DM-FO');
 
-    const jenisFiber = ensureJenis('[DEMO] Perangkat & Aksesoris Fiber', 'tanpa_id', 'DM-FO');
-    const attrKonektor = ensureAtribut(jenisFiber, 'konektor', 'Tipe Konektor', 'pilihan', null, 1);
-    const opsiScApc = ensureOpsi(attrKonektor, 'SC/APC', 0);
-    ensureOpsi(attrKonektor, 'SC/UPC', 1);
+    const prodAdaptor = ensureProduk({
+      jenisId: jenisAdaptor,
+      nama: 'Adaptor 12V 2A [DEMO]',
+      kategori: 'fast_moving',
+      kategoriBarang: 'Barang Habis Pakai',
+      tipeStok: 'unit',
+      catatan: '[DEMO] Adaptor 12V / 2A standar untuk ONU dan Router rumahan',
+      sumberId: 'otomatis',
+      modeStok: 'per_id',
+      prefixId: 'DM-ADP12'
+    });
 
-    const prodMikrotik = ensureProduk(
-      jenisRouter,
-      'MikroTik RB750Gr3 [DEMO]',
-      'recycle',
-      'Alat',
-      'unit',
-      '[DEMO] Router hEX Gigabit untuk simulasi alur peminjaman alat'
-    );
-    const prodSwitch = ensureProduk(
-      jenisRouter,
-      'Switch TP-Link TL-SG108 [DEMO]',
-      'fast_moving',
-      'Barang Habis Pakai',
-      'unit',
-      '[DEMO] Switch 8-port unmanaged untuk simulasi stok unit'
-    );
-    const prodPatchcord = ensureProduk(
-      jenisFiber,
-      'Patchcord Fiber Optik [DEMO]',
-      'fast_moving',
-      'Barang Habis Pakai',
-      'pcs',
-      '[DEMO] Patchcord simplex 3m untuk simulasi stok jumlah & tiket'
-    );
-    const prodDropcore = ensureProduk(
-      jenisFiber,
-      'Dropcore FTTH 1 Core [DEMO]',
-      'fast_moving',
-      'Barang Habis Pakai',
-      'meter',
-      '[DEMO] Kabel Dropcore 1 Core roll 1000m untuk simulasi Cable Roll & Meter'
-    );
+    const prodOnu = ensureProduk({
+      jenisId: jenisOnu,
+      nama: 'ONU FiberHome Dualband XPON [DEMO]',
+      kategori: 'fast_moving',
+      kategoriBarang: 'Barang Habis Pakai',
+      tipeStok: 'unit',
+      catatan: '[DEMO] ONU Gigabit Wi-Fi 5 XPON 4 Port dengan scan SN',
+      sumberId: 'scan_sn',
+      modeStok: 'per_id',
+      prefixId: 'DM-FHTT',
+      polaId: '^FHTT[0-9A-Z]{8}$'
+    });
 
-    const tipeMk = ensureTipe(prodMikrotik, 'Gigabit / 5Port', 'scan_sn', 'per_id', 'DM-MK750', '[DEMO] Varian 5 Port Gigabit');
-    memoryStore.tipe_nilai.set(`${tipeMk}_${attrSpeed}`, { tipe_id: tipeMk, atribut_id: attrSpeed, nilai_angka: null, opsi_id: opsiGigabit, nilai_teks: null });
-    memoryStore.tipe_nilai.set(`${tipeMk}_${attrPort}`, { tipe_id: tipeMk, atribut_id: attrPort, nilai_angka: 5, opsi_id: null, nilai_teks: null });
+    const prodMikrotik = ensureProduk({
+      jenisId: jenisRouter,
+      nama: 'MikroTik RB750Gr3 [DEMO]',
+      kategori: 'recycle',
+      kategoriBarang: 'Alat',
+      tipeStok: 'unit',
+      catatan: '[DEMO] Router hEX 5-Port Gigabit (simulasi Baru, Baik, Perlu Perbaikan, Rusak)',
+      sumberId: 'scan_sn',
+      modeStok: 'per_id',
+      prefixId: 'DM-MK750'
+    });
 
-    const tipeSw = ensureTipe(prodSwitch, 'Gigabit / 8Port', 'otomatis', 'per_id', 'DM-TPL8', '[DEMO] Varian 8 Port Gigabit');
-    memoryStore.tipe_nilai.set(`${tipeSw}_${attrSpeed}`, { tipe_id: tipeSw, atribut_id: attrSpeed, nilai_angka: null, opsi_id: opsiGigabit, nilai_teks: null });
-    memoryStore.tipe_nilai.set(`${tipeSw}_${attrPort}`, { tipe_id: tipeSw, atribut_id: attrPort, nilai_angka: 8, opsi_id: null, nilai_teks: null });
+    const prodSwitch = ensureProduk({
+      jenisId: jenisRouter,
+      nama: 'Switch TP-Link TL-SG108 [DEMO]',
+      kategori: 'fast_moving',
+      kategoriBarang: 'Barang Habis Pakai',
+      tipeStok: 'unit',
+      catatan: '[DEMO] Switch 8-port Gigabit unmanaged',
+      sumberId: 'otomatis',
+      modeStok: 'per_id',
+      prefixId: 'DM-TPL8'
+    });
 
-    const tipePc = ensureTipe(prodPatchcord, 'SC/APC 3m', 'tanpa_id', 'jumlah', 'DM-PCAPC', '[DEMO] Varian SC/APC 3 Meter');
-    memoryStore.tipe_nilai.set(`${tipePc}_${attrKonektor}`, { tipe_id: tipePc, atribut_id: attrKonektor, nilai_angka: null, opsi_id: opsiScApc, nilai_teks: null });
+    const prodPatchcord = ensureProduk({
+      jenisId: jenisFiber,
+      nama: 'Patchcord Fiber Optik SC/APC 3m [DEMO]',
+      kategori: 'fast_moving',
+      kategoriBarang: 'Barang Habis Pakai',
+      tipeStok: 'pcs',
+      catatan: '[DEMO] Patchcord simplex SC/APC 3m untuk simulasi stok jumlah & tiket',
+      sumberId: 'tanpa_id',
+      modeStok: 'jumlah',
+      prefixId: 'DM-PCAPC'
+    });
 
-    const tipeKbl = ensureTipe(
-      prodDropcore,
-      'Precon / Roll 1000m [DEMO]',
-      'otomatis',
-      'roll_meter',
-      'DM-KBL1C',
-      '[DEMO] Varian Kabel Roll & Meter 1000m',
-      { rollLengthDefault: 1000, idDikunci: 1 }
-    );
-    memoryStore.tipe_nilai.set(`${tipeKbl}_${attrKonektor}`, { tipe_id: tipeKbl, atribut_id: attrKonektor, nilai_angka: null, opsi_id: opsiScApc, nilai_teks: null });
+    const prodUtp = ensureProduk({
+      jenisId: jenisFiber,
+      nama: 'Kabel UTP LAN Cat6 (Roll 305m) [DEMO]',
+      kategori: 'fast_moving',
+      kategoriBarang: 'Barang Habis Pakai',
+      tipeStok: 'meter',
+      catatan: '[DEMO] Kabel UTP Cat6 indoor/outdoor panjang standar 305m per roll',
+      sumberId: 'otomatis',
+      modeStok: 'roll_meter',
+      prefixId: 'DM-UTP6',
+      rollLengthDefault: 305,
+      idDikunci: 1
+    });
+
+    const prodDropcore = ensureProduk({
+      jenisId: jenisFiber,
+      nama: 'Dropcore FTTH 1 Core (Roll 1000m) [DEMO]',
+      kategori: 'fast_moving',
+      kategoriBarang: 'Barang Habis Pakai',
+      tipeStok: 'meter',
+      catatan: '[DEMO] Kabel Dropcore 1 Core roll 1000m untuk simulasi Cable Roll & Meter',
+      sumberId: 'otomatis',
+      modeStok: 'roll_meter',
+      prefixId: 'DM-KBL1C',
+      rollLengthDefault: 1000,
+      idDikunci: 1
+    });
 
     // 2. Box & Stok
     const boxes = [
-      { id: 'demo-box-01', kode: 'DEMO-BOX-01', keterangan: '[DEMO] Rak Khusus Simulasi & Pelatihan' },
-      { id: 'demo-box-02', kode: 'DEMO-BOX-02', keterangan: '[DEMO] Box Cadangan Data Demo' }
+      { id: 'demo-box-01', kode: 'DEMO-BOX-01', keterangan: '[DEMO] Rak Utama Simulasi & Perangkat Aktif' },
+      { id: 'demo-box-02', kode: 'DEMO-BOX-02', keterangan: '[DEMO] Rak Aksesoris, Switch & Material Habis Pakai' },
+      { id: 'demo-box-03', kode: 'DEMO-BOX-03', keterangan: '[DEMO] Rak Karantina & Kabel Roll' }
     ];
     for (const b of boxes) {
       if (!memoryStore.box.has(b.id)) {
@@ -655,30 +588,48 @@ export class DemoDataService {
     }
 
     const demoItems = [
-      { id: 'demo-item-01', kode_id: 'DEMO-MK-0001', tipe_id: tipeMk, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, reserved_for_request_id: null, reserved_for_user_id: null, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
-      { id: 'demo-item-02', kode_id: 'DEMO-MK-0002', tipe_id: tipeMk, box_id: 'demo-box-01', status: 'dipesan', kondisi: 'Baik', catatan_kondisi: null, reserved_for_request_id: 'demo-req-02', reserved_for_user_id: actor.id, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
-      { id: 'demo-item-03', kode_id: 'DEMO-MK-0003', tipe_id: tipeMk, box_id: 'demo-box-01', status: 'keluar', kondisi: 'Baik', catatan_kondisi: null, reserved_for_request_id: null, reserved_for_user_id: null, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
-      { id: 'demo-item-04', kode_id: 'DEMO-TP-0001', tipe_id: tipeSw, box_id: 'demo-box-02', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, reserved_for_request_id: null, reserved_for_user_id: null, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
-      { id: 'demo-item-05', kode_id: 'DEMO-TP-0002', tipe_id: tipeSw, box_id: 'demo-box-02', status: 'aktif', kondisi: 'Rusak', catatan_kondisi: '[DEMO] Port 3 mati saat uji', reserved_for_request_id: null, reserved_for_user_id: null, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
-      { id: 'demo-item-kbl-01', kode_id: 'DM-KBL1C-0001', tipe_id: tipeKbl, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, reserved_for_request_id: null, reserved_for_user_id: null, length_initial: 1000, length_remaining: 1000, roll_status: 'UTUH', opened_at: null },
-      { id: 'demo-item-kbl-02', kode_id: 'DM-KBL1C-0002', tipe_id: tipeKbl, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, reserved_for_request_id: null, reserved_for_user_id: null, length_initial: 1000, length_remaining: 750, roll_status: 'TERBUKA', opened_at: oneHourAgoIso }
+      // Adaptor
+      { id: 'demo-item-adp-01', kode_id: 'DM-ADP12-0001', produk_id: prodAdaptor, box_id: 'demo-box-02', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
+      { id: 'demo-item-adp-02', kode_id: 'DM-ADP12-0002', produk_id: prodAdaptor, box_id: 'demo-box-02', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
+      // ONU
+      { id: 'demo-item-onu-01', kode_id: 'FHTT10000001', produk_id: prodOnu, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
+      { id: 'demo-item-onu-02', kode_id: 'FHTT10000002', produk_id: prodOnu, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
+      // MikroTik (menunjukkan Baru, Baik, Perlu Perbaikan, Rusak, Keluar)
+      { id: 'demo-item-01', kode_id: 'DEMO-MK-0001', produk_id: prodMikrotik, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
+      { id: 'demo-item-02', kode_id: 'DEMO-MK-0002', produk_id: prodMikrotik, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baik', catatan_kondisi: '[DEMO] Sudah diuji lab OK', length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
+      { id: 'demo-item-03', kode_id: 'DEMO-MK-0003', produk_id: prodMikrotik, box_id: 'demo-box-01', status: 'keluar', kondisi: 'Baik', catatan_kondisi: null, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
+      { id: 'demo-item-06', kode_id: 'DEMO-MK-0004', produk_id: prodMikrotik, box_id: 'demo-box-03', status: 'aktif', kondisi: 'Perlu Perbaikan', catatan_kondisi: '[DEMO] Adaptor longgar / perlu reset ulang', length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
+      // Switch
+      { id: 'demo-item-04', kode_id: 'DEMO-TP-0001', produk_id: prodSwitch, box_id: 'demo-box-02', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
+      { id: 'demo-item-05', kode_id: 'DEMO-TP-0002', produk_id: prodSwitch, box_id: 'demo-box-03', status: 'aktif', kondisi: 'Rusak', catatan_kondisi: '[DEMO] Port 3 mati saat uji', length_initial: null, length_remaining: null, roll_status: null, opened_at: null },
+      // Kabel UTP Roll
+      { id: 'demo-item-utp-01', kode_id: 'DM-UTP6-0001', produk_id: prodUtp, box_id: 'demo-box-03', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, length_initial: 305, length_remaining: 305, roll_status: 'UTUH', opened_at: null },
+      // Kabel Dropcore Roll
+      { id: 'demo-item-kbl-01', kode_id: 'DM-KBL1C-0001', produk_id: prodDropcore, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, length_initial: 1000, length_remaining: 1000, roll_status: 'UTUH', opened_at: null },
+      { id: 'demo-item-kbl-02', kode_id: 'DM-KBL1C-0002', produk_id: prodDropcore, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, length_initial: 1000, length_remaining: 750, roll_status: 'TERBUKA', opened_at: oneHourAgoIso }
     ];
     for (const it of demoItems) {
       if (!memoryStore.item_v2.has(it.id)) {
-        memoryStore.item_v2.set(it.id, { ...it, is_demo: 1, dibuat_pada: nowIso });
+        memoryStore.item_v2.set(it.id, {
+          ...it,
+          reserved_for_request_id: null,
+          reserved_for_user_id: null,
+          is_demo: 1,
+          dibuat_pada: nowIso
+        });
         created.item++;
       } else {
         memoryStore.item_v2.get(it.id).is_demo = 1;
       }
     }
 
-    const sjKey = `${tipePc}_demo-box-02`;
+    const sjKey = `${prodPatchcord}_demo-box-02`;
     if (!memoryStore.stok_jumlah.has(sjKey)) {
       memoryStore.stok_jumlah.set(sjKey, {
-        tipe_id: tipePc,
+        produk_id: prodPatchcord,
         box_id: 'demo-box-02',
         jumlah: 25,
-        reserved_qty: 5,
+        reserved_qty: 0,
         is_demo: 1
       });
       created.stok_jumlah++;
@@ -686,111 +637,7 @@ export class DemoDataService {
       memoryStore.stok_jumlah.get(sjKey).is_demo = 1;
     }
 
-    // 3. Requests (dengan komentar/catatan terkait)
-    const demoRequests = [
-      {
-        id: 'demo-req-01',
-        pemohon_id: actor.id,
-        actor_id: actor.id,
-        recorded_by_id: actor.id,
-        penyetuju_id: null,
-        tipe_id: tipeMk,
-        box_id: 'demo-box-01',
-        kode_id: 'DEMO-MK-0001',
-        jumlah: 1,
-        alasan: '[DEMO] Tiket #DEMO-201 - Pemasangan router kantor cabang',
-        status: 'diajukan',
-        request_type: 'ambil',
-        dibuat_pada: oneHourAgoIso
-      },
-      {
-        id: 'demo-req-02',
-        pemohon_id: actor.id,
-        actor_id: actor.id,
-        recorded_by_id: actor.id,
-        penyetuju_id: actor.id,
-        tipe_id: tipeMk,
-        box_id: 'demo-box-01',
-        kode_id: 'DEMO-MK-0002',
-        jumlah: 1,
-        alasan: '[DEMO] Penggantian router pelanggan VIP (Menunggu Pickup)',
-        status: 'disetujui',
-        request_type: 'ambil',
-        allocated_item_ids: JSON.stringify(['demo-item-02']),
-        dibuat_pada: earlierIso,
-        diproses_pada: oneHourAgoIso
-      },
-      {
-        id: 'demo-req-03',
-        pemohon_id: actor.id,
-        actor_id: actor.id,
-        recorded_by_id: actor.id,
-        penyetuju_id: actor.id,
-        tipe_id: tipeMk,
-        box_id: 'demo-box-01',
-        kode_id: 'DEMO-MK-0003',
-        jumlah: 1,
-        alasan: '[DEMO] Peminjaman alat troubleshoot jaringan lapangan',
-        status: 'diambil',
-        request_type: 'ambil',
-        allocated_item_ids: JSON.stringify(['demo-item-03']),
-        transaction_out_id: 'demo-tx-03',
-        dibuat_pada: earlierIso,
-        diproses_pada: earlierIso,
-        taken_at: oneHourAgoIso
-      },
-      {
-        id: 'demo-req-04',
-        pemohon_id: actor.id,
-        actor_id: actor.id,
-        recorded_by_id: actor.id,
-        penyetuju_id: null,
-        tipe_id: tipeMk,
-        box_id: 'demo-box-01',
-        kode_id: 'DEMO-MK-0003',
-        jumlah: 1,
-        alasan: '[DEMO] Pengajuan pengembalian router setelah selesai pekerjaan',
-        status: 'diajukan',
-        request_type: 'kembalikan',
-        return_condition: 'Baik',
-        return_notes: '[DEMO] Komentar teknisi: unit normal lengkap adaptor',
-        return_box_id: 'demo-box-01',
-        allocated_item_ids: JSON.stringify(['demo-item-03']),
-        transaction_out_id: 'demo-req-03',
-        dibuat_pada: nowIso
-      },
-      {
-        id: 'demo-req-05',
-        pemohon_id: actor.id,
-        actor_id: actor.id,
-        recorded_by_id: actor.id,
-        penyetuju_id: actor.id,
-        tipe_id: null,
-        box_id: null,
-        kode_id: null,
-        jumlah: 2,
-        alasan: '[DEMO] Pengajuan pembelian tool cadangan tim lapangan',
-        status: 'selesai',
-        request_type: 'beli',
-        purchase_item_name: '[DEMO] Crimping Tool RJ45 Pro',
-        purchase_estimated_price: 250000,
-        return_condition: 'Dibeli',
-        return_notes: '[DEMO] Sudah dibeli & diterima gudang',
-        dibuat_pada: earlierIso,
-        diproses_pada: oneHourAgoIso,
-        returned_at: nowIso
-      }
-    ];
-    for (const r of demoRequests) {
-      if (!memoryStore.request.has(r.id)) {
-        memoryStore.request.set(r.id, { ...r, is_demo: 1 });
-        created.request++;
-      } else {
-        memoryStore.request.get(r.id).is_demo = 1;
-      }
-    }
-
-    // 4. Transaksi & Detail
+    // 3. Transaksi & Detail (tanpa request_id)
     const demoTxs = [
       {
         id: 'demo-tx-01',
@@ -805,7 +652,7 @@ export class DemoDataService {
         reference_type: 'DEMO_SEED',
         reference_number: 'DEMO-INIT-01',
         recipient_destination: 'DEMO-BOX-01',
-        qty_total: 5,
+        qty_total: 2,
         tipe_mutasi: 'MASUK',
         box_tujuan: 'DEMO-BOX-01',
         catatan: '[DEMO] Input stok awal simulasi MikroTik & Switch',
@@ -814,59 +661,60 @@ export class DemoDataService {
         recorded_at: earlierIso,
         is_demo: 1,
         details: [
-          { tipe_id: tipeMk, item_id: 'demo-item-01', kode_id: 'DEMO-MK-0001', nama_snapshot: 'MikroTik RB750Gr3 [DEMO] - Gigabit / 5Port', jumlah: 1, status_sebelum: null, status_sesudah: 'aktif' },
-          { tipe_id: tipeSw, item_id: 'demo-item-04', kode_id: 'DEMO-TP-0001', nama_snapshot: 'Switch TP-Link TL-SG108 [DEMO] - Gigabit / 8Port', jumlah: 1, status_sebelum: null, status_sesudah: 'aktif' }
+          { produk_id: prodMikrotik, item_id: 'demo-item-01', kode_id: 'DEMO-MK-0001', nama_snapshot: 'MikroTik RB750Gr3 [DEMO]', jumlah: 1, status_sebelum: null, status_sesudah: 'aktif' },
+          { produk_id: prodSwitch, item_id: 'demo-item-04', kode_id: 'DEMO-TP-0001', nama_snapshot: 'Switch TP-Link TL-SG108 [DEMO]', jumlah: 1, status_sebelum: null, status_sesudah: 'aktif' }
         ]
       },
       {
         id: 'demo-tx-02',
         id_aktivitas: 'AKT-DEMO-0002',
-        aksi: 'setujui_request',
+        aksi: 'barang_keluar_item',
         pelaku_id: actor.id,
         actor_id: actor.id,
         actor_nama: actor.name,
         recorded_by_id: actor.id,
         recorded_by_nama: actor.name,
         is_on_behalf: 0,
-        request_id: 'demo-req-02',
-        reference_type: 'REQUEST_APPROVE',
-        reference_number: 'demo-req-02',
-        recipient_destination: 'DEMO-BOX-01',
+        reference_type: 'DEMO_FIELD',
+        reference_number: 'DEMO-OUT-01',
+        recipient_destination: actor.name,
         qty_total: 1,
-        tipe_mutasi: 'SYSTEM',
-        catatan: '[DEMO] Persetujuan & reservasi DEMO-MK-0002 untuk Request demo',
+        tipe_mutasi: 'KELUAR',
+        box_asal: 'DEMO-BOX-01',
+        catatan: '[DEMO] Pengeluaran unit MikroTik DEMO-MK-0003 ke teknisi lapangan',
         waktu: oneHourAgoIso,
         occurred_at: oneHourAgoIso,
         recorded_at: oneHourAgoIso,
         is_demo: 1,
         details: [
-          { tipe_id: tipeMk, item_id: 'demo-item-02', kode_id: 'DEMO-MK-0002', nama_snapshot: 'MikroTik RB750Gr3 [DEMO] - Gigabit / 5Port', jumlah: 1, status_sebelum: 'aktif', status_sesudah: 'dipesan' }
+          { produk_id: prodMikrotik, item_id: 'demo-item-03', kode_id: 'DEMO-MK-0003', nama_snapshot: 'MikroTik RB750Gr3 [DEMO]', jumlah: 1, status_sebelum: 'aktif', status_sesudah: 'keluar' }
         ]
       },
       {
         id: 'demo-tx-03',
         id_aktivitas: 'AKT-DEMO-0003',
-        aksi: 'ambil_request',
+        aksi: 'tambah_stok_kabel',
         pelaku_id: actor.id,
         actor_id: actor.id,
         actor_nama: actor.name,
         recorded_by_id: actor.id,
         recorded_by_nama: actor.name,
         is_on_behalf: 0,
-        request_id: 'demo-req-03',
-        reference_type: 'REQUEST_PICKUP',
-        reference_number: 'demo-req-03',
-        recipient_destination: actor.name,
-        qty_total: 1,
-        tipe_mutasi: 'KELUAR',
-        box_asal: 'DEMO-BOX-01',
-        catatan: '[DEMO] Penyerahan alat DEMO-MK-0003 ke teknisi lapangan',
-        waktu: oneHourAgoIso,
-        occurred_at: oneHourAgoIso,
-        recorded_at: oneHourAgoIso,
+        reference_type: 'DEMO_CABLE_IN',
+        reference_number: 'DEMO-IN-KBL',
+        recipient_destination: 'DEMO-BOX-01',
+        qty_total: 2,
+        tipe_mutasi: 'MASUK',
+        box_tujuan: 'DEMO-BOX-01',
+        cable_produk_id: prodDropcore,
+        catatan: '[DEMO] Terima 2 Roll kabel Dropcore (2000 m) ke DEMO-BOX-01',
+        waktu: earlierIso,
+        occurred_at: earlierIso,
+        recorded_at: earlierIso,
         is_demo: 1,
         details: [
-          { tipe_id: tipeMk, item_id: 'demo-item-03', kode_id: 'DEMO-MK-0003', nama_snapshot: 'MikroTik RB750Gr3 [DEMO] - Gigabit / 5Port', jumlah: 1, status_sebelum: 'dipesan', status_sesudah: 'keluar' }
+          { produk_id: prodDropcore, item_id: 'demo-item-kbl-01', kode_id: 'DM-KBL1C-0001', nama_snapshot: 'Dropcore FTTH 1 Core (Roll 1000m) [DEMO]', jumlah: 1, status_sebelum: null, status_sesudah: 'UTUH (1000 m)' },
+          { produk_id: prodDropcore, item_id: 'demo-item-kbl-02', kode_id: 'DM-KBL1C-0002', nama_snapshot: 'Dropcore FTTH 1 Core (Roll 1000m) [DEMO]', jumlah: 1, status_sebelum: null, status_sesudah: 'UTUH (1000 m)' }
         ]
       },
       {
@@ -891,7 +739,7 @@ export class DemoDataService {
         recorded_at: nowIso,
         is_demo: 1,
         details: [
-          { tipe_id: tipePc, item_id: null, kode_id: 'DM-PCAPC', nama_snapshot: 'Patchcord Fiber Optik [DEMO] - SC/APC 3m', jumlah: 2, status_sebelum: 'aktif', status_sesudah: 'keluar' }
+          { produk_id: prodPatchcord, item_id: null, kode_id: 'DM-PCAPC', nama_snapshot: 'Patchcord Fiber Optik SC/APC 3m [DEMO]', jumlah: 2, status_sebelum: 'aktif', status_sesudah: 'keluar' }
         ]
       },
       {
@@ -906,12 +754,12 @@ export class DemoDataService {
         is_on_behalf: 0,
         source: 'TICKET',
         external_ref: 'DEMO-KBL-001',
-        cable_tipe_id: tipeKbl,
+        cable_produk_id: prodDropcore,
         requested_meters: 250,
         deficit_meters: 0,
         stok_minus: 0,
         tx_status: 'AKTIF',
-        active_ticket_key: `DEMO-KBL-001::${tipeKbl}`,
+        active_ticket_key: `DEMO-KBL-001::${prodDropcore}`,
         reference_type: 'CABLE_TICKET_CONSUME',
         reference_number: 'DEMO-KBL-001',
         recipient_destination: actor.name,
@@ -925,10 +773,10 @@ export class DemoDataService {
         is_demo: 1,
         details: [
           {
-            tipe_id: tipeKbl,
+            produk_id: prodDropcore,
             item_id: 'demo-item-kbl-02',
             kode_id: 'DM-KBL1C-0002',
-            nama_snapshot: 'Dropcore FTTH 1 Core [DEMO] - Precon / Roll 1000m [DEMO]',
+            nama_snapshot: 'Dropcore FTTH 1 Core (Roll 1000m) [DEMO]',
             jumlah: 250,
             status_sebelum: 'UTUH (1000 m)',
             status_sesudah: 'TERBUKA (750 m)'
@@ -970,7 +818,7 @@ export class DemoDataService {
       existingCue.is_demo = 1;
     }
 
-    // 5. Ticket Integration (API Key, Consumptions, Idempotency, Logs)
+    // 4. Ticket Integration (API Key, Consumptions, Idempotency, Logs)
     if (!memoryStore.api_keys.has('demo-key-01')) {
       memoryStore.api_keys.set('demo-key-01', {
         id: 'demo-key-01',
@@ -999,7 +847,7 @@ export class DemoDataService {
       source: 'SIMULATOR',
       activityIds: ['AKT-DEMO-0004'],
       processedItems: [
-        { sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik [DEMO] - SC/APC 3m', deductedQty: 2, remainingQty: 20, unit: 'pcs', boxKode: 'DEMO-BOX-02' }
+        { sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik SC/APC 3m [DEMO]', deductedQty: 2, remainingQty: 25, unit: 'pcs', boxKode: 'DEMO-BOX-02' }
       ],
       message: '[DEMO] Stok tiket DEMO-TIKET-001 berhasil dipotong otomatis.'
     });
@@ -1070,7 +918,7 @@ export class DemoDataService {
         api_key_name: null,
         actor_name: actor.name,
         activity_id: 'AKT-DEMO-0004',
-        items_json: JSON.stringify([{ sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik [DEMO] - SC/APC 3m', quantity: 2, remainingQty: 20, unit: 'pcs', boxKode: 'DEMO-BOX-02' }]),
+        items_json: JSON.stringify([{ sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik SC/APC 3m [DEMO]', quantity: 2, remainingQty: 25, unit: 'pcs', boxKode: 'DEMO-BOX-02' }]),
         message: '[DEMO] Auto-deduct simulasi tiket DEMO-TIKET-001 berhasil.',
         is_demo: 1,
         created_at: oneHourAgoIso
@@ -1088,7 +936,7 @@ export class DemoDataService {
         api_key_name: 'Demo Helpdesk Sandbox [DEMO]',
         actor_name: null,
         activity_id: 'AKT-DEMO-0004',
-        items_json: JSON.stringify([{ sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik [DEMO] - SC/APC 3m', quantity: 2, remainingQty: 20, unit: 'pcs', boxKode: 'DEMO-BOX-02' }]),
+        items_json: JSON.stringify([{ sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik SC/APC 3m [DEMO]', quantity: 2, remainingQty: 25, unit: 'pcs', boxKode: 'DEMO-BOX-02' }]),
         message: '[DEMO] Replay idempoten terdeteksi; stok tidak dipotong dua kali.',
         is_demo: 1,
         created_at: nowIso
@@ -1106,7 +954,7 @@ export class DemoDataService {
         api_key_name: 'Demo Helpdesk Sandbox [DEMO]',
         actor_name: actor.name,
         activity_id: 'AKT-DEMO-0005',
-        items_json: JSON.stringify([{ sku: 'DM-KBL1C', name: 'Dropcore FTTH 1 Core [DEMO] - Precon / Roll 1000m [DEMO]', quantity: 250, remainingQty: 1750, unit: 'meter' }]),
+        items_json: JSON.stringify([{ sku: 'DM-KBL1C', name: 'Dropcore FTTH 1 Core (Roll 1000m) [DEMO]', quantity: 250, remainingQty: 1750, unit: 'meter' }]),
         message: '[DEMO] Pemakaian kabel tiket "DEMO-KBL-001" (250 m) berhasil dicatat.',
         is_demo: 1,
         created_at: oneHourAgoIso
@@ -1145,163 +993,166 @@ export class DemoDataService {
         return Number(res.insertId);
       };
 
-      const ensureAtribut = async (
-        jenisId: number,
-        kode: string,
-        nama: string,
-        tipeIsian: 'angka' | 'pilihan' | 'teks',
-        satuan: string | null,
-        urutan: number
-      ): Promise<number> => {
-        const rows = (await conn.query('SELECT id FROM atribut WHERE jenis_id = ? AND kode = ? LIMIT 1', [
-          jenisId,
-          kode
-        ])) as Array<{ id: number }>;
-        if (rows && rows.length > 0) return Number(rows[0].id);
-        const res = (await conn.query(
-          'INSERT INTO atribut (jenis_id, kode, nama, tipe_isian, satuan, wajib, urutan, masuk_nama) VALUES (?, ?, ?, ?, ?, 1, ?, 1)',
-          [jenisId, kode, nama, tipeIsian, satuan, urutan]
-        )) as { insertId?: number };
-        created.atribut++;
-        return Number(res.insertId);
-      };
-
-      const ensureOpsi = async (atributId: number, nilai: string, urutan: number): Promise<number> => {
-        const rows = (await conn.query('SELECT id FROM atribut_opsi WHERE atribut_id = ? AND nilai = ? LIMIT 1', [
-          atributId,
-          nilai
-        ])) as Array<{ id: number }>;
-        if (rows && rows.length > 0) return Number(rows[0].id);
-        const res = (await conn.query('INSERT INTO atribut_opsi (atribut_id, nilai, urutan) VALUES (?, ?, ?)', [
-          atributId,
-          nilai,
-          urutan
-        ])) as { insertId?: number };
-        created.atribut_opsi++;
-        return Number(res.insertId);
-      };
-
-      const ensureProduk = async (
-        jenisId: number,
-        nama: string,
-        kategori: 'fast_moving' | 'recycle',
-        kategoriBarang: 'Alat' | 'Barang Habis Pakai',
-        tipeStok: string,
-        catatan: string
-      ): Promise<number> => {
+      const ensureProduk = async (params: {
+        jenisId: number;
+        nama: string;
+        kategori: 'fast_moving' | 'recycle';
+        kategoriBarang: 'Alat' | 'Barang Habis Pakai';
+        tipeStok: string;
+        catatan: string;
+        sumberId: string;
+        modeStok: string;
+        prefixId: string | null;
+        polaId?: string | null;
+        rollLengthDefault?: number | null;
+        idDikunci?: number;
+      }): Promise<number> => {
         const rows = (await conn.query('SELECT id FROM produk WHERE jenis_id = ? AND nama = ? LIMIT 1', [
-          jenisId,
-          nama
+          params.jenisId,
+          params.nama
         ])) as Array<{ id: number }>;
         if (rows && rows.length > 0) {
-          await conn.query('UPDATE produk SET is_demo = 1, aktif = 1 WHERE id = ?', [rows[0].id]);
+          await conn.query(
+            `UPDATE produk
+             SET is_demo = 1, aktif = 1, sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ?,
+                 roll_length_default = COALESCE(?, roll_length_default), id_dikunci = ?
+             WHERE id = ?`,
+            [
+              params.sumberId,
+              params.modeStok,
+              params.prefixId,
+              params.polaId ?? null,
+              params.rollLengthDefault ?? null,
+              params.idDikunci ?? 0,
+              rows[0].id
+            ]
+          );
           return Number(rows[0].id);
         }
         const res = (await conn.query(
-          'INSERT INTO produk (jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan, aktif, dibuat_oleh, is_demo) VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1)',
-          [jenisId, nama, kategori, kategoriBarang, tipeStok, catatan, actor.id]
+          `INSERT INTO produk (
+             jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan,
+             sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci,
+             aktif, dibuat_oleh, is_demo
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 1)`,
+          [
+            params.jenisId,
+            params.nama,
+            params.kategori,
+            params.kategoriBarang,
+            params.tipeStok,
+            params.catatan,
+            params.sumberId,
+            params.modeStok,
+            params.prefixId,
+            params.polaId ?? null,
+            params.rollLengthDefault ?? null,
+            params.idDikunci ?? 0,
+            actor.id
+          ]
         )) as { insertId?: number };
         created.produk++;
         return Number(res.insertId);
       };
 
-      const ensureTipe = async (
-        produkId: number,
-        namaTipe: string,
-        sumberId: string,
-        modeStok: string,
-        prefixId: string,
-        catatan: string,
-        options?: { rollLengthDefault?: number | null; idDikunci?: number }
-      ): Promise<number> => {
-        const rows = (await conn.query('SELECT id FROM tipe WHERE produk_id = ? AND nama_tipe = ? LIMIT 1', [
-          produkId,
-          namaTipe
-        ])) as Array<{ id: number }>;
-        if (rows && rows.length > 0) {
-          await conn.query(
-            'UPDATE tipe SET is_demo = 1, aktif = 1, roll_length_default = COALESCE(?, roll_length_default), id_dikunci = ? WHERE id = ?',
-            [options?.rollLengthDefault ?? null, options?.idDikunci ?? 0, rows[0].id]
-          );
-          return Number(rows[0].id);
-        }
-        const res = (await conn.query(
-          'INSERT INTO tipe (produk_id, nama_tipe, catatan, sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci, aktif, is_demo) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, 1, 1)',
-          [produkId, namaTipe, catatan, sumberId, modeStok, prefixId, options?.rollLengthDefault ?? null, options?.idDikunci ?? 0]
-        )) as { insertId?: number };
-        created.tipe++;
-        return Number(res.insertId);
-      };
-
+      const jenisAdaptor = await ensureJenis('[DEMO] Adaptor & Power', 'otomatis', 'DM-ADP');
+      const jenisOnu = await ensureJenis('[DEMO] Modem/ONU', 'scan_sn', 'DM-ONU');
       const jenisRouter = await ensureJenis('[DEMO] Router & Switch', 'scan_sn', 'DM-RTR');
-      const attrSpeed = await ensureAtribut(jenisRouter, 'port_speed', 'Kecepatan Port', 'pilihan', null, 1);
-      const attrPort = await ensureAtribut(jenisRouter, 'jumlah_port', 'Jumlah Port', 'angka', 'Port', 2);
-      const opsiGigabit = await ensureOpsi(attrSpeed, 'Gigabit', 0);
-      await ensureOpsi(attrSpeed, '10G SFP+', 1);
+      const jenisFiber = await ensureJenis('[DEMO] Kabel & Aksesoris Fiber', 'tanpa_id', 'DM-FO');
 
-      const jenisFiber = await ensureJenis('[DEMO] Perangkat & Aksesoris Fiber', 'tanpa_id', 'DM-FO');
-      const attrKonektor = await ensureAtribut(jenisFiber, 'konektor', 'Tipe Konektor', 'pilihan', null, 1);
-      const opsiScApc = await ensureOpsi(attrKonektor, 'SC/APC', 0);
-      await ensureOpsi(attrKonektor, 'SC/UPC', 1);
+      const prodAdaptor = await ensureProduk({
+        jenisId: jenisAdaptor,
+        nama: 'Adaptor 12V 2A [DEMO]',
+        kategori: 'fast_moving',
+        kategoriBarang: 'Barang Habis Pakai',
+        tipeStok: 'unit',
+        catatan: '[DEMO] Adaptor 12V / 2A standar untuk ONU dan Router rumahan',
+        sumberId: 'otomatis',
+        modeStok: 'per_id',
+        prefixId: 'DM-ADP12'
+      });
 
-      const prodMikrotik = await ensureProduk(
-        jenisRouter,
-        'MikroTik RB750Gr3 [DEMO]',
-        'recycle',
-        'Alat',
-        'unit',
-        '[DEMO] Router hEX Gigabit untuk simulasi alur peminjaman alat'
-      );
-      const prodSwitch = await ensureProduk(
-        jenisRouter,
-        'Switch TP-Link TL-SG108 [DEMO]',
-        'fast_moving',
-        'Barang Habis Pakai',
-        'unit',
-        '[DEMO] Switch 8-port unmanaged untuk simulasi stok unit'
-      );
-      const prodPatchcord = await ensureProduk(
-        jenisFiber,
-        'Patchcord Fiber Optik [DEMO]',
-        'fast_moving',
-        'Barang Habis Pakai',
-        'pcs',
-        '[DEMO] Patchcord simplex 3m untuk simulasi stok jumlah & tiket'
-      );
-      const prodDropcore = await ensureProduk(
-        jenisFiber,
-        'Dropcore FTTH 1 Core [DEMO]',
-        'fast_moving',
-        'Barang Habis Pakai',
-        'meter',
-        '[DEMO] Kabel Dropcore 1 Core roll 1000m untuk simulasi Cable Roll & Meter'
-      );
+      const prodOnu = await ensureProduk({
+        jenisId: jenisOnu,
+        nama: 'ONU FiberHome Dualband XPON [DEMO]',
+        kategori: 'fast_moving',
+        kategoriBarang: 'Barang Habis Pakai',
+        tipeStok: 'unit',
+        catatan: '[DEMO] ONU Gigabit Wi-Fi 5 XPON 4 Port dengan scan SN',
+        sumberId: 'scan_sn',
+        modeStok: 'per_id',
+        prefixId: 'DM-FHTT',
+        polaId: '^FHTT[0-9A-Z]{8}$'
+      });
 
-      const tipeMk = await ensureTipe(prodMikrotik, 'Gigabit / 5Port', 'scan_sn', 'per_id', 'DM-MK750', '[DEMO] Varian 5 Port Gigabit');
-      await conn.query('INSERT IGNORE INTO tipe_nilai (tipe_id, atribut_id, nilai_angka, opsi_id, nilai_teks) VALUES (?, ?, NULL, ?, NULL)', [tipeMk, attrSpeed, opsiGigabit]);
-      await conn.query('INSERT IGNORE INTO tipe_nilai (tipe_id, atribut_id, nilai_angka, opsi_id, nilai_teks) VALUES (?, ?, 5, NULL, NULL)', [tipeMk, attrPort]);
+      const prodMikrotik = await ensureProduk({
+        jenisId: jenisRouter,
+        nama: 'MikroTik RB750Gr3 [DEMO]',
+        kategori: 'recycle',
+        kategoriBarang: 'Alat',
+        tipeStok: 'unit',
+        catatan: '[DEMO] Router hEX 5-Port Gigabit (simulasi Baru, Baik, Perlu Perbaikan, Rusak)',
+        sumberId: 'scan_sn',
+        modeStok: 'per_id',
+        prefixId: 'DM-MK750'
+      });
 
-      const tipeSw = await ensureTipe(prodSwitch, 'Gigabit / 8Port', 'otomatis', 'per_id', 'DM-TPL8', '[DEMO] Varian 8 Port Gigabit');
-      await conn.query('INSERT IGNORE INTO tipe_nilai (tipe_id, atribut_id, nilai_angka, opsi_id, nilai_teks) VALUES (?, ?, NULL, ?, NULL)', [tipeSw, attrSpeed, opsiGigabit]);
-      await conn.query('INSERT IGNORE INTO tipe_nilai (tipe_id, atribut_id, nilai_angka, opsi_id, nilai_teks) VALUES (?, ?, 8, NULL, NULL)', [tipeSw, attrPort]);
+      const prodSwitch = await ensureProduk({
+        jenisId: jenisRouter,
+        nama: 'Switch TP-Link TL-SG108 [DEMO]',
+        kategori: 'fast_moving',
+        kategoriBarang: 'Barang Habis Pakai',
+        tipeStok: 'unit',
+        catatan: '[DEMO] Switch 8-port Gigabit unmanaged',
+        sumberId: 'otomatis',
+        modeStok: 'per_id',
+        prefixId: 'DM-TPL8'
+      });
 
-      const tipePc = await ensureTipe(prodPatchcord, 'SC/APC 3m', 'tanpa_id', 'jumlah', 'DM-PCAPC', '[DEMO] Varian SC/APC 3 Meter');
-      await conn.query('INSERT IGNORE INTO tipe_nilai (tipe_id, atribut_id, nilai_angka, opsi_id, nilai_teks) VALUES (?, ?, NULL, ?, NULL)', [tipePc, attrKonektor, opsiScApc]);
+      const prodPatchcord = await ensureProduk({
+        jenisId: jenisFiber,
+        nama: 'Patchcord Fiber Optik SC/APC 3m [DEMO]',
+        kategori: 'fast_moving',
+        kategoriBarang: 'Barang Habis Pakai',
+        tipeStok: 'pcs',
+        catatan: '[DEMO] Patchcord simplex SC/APC 3m untuk simulasi stok jumlah & tiket',
+        sumberId: 'tanpa_id',
+        modeStok: 'jumlah',
+        prefixId: 'DM-PCAPC'
+      });
 
-      const tipeKbl = await ensureTipe(
-        prodDropcore,
-        'Precon / Roll 1000m [DEMO]',
-        'otomatis',
-        'roll_meter',
-        'DM-KBL1C',
-        '[DEMO] Varian Kabel Roll & Meter 1000m',
-        { rollLengthDefault: 1000, idDikunci: 1 }
-      );
-      await conn.query('INSERT IGNORE INTO tipe_nilai (tipe_id, atribut_id, nilai_angka, opsi_id, nilai_teks) VALUES (?, ?, NULL, ?, NULL)', [tipeKbl, attrKonektor, opsiScApc]);
+      const prodUtp = await ensureProduk({
+        jenisId: jenisFiber,
+        nama: 'Kabel UTP LAN Cat6 (Roll 305m) [DEMO]',
+        kategori: 'fast_moving',
+        kategoriBarang: 'Barang Habis Pakai',
+        tipeStok: 'meter',
+        catatan: '[DEMO] Kabel UTP Cat6 indoor/outdoor panjang standar 305m per roll',
+        sumberId: 'otomatis',
+        modeStok: 'roll_meter',
+        prefixId: 'DM-UTP6',
+        rollLengthDefault: 305,
+        idDikunci: 1
+      });
+
+      const prodDropcore = await ensureProduk({
+        jenisId: jenisFiber,
+        nama: 'Dropcore FTTH 1 Core (Roll 1000m) [DEMO]',
+        kategori: 'fast_moving',
+        kategoriBarang: 'Barang Habis Pakai',
+        tipeStok: 'meter',
+        catatan: '[DEMO] Kabel Dropcore 1 Core roll 1000m untuk simulasi Cable Roll & Meter',
+        sumberId: 'otomatis',
+        modeStok: 'roll_meter',
+        prefixId: 'DM-KBL1C',
+        rollLengthDefault: 1000,
+        idDikunci: 1
+      });
 
       const demoBoxes = [
-        { id: 'demo-box-01', kode: 'DEMO-BOX-01', keterangan: '[DEMO] Rak Khusus Simulasi & Pelatihan' },
-        { id: 'demo-box-02', kode: 'DEMO-BOX-02', keterangan: '[DEMO] Box Cadangan Data Demo' }
+        { id: 'demo-box-01', kode: 'DEMO-BOX-01', keterangan: '[DEMO] Rak Utama Simulasi & Perangkat Aktif' },
+        { id: 'demo-box-02', kode: 'DEMO-BOX-02', keterangan: '[DEMO] Rak Aksesoris, Switch & Material Habis Pakai' },
+        { id: 'demo-box-03', kode: 'DEMO-BOX-03', keterangan: '[DEMO] Rak Karantina & Kabel Roll' }
       ];
       for (const b of demoBoxes) {
         const bRows = (await conn.query('SELECT id FROM box WHERE id = ? OR kode = ? LIMIT 1', [b.id, b.kode])) as Array<{ id: string }>;
@@ -1318,21 +1169,27 @@ export class DemoDataService {
       }
 
       const demoItems = [
-        { id: 'demo-item-01', kode_id: 'DEMO-MK-0001', tipe_id: tipeMk, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, req: null, usr: null, li: null, lr: null, rs: null, oa: null },
-        { id: 'demo-item-02', kode_id: 'DEMO-MK-0002', tipe_id: tipeMk, box_id: 'demo-box-01', status: 'dipesan', kondisi: 'Baik', catatan_kondisi: null, req: 'demo-req-02', usr: actor.id, li: null, lr: null, rs: null, oa: null },
-        { id: 'demo-item-03', kode_id: 'DEMO-MK-0003', tipe_id: tipeMk, box_id: 'demo-box-01', status: 'keluar', kondisi: 'Baik', catatan_kondisi: null, req: null, usr: null, li: null, lr: null, rs: null, oa: null },
-        { id: 'demo-item-04', kode_id: 'DEMO-TP-0001', tipe_id: tipeSw, box_id: 'demo-box-02', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, req: null, usr: null, li: null, lr: null, rs: null, oa: null },
-        { id: 'demo-item-05', kode_id: 'DEMO-TP-0002', tipe_id: tipeSw, box_id: 'demo-box-02', status: 'aktif', kondisi: 'Rusak', catatan_kondisi: '[DEMO] Port 3 mati saat uji', req: null, usr: null, li: null, lr: null, rs: null, oa: null },
-        { id: 'demo-item-kbl-01', kode_id: 'DM-KBL1C-0001', tipe_id: tipeKbl, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, req: null, usr: null, li: 1000, lr: 1000, rs: 'UTUH', oa: null },
-        { id: 'demo-item-kbl-02', kode_id: 'DM-KBL1C-0002', tipe_id: tipeKbl, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, req: null, usr: null, li: 1000, lr: 750, rs: 'TERBUKA', oa: oneHourAgoDt }
+        { id: 'demo-item-adp-01', kode_id: 'DM-ADP12-0001', produk_id: prodAdaptor, box_id: 'demo-box-02', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, li: null, lr: null, rs: null, oa: null },
+        { id: 'demo-item-adp-02', kode_id: 'DM-ADP12-0002', produk_id: prodAdaptor, box_id: 'demo-box-02', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, li: null, lr: null, rs: null, oa: null },
+        { id: 'demo-item-onu-01', kode_id: 'FHTT10000001', produk_id: prodOnu, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, li: null, lr: null, rs: null, oa: null },
+        { id: 'demo-item-onu-02', kode_id: 'FHTT10000002', produk_id: prodOnu, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, li: null, lr: null, rs: null, oa: null },
+        { id: 'demo-item-01', kode_id: 'DEMO-MK-0001', produk_id: prodMikrotik, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, li: null, lr: null, rs: null, oa: null },
+        { id: 'demo-item-02', kode_id: 'DEMO-MK-0002', produk_id: prodMikrotik, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baik', catatan_kondisi: '[DEMO] Sudah diuji lab OK', li: null, lr: null, rs: null, oa: null },
+        { id: 'demo-item-03', kode_id: 'DEMO-MK-0003', produk_id: prodMikrotik, box_id: 'demo-box-01', status: 'keluar', kondisi: 'Baik', catatan_kondisi: null, li: null, lr: null, rs: null, oa: null },
+        { id: 'demo-item-06', kode_id: 'DEMO-MK-0004', produk_id: prodMikrotik, box_id: 'demo-box-03', status: 'aktif', kondisi: 'Perlu Perbaikan', catatan_kondisi: '[DEMO] Adaptor longgar / perlu reset ulang', li: null, lr: null, rs: null, oa: null },
+        { id: 'demo-item-04', kode_id: 'DEMO-TP-0001', produk_id: prodSwitch, box_id: 'demo-box-02', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, li: null, lr: null, rs: null, oa: null },
+        { id: 'demo-item-05', kode_id: 'DEMO-TP-0002', produk_id: prodSwitch, box_id: 'demo-box-03', status: 'aktif', kondisi: 'Rusak', catatan_kondisi: '[DEMO] Port 3 mati saat uji', li: null, lr: null, rs: null, oa: null },
+        { id: 'demo-item-utp-01', kode_id: 'DM-UTP6-0001', produk_id: prodUtp, box_id: 'demo-box-03', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, li: 305, lr: 305, rs: 'UTUH', oa: null },
+        { id: 'demo-item-kbl-01', kode_id: 'DM-KBL1C-0001', produk_id: prodDropcore, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baru', catatan_kondisi: null, li: 1000, lr: 1000, rs: 'UTUH', oa: null },
+        { id: 'demo-item-kbl-02', kode_id: 'DM-KBL1C-0002', produk_id: prodDropcore, box_id: 'demo-box-01', status: 'aktif', kondisi: 'Baik', catatan_kondisi: null, li: 1000, lr: 750, rs: 'TERBUKA', oa: oneHourAgoDt }
       ];
       for (const it of demoItems) {
         const iRows = (await conn.query('SELECT id FROM item WHERE id = ? OR kode_id = ? LIMIT 1', [it.id, it.kode_id])) as Array<{ id: string }>;
         if (!iRows || iRows.length === 0) {
           await conn.query(
-            `INSERT INTO item (id, kode_id, tipe_id, box_id, status, kondisi, catatan_kondisi, reserved_for_request_id, reserved_for_user_id, length_initial, length_remaining, roll_status, opened_at, is_demo)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-            [it.id, it.kode_id, it.tipe_id, it.box_id, it.status, it.kondisi, it.catatan_kondisi, it.req, it.usr, it.li, it.lr, it.rs, it.oa]
+            `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at, is_demo)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+            [it.id, it.kode_id, it.produk_id, it.box_id, it.status, it.kondisi, it.catatan_kondisi, it.li, it.lr, it.rs, it.oa]
           );
           created.item++;
         } else {
@@ -1340,166 +1197,24 @@ export class DemoDataService {
         }
       }
 
-      const sjRows = (await conn.query('SELECT tipe_id FROM stok_jumlah WHERE tipe_id = ? AND box_id = ? LIMIT 1', [
-        tipePc,
+      const sjRows = (await conn.query('SELECT produk_id FROM stok_jumlah WHERE produk_id = ? AND box_id = ? LIMIT 1', [
+        prodPatchcord,
         'demo-box-02'
-      ])) as Array<{ tipe_id: number }>;
+      ])) as Array<{ produk_id: number }>;
       if (!sjRows || sjRows.length === 0) {
-        await conn.query('INSERT INTO stok_jumlah (tipe_id, box_id, jumlah, reserved_qty, is_demo) VALUES (?, ?, 25, 5, 1)', [
-          tipePc,
+        await conn.query('INSERT INTO stok_jumlah (produk_id, box_id, jumlah, reserved_qty, is_demo) VALUES (?, ?, 25, 0, 1)', [
+          prodPatchcord,
           'demo-box-02'
         ]);
         created.stok_jumlah++;
       } else {
-        await conn.query('UPDATE stok_jumlah SET is_demo = 1 WHERE tipe_id = ? AND box_id = ?', [tipePc, 'demo-box-02']);
+        await conn.query('UPDATE stok_jumlah SET is_demo = 1 WHERE produk_id = ? AND box_id = ?', [prodPatchcord, 'demo-box-02']);
       }
-
-      const ensureRequest = async (r: {
-        id: string;
-        penyetujuId: string | null;
-        tipeId: number | null;
-        boxId: string | null;
-        kodeId: string | null;
-        jumlah: number;
-        alasan: string;
-        status: string;
-        requestType: string;
-        dibuat: string;
-        diproses?: string | null;
-        takenAt?: string | null;
-        returnedAt?: string | null;
-        returnCondition?: string | null;
-        returnNotes?: string | null;
-        returnBoxId?: string | null;
-        allocatedIds?: string | null;
-        txOutId?: string | null;
-        purchaseName?: string | null;
-        purchasePrice?: number | null;
-      }) => {
-        const rows = (await conn.query('SELECT id FROM request WHERE id = ? LIMIT 1', [r.id])) as Array<{ id: string }>;
-        if (!rows || rows.length === 0) {
-          await conn.query(
-            `INSERT INTO request (
-               id, pemohon_id, penyetuju_id, tipe_id, box_id, kode_id, jumlah, alasan, status,
-               dibuat_pada, diproses_pada, actor_id, recorded_by_id, taken_at, returned_at,
-               return_condition, return_notes, return_box_id, allocated_item_ids, transaction_out_id,
-               request_type, purchase_item_name, purchase_estimated_price, is_demo
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-            [
-              r.id,
-              actor.id,
-              r.penyetujuId,
-              r.tipeId,
-              r.boxId,
-              r.kodeId,
-              r.jumlah,
-              r.alasan,
-              r.status,
-              r.dibuat,
-              r.diproses || null,
-              actor.id,
-              actor.id,
-              r.takenAt || null,
-              r.returnedAt || null,
-              r.returnCondition || null,
-              r.returnNotes || null,
-              r.returnBoxId || null,
-              r.allocatedIds || null,
-              r.txOutId || null,
-              r.requestType,
-              r.purchaseName || null,
-              r.purchasePrice || null
-            ]
-          );
-          created.request++;
-        } else {
-          await conn.query('UPDATE request SET is_demo = 1 WHERE id = ?', [r.id]);
-        }
-      };
-
-      await ensureRequest({
-        id: 'demo-req-01',
-        penyetujuId: null,
-        tipeId: tipeMk,
-        boxId: 'demo-box-01',
-        kodeId: 'DEMO-MK-0001',
-        jumlah: 1,
-        alasan: '[DEMO] Tiket #DEMO-201 - Pemasangan router kantor cabang',
-        status: 'diajukan',
-        requestType: 'ambil',
-        dibuat: oneHourAgoSec
-      });
-      await ensureRequest({
-        id: 'demo-req-02',
-        penyetujuId: actor.id,
-        tipeId: tipeMk,
-        boxId: 'demo-box-01',
-        kodeId: 'DEMO-MK-0002',
-        jumlah: 1,
-        alasan: '[DEMO] Penggantian router pelanggan VIP (Menunggu Pickup)',
-        status: 'disetujui',
-        requestType: 'ambil',
-        dibuat: earlierSec,
-        diproses: oneHourAgoSec,
-        allocatedIds: JSON.stringify(['demo-item-02'])
-      });
-      await ensureRequest({
-        id: 'demo-req-03',
-        penyetujuId: actor.id,
-        tipeId: tipeMk,
-        boxId: 'demo-box-01',
-        kodeId: 'DEMO-MK-0003',
-        jumlah: 1,
-        alasan: '[DEMO] Peminjaman alat troubleshoot jaringan lapangan',
-        status: 'diambil',
-        requestType: 'ambil',
-        dibuat: earlierSec,
-        diproses: earlierSec,
-        takenAt: oneHourAgoDt,
-        allocatedIds: JSON.stringify(['demo-item-03']),
-        txOutId: 'demo-tx-03'
-      });
-      await ensureRequest({
-        id: 'demo-req-04',
-        penyetujuId: null,
-        tipeId: tipeMk,
-        boxId: 'demo-box-01',
-        kodeId: 'DEMO-MK-0003',
-        jumlah: 1,
-        alasan: '[DEMO] Pengajuan pengembalian router setelah selesai pekerjaan',
-        status: 'diajukan',
-        requestType: 'kembalikan',
-        dibuat: nowSec,
-        returnCondition: 'Baik',
-        returnNotes: '[DEMO] Komentar teknisi: unit normal lengkap adaptor',
-        returnBoxId: 'demo-box-01',
-        allocatedIds: JSON.stringify(['demo-item-03']),
-        txOutId: 'demo-req-03'
-      });
-      await ensureRequest({
-        id: 'demo-req-05',
-        penyetujuId: actor.id,
-        tipeId: null,
-        boxId: null,
-        kodeId: null,
-        jumlah: 2,
-        alasan: '[DEMO] Pengajuan pembelian tool cadangan tim lapangan',
-        status: 'selesai',
-        requestType: 'beli',
-        dibuat: earlierSec,
-        diproses: oneHourAgoSec,
-        returnedAt: nowDt,
-        returnCondition: 'Dibeli',
-        returnNotes: '[DEMO] Sudah dibeli & diterima gudang',
-        purchaseName: '[DEMO] Crimping Tool RJ45 Pro',
-        purchasePrice: 250000
-      });
 
       const ensureTx = async (tx: {
         id: string;
         idAktivitas: string;
         aksi: string;
-        requestId?: string | null;
         refType: string;
         refNum: string;
         dest: string;
@@ -1512,12 +1227,12 @@ export class DemoDataService {
         dt: string;
         source?: string | null;
         externalRef?: string | null;
-        cableTipeId?: number | null;
+        cableProdukId?: number | null;
         requestedMeters?: number | null;
         txStatus?: string | null;
         activeTicketKey?: string | null;
         details: Array<{
-          tipeId: number | null;
+          produkId: number | null;
           itemId: string | null;
           kodeId: string | null;
           namaSnapshot: string;
@@ -1531,11 +1246,11 @@ export class DemoDataService {
           await conn.query(
             `INSERT INTO transaksi (
                id, id_aktivitas, aksi, pelaku_id, actor_id, actor_nama,
-               recorded_by_id, recorded_by_nama, is_on_behalf, request_id,
+               recorded_by_id, recorded_by_nama, is_on_behalf,
                reference_type, reference_number, recipient_destination, qty_total,
                tipe_mutasi, box_asal, box_tujuan, catatan, waktu, occurred_at, recorded_at,
-               source, external_ref, cable_tipe_id, requested_meters, deficit_meters, stok_minus, tx_status, active_ticket_key, is_demo
-             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 1)`,
+               source, external_ref, cable_produk_id, requested_meters, deficit_meters, stok_minus, tx_status, active_ticket_key, is_demo
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, 1)`,
             [
               tx.id,
               tx.idAktivitas,
@@ -1545,7 +1260,6 @@ export class DemoDataService {
               actor.name,
               actor.id,
               actor.name,
-              tx.requestId || null,
               tx.refType,
               tx.refNum,
               tx.dest,
@@ -1559,7 +1273,7 @@ export class DemoDataService {
               tx.dt,
               tx.source || null,
               tx.externalRef || null,
-              tx.cableTipeId || null,
+              tx.cableProdukId || null,
               tx.requestedMeters ?? null,
               tx.txStatus || 'AKTIF',
               tx.activeTicketKey || null
@@ -1568,9 +1282,9 @@ export class DemoDataService {
           created.transaksi++;
           for (const d of tx.details) {
             await conn.query(
-              `INSERT INTO transaksi_detail (transaksi_id, tipe_id, item_id, kode_id, nama_snapshot, jumlah, status_sebelum, status_sesudah, is_demo)
+              `INSERT INTO transaksi_detail (transaksi_id, produk_id, item_id, kode_id, nama_snapshot, jumlah, status_sebelum, status_sesudah, is_demo)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-              [tx.id, d.tipeId, d.itemId, d.kodeId, d.namaSnapshot, d.jumlah, d.sebelum, d.sesudah]
+              [tx.id, d.produkId, d.itemId, d.kodeId, d.namaSnapshot, d.jumlah, d.sebelum, d.sesudah]
             );
           }
         } else {
@@ -1585,50 +1299,51 @@ export class DemoDataService {
         refType: 'DEMO_SEED',
         refNum: 'DEMO-INIT-01',
         dest: 'DEMO-BOX-01',
-        qty: 5,
+        qty: 2,
         mutasi: 'MASUK',
         boxTujuan: 'DEMO-BOX-01',
         catatan: '[DEMO] Input stok awal simulasi MikroTik & Switch',
         sec: earlierSec,
         dt: earlierDt,
         details: [
-          { tipeId: tipeMk, itemId: 'demo-item-01', kodeId: 'DEMO-MK-0001', namaSnapshot: 'MikroTik RB750Gr3 [DEMO] - Gigabit / 5Port', jumlah: 1, sebelum: null, sesudah: 'aktif' },
-          { tipeId: tipeSw, itemId: 'demo-item-04', kodeId: 'DEMO-TP-0001', namaSnapshot: 'Switch TP-Link TL-SG108 [DEMO] - Gigabit / 8Port', jumlah: 1, sebelum: null, sesudah: 'aktif' }
+          { produkId: prodMikrotik, itemId: 'demo-item-01', kodeId: 'DEMO-MK-0001', namaSnapshot: 'MikroTik RB750Gr3 [DEMO]', jumlah: 1, sebelum: null, sesudah: 'aktif' },
+          { produkId: prodSwitch, itemId: 'demo-item-04', kodeId: 'DEMO-TP-0001', namaSnapshot: 'Switch TP-Link TL-SG108 [DEMO]', jumlah: 1, sebelum: null, sesudah: 'aktif' }
         ]
       });
       await ensureTx({
         id: 'demo-tx-02',
         idAktivitas: 'AKT-DEMO-0002',
-        aksi: 'setujui_request',
-        requestId: 'demo-req-02',
-        refType: 'REQUEST_APPROVE',
-        refNum: 'demo-req-02',
-        dest: 'DEMO-BOX-01',
+        aksi: 'barang_keluar_item',
+        refType: 'DEMO_FIELD',
+        refNum: 'DEMO-OUT-01',
+        dest: actor.name,
         qty: 1,
-        mutasi: 'SYSTEM',
-        catatan: '[DEMO] Persetujuan & reservasi DEMO-MK-0002 untuk Request demo',
+        mutasi: 'KELUAR',
+        boxAsal: 'DEMO-BOX-01',
+        catatan: '[DEMO] Pengeluaran unit MikroTik DEMO-MK-0003 ke teknisi lapangan',
         sec: oneHourAgoSec,
         dt: oneHourAgoDt,
         details: [
-          { tipeId: tipeMk, itemId: 'demo-item-02', kodeId: 'DEMO-MK-0002', namaSnapshot: 'MikroTik RB750Gr3 [DEMO] - Gigabit / 5Port', jumlah: 1, sebelum: 'aktif', sesudah: 'dipesan' }
+          { produkId: prodMikrotik, itemId: 'demo-item-03', kodeId: 'DEMO-MK-0003', namaSnapshot: 'MikroTik RB750Gr3 [DEMO]', jumlah: 1, sebelum: 'aktif', sesudah: 'keluar' }
         ]
       });
       await ensureTx({
         id: 'demo-tx-03',
         idAktivitas: 'AKT-DEMO-0003',
-        aksi: 'ambil_request',
-        requestId: 'demo-req-03',
-        refType: 'REQUEST_PICKUP',
-        refNum: 'demo-req-03',
-        dest: actor.name,
-        qty: 1,
-        mutasi: 'KELUAR',
-        boxAsal: 'DEMO-BOX-01',
-        catatan: '[DEMO] Penyerahan alat DEMO-MK-0003 ke teknisi lapangan',
-        sec: oneHourAgoSec,
-        dt: oneHourAgoDt,
+        aksi: 'tambah_stok_kabel',
+        refType: 'DEMO_CABLE_IN',
+        refNum: 'DEMO-IN-KBL',
+        dest: 'DEMO-BOX-01',
+        qty: 2,
+        mutasi: 'MASUK',
+        boxTujuan: 'DEMO-BOX-01',
+        cableProdukId: prodDropcore,
+        catatan: '[DEMO] Terima 2 Roll kabel Dropcore (2000 m) ke DEMO-BOX-01',
+        sec: earlierSec,
+        dt: earlierDt,
         details: [
-          { tipeId: tipeMk, itemId: 'demo-item-03', kodeId: 'DEMO-MK-0003', namaSnapshot: 'MikroTik RB750Gr3 [DEMO] - Gigabit / 5Port', jumlah: 1, sebelum: 'dipesan', sesudah: 'keluar' }
+          { produkId: prodDropcore, itemId: 'demo-item-kbl-01', kodeId: 'DM-KBL1C-0001', namaSnapshot: 'Dropcore FTTH 1 Core (Roll 1000m) [DEMO]', jumlah: 1, sebelum: null, sesudah: 'UTUH (1000 m)' },
+          { produkId: prodDropcore, itemId: 'demo-item-kbl-02', kodeId: 'DM-KBL1C-0002', namaSnapshot: 'Dropcore FTTH 1 Core (Roll 1000m) [DEMO]', jumlah: 1, sebelum: null, sesudah: 'UTUH (1000 m)' }
         ]
       });
       await ensureTx({
@@ -1645,7 +1360,7 @@ export class DemoDataService {
         sec: nowSec,
         dt: nowDt,
         details: [
-          { tipeId: tipePc, itemId: null, kodeId: 'DM-PCAPC', namaSnapshot: 'Patchcord Fiber Optik [DEMO] - SC/APC 3m', jumlah: 2, sebelum: 'aktif', sesudah: 'keluar' }
+          { produkId: prodPatchcord, itemId: null, kodeId: 'DM-PCAPC', namaSnapshot: 'Patchcord Fiber Optik SC/APC 3m [DEMO]', jumlah: 2, sebelum: 'aktif', sesudah: 'keluar' }
         ]
       });
       await ensureTx({
@@ -1663,16 +1378,16 @@ export class DemoDataService {
         dt: oneHourAgoDt,
         source: 'TICKET',
         externalRef: 'DEMO-KBL-001',
-        cableTipeId: tipeKbl,
+        cableProdukId: prodDropcore,
         requestedMeters: 250,
         txStatus: 'AKTIF',
-        activeTicketKey: `DEMO-KBL-001::${tipeKbl}`,
+        activeTicketKey: `DEMO-KBL-001::${prodDropcore}`,
         details: [
           {
-            tipeId: tipeKbl,
+            produkId: prodDropcore,
             itemId: 'demo-item-kbl-02',
             kodeId: 'DM-KBL1C-0002',
-            namaSnapshot: 'Dropcore FTTH 1 Core [DEMO] - Precon / Roll 1000m [DEMO]',
+            namaSnapshot: 'Dropcore FTTH 1 Core (Roll 1000m) [DEMO]',
             jumlah: 250,
             sebelum: 'UTUH (1000 m)',
             sesudah: 'TERBUKA (750 m)'
@@ -1712,7 +1427,7 @@ export class DemoDataService {
         source: 'SIMULATOR',
         activityIds: ['AKT-DEMO-0004'],
         processedItems: [
-          { sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik [DEMO] - SC/APC 3m', deductedQty: 2, remainingQty: 20, unit: 'pcs', boxKode: 'DEMO-BOX-02' }
+          { sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik SC/APC 3m [DEMO]', deductedQty: 2, remainingQty: 25, unit: 'pcs', boxKode: 'DEMO-BOX-02' }
         ],
         message: '[DEMO] Stok tiket DEMO-TIKET-001 berhasil dipotong otomatis.'
       });
@@ -1771,7 +1486,7 @@ export class DemoDataService {
           keyName: null,
           actorName: actor.name,
           actId: 'AKT-DEMO-0004',
-          itemsJson: JSON.stringify([{ sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik [DEMO] - SC/APC 3m', quantity: 2, remainingQty: 20, unit: 'pcs', boxKode: 'DEMO-BOX-02' }]),
+          itemsJson: JSON.stringify([{ sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik SC/APC 3m [DEMO]', quantity: 2, remainingQty: 25, unit: 'pcs', boxKode: 'DEMO-BOX-02' }]),
           msg: '[DEMO] Auto-deduct simulasi tiket DEMO-TIKET-001 berhasil.'
         },
         {
@@ -1785,7 +1500,7 @@ export class DemoDataService {
           keyName: 'Demo Helpdesk Sandbox [DEMO]',
           actorName: null,
           actId: 'AKT-DEMO-0004',
-          itemsJson: JSON.stringify([{ sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik [DEMO] - SC/APC 3m', quantity: 2, remainingQty: 20, unit: 'pcs', boxKode: 'DEMO-BOX-02' }]),
+          itemsJson: JSON.stringify([{ sku: 'DM-PCAPC', name: 'Patchcord Fiber Optik SC/APC 3m [DEMO]', quantity: 2, remainingQty: 25, unit: 'pcs', boxKode: 'DEMO-BOX-02' }]),
           msg: '[DEMO] Replay idempoten terdeteksi; stok tidak dipotong dua kali.'
         },
         {
@@ -1799,7 +1514,7 @@ export class DemoDataService {
           keyName: 'Demo Helpdesk Sandbox [DEMO]',
           actorName: actor.name,
           actId: 'AKT-DEMO-0005',
-          itemsJson: JSON.stringify([{ sku: 'DM-KBL1C', name: 'Dropcore FTTH 1 Core [DEMO] - Precon / Roll 1000m [DEMO]', quantity: 250, remainingQty: 1750, unit: 'meter' }]),
+          itemsJson: JSON.stringify([{ sku: 'DM-KBL1C', name: 'Dropcore FTTH 1 Core (Roll 1000m) [DEMO]', quantity: 250, remainingQty: 1750, unit: 'meter' }]),
           msg: '[DEMO] Pemakaian kabel tiket "DEMO-KBL-001" (250 m) berhasil dicatat.'
         }
       ];
@@ -1871,12 +1586,9 @@ export class DemoDataService {
       atribut: Math.max(0, beforeCounts.demo.atribut - afterCounts.demo.atribut),
       atribut_opsi: Math.max(0, beforeCounts.demo.atribut_opsi - afterCounts.demo.atribut_opsi),
       produk: Math.max(0, beforeCounts.demo.produk - afterCounts.demo.produk),
-      tipe: Math.max(0, beforeCounts.demo.tipe - afterCounts.demo.tipe),
-      tipe_nilai: Math.max(0, beforeCounts.demo.tipe_nilai - afterCounts.demo.tipe_nilai),
       box: Math.max(0, beforeCounts.demo.box - afterCounts.demo.box),
       item: Math.max(0, beforeCounts.demo.item - afterCounts.demo.item),
       stok_jumlah: Math.max(0, beforeCounts.demo.stok_jumlah - afterCounts.demo.stok_jumlah),
-      request: Math.max(0, beforeCounts.demo.request - afterCounts.demo.request),
       transaksi: Math.max(0, beforeCounts.demo.transaksi - afterCounts.demo.transaksi),
       transaksi_detail: Math.max(0, beforeCounts.demo.transaksi_detail - afterCounts.demo.transaksi_detail),
       cable_usage_entries: Math.max(0, beforeCounts.demo.cable_usage_entries - afterCounts.demo.cable_usage_entries),
@@ -1903,7 +1615,6 @@ export class DemoDataService {
 
     const demoJenisIds = new Set<number>();
     const demoAttrIds = new Set<number>();
-    const demoTipeIds = new Set<number>();
     const demoItemIds = new Set<string>();
     const demoTxIds = new Set<string>();
     const demoApiKeyIds = new Set<string>();
@@ -1913,9 +1624,6 @@ export class DemoDataService {
     }
     for (const [id, a] of memoryStore.atribut.entries()) {
       if (demoJenisIds.has(Number(a.jenis_id))) demoAttrIds.add(Number(id));
-    }
-    for (const [id, t] of memoryStore.tipe.entries()) {
-      if (isDemo(t)) demoTipeIds.add(Number(id));
     }
     for (const [id, it] of memoryStore.item_v2.entries()) {
       if (isDemo(it)) demoItemIds.add(String(id));
@@ -1951,22 +1659,11 @@ export class DemoDataService {
     for (const id of demoTxIds) {
       memoryStore.transaksi_v2.delete(id);
     }
-    for (const [id, r] of memoryStore.request.entries()) {
-      if (isDemo(r)) memoryStore.request.delete(id);
-    }
     for (const id of demoItemIds) {
       memoryStore.item_v2.delete(id);
     }
     for (const [key, sj] of memoryStore.stok_jumlah.entries()) {
       if (isDemo(sj)) memoryStore.stok_jumlah.delete(key);
-    }
-    for (const [key, tn] of memoryStore.tipe_nilai.entries()) {
-      if (demoTipeIds.has(Number(tn.tipe_id)) || demoAttrIds.has(Number(tn.atribut_id))) {
-        memoryStore.tipe_nilai.delete(key);
-      }
-    }
-    for (const id of demoTipeIds) {
-      memoryStore.tipe.delete(id);
     }
     for (const [id, p] of memoryStore.produk.entries()) {
       if (isDemo(p)) memoryStore.produk.delete(id);
@@ -1987,7 +1684,6 @@ export class DemoDataService {
 
   private static async cleanMariaDbDemo(): Promise<void> {
     await runTransaction(async (conn) => {
-      // 1. Ticket Integration logs, idempotency, consumptions & keys
       await conn.query(
         'DELETE FROM ticket_integration_logs WHERE COALESCE(is_demo, 0) = 1 OR api_key_id IN (SELECT id FROM api_keys WHERE COALESCE(is_demo, 0) = 1)'
       );
@@ -1997,7 +1693,6 @@ export class DemoDataService {
       await conn.query('DELETE FROM ticket_consumptions WHERE COALESCE(is_demo, 0) = 1');
       await conn.query('DELETE FROM api_keys WHERE COALESCE(is_demo, 0) = 1');
 
-      // 2. Cable usage entries + Ledger details & headers
       await conn.query(
         `DELETE FROM cable_usage_entries
          WHERE COALESCE(is_demo, 0) = 1
@@ -2009,16 +1704,9 @@ export class DemoDataService {
       );
       await conn.query('DELETE FROM transaksi WHERE COALESCE(is_demo, 0) = 1');
 
-      // 3. Requests & Stock
-      await conn.query('DELETE FROM request WHERE COALESCE(is_demo, 0) = 1');
       await conn.query('DELETE FROM item WHERE COALESCE(is_demo, 0) = 1');
       await conn.query('DELETE FROM stok_jumlah WHERE COALESCE(is_demo, 0) = 1');
 
-      // 4. Catalog v2 (FK-safe bottom-up order: tipe_nilai -> tipe -> produk -> atribut_opsi -> atribut -> jenis)
-      await conn.query(
-        'DELETE FROM tipe_nilai WHERE tipe_id IN (SELECT id FROM tipe WHERE COALESCE(is_demo, 0) = 1)'
-      );
-      await conn.query('DELETE FROM tipe WHERE COALESCE(is_demo, 0) = 1');
       await conn.query('DELETE FROM produk WHERE COALESCE(is_demo, 0) = 1');
       await conn.query(
         'DELETE FROM atribut_opsi WHERE atribut_id IN (SELECT a.id FROM atribut a JOIN jenis j ON a.jenis_id = j.id WHERE COALESCE(j.is_demo, 0) = 1)'
@@ -2028,7 +1716,6 @@ export class DemoDataService {
       );
       await conn.query('DELETE FROM jenis WHERE COALESCE(is_demo, 0) = 1');
 
-      // 5. Storage Boxes
       await conn.query('DELETE FROM box WHERE COALESCE(is_demo, 0) = 1');
     });
   }

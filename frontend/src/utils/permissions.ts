@@ -47,14 +47,14 @@ export const FEATURE_CATALOG: FeatureDefinition[] = [
   {
     key: 'catalog_view',
     label: 'Lihat Katalog Data Barang',
-    description: 'Melihat daftar kategori, produk, varian tipe, box penyimpanan, dan stok.',
+    description: 'Melihat daftar kategori, produk, box penyimpanan, dan stok.',
     category: 'Operasional & Katalog',
     defaultRoles: ['developer', 'admin', 'technician']
   },
   {
     key: 'catalog_manage',
     label: 'Kelola Katalog (Tambah / Edit / Hapus)',
-    description: 'Membuat, mengubah, dan menghapus Kategori, Atribut, Produk, Tipe, dan Box.',
+    description: 'Membuat, mengubah, dan menghapus Kategori, Atribut, Produk, dan Box.',
     category: 'Operasional & Katalog',
     defaultRoles: ['developer', 'admin']
   },

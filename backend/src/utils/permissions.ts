@@ -1,10 +1,10 @@
 /**
  * Centralized Role-Based Access Control (RBAC) & Per-Account Feature Slider Catalog
- * FieldOps IT Inventory v1.2.8
+ * FieldOps IT Inventory v1.4.0
  *
  * Canonical Roles (3 Roles):
  * - developer : Core engineer & full system control (incl. WA Gateways, Feature Toggles, System Setup)
- * - admin     : Merged Admin + Admin Gudang (Gudang, Request, Katalog, User Admin/Teknisi, WA Alert penerima/ambang, Pola SN)
+ * - admin     : Merged Admin + Admin Gudang (Gudang, Katalog, User Admin/Teknisi, WA Alert penerima/ambang, Pola SN)
  * - technician: Operational field technician
  */
 
@@ -58,14 +58,14 @@ export const FEATURE_CATALOG: FeatureDefinition[] = [
   {
     key: 'catalog_view',
     label: 'Lihat Katalog Data Barang',
-    description: 'Melihat daftar kategori, produk, varian tipe, box penyimpanan, dan stok.',
+    description: 'Melihat daftar kategori, produk, box penyimpanan, dan rincian stok per kondisi.',
     category: 'Operasional & Katalog',
     defaultRoles: ['developer', 'admin', 'technician']
   },
   {
     key: 'catalog_manage',
     label: 'Kelola Katalog (Tambah / Edit / Hapus)',
-    description: 'Membuat, mengubah, dan menghapus Kategori, Atribut, Produk, Tipe, dan Box.',
+    description: 'Membuat, mengubah, dan menghapus Kategori, Atribut, Produk, dan Box.',
     category: 'Operasional & Katalog',
     defaultRoles: ['developer', 'admin']
   },

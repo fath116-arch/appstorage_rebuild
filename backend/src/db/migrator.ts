@@ -30,7 +30,8 @@ const MIGRATION_FILES = [
   '16_v1211_ticket_integration_enhancements.sql',
   '16_v1211_ticket_idempotency.sql',
   '17_v1310_cable_roll_meter.sql',
-  '18_v1315_demo_mode_isolation.sql'
+  '18_v1315_demo_mode_isolation.sql',
+  '19_v140_remove_tipe_variant.sql'
 ];
 
 /**
@@ -75,12 +76,45 @@ export function splitSqlStatements(sql: string): string[] {
 }
 
 /**
- * Menjalankan migrasi SQL berurutan
+ * Menjalankan migrasi SQL berurutan (idempoten, mencatat histori di _schema_migrations)
  */
 export async function runMigrations(dbPool: mysql.Pool): Promise<void> {
   const migrationsDir = path.join(__dirname, 'migrations');
 
+  await dbPool.query(`
+    CREATE TABLE IF NOT EXISTS _schema_migrations (
+      name VARCHAR(120) PRIMARY KEY,
+      applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  const [appliedRows] = await dbPool.query('SELECT name FROM _schema_migrations');
+  const appliedSet = new Set<string>(
+    Array.isArray(appliedRows) ? appliedRows.map((r: any) => String(r.name)) : []
+  );
+
+  // Deteksi jika DB sudah berada di skema v1.4.0 sebelum _schema_migrations dibuat
+  const [tipeTableRows] = await dbPool.query("SHOW TABLES LIKE 'tipe'");
+  const hasTipeTable = Array.isArray(tipeTableRows) && tipeTableRows.length > 0;
+  let hasProdukModeStok = false;
+  try {
+    const [colRows] = await dbPool.query("SHOW COLUMNS FROM produk LIKE 'mode_stok'");
+    hasProdukModeStok = Array.isArray(colRows) && colRows.length > 0;
+  } catch {
+    hasProdukModeStok = false;
+  }
+  const alreadyV140 = !hasTipeTable && hasProdukModeStok;
+
   for (const file of MIGRATION_FILES) {
+    if (appliedSet.has(file)) {
+      continue;
+    }
+
+    if (alreadyV140 && file <= '19_v140_remove_tipe_variant.sql') {
+      await dbPool.query('INSERT IGNORE INTO _schema_migrations (name) VALUES (?)', [file]);
+      continue;
+    }
+
     const filePath = path.join(migrationsDir, file);
     if (!fs.existsSync(filePath)) continue;
 
@@ -92,17 +126,19 @@ export async function runMigrations(dbPool: mysql.Pool): Promise<void> {
         await dbPool.query(statement);
       } catch (e: unknown) {
         const message = getErrorMessage(e, '');
-        // Ignore index already exists error or fk already dropped error
         if (
           !message.includes('Duplicate key name') &&
           !message.includes('Duplicate column name') &&
           !message.includes("Can't DROP") &&
-          !message.includes('check that column/key exists')
+          !message.includes('check that column/key exists') &&
+          !message.includes('Duplicate foreign key constraint')
         ) {
           console.warn(`[Migration Warning] ${file}: ${message}`);
         }
       }
     }
+
+    await dbPool.query('INSERT IGNORE INTO _schema_migrations (name) VALUES (?)', [file]);
     console.log(`[FieldOps Migration] Berhasil menjalankan: ${file}`);
   }
 }

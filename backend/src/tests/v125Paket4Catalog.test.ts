@@ -1,12 +1,11 @@
 /**
- * Test Suite: FieldOps v1.2.5 Paket 4 (Katalog dan Produk: Storage Box, Tipe Stok, Kategori Barang, Kondisi Item)
+ * Test Suite: FieldOps Paket 4 Katalog & Kondisi Item (v1.4.0 Produk-Only)
  * Lokasi: backend/src/tests/v125Paket4Catalog.test.ts
  */
 
-import { executeQuery, initDatabase, memoryStore } from '../db/database';
+import { executeQuery, initDatabase } from '../db/database';
 import { CatalogService } from '../services/catalogService';
 import { StockService } from '../services/stockService';
-import crypto from 'crypto';
 
 interface TestResult {
   name: string;
@@ -30,17 +29,15 @@ async function test(name: string, fn: () => Promise<void>) {
 
 async function runTestSuite() {
   console.log('================================================================');
-  console.log(' RUNNING TESTS: FieldOps v1.2.5 Paket 4 (Katalog & Kondisi)');
+  console.log(' RUNNING TESTS: FieldOps Paket 4 (Katalog Produk & Kondisi v1.4.0)');
   console.log('================================================================\n');
 
-  // 1. Setup Database & Migrations
-  await test('Migrasi 08_v125_paket4_schema.sql dijalankan tanpa error', async () => {
-    await initDatabase();
+  await test('Inisialisasi database dan skema v1.4.0 berjalan tanpa error', async () => {
+    await initDatabase({ forceMemory: true });
   });
 
   const testUserId = `user-tester-${Date.now()}`;
 
-  // Buat User & Box pengujian
   await executeQuery(
     `INSERT INTO users (id, username, name, email, role, department, password_hash, salt, status)
      VALUES (?, ?, ?, ?, 'admin', 'IT', 'dummyhash', 'dummysalt', 'ACTIVE')`,
@@ -50,26 +47,14 @@ async function runTestSuite() {
   const testBox = await StockService.createBox('BOX-PKT4', 'Box Pengujian Paket 4', testUserId);
   const testBoxId = testBox.id;
 
-  // Buat Jenis & Atribut pengujian
   const jenis = await CatalogService.createJenis({
     nama: `Jenis P4 ${Date.now()}`,
     sumber_id_bawaan: 'manual',
-    atributs: [
-      {
-        kode: 'warna',
-        nama: 'Warna',
-        tipe_isian: 'pilihan',
-        opsi: ['Hitam', 'Putih', 'Biru'],
-        masuk_nama: true,
-        wajib: true,
-        urutan: 1
-      }
-    ]
+    atributs: []
   }, testUserId);
 
   // 2. Test Nilai Default Produk Lama
-  await test('Produk lama memiliki nilai default kategori_barang dan tipe_stok', async () => {
-    // Simulasi insert produk lama tanpa kolom baru
+  await test('Produk memiliki nilai default kategori_barang dan tipe_stok', async () => {
     const legacyProdRes = await executeQuery<any>(
       `INSERT INTO produk (jenis_id, nama, kategori, catatan, aktif, dibuat_oleh)
        VALUES (?, ?, 'fast_moving', 'Legacy product', 1, ?)`,
@@ -88,15 +73,17 @@ async function runTestSuite() {
     }
   });
 
-  // 3. Test Buat Produk Baru dengan Kategori Barang 'Alat' dan Tipe Stok 'roll'
-  let newProdId: number = 0;
-  await test('Pembuatan produk baru dengan kategori_barang Alat dan tipe_stok roll', async () => {
+  // 3. Test Buat Produk Baru dengan Kategori Barang 'Alat' dan Tipe Stok 'pcs'
+  let newProdId = 0;
+  await test('Pembuatan produk baru dengan kategori_barang Alat dan sumber_id manual', async () => {
     const prod = await CatalogService.createProduk({
       jenis_id: jenis.id,
       nama: 'Tang Crimping RJ45 Pro',
       kategori: 'fast_moving',
       kategori_barang: 'Alat',
-      tipe_stok: 'roll',
+      tipe_stok: 'pcs',
+      sumber_id: 'manual',
+      mode_stok: 'per_id',
       catatan: 'Toolkit teknisi lapangan'
     }, testUserId);
 
@@ -104,8 +91,8 @@ async function runTestSuite() {
     if (prod.kategori_barang !== 'Alat') {
       throw new Error(`Expected kategori_barang 'Alat', got '${prod.kategori_barang}'`);
     }
-    if (prod.tipe_stok !== 'roll') {
-      throw new Error(`Expected tipe_stok 'roll', got '${prod.tipe_stok}'`);
+    if (prod.tipe_stok !== 'pcs') {
+      throw new Error(`Expected tipe_stok 'pcs', got '${prod.tipe_stok}'`);
     }
   });
 
@@ -130,36 +117,19 @@ async function runTestSuite() {
     if (!Array.isArray(suggestions) || suggestions.length === 0) {
       throw new Error('Suggestions harus berupa array non-kosong');
     }
-    if (!suggestions.includes('roll')) {
-      throw new Error("Suggestions harus memuat 'roll' yang baru saja digunakan");
+    if (!suggestions.includes('pcs')) {
+      throw new Error("Suggestions harus memuat 'pcs' yang baru saja digunakan");
     }
   });
 
-  // 6. Test Input Item dengan Kondisi
-  let tipeId: number = 0;
-  let itemBaikId: string = '';
-  let itemRusakId: string = '';
+  // 6. Test Input Item dengan Kondisi langsung ke Produk
+  let itemBaikId = '';
+  let itemRusakId = '';
 
-  await test('Input item fisik dengan kondisi Baru dan Baik', async () => {
-    const warnaAttr = jenis.atributs!.find(a => a.kode.toLowerCase() === 'warna')!;
-    const opsiHitam = warnaAttr.opsi!.find(o => o.nilai === 'Hitam')!;
-
-    const tipe = await CatalogService.createTipe({
-      produk_id: newProdId,
-      sumber_id: 'manual',
-      nilai_atribut: [
-        {
-          atribut_id: warnaAttr.id,
-          opsi_id: opsiHitam.id
-        }
-      ]
-    }, testUserId);
-    tipeId = tipe.id;
-
-    // Input item 1: Kondisi Baru
+  await test('Input item fisik dengan kondisi Baru dan Baik langsung pada Produk', async () => {
     const kodeItem1 = `SN-PKT4-01-${Date.now()}`;
-    const res1 = await StockService.inputStokItemSingle({
-      tipe_id: tipeId,
+    await StockService.inputStokItemSingle({
+      produk_id: newProdId,
       box_id: testBoxId,
       kode_id: kodeItem1,
       user_id: testUserId,
@@ -168,10 +138,9 @@ async function runTestSuite() {
     });
     itemBaikId = kodeItem1;
 
-    // Input item 2: Kondisi Baik
     const kodeItem2 = `SN-PKT4-02-${Date.now()}`;
-    const res2 = await StockService.inputStokItemSingle({
-      tipe_id: tipeId,
+    await StockService.inputStokItemSingle({
+      produk_id: newProdId,
       box_id: testBoxId,
       kode_id: kodeItem2,
       user_id: testUserId,
@@ -185,8 +154,8 @@ async function runTestSuite() {
     }
   });
 
-  // 7. Test Ubah Kondisi Item & Pencatatan Audit Log
-  await test('StockService.updateKondisiItem memperbarui kondisi ke Rusak dan mencatat audit log', async () => {
+  // 7. Test Ubah Kondisi Item
+  await test('StockService.updateKondisiItem memperbarui kondisi ke Rusak dan mencatat catatan_kondisi', async () => {
     const updateRes = await StockService.updateKondisiItem({
       itemId: itemRusakId,
       kondisi: 'Rusak',
@@ -207,25 +176,27 @@ async function runTestSuite() {
     }
   });
 
-  // 8. Test Item Rusak Tidak Dihitung Sebagai Stok Tersedia
-  await test('Item berstatus Rusak tidak dihitung sebagai stok tersedia', async () => {
-    const tipeDetail = await CatalogService.getTipeById(tipeId);
-    if (!tipeDetail) throw new Error('Tipe tidak ditemukan');
+  // 8. Test Item Rusak Tidak Dihitung Sebagai Stok Tersedia pada Produk
+  await test('Item berstatus Rusak tidak dihitung sebagai stok tersedia dan masuk kelompok stok_rusak', async () => {
+    const prodDetail = await CatalogService.getProdukById(newProdId);
+    if (!prodDetail) throw new Error('Produk tidak ditemukan');
 
-    // Total ada 2 item, tapi 1 Rusak -> stok_total = 2, stok_tersedia = 1, stok_rusak = 1
-    if (tipeDetail.stok_total !== 2) {
-      throw new Error(`Expected stok_total = 2, got ${tipeDetail.stok_total}`);
+    if (prodDetail.stok_total !== 2) {
+      throw new Error(`Expected stok_total = 2, got ${prodDetail.stok_total}`);
     }
-    if (tipeDetail.stok_tersedia !== 1) {
-      throw new Error(`Expected stok_tersedia = 1 (exclude Rusak), got ${tipeDetail.stok_tersedia}`);
+    if (prodDetail.stok_tersedia !== 1) {
+      throw new Error(`Expected stok_tersedia = 1 (exclude Rusak), got ${prodDetail.stok_tersedia}`);
     }
-    if (tipeDetail.stok_rusak !== 1) {
-      throw new Error(`Expected stok_rusak = 1, got ${tipeDetail.stok_rusak}`);
+    if (prodDetail.stok_baru_normal !== 1) {
+      throw new Error(`Expected stok_baru_normal = 1, got ${prodDetail.stok_baru_normal}`);
+    }
+    if (prodDetail.stok_rusak !== 1) {
+      throw new Error(`Expected stok_rusak = 1, got ${prodDetail.stok_rusak}`);
     }
   });
 
-  // 9. Test Barang Keluar & Restore Item dari Arsip dengan Input Kondisi Baru
-  await test('StockService.barangKeluarSingle + restoreItemFromArchive menerima kondisi dan catatan_kondisi saat dikembalikan ke stok aktif', async () => {
+  // 9. Test Barang Keluar & Restore Item dari Arsip dengan Kondisi
+  await test('StockService.barangKeluarSingle + restoreItemFromArchive menyimpan kondisi & catatan', async () => {
     const outRes = await StockService.barangKeluarSingle({
       kodeId: itemBaikId,
       userId: testUserId,
@@ -260,22 +231,20 @@ async function runTestSuite() {
     }
   });
 
-  // 13. Test Isi Storage Box Mendukung Campuran Berbagai Produk & Menampilkan Kondisi
-  await test('StockService.getBoxContents menampilkan campuran produk beserta kondisi itemnya', async () => {
+  // 10. Test Isi Storage Box 1-Level per Produk
+  await test('StockService.getBoxContents menampilkan daftar produk beserta kondisi itemnya', async () => {
     const contents = await StockService.getBoxContents(testBoxId);
     if (!contents || !contents.contents) {
       throw new Error('Gagal mengambil isi box');
     }
 
     let foundItem = false;
-    for (const [prodName, tipes] of Object.entries(contents.contents)) {
-      for (const [tName, tObj] of Object.entries(tipes as any)) {
-        for (const it of (tObj as any).items) {
-          if (it.kode_id === itemRusakId) {
-            foundItem = true;
-            if (it.kondisi !== 'Rusak') {
-              throw new Error(`Kondisi item di isi box harus 'Rusak', didapat: ${it.kondisi}`);
-            }
+    for (const [, prodObj] of Object.entries(contents.contents)) {
+      for (const it of (prodObj as any).items || []) {
+        if (it.kode_id === itemRusakId) {
+          foundItem = true;
+          if (it.kondisi !== 'Rusak') {
+            throw new Error(`Kondisi item di isi box harus 'Rusak', didapat: ${it.kondisi}`);
           }
         }
       }

@@ -1,6 +1,6 @@
 /**
  * Catalog Browse Categories Tab (Jelajah Kategori & Pakai untuk Tiket)
- * FieldOps IT - Sub-tab Kategori
+ * FieldOps IT v1.4.0 — Sub-tab Kategori (Produk-Only Model)
  * Mendukung Mode Data Display (Kartu, Tabel Padat, Daftar Ringkas) & Batch Data (10, 25, 50, 100)
  */
 
@@ -17,7 +17,8 @@ import {
   ArrowRightLeft,
   Sliders
 } from 'lucide-react';
-import { Jenis, Produk, Tipe } from '../../services/catalogApi';
+import { Jenis, Produk } from '../../services/catalogApi';
+import { ConditionGroupTab } from '../../services/stockApi';
 import { useInventory } from '../../context/InventoryContext';
 import {
   CatalogDisplayToolbar,
@@ -30,8 +31,8 @@ interface CatalogBrowseCategoriesTabProps {
   categories: Jenis[];
   products: Produk[];
   canManageCatalog?: boolean;
-  onOpenTypeDetail: (tipe: Tipe) => void;
-  onOpenStockOut?: (tipe: Tipe) => void;
+  onOpenProductDetail: (prod: Produk, initialTab?: ConditionGroupTab) => void;
+  onOpenStockOut?: (prod: Produk) => void;
   onDeleteCategory?: (cat: Jenis) => void;
   onMoveProduct?: (prod: Produk) => void;
   onOpenManageCategoryMembers?: (cat: Jenis) => void;
@@ -41,7 +42,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
   categories,
   products,
   canManageCatalog = false,
-  onOpenTypeDetail,
+  onOpenProductDetail,
   onOpenStockOut,
   onDeleteCategory,
   onMoveProduct,
@@ -58,36 +59,32 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
     prodDisplay.resetPage();
   }, [searchQuery, selectedCategoryId, catDisplay.resetPage, prodDisplay.resetPage]);
 
-  // Hitung jumlah produk dan total varian per kategori
   const categoriesWithStats = useMemo(() => {
     return categories.map((cat) => {
       const catProducts = products.filter(
-        (p) => p.jenis_id === cat.id || (p as any).kategori_id === cat.id
+        (p) => p.jenis_id === cat.id || p.kategori_id === cat.id
       );
 
       let totalStock = 0;
-      let totalVariants = 0;
       let hasLowStock = false;
       let allOutOfStock = catProducts.length > 0;
 
       for (const p of catProducts) {
-        totalStock += Number(p.total_stok || 0);
-        totalVariants += Number(p.total_tipe || (p.tipes ? p.tipes.length : 0));
+        const avail = Number(p.stok_tersedia ?? p.total_stok ?? 0);
+        totalStock += avail;
         if (p.status_stok === 'menipis') hasLowStock = true;
-        if (p.total_stok && p.total_stok > 0) allOutOfStock = false;
+        if (avail > 0) allOutOfStock = false;
       }
 
       return {
         ...cat,
         productCount: catProducts.length,
-        variantCount: totalVariants,
         totalStock,
         status: allOutOfStock ? 'habis' : hasLowStock ? 'menipis' : 'aman',
       };
     });
   }, [categories, products]);
 
-  // Filter kategori berdasarkan pencarian
   const filteredCategories = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return categoriesWithStats;
@@ -103,7 +100,6 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
     [filteredCategories, catDisplay.page, catDisplay.batchSize]
   );
 
-  // Produk di kategori yang sedang dipilih
   const activeCategory = useMemo(() => {
     if (selectedCategoryId === null) return null;
     return categoriesWithStats.find((c) => c.id === selectedCategoryId) || null;
@@ -113,12 +109,12 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
     if (!selectedCategoryId) return [];
     const q = searchQuery.trim().toLowerCase();
     return products.filter((p) => {
-      const matchesCategory = p.jenis_id === selectedCategoryId || (p as any).kategori_id === selectedCategoryId;
+      const matchesCategory = p.jenis_id === selectedCategoryId || p.kategori_id === selectedCategoryId;
       if (!matchesCategory) return false;
       if (!q) return true;
       return (
         p.nama.toLowerCase().includes(q) ||
-        (p.tipes && p.tipes.some((t) => t.nama_tipe.toLowerCase().includes(q) || (t.prefix_id && t.prefix_id.toLowerCase().includes(q))))
+        (p.prefix_id && p.prefix_id.toLowerCase().includes(q))
       );
     });
   }, [products, selectedCategoryId, searchQuery]);
@@ -150,10 +146,30 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
     );
   };
 
+  const renderStockSummary = (prod: Produk) => {
+    if (prod.mode_stok === 'roll_meter' && prod.cable_summary) {
+      const activeRolls = prod.cable_summary.roll_utuh + prod.cable_summary.roll_terbuka;
+      return (
+        <span className="font-mono tabular-nums">
+          <strong className="text-slate-900 dark:text-slate-100">{activeRolls} Roll</strong>
+          <span className="text-slate-500 dark:text-slate-400">
+            {' '}({prod.cable_summary.total_meter.toLocaleString('id-ID')} m · {prod.roll_length_default || 1000}m/roll)
+          </span>
+        </span>
+      );
+    }
+    const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
+    return (
+      <span className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
+        {avail} {prod.tipe_stok || 'unit'}
+      </span>
+    );
+  };
+
   return (
     <div className="space-y-4">
       {(selectedCategoryId !== null || searchQuery.trim() !== '') && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="text-slate-600 dark:text-slate-300">
             {searchQuery.trim() !== '' ? (
               <span>
@@ -187,7 +203,6 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
         </div>
       )}
 
-      {/* View 1: Kategori */}
       {selectedCategoryId === null ? (
         <div className="space-y-3">
           <CatalogDisplayToolbar
@@ -207,7 +222,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               <p className="text-sm">Tidak ada kategori yang cocok dengan pencarian.</p>
             </div>
           ) : catDisplay.displayMode === 'table' ? (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
@@ -215,7 +230,6 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <th className="py-2.5 px-3.5">Nama Kategori</th>
                       <th className="py-2.5 px-3.5">Prefix ID</th>
                       <th className="py-2.5 px-3.5 text-right">Produk</th>
-                      <th className="py-2.5 px-3.5 text-right">Varian</th>
                       <th className="py-2.5 px-3.5 text-right">Total Stok</th>
                       <th className="py-2.5 px-3.5">Status</th>
                       <th className="py-2.5 px-3.5 text-right">Aksi</th>
@@ -236,9 +250,6 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                         </td>
                         <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
                           {cat.productCount}
-                        </td>
-                        <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
-                          {cat.variantCount}
                         </td>
                         <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
                           {cat.totalStock}
@@ -272,7 +283,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               </div>
             </div>
           ) : catDisplay.displayMode === 'list' ? (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
               {catPagination.pagedItems.map((cat) => (
                 <div
                   key={cat.id}
@@ -296,8 +307,6 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <span>Prefix: {cat.prefix_id_bawaan || '-'}</span>
                       <span aria-hidden="true">·</span>
                       <span>{cat.productCount} produk</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{cat.variantCount} varian</span>
                       <span aria-hidden="true">·</span>
                       <span>Stok {cat.totalStock}</span>
                     </div>
@@ -339,7 +348,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       setSelectedCategoryId(cat.id);
                     }
                   }}
-                  className="p-4 rounded-xl text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 hover:shadow-xs transition-all flex flex-col justify-between group cursor-pointer"
+                  className="p-4 rounded-xl text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 transition-all flex flex-col justify-between group cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -383,9 +392,9 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <span>produk</span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
-                        {cat.variantCount}
+                        {cat.totalStock}
                       </span>
-                      <span>varian</span>
+                      <span>stok</span>
                     </div>
 
                     <div>{renderStatusText(cat.status)}</div>
@@ -406,7 +415,6 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
           />
         </div>
       ) : (
-        /* View 2: Produk di dalam Kategori Terpilih */
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
             <div>
@@ -426,9 +434,9 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
 
             <div className="flex items-center gap-3 flex-wrap">
               <div className="text-right">
-                <span className="text-xs text-slate-500 block">Total Stok Fisik:</span>
+                <span className="text-xs text-slate-500 block">Total Stok Tersedia:</span>
                 <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white">
-                  {activeCategory?.totalStock} unit
+                  {activeCategory?.totalStock} unit/roll
                 </span>
               </div>
 
@@ -472,282 +480,230 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               Tidak ada produk di kategori ini.
             </div>
           ) : prodDisplay.displayMode === 'table' ? (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
                     <tr>
                       <th className="py-2.5 px-3.5">Produk</th>
-                      <th className="py-2.5 px-3.5">Varian &amp; Box</th>
-                      <th className="py-2.5 px-3.5 text-right">Stok Total</th>
+                      <th className="py-2.5 px-3.5">Mode &amp; Kondisi</th>
+                      <th className="py-2.5 px-3.5 text-right">Stok Tersedia</th>
                       <th className="py-2.5 px-3.5 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {prodPagination.pagedItems.map((prod) => (
-                      <tr key={prod.id} className="align-top hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                        <td className="py-2.5 px-3.5">
-                          <div className="font-bold text-slate-900 dark:text-white">{prod.nama}</div>
-                          <div className="text-[11px] text-slate-500">
-                            {prod.kategori_barang || 'Barang Habis Pakai'}
-                          </div>
-                        </td>
-                        <td className="py-2.5 px-3.5">
-                          <div className="space-y-1">
-                            {(prod.tipes || []).map((tipe) => {
-                              const isOut = (tipe.stok_tersedia ?? 0) === 0;
-                              return (
-                                <div key={tipe.id} className="flex items-center justify-between gap-2 text-[11px]">
-                                  <span className="text-slate-800 dark:text-slate-200 font-medium">
-                                    {tipe.nama_tipe}{' '}
-                                    <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                                      {tipe.mode_stok === 'roll_meter' && tipe.cable_summary
-                                        ? `(${tipe.cable_summary.roll_utuh}U · ${tipe.cable_summary.roll_terbuka}T · ${tipe.cable_summary.total_meter.toLocaleString('id-ID')} m)`
-                                        : `(${tipe.stok_tersedia ?? 0}${tipe.mode_stok === 'roll_meter' ? ' m' : ''})`}
-                                    </span>
-                                  </span>
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={() => onOpenTypeDetail(tipe)}
-                                      className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
-                                    >
-                                      Rincian
-                                    </button>
-                                    {onOpenStockOut && (
-                                      <button
-                                        type="button"
-                                        disabled={isOut}
-                                        onClick={() => onOpenStockOut(tipe)}
-                                        className="px-2 py-0.5 bg-emerald-600 text-white rounded disabled:opacity-40"
-                                      >
-                                        Pakai
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </td>
-                        <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                          {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
-                        </td>
-                        <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
-                          {canManageCatalog && onMoveProduct && (
-                            <button
-                              type="button"
-                              onClick={() => onMoveProduct(prod)}
-                              className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md inline-flex items-center gap-1"
-                            >
-                              <ArrowRightLeft className="w-3 h-3" />
-                              <span>Pindah</span>
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                    {prodPagination.pagedItems.map((prod) => {
+                      const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
+                      const isOut = avail <= 0;
+                      return (
+                        <tr key={prod.id} className="align-top hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                          <td className="py-2.5 px-3.5">
+                            <div className="font-bold text-slate-900 dark:text-white">{prod.nama}</div>
+                            <div className="text-[11px] text-slate-500">
+                              {prod.kategori_barang || 'Barang Habis Pakai'}
+                              {prod.prefix_id ? ` · Prefix ${prod.prefix_id}` : ''}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3.5 font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-300">
+                            <div>
+                              Total {prod.stok_total ?? avail} · Normal {prod.stok_baru_normal ?? avail} · Rusak {prod.stok_rusak ?? 0}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
+                            {renderStockSummary(prod)}
+                          </td>
+                          <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => onOpenProductDetail(prod, 'all')}
+                                className="px-2.5 py-1 text-[11px] bg-slate-100 dark:bg-slate-800 rounded text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+                              >
+                                Rincian
+                              </button>
+                              {onOpenStockOut && (
+                                <button
+                                  type="button"
+                                  disabled={isOut}
+                                  onClick={() => onOpenStockOut(prod)}
+                                  className="px-2.5 py-1 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded disabled:opacity-40"
+                                >
+                                  Pakai
+                                </button>
+                              )}
+                              {canManageCatalog && onMoveProduct && (
+                                <button
+                                  type="button"
+                                  onClick={() => onMoveProduct(prod)}
+                                  className="p-1 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded"
+                                  title="Pindah Kategori"
+                                >
+                                  <ArrowRightLeft className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             </div>
           ) : prodDisplay.displayMode === 'list' ? (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
-              {prodPagination.pagedItems.map((prod) => (
-                <div key={prod.id} className="p-3.5 space-y-2 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white">{prod.nama}</span>
-                      <span className="text-slate-500">· {prod.kategori_barang || 'Barang Habis Pakai'}</span>
-                      <span className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
-                        · {prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}
-                      </span>
-                    </div>
-                    {canManageCatalog && onMoveProduct && (
-                      <button
-                        type="button"
-                        onClick={() => onMoveProduct(prod)}
-                        className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md flex items-center gap-1"
-                      >
-                        <ArrowRightLeft className="w-3 h-3" />
-                        <span>Pindah Kategori</span>
-                      </button>
-                    )}
-                  </div>
-                  <div className="space-y-1 pl-3 border-l border-slate-200 dark:border-slate-700">
-                    {(prod.tipes || []).map((tipe) => {
-                      const isOut = (tipe.stok_tersedia ?? 0) === 0;
-                      return (
-                        <div key={tipe.id} className="flex items-center justify-between gap-2 py-1">
-                          <div className="min-w-0">
-                            <span className="font-semibold text-slate-800 dark:text-slate-200">{tipe.nama_tipe}</span>
-                            <span className="text-slate-500 font-mono tabular-nums">
-                              {' '}·{' '}
-                              {tipe.mode_stok === 'roll_meter' && tipe.cable_summary
-                                ? `${tipe.cable_summary.roll_utuh} Utuh + ${tipe.cable_summary.roll_terbuka} Terbuka (${tipe.cable_summary.total_meter.toLocaleString('id-ID')} m)`
-                                : `Tersedia ${tipe.stok_tersedia ?? 0} ${tipe.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}`}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => onOpenTypeDetail(tipe)}
-                              className="px-2 py-0.5 text-[11px] bg-slate-100 dark:bg-slate-800 rounded text-slate-700 dark:text-slate-200"
-                            >
-                              Rincian
-                            </button>
-                            {onOpenStockOut && (
-                              <button
-                                type="button"
-                                disabled={isOut}
-                                onClick={() => onOpenStockOut(tipe)}
-                                className="px-2 py-0.5 text-[11px] font-semibold bg-emerald-600 text-white rounded disabled:opacity-40"
-                              >
-                                Pakai
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {prodPagination.pagedItems.map((prod) => (
-                <div
-                  key={prod.id}
-                  className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-3"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <div>
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+              {prodPagination.pagedItems.map((prod) => {
+                const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
+                const isOut = avail <= 0;
+                return (
+                  <div key={prod.id} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="text-sm font-bold text-slate-900 dark:text-white">{prod.nama}</h4>
-                        <span className="text-xs text-slate-500 dark:text-slate-400">
-                          · {prod.kategori_barang || 'Barang Habis Pakai'}
-                        </span>
+                        <span className="font-bold text-sm text-slate-900 dark:text-white">{prod.nama}</span>
+                        <span className="text-slate-500">· {prod.kategori_barang || 'Barang Habis Pakai'}</span>
+                        <span>· {renderStockSummary(prod)}</span>
                       </div>
-                      {prod.catatan && (
-                        <p className="text-xs text-slate-500 mt-0.5">{prod.catatan}</p>
-                      )}
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                        Total: {prod.stok_total ?? avail} · Baru/Normal: {prod.stok_baru_normal ?? avail} · Rusak: {prod.stok_rusak ?? 0}
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs text-slate-500">
-                        Total: <strong className="font-mono tabular-nums text-slate-900 dark:text-white">{prod.total_stok ?? 0} {prod.tipe_stok || 'unit'}</strong>
-                      </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onOpenProductDetail(prod, 'all')}
+                        className="px-2.5 py-1 text-[11px] bg-slate-100 dark:bg-slate-800 rounded text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+                      >
+                        Rincian
+                      </button>
+                      {onOpenStockOut && (
+                        <button
+                          type="button"
+                          disabled={isOut}
+                          onClick={() => onOpenStockOut(prod)}
+                          className="px-2.5 py-1 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded disabled:opacity-40"
+                        >
+                          Pakai
+                        </button>
+                      )}
                       {canManageCatalog && onMoveProduct && (
                         <button
                           type="button"
                           onClick={() => onMoveProduct(prod)}
-                          className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md flex items-center gap-1 whitespace-nowrap"
-                          title={`Pindahkan ${prod.nama} ke kategori lain`}
+                          className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded flex items-center gap-1"
                         >
                           <ArrowRightLeft className="w-3 h-3" />
-                          <span>Pindah Kategori</span>
+                          <span>Pindah</span>
                         </button>
                       )}
                     </div>
                   </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {prodPagination.pagedItems.map((prod) => {
+                const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
+                const isOut = avail <= 0;
+                const isLow = prod.status_stok === 'menipis';
 
-                  {/* Variants List */}
-                  <div className="space-y-2">
-                    <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                      Daftar Varian ({prod.tipes?.length || 0}):
-                    </span>
+                return (
+                  <div
+                    key={prod.id}
+                    className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">{prod.nama}</h4>
+                          {isOut ? (
+                            <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">· Habis</span>
+                          ) : isLow ? (
+                            <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">· Menipis</span>
+                          ) : null}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          {prod.kategori_barang || 'Barang Habis Pakai'} · {prod.sumber_id}
+                          {prod.prefix_id ? ` · ${prod.prefix_id}` : ''}
+                        </div>
+                      </div>
+                      <div className="text-right text-xs shrink-0">
+                        {renderStockSummary(prod)}
+                      </div>
+                    </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                      {prod.tipes && prod.tipes.length > 0 ? (
-                        prod.tipes.map((tipe) => {
-                          const isOut = (tipe.stok_tersedia ?? 0) === 0;
-                          const isLow = tipe.status_stok === 'menipis';
+                    {/* 3 Quick Condition Buttons */}
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => onOpenProductDetail(prod, 'all')}
+                        className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-slate-400 dark:hover:border-slate-600 text-left transition-colors"
+                      >
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Total</div>
+                        <div className="font-mono tabular-nums font-bold text-slate-900 dark:text-white">
+                          {prod.stok_total ?? avail}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenProductDetail(prod, 'normal')}
+                        className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-emerald-500 text-left transition-colors"
+                      >
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Baru / Normal</div>
+                        <div className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
+                          {prod.stok_baru_normal ?? avail}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenProductDetail(prod, 'rusak')}
+                        className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-rose-500 text-left transition-colors"
+                      >
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Rusak</div>
+                        <div className="font-mono tabular-nums font-bold text-rose-700 dark:text-rose-400">
+                          {prod.stok_rusak ?? 0}
+                        </div>
+                      </button>
+                    </div>
 
-                          return (
-                            <div
-                              key={tipe.id}
-                              className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-2 text-xs"
-                            >
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="font-bold text-slate-900 dark:text-slate-100 truncate">{tipe.nama_tipe}</span>
-                                  {isOut ? (
-                                    <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 shrink-0">
-                                      · Habis
-                                    </span>
-                                  ) : isLow ? (
-                                    <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 shrink-0">
-                                      · Menipis
-                                    </span>
-                                  ) : null}
-                                </div>
-
-                                <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
-                                  <span className="font-mono tabular-nums">
-                                    {tipe.mode_stok === 'roll_meter' && tipe.cable_summary ? (
-                                      <>
-                                        <strong className="text-slate-800 dark:text-slate-200 font-bold">
-                                          {tipe.cable_summary.total_meter.toLocaleString('id-ID')} m
-                                        </strong>{' '}
-                                        ({tipe.cable_summary.roll_utuh} Utuh · {tipe.cable_summary.roll_terbuka} Terbuka)
-                                      </>
-                                    ) : (
-                                      <>
-                                        Tersedia:{' '}
-                                        <strong className="text-slate-800 dark:text-slate-200 font-bold">
-                                          {tipe.stok_tersedia ?? 0} {tipe.mode_stok === 'roll_meter' ? 'm' : prod.tipe_stok || 'unit'}
-                                        </strong>
-                                      </>
-                                    )}
-                                  </span>
-                                  {tipe.sebaran_box && tipe.sebaran_box.length > 0 && (
-                                    <>
-                                      <span aria-hidden="true">·</span>
-                                      <span className="truncate">
-                                        Box: {tipe.sebaran_box.map((b) => b.box_kode).join(', ')}
-                                      </span>
-                                    </>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-1.5 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenTypeDetail(tipe)}
-                                  className="px-2.5 py-1 text-[11px] font-medium bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 rounded-md hover:bg-slate-100 transition-colors"
-                                >
-                                  Rincian
-                                </button>
-
-                                {onOpenStockOut && (
-                                  <button
-                                    type="button"
-                                    onClick={() => onOpenStockOut(tipe)}
-                                    disabled={isOut}
-                                    className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-colors flex items-center gap-1 ${
-                                      isOut
-                                        ? 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'
-                                        : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
-                                    }`}
-                                    title="Pakai barang ini untuk tiket lapangan"
-                                  >
-                                    <Ticket className="w-3 h-3" />
-                                    <span>Pakai</span>
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })
-                      ) : (
-                        <p className="text-xs text-slate-400 py-2">Belum ada varian tipe untuk produk ini.</p>
-                      )}
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {prod.sebaran_box && prod.sebaran_box.length > 0
+                          ? `Box: ${prod.sebaran_box.map((b) => `${b.box_kode} (${b.jumlah})`).join(', ')}`
+                          : 'Belum ditempatkan di box'}
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {canManageCatalog && onMoveProduct && (
+                          <button
+                            type="button"
+                            onClick={() => onMoveProduct(prod)}
+                            className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md"
+                            title="Pindah Kategori"
+                          >
+                            Pindah
+                          </button>
+                        )}
+                        {onOpenStockOut && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenStockOut(prod)}
+                            disabled={isOut}
+                            className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-colors flex items-center gap-1 ${
+                              isOut
+                                ? 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'
+                                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                            }`}
+                          >
+                            <Ticket className="w-3 h-3" />
+                            <span>Pakai</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 

@@ -102,8 +102,8 @@ async function runTests() {
 
   // Test 5: Penegakan Konfirmasi Bertingkat (Tier 2 & 3 Server Enforcement)
   console.log('\n[5] Pengujian Konfirmasi Sensitif Bertingkat (Tier 0-3):');
-  const tierReqApprove = await ConfirmationService.getActionTier('request_approve');
-  assert(tierReqApprove === 2, `request_approve berstatus Tingkat 2 (Ketik "approve")`);
+  const tierBulkOut = await ConfirmationService.getActionTier('bulk_stock_out');
+  assert(tierBulkOut === 2, `bulk_stock_out berstatus Tingkat 2 (Ketik "approve")`);
 
   const tierDeleteProd = await ConfirmationService.getActionTier('delete_product');
   assert(tierDeleteProd === 3, `delete_product berstatus Tingkat 3 (Ketik nama objek + reauth)`);
@@ -111,8 +111,8 @@ async function runTests() {
   // Uji Tier 2 salah ketik
   const reqWrongTier2 = await ConfirmationService.requestConfirmationToken({
     userId: userDev.id,
-    actionType: 'request_approve',
-    targetId: 'req-101',
+    actionType: 'bulk_stock_out',
+    targetId: 'bulk-101',
     objectNameTyped: 'yes'
   });
   assert(reqWrongTier2.success === false, 'Tier 2 gagal jika teks yang diketik bukan "approve"');
@@ -120,18 +120,18 @@ async function runTests() {
   // Uji Tier 2 benar ketik "approve"
   const reqRightTier2 = await ConfirmationService.requestConfirmationToken({
     userId: userDev.id,
-    actionType: 'request_approve',
-    targetId: 'req-101',
+    actionType: 'bulk_stock_out',
+    targetId: 'bulk-101',
     objectNameTyped: 'approve'
   });
   assert(reqRightTier2.success === true && !!reqRightTier2.token, 'Tier 2 berhasil menerbitkan token konfirmasi 120s saat ketik "approve"');
 
   // Uji konsumsi token di server
-  const consume1 = await ConfirmationService.consumeConfirmationToken(reqRightTier2.token, userDev.id, 'request_approve', 'req-101');
+  const consume1 = await ConfirmationService.consumeConfirmationToken(reqRightTier2.token, userDev.id, 'bulk_stock_out', 'bulk-101');
   assert(consume1.valid === true, 'Token konfirmasi berhasil dikonsumsi di sisi server');
 
   // Uji token replay (pemakaian kedua)
-  const consume2 = await ConfirmationService.consumeConfirmationToken(reqRightTier2.token, userDev.id, 'request_approve', 'req-101');
+  const consume2 = await ConfirmationService.consumeConfirmationToken(reqRightTier2.token, userDev.id, 'bulk_stock_out', 'bulk-101');
   assert(consume2.valid === false, 'Pemakaian ulang token konfirmasi yang sudah digunakan ditolak server (Anti-Replay)');
 
   // Test 6: Tempat Sampah Hapus Permanen (14-Day Retention) & Pemulihan

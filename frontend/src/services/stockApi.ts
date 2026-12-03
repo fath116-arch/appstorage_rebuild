@@ -1,9 +1,12 @@
 /**
- * Stock & Box API Client (Canonical Single Model)
+ * Stock & Box API Client (FieldOps IT v1.4.0 — Produk-Only Model)
  */
 
 import { apiFetch } from './httpClient';
-import { CableRollSummary } from './catalogApi';
+import { CableRollSummary, Produk } from './catalogApi';
+
+export type CableRollStatus = 'UTUH' | 'TERBUKA' | 'HABIS';
+export type ConditionGroupTab = 'all' | 'normal' | 'rusak';
 
 export interface Box {
   id: string;
@@ -17,13 +20,13 @@ export interface Box {
 export interface BoxContentItem {
   id: string;
   kode_id: string;
-  tipe_id: number;
+  produk_id: number;
   box_id: string;
   kode_box?: string;
   status: string;
   dibuat_pada: string;
-  nama_tipe: string;
   nama_produk: string;
+  jenis_nama?: string;
   kondisi?: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
   catatan_kondisi?: string | null;
   mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
@@ -42,21 +45,25 @@ export interface BoxContentsResponse {
   total_stok_jumlah: number;
   contents: {
     [produkNama: string]: {
-      [tipeNama: string]: {
-        items: BoxContentItem[];
-        stokJumlah: number;
-      };
+      items: BoxContentItem[];
+      stokJumlah: number;
     };
   };
   raw_items: BoxContentItem[];
-  raw_stok_jumlah: Array<{ tipe_id: number; box_id: string; jumlah: number; reserved_qty?: number; nama_tipe?: string; nama_produk?: string }>;
+  raw_stok_jumlah: Array<{
+    produk_id: number;
+    box_id: string;
+    jumlah: number;
+    reserved_qty?: number;
+    nama_produk?: string;
+    jenis_nama?: string;
+    tipe_stok?: string;
+  }>;
 }
 
 export interface SearchStockItemResult {
   id: string;
   kode_id: string;
-  tipe_id: number;
-  nama_tipe: string;
   produk_id: number;
   nama_produk: string;
   jenis_nama?: string;
@@ -79,7 +86,6 @@ export interface StockAttributionPayload {
   actor_id?: string;
   on_behalf_reason?: string;
   occurred_at?: string;
-  request_id?: string;
   reference_number?: string;
   recipient_destination?: string;
 }
@@ -87,22 +93,66 @@ export interface StockAttributionPayload {
 export interface ArchivedItemRecord {
   id: string;
   kode_id: string;
-  tipe_id: number;
+  produk_id: number;
   box_id: string;
   status: string;
   kondisi?: string;
-  nama_tipe?: string;
   nama_produk?: string;
   kode_box?: string;
   dibuat_pada?: string;
 }
 
-export type CableRollStatus = 'UTUH' | 'TERBUKA' | 'HABIS';
+export interface ProdukStockItemRecord {
+  id: string;
+  kode_id: string;
+  produk_id: number;
+  box_id: string;
+  box_kode?: string;
+  box_keterangan?: string | null;
+  status: 'aktif' | 'dipesan' | 'keluar' | string;
+  kondisi?: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+  catatan_kondisi?: string | null;
+  dibuat_pada: string;
+  length_initial?: number | null;
+  length_remaining?: number | null;
+  roll_status?: CableRollStatus | null;
+  opened_at?: string | null;
+}
+
+export interface ProdukStokJumlahRecord {
+  produk_id: number;
+  box_id: string;
+  box_kode?: string;
+  box_keterangan?: string | null;
+  jumlah: number;
+  reserved_qty?: number;
+}
+
+export interface ProdukItemsResponse {
+  success: boolean;
+  produk: Produk;
+  counts: {
+    total: number;
+    baru_normal: number;
+    perlu_perbaikan: number;
+    rusak: number;
+    baru: number;
+    baik: number;
+  };
+  items: ProdukStockItemRecord[];
+  stokJumlah: ProdukStokJumlahRecord[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalItems: number;
+    totalPages: number;
+  };
+}
 
 export interface CableRollRecord {
   id: string;
   kode_id: string;
-  tipe_id: number;
+  produk_id: number;
   box_id: string;
   box_kode?: string;
   box_keterangan?: string | null;
@@ -135,9 +185,8 @@ export interface CableRollHistoryEntry {
 export interface CableDeficitAlert {
   id: string;
   id_aktivitas: string;
-  cable_tipe_id: number | null;
+  cable_produk_id: number | null;
   cable_produk_nama: string | null;
-  cable_tipe_nama: string | null;
   requested_meters: number;
   deficit_meters: number;
   external_ref: string | null;
@@ -218,7 +267,7 @@ export const stockApi = {
 
   async pindahBox(payload: {
     item_id?: string;
-    tipe_id?: number;
+    produk_id?: number;
     box_asal_id: string;
     box_tujuan_id: string;
     jumlah?: number;
@@ -232,7 +281,7 @@ export const stockApi = {
   },
 
   async deleteStokJumlah(
-    tipeId: number,
+    produkId: number,
     boxId: string,
     jumlah?: number,
     confirmationToken?: string
@@ -243,7 +292,7 @@ export const stockApi = {
         method: 'DELETE',
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {},
         body: JSON.stringify({
-          tipe_id: tipeId,
+          produk_id: produkId,
           box_id: boxId,
           jumlah,
           confirmation_token: confirmationToken
@@ -254,7 +303,7 @@ export const stockApi = {
   },
 
   async deleteStokJumlahBulk(
-    entries: Array<{ tipe_id: number; box_id: string; jumlah?: number }>,
+    entries: Array<{ produk_id: number; box_id: string; jumlah?: number }>,
     confirmationToken?: string
   ): Promise<{ success: boolean; deletedCount?: number; message: string }> {
     return apiFetch<{ success: boolean; deletedCount?: number; message: string }>(
@@ -270,17 +319,17 @@ export const stockApi = {
 
   async moveUnit(payload: {
     item_ids?: string[];
-    tipe_asal_id?: number;
+    produk_asal_id?: number;
     box_asal_id?: string;
     jumlah?: number;
     box_tujuan_id?: string;
-    tipe_tujuan_id?: number;
+    produk_tujuan_id?: number;
     catatan?: string;
   }): Promise<{ success: boolean; message: string; activityId: string }> {
     return apiFetch<{ success: boolean; message: string; activityId: string }>(
       '/api/stock/move',
       { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal memindahkan barang/unit ke box atau tipe tujuan.'
+      'Gagal memindahkan barang/unit ke box atau produk tujuan.'
     );
   },
 
@@ -302,7 +351,7 @@ export const stockApi = {
   },
 
   async inputSingleStock(payload: StockAttributionPayload & {
-    tipe_id: number;
+    produk_id: number;
     box_id: string;
     kode_id: string;
     kondisi?: string;
@@ -317,7 +366,7 @@ export const stockApi = {
   },
 
   async inputBulkStock(payload: StockAttributionPayload & {
-    tipe_id: number;
+    produk_id: number;
     box_id: string;
     kode_ids?: string[];
     auto_count?: number;
@@ -332,7 +381,7 @@ export const stockApi = {
   },
 
   async inputQuantityStock(payload: StockAttributionPayload & {
-    tipe_id: number;
+    produk_id: number;
     box_id: string;
     jumlah: number;
     catatan?: string;
@@ -347,7 +396,7 @@ export const stockApi = {
   async outSingle(payload: StockAttributionPayload & {
     kode_id?: string;
     item_id?: string;
-    tipe_id?: number;
+    produk_id?: number;
     box_id?: string;
     jumlah?: number;
     catatan?: string;
@@ -370,7 +419,7 @@ export const stockApi = {
     items: Array<{
       kodeId?: string;
       itemId?: string;
-      tipeId?: number;
+      produkId?: number;
       boxId?: string;
       jumlah?: number;
     }>;
@@ -416,41 +465,42 @@ export const stockApi = {
     );
   },
 
-  async getItemsByType(tipeId: number, options?: { excludeRusak?: boolean }) {
-    const qs = options?.excludeRusak ? '?exclude_rusak=true' : '';
-    return apiFetch<{
-      success: boolean;
-      items: Array<{
-        id: string;
-        kode_id: string;
-        tipe_id: number;
-        box_id: string;
-        box_kode?: string;
-        status: string;
-        kondisi?: string;
-      }>;
-      stokJumlah: Array<{
-        tipe_id: number;
-        box_id: string;
-        box_kode?: string;
-        jumlah: number;
-        reserved_qty?: number;
-      }>;
-    }>(
-      `/api/stock/types/${encodeURIComponent(String(tipeId))}/items${qs}`,
+  async getItemsByProduk(
+    produkId: number,
+    options?: {
+      excludeRusak?: boolean;
+      conditionGroup?: ConditionGroupTab;
+      status?: string;
+      search?: string;
+      includeExhausted?: boolean;
+      page?: number;
+      limit?: number;
+    }
+  ): Promise<ProdukItemsResponse> {
+    const params = new URLSearchParams();
+    if (options?.excludeRusak) params.append('exclude_rusak', 'true');
+    if (options?.conditionGroup) params.append('condition_group', options.conditionGroup);
+    if (options?.status && options.status !== 'ALL') params.append('status', options.status);
+    if (options?.search && options.search.trim()) params.append('search', options.search.trim());
+    if (options?.includeExhausted) params.append('include_exhausted', 'true');
+    if (options?.page) params.append('page', String(options.page));
+    if (options?.limit) params.append('limit', String(options.limit));
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return apiFetch<ProdukItemsResponse>(
+      `/api/stock/products/${encodeURIComponent(String(produkId))}/items${qs}`,
       {},
-      'Gagal memuat daftar Serial Number varian.'
+      'Gagal memuat daftar stok produk.'
     );
   },
 
   // CABLE ROLL-METER ENDPOINTS
   async getCableRolls(
-    tipeId: number,
+    produkId: number,
     options?: { includeExhausted?: boolean }
   ): Promise<{ summary: CableRollSummary; rolls: CableRollRecord[] }> {
     const includeExhausted = options?.includeExhausted !== false;
     return apiFetch<{ success: boolean; summary: CableRollSummary; rolls: CableRollRecord[] }>(
-      `/api/stock/cable/types/${encodeURIComponent(String(tipeId))}/rolls?include_exhausted=${includeExhausted ? 'true' : 'false'}`,
+      `/api/stock/cable/products/${encodeURIComponent(String(produkId))}/rolls?include_exhausted=${includeExhausted ? 'true' : 'false'}`,
       {},
       'Gagal memuat daftar roll kabel.'
     );
@@ -466,7 +516,7 @@ export const stockApi = {
 
   async inputCableRolls(
     payload: StockAttributionPayload & {
-      tipe_id: number;
+      produk_id: number;
       box_id: string;
       roll_count?: number;
       roll_length_meters?: number;
@@ -492,7 +542,7 @@ export const stockApi = {
 
   async consumeCable(
     payload: StockAttributionPayload & {
-      tipe_id: number;
+      produk_id: number;
       meters: number;
       actor_name?: string;
       catatan?: string;
@@ -501,7 +551,7 @@ export const stockApi = {
     success: boolean;
     transaction_id: string;
     id_aktivitas: string;
-    tipe_id: number;
+    produk_id: number;
     requested_meters: number;
     meters_deducted: number;
     stok_minus: boolean;
@@ -526,7 +576,7 @@ export const stockApi = {
 
   async issueCableRolls(
     payload: StockAttributionPayload & {
-      tipe_id?: number;
+      produk_id?: number;
       box_id?: string;
       roll_count?: number;
       item_ids?: string[];
@@ -599,8 +649,8 @@ export const stockApi = {
     );
   },
 
-  async getCableDeficitAlerts(tipeId?: number): Promise<CableDeficitAlert[]> {
-    const qs = tipeId ? `?tipe_id=${encodeURIComponent(String(tipeId))}` : '';
+  async getCableDeficitAlerts(produkId?: number): Promise<CableDeficitAlert[]> {
+    const qs = produkId ? `?produk_id=${encodeURIComponent(String(produkId))}` : '';
     const data = await apiFetch<{ alerts?: CableDeficitAlert[] }>(
       `/api/stock/cable/alerts/deficit${qs}`,
       {},

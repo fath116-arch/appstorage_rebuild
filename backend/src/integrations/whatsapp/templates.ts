@@ -41,7 +41,7 @@ export function formatNewRequestMessage(input: {
   requestId: string;
   pemohonName: string;
   produkNama: string;
-  tipeNama: string;
+  tipeNama?: string;
   jumlah: number;
   alasan: string;
 }): string {
@@ -49,11 +49,14 @@ export function formatNewRequestMessage(input: {
     dateStyle: 'medium',
     timeStyle: 'short'
   });
+  const itemLabel = input.tipeNama && input.tipeNama.trim()
+    ? `${input.produkNama} - ${input.tipeNama}`
+    : input.produkNama;
 
   return `📦 [PERMOHONAN BARANG BARU - FIELDOPS IT]
 ID Request: ${input.requestId}
 Pemohon: ${input.pemohonName}
-Barang: ${input.produkNama} - ${input.tipeNama}
+Barang: ${itemLabel}
 Jumlah: ${input.jumlah} unit
 Alasan: ${input.alasan}
 Waktu: ${timeFormatted}

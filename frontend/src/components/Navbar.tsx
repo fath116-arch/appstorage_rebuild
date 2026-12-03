@@ -198,11 +198,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             (p) =>
               p.nama.toLowerCase().includes(q) ||
               (p.jenis_nama || '').toLowerCase().includes(q) ||
-              (p.tipes || []).some(
-                (t) =>
-                  t.nama_tipe.toLowerCase().includes(q) ||
-                  (t.prefix_id || '').toLowerCase().includes(q)
-              )
+              (p.prefix_id || '').toLowerCase().includes(q)
           )
           .slice(0, 4)
       : [];
@@ -241,36 +237,19 @@ export const Navbar: React.FC<NavbarProps> = ({
     const matchedReports: Array<{ key: string; name: string; sku: string; stok: number; unit: string }> = [];
     if (canViewReports) {
       for (const p of products) {
-        const tipes = p.tipes || [];
-        if (tipes.length === 0) {
-          if (p.nama.toLowerCase().includes(q) || (p.jenis_nama || '').toLowerCase().includes(q)) {
-            matchedReports.push({
-              key: `p-${p.id}`,
-              name: p.nama,
-              sku: `PROD-${p.id}`,
-              stok: Number(p.total_stok || 0),
-              unit: p.tipe_stok || 'unit'
-            });
-          }
-        } else {
-          for (const t of tipes) {
-            const fullName = `${p.nama} — ${t.nama_tipe}`;
-            const sku = t.prefix_id || `TIPE-${t.id}`;
-            if (
-              fullName.toLowerCase().includes(q) ||
-              sku.toLowerCase().includes(q) ||
-              (p.jenis_nama || '').toLowerCase().includes(q)
-            ) {
-              matchedReports.push({
-                key: `t-${t.id}`,
-                name: fullName,
-                sku,
-                stok: Number(t.stok_tersedia || 0),
-                unit: p.tipe_stok || 'unit'
-              });
-            }
-            if (matchedReports.length >= 4) break;
-          }
+        const sku = p.prefix_id || `PROD-${p.id}`;
+        if (
+          p.nama.toLowerCase().includes(q) ||
+          sku.toLowerCase().includes(q) ||
+          (p.jenis_nama || '').toLowerCase().includes(q)
+        ) {
+          matchedReports.push({
+            key: `p-${p.id}`,
+            name: p.nama,
+            sku,
+            stok: Number(p.total_stok || 0),
+            unit: p.mode_stok === 'roll_meter' ? 'roll' : (p.tipe_stok || 'unit')
+          });
         }
         if (matchedReports.length >= 4) break;
       }
@@ -388,14 +367,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="p-2 space-y-1">
               <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
                 <Package className="w-3 h-3 text-blue-500" />
-                <span>Katalog Produk &amp; Varian</span>
+                <span>Katalog Produk</span>
               </div>
               {quickResults.products.map((p) => (
                 <button
                   key={`qs-prod-${p.id}`}
                   type="button"
                   onClick={() => {
-                    setCatalogJumpTarget({ subTab: 'produk' });
+                    setCatalogJumpTarget({ subTab: 'produk', produkId: p.id });
                     setActiveTab('catalog');
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
@@ -405,11 +384,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900 dark:text-white truncate">{p.nama}</div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                      {p.jenis_nama || 'Umum'} · {(p.tipes || []).length} varian
+                      {p.jenis_nama || 'Umum'} · {p.mode_stok === 'roll_meter' && p.cable_summary
+                        ? `${p.cable_summary.total_meter.toLocaleString('id-ID')} m`
+                        : p.prefix_id || p.tipe_stok || 'unit'}
                     </div>
                   </div>
                   <span className="font-mono text-[11px] font-bold text-emerald-700 dark:text-emerald-400 shrink-0 tabular-nums">
-                    {p.total_stok ?? 0} {p.tipe_stok || 'unit'}
+                    {p.total_stok ?? 0} {p.mode_stok === 'roll_meter' ? 'roll' : (p.tipe_stok || 'unit')}
                   </span>
                 </button>
               ))}

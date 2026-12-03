@@ -291,36 +291,34 @@ export const TicketIntegrationHub: React.FC = () => {
     fetchIntegrationLogs();
   }, [fetchIntegrationLogs]);
 
-  // Flatten canonical variants available for ticket consumption / refund simulation
-  const variantOptions = useMemo(() => {
+  // Flatten canonical products available for ticket consumption / refund simulation
+  const produkOptions = useMemo(() => {
     const list: Array<{
       sku: string;
-      tipeId: number;
+      produkId: number;
       name: string;
       avail: number;
       unit: string;
       modeStok: string;
-      cableSummary?: NonNullable<typeof products[number]['tipes']>[number]['cable_summary'];
+      cableSummary?: typeof products[number]['cable_summary'];
       sebaranBox: Array<{ boxKode: string; jumlah: number }>;
     }> = [];
     for (const p of products) {
-      for (const t of p.tipes || []) {
-        const sku = (t.prefix_id && t.prefix_id.trim()) ? t.prefix_id.trim() : `TIPE-${t.id}`;
-        const isCable = t.mode_stok === 'roll_meter';
-        list.push({
-          sku,
-          tipeId: t.id,
-          name: `${p.nama} - ${t.nama_tipe}`,
-          avail: isCable && t.cable_summary ? Number(t.cable_summary.total_meter || 0) : Number(t.stok_tersedia || 0),
-          unit: isCable ? 'meter' : (p.tipe_stok || 'unit'),
-          modeStok: t.mode_stok || 'jumlah',
-          cableSummary: t.cable_summary,
-          sebaranBox: (t.sebaran_box || []).map((sb) => ({
-            boxKode: sb.box_kode,
-            jumlah: Number(sb.jumlah || 0),
-          })),
-        });
-      }
+      const sku = (p.prefix_id && p.prefix_id.trim()) ? p.prefix_id.trim() : `PROD-${p.id}`;
+      const isCable = p.mode_stok === 'roll_meter';
+      list.push({
+        sku,
+        produkId: p.id,
+        name: p.nama,
+        avail: isCable && p.cable_summary ? Number(p.cable_summary.total_meter || 0) : Number(p.stok_tersedia || 0),
+        unit: isCable ? 'meter' : (p.tipe_stok || 'unit'),
+        modeStok: p.mode_stok || 'jumlah',
+        cableSummary: p.cable_summary,
+        sebaranBox: (p.sebaran_box || []).map((sb) => ({
+          boxKode: sb.box_kode,
+          jumlah: Number(sb.jumlah || 0),
+        })),
+      });
     }
     return list;
   }, [products]);
@@ -342,7 +340,7 @@ export const TicketIntegrationHub: React.FC = () => {
   );
   const [simTechnician, setSimTechnician] = useState(user?.name || 'Teknisi Lapangan');
   const [simSelectedItems, setSimSelectedItems] = useState<SimLineItem[]>([]);
-  const [snOptionsByTipe, setSnOptionsByTipe] = useState<Record<number, SerialOptionsState>>({});
+  const [snOptionsByProduk, setSnOptionsByProduk] = useState<Record<number, SerialOptionsState>>({});
   const [keepTicketIdForRetry, setKeepTicketIdForRetry] = useState(false);
   const [simSubmitting, setSimSubmitting] = useState(false);
   const [lastSimResponse, setLastSimResponse] = useState<SimResponseState | null>(null);
@@ -352,16 +350,20 @@ export const TicketIntegrationHub: React.FC = () => {
     body: Record<string, unknown>;
   } | null>(null);
 
-  const loadSerialOptionsForTipe = useCallback(async (tipeId: number) => {
-    setSnOptionsByTipe(prev => {
-      if (prev[tipeId]?.loading) return prev;
+  const loadSerialOptionsForProduk = useCallback(async (produkId: number) => {
+    setSnOptionsByProduk(prev => {
+      if (prev[produkId]?.loading) return prev;
       return {
         ...prev,
-        [tipeId]: { loading: true, items: prev[tipeId]?.items || [] },
+        [produkId]: { loading: true, items: prev[produkId]?.items || [] },
       };
     });
     try {
-      const res = await stockApi.getItemsByType(tipeId, { excludeRusak: true });
+      const res = await stockApi.getItemsByProduk(produkId, {
+        excludeRusak: true,
+        status: 'aktif',
+        limit: 200,
+      });
       const activeItems = (res.items || [])
         .filter(item => item.status === 'aktif' && item.kondisi !== 'Rusak')
         .map(item => ({
@@ -370,14 +372,14 @@ export const TicketIntegrationHub: React.FC = () => {
           box_kode: item.box_kode,
           kondisi: item.kondisi,
         }));
-      setSnOptionsByTipe(prev => ({
+      setSnOptionsByProduk(prev => ({
         ...prev,
-        [tipeId]: { loading: false, items: activeItems },
+        [produkId]: { loading: false, items: activeItems },
       }));
     } catch (err: unknown) {
-      setSnOptionsByTipe(prev => ({
+      setSnOptionsByProduk(prev => ({
         ...prev,
-        [tipeId]: {
+        [produkId]: {
           loading: false,
           error: getErrorMessage(err, 'Gagal memuat SN aktif.'),
           items: [],
@@ -387,8 +389,8 @@ export const TicketIntegrationHub: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (simSelectedItems.length === 0 && variantOptions.length > 0) {
-      const firstAvail = variantOptions.find(v => v.avail > 0) || variantOptions[0];
+    if (simSelectedItems.length === 0 && produkOptions.length > 0) {
+      const firstAvail = produkOptions.find(p => p.avail > 0) || produkOptions[0];
       if (firstAvail) {
         setSimSelectedItems([
           {
@@ -403,29 +405,29 @@ export const TicketIntegrationHub: React.FC = () => {
         ]);
       }
     }
-  }, [variantOptions, simSelectedItems.length]);
+  }, [produkOptions, simSelectedItems.length]);
 
   useEffect(() => {
     for (const item of simSelectedItems) {
       if (item.useCustomSku) continue;
-      const variant = variantOptions.find(v => v.sku === item.sku);
-      if (!variant || variant.modeStok !== 'per_id') continue;
-      if (!snOptionsByTipe[variant.tipeId]) {
-        void loadSerialOptionsForTipe(variant.tipeId);
+      const prod = produkOptions.find(p => p.sku === item.sku);
+      if (!prod || prod.modeStok !== 'per_id') continue;
+      if (!snOptionsByProduk[prod.produkId]) {
+        void loadSerialOptionsForProduk(prod.produkId);
       }
     }
-  }, [simSelectedItems, variantOptions, snOptionsByTipe, loadSerialOptionsForTipe]);
+  }, [simSelectedItems, produkOptions, snOptionsByProduk, loadSerialOptionsForProduk]);
 
-  // Auto-select first active SN on consume when SN options load for a serial variant
+  // Auto-select first active SN on consume when SN options load for a serial product
   useEffect(() => {
     if (simMode !== 'consume') return;
     setSimSelectedItems(prev => {
       let changed = false;
       const next = prev.map(row => {
         if (row.useCustomSku) return row;
-        const variant = variantOptions.find(v => v.sku === row.sku);
-        if (!variant || variant.modeStok !== 'per_id') return row;
-        const snState = snOptionsByTipe[variant.tipeId];
+        const prod = produkOptions.find(p => p.sku === row.sku);
+        if (!prod || prod.modeStok !== 'per_id') return row;
+        const snState = snOptionsByProduk[prod.produkId];
         if (!snState || snState.loading) return row;
         const filtered = row.boxKode
           ? snState.items.filter(sn => sn.box_kode === row.boxKode)
@@ -438,7 +440,7 @@ export const TicketIntegrationHub: React.FC = () => {
       });
       return changed ? next : prev;
     });
-  }, [simMode, variantOptions, snOptionsByTipe]);
+  }, [simMode, produkOptions, snOptionsByProduk]);
 
   const [isAddingKey, setIsAddingKey] = useState(false);
   const [newKeyName, setNewKeyName] = useState('');
@@ -645,7 +647,7 @@ export const TicketIntegrationHub: React.FC = () => {
   };
 
   const handleAddItemToSim = () => {
-    const unused = variantOptions.find(v => !simSelectedItems.some(s => s.sku === v.sku)) || variantOptions[0];
+    const unused = produkOptions.find(p => !simSelectedItems.some(s => s.sku === p.sku)) || produkOptions[0];
     if (unused) {
       setSimSelectedItems(prev => [
         ...prev,
@@ -674,8 +676,8 @@ export const TicketIntegrationHub: React.FC = () => {
     setSimSelectedItems(prev => {
       const copy = [...prev];
       const current = copy[index];
-      const activeVariant = variantOptions.find(v => v.sku === current.sku);
-      const isCable = activeVariant?.modeStok === 'roll_meter';
+      const activeProduk = produkOptions.find(p => p.sku === current.sku);
+      const isCable = activeProduk?.modeStok === 'roll_meter';
       const updated: SimLineItem = {
         ...current,
         [field]:
@@ -686,17 +688,17 @@ export const TicketIntegrationHub: React.FC = () => {
             : val,
       };
       if (field === 'sku') {
-        const nextVariant = variantOptions.find(v => v.sku === String(val));
+        const nextProduk = produkOptions.find(p => p.sku === String(val));
         updated.serialCode = '';
-        if (nextVariant && nextVariant.modeStok === 'per_id') {
+        if (nextProduk && nextProduk.modeStok === 'per_id') {
           updated.quantity = 1;
-        } else if (nextVariant && nextVariant.modeStok === 'roll_meter' && updated.quantity < 0.01) {
+        } else if (nextProduk && nextProduk.modeStok === 'roll_meter' && updated.quantity < 0.01) {
           updated.quantity = 10;
         }
       }
       if (field === 'boxKode') {
-        const currentVariant = variantOptions.find(v => v.sku === updated.sku);
-        const snItems = currentVariant ? snOptionsByTipe[currentVariant.tipeId]?.items || [] : [];
+        const currentProduk = produkOptions.find(p => p.sku === updated.sku);
+        const snItems = currentProduk ? snOptionsByProduk[currentProduk.produkId]?.items || [] : [];
         const selectedSnObj = snItems.find(sn => sn.kode_id === updated.serialCode);
         if (val && selectedSnObj && selectedSnObj.box_kode !== val) {
           const replacement = snItems.find(sn => sn.box_kode === val);
@@ -707,8 +709,8 @@ export const TicketIntegrationHub: React.FC = () => {
         updated.quantity = 1;
       }
       if (field === 'useCustomSku' && val === false) {
-        const currentVariant = variantOptions.find(v => v.sku === updated.sku);
-        if (currentVariant && currentVariant.modeStok === 'per_id') {
+        const currentProduk = produkOptions.find(p => p.sku === updated.sku);
+        if (currentProduk && currentProduk.modeStok === 'per_id') {
           updated.quantity = 1;
         }
       }
@@ -775,7 +777,7 @@ export const TicketIntegrationHub: React.FC = () => {
         showToast(errMsg, 'error');
       }
 
-      setSnOptionsByTipe({});
+      setSnOptionsByProduk({});
       await refreshData();
       await fetchIntegrationLogs();
     } catch (err: unknown) {
@@ -796,29 +798,29 @@ export const TicketIntegrationHub: React.FC = () => {
   const handleRunSimulation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (simSelectedItems.length === 0) {
-      showToast('Pilih minimal 1 varian data barang yang digunakan untuk tiket ini.', 'warning');
+      showToast('Pilih minimal 1 produk data barang yang digunakan untuk tiket ini.', 'warning');
       return;
     }
 
     const mappedItems = simSelectedItems.map((it) => {
-      const variant = variantOptions.find(v => v.sku === it.sku);
-      const isSerialVariant = variant ? variant.modeStok === 'per_id' : false;
-      const isCableVariant = variant ? variant.modeStok === 'roll_meter' : false;
+      const prod = produkOptions.find(p => p.sku === it.sku);
+      const isSerialProduct = prod ? prod.modeStok === 'per_id' : false;
+      const isCableProduct = prod ? prod.modeStok === 'roll_meter' : false;
       const resolvedSku = it.useCustomSku
         ? it.customSku.trim()
-        : (simMode === 'consume' && isSerialVariant && it.serialCode.trim()
+        : (simMode === 'consume' && isSerialProduct && it.serialCode.trim()
             ? it.serialCode.trim()
             : it.sku.trim());
-      const resolvedQty = !it.useCustomSku && isSerialVariant
+      const resolvedQty = !it.useCustomSku && isSerialProduct
         ? 1
-        : isCableVariant
+        : isCableProduct
           ? Math.max(0.01, Math.round((Number(it.quantity) || 0.01) * 100) / 100)
           : it.quantity;
       const base: Record<string, unknown> = {
         sku: resolvedSku,
         quantity: resolvedQty,
       };
-      if (it.boxKode.trim() && !(simMode === 'consume' && isCableVariant && !it.useCustomSku)) {
+      if (it.boxKode.trim() && !(simMode === 'consume' && isCableProduct && !it.useCustomSku)) {
         base.boxKode = it.boxKode.trim();
       }
       if (simMode === 'refund') base.condition = it.condition;
@@ -875,7 +877,7 @@ export const TicketIntegrationHub: React.FC = () => {
 curl -X GET "${baseUrl}/api/tickets/stock?search=modem/zte&limit=100&offset=0&includeSn=true" \\
   -H "X-API-Key: ${sampleActiveKey}"
 
-# 2. Potong Stok Otomatis (varian 'serial' wajib SN & qty=1; 'roll_meter' dukung panjang meter desimal FIFO)
+# 2. Potong Stok Otomatis (produk 'serial' wajib SN & qty=1; 'roll_meter' dukung panjang meter desimal FIFO)
 curl -X POST "${baseUrl}/api/tickets/consume" \\
   -H "Authorization: Bearer ${sampleActiveKey}" \\
   -H "Content-Type: application/json" \\
@@ -904,7 +906,7 @@ curl -X POST "${baseUrl}/api/tickets/refund" \\
     ]
   }'
 
-# 4. Endpoint Khusus Kabel: Daftar Jenis Kabel + Pemakaian (Idempoten / Upsert) + Pembatalan
+# 4. Endpoint Khusus Kabel: Daftar Produk Kabel + Pemakaian (Idempoten / Upsert) + Pembatalan
 curl -X GET "${baseUrl}/api/integrasi/ticket/jenis-kabel" \\
   -H "X-API-Key: ${sampleActiveKey}"
 
@@ -921,7 +923,7 @@ curl -X DELETE "${baseUrl}/api/integrasi/ticket/pemakaian-kabel/TCK-${currentYea
       return `const BASE_URL = '${baseUrl}';
 const API_KEY = '${sampleActiveKey}';
 
-// 1. Cek stok varian (serial, quantity, & roll_meter lengkap dengan cableSummary)
+// 1. Cek stok produk (serial, quantity, & roll_meter lengkap dengan cableSummary)
 const stockRes = await fetch(\`\${BASE_URL}/api/tickets/stock?search=modem/zte&includeSn=true&limit=100\`, {
   headers: { 'X-API-Key': API_KEY }
 });
@@ -1198,7 +1200,7 @@ $data = json_decode($response, true);
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="font-semibold text-slate-800 dark:text-slate-200">
                     {simMode === 'consume'
-                      ? 'Varian Data Barang & Box Asal Opsional'
+                      ? 'Produk Data Barang & Box Asal Opsional'
                       : 'Data Barang Dikembalikan, Box Tujuan & Kondisi'}
                   </label>
                   <button
@@ -1212,19 +1214,19 @@ $data = json_decode($response, true);
                 </div>
 
                 <div className="space-y-2 max-h-64 overflow-y-auto p-1.5 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800">
-                  {variantOptions.length === 0 ? (
-                    <div className="p-3 text-center text-slate-400">Belum ada varian di katalog.</div>
+                  {produkOptions.length === 0 ? (
+                    <div className="p-3 text-center text-slate-400">Belum ada produk di katalog.</div>
                   ) : (
                     simSelectedItems.map((selected, idx) => {
-                      const currentObj = variantOptions.find(v => v.sku === selected.sku);
-                      const isSerialVariant = currentObj ? currentObj.modeStok === 'per_id' : false;
-                      const isCableVariant = currentObj ? currentObj.modeStok === 'roll_meter' : false;
-                      const snState = currentObj ? snOptionsByTipe[currentObj.tipeId] : undefined;
+                      const currentObj = produkOptions.find(p => p.sku === selected.sku);
+                      const isSerialProduct = currentObj ? currentObj.modeStok === 'per_id' : false;
+                      const isCableProduct = currentObj ? currentObj.modeStok === 'roll_meter' : false;
+                      const snState = currentObj ? snOptionsByProduk[currentObj.produkId] : undefined;
                       const activeSerials = (snState?.items || []).filter(
                         sn => !selected.boxKode || sn.box_kode === selected.boxKode
                       );
-                      const isQtyLocked = !selected.useCustomSku && isSerialVariant;
-                      const variantBoxCodes = new Set(
+                      const isQtyLocked = !selected.useCustomSku && isSerialProduct;
+                      const produkBoxCodes = new Set(
                         (currentObj?.sebaranBox || []).map(sb => sb.boxKode)
                       );
                       return (
@@ -1247,9 +1249,9 @@ $data = json_decode($response, true);
                                 onChange={e => handleUpdateSimItem(idx, 'sku', e.target.value)}
                                 className="flex-1 min-w-0 py-1 px-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
                               >
-                                {variantOptions.map(v => (
-                                  <option key={v.tipeId} value={v.sku}>
-                                    [{v.sku}] {v.name} ({v.modeStok === 'roll_meter' ? 'Roll Meter' : v.modeStok === 'jumlah' ? 'Qty' : 'Serial'} · Tersedia: {v.avail} {v.modeStok === 'roll_meter' ? 'meter' : v.unit})
+                                {produkOptions.map(p => (
+                                  <option key={p.produkId} value={p.sku}>
+                                    [{p.sku}] {p.name} ({p.modeStok === 'roll_meter' ? 'Roll Meter' : p.modeStok === 'jumlah' ? 'Qty' : 'Serial'} · Tersedia: {p.avail} {p.modeStok === 'roll_meter' ? 'meter' : p.unit})
                                   </option>
                                 ))}
                               </select>
@@ -1257,8 +1259,8 @@ $data = json_decode($response, true);
 
                             <input
                               type="number"
-                              min={isCableVariant ? 0.01 : 1}
-                              step={isCableVariant ? '0.01' : 1}
+                              min={isCableProduct ? 0.01 : 1}
+                              step={isCableProduct ? '0.01' : 1}
                               max={isQtyLocked ? 1 : undefined}
                               readOnly={isQtyLocked}
                               title={isQtyLocked ? 'Unit ber-Serial Number wajib quantity = 1' : undefined}
@@ -1267,7 +1269,7 @@ $data = json_decode($response, true);
                                 handleUpdateSimItem(
                                   idx,
                                   'quantity',
-                                  isCableVariant
+                                  isCableProduct
                                     ? (parseFloat(e.target.value) || 0.01)
                                     : (parseInt(e.target.value, 10) || 1)
                                 )
@@ -1280,7 +1282,7 @@ $data = json_decode($response, true);
                             />
 
                             <span className="text-[11px] text-slate-400 dark:text-slate-500 w-10 text-left shrink-0">
-                              {isCableVariant ? 'meter' : (currentObj?.unit || 'unit')}
+                              {isCableProduct ? 'meter' : (currentObj?.unit || 'unit')}
                             </span>
 
                             {simSelectedItems.length > 1 && (
@@ -1295,7 +1297,7 @@ $data = json_decode($response, true);
                             )}
                           </div>
 
-                          {!selected.useCustomSku && isCableVariant && (
+                          {!selected.useCustomSku && isCableProduct && (
                             <div className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 rounded border border-slate-200/70 dark:border-slate-800">
                               {simMode === 'consume'
                                 ? `Mode Roll Meter (FIFO): pemotongan otomatis dimulai dari roll terbuka terkecil lalu roll utuh terlama.${currentObj?.cableSummary ? ` (${currentObj.cableSummary.roll_utuh} utuh · ${currentObj.cableSummary.roll_terbuka} terbuka · ${currentObj.cableSummary.total_meter} m)` : ''}`
@@ -1303,7 +1305,7 @@ $data = json_decode($response, true);
                             </div>
                           )}
 
-                          {!selected.useCustomSku && isSerialVariant && simMode === 'consume' && (
+                          {!selected.useCustomSku && isSerialProduct && simMode === 'consume' && (
                             <div className="flex items-center gap-2">
                               <select
                                 value={selected.serialCode}
@@ -1315,7 +1317,7 @@ $data = json_decode($response, true);
                                     ? 'Memuat daftar Serial Number aktif...'
                                     : activeSerials.length > 0
                                       ? `Pilih SN fisik (${activeSerials.length} aktif) atau uji SERIAL_REQUIRED`
-                                      : 'Tidak ada SN aktif tersedia (kirim SKU varian untuk uji error)'}
+                                      : 'Tidak ada SN aktif tersedia (kirim SKU produk untuk uji error)'}
                                 </option>
                                 {activeSerials.map(sn => (
                                   <option key={sn.id} value={sn.kode_id}>
@@ -1326,14 +1328,14 @@ $data = json_decode($response, true);
                             </div>
                           )}
 
-                          {!selected.useCustomSku && isSerialVariant && simMode === 'refund' && (
+                          {!selected.useCustomSku && isSerialProduct && simMode === 'refund' && (
                             <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                              Mode Refund: SKU varian otomatis memulihkan SN dari riwayat <code className="font-mono">ticket_consumptions</code>, atau pilih <span className="font-medium">Input SN manual</span> untuk mengisi SN spesifik.
+                              Mode Refund: SKU produk otomatis memulihkan SN dari riwayat <code className="font-mono">ticket_consumptions</code>, atau pilih <span className="font-medium">Input SN manual</span> untuk mengisi SN spesifik.
                             </div>
                           )}
 
                           <div className="flex flex-wrap items-center gap-2">
-                            {!(simMode === 'consume' && isCableVariant && !selected.useCustomSku) && (
+                            {!(simMode === 'consume' && isCableProduct && !selected.useCustomSku) && (
                               <select
                                 value={selected.boxKode}
                                 onChange={e => handleUpdateSimItem(idx, 'boxKode', e.target.value)}
@@ -1346,11 +1348,11 @@ $data = json_decode($response, true);
                                 </option>
                                 {currentObj?.sebaranBox.map(sb => (
                                   <option key={sb.boxKode} value={sb.boxKode}>
-                                    {sb.boxKode} (Stok varian: {sb.jumlah})
+                                    {sb.boxKode} (Stok produk: {sb.jumlah})
                                   </option>
                                 ))}
                                 {activeBoxOptions
-                                  .filter(b => !variantBoxCodes.has(b.kode))
+                                  .filter(b => !produkBoxCodes.has(b.kode))
                                   .map(b => (
                                     <option key={b.id} value={b.kode}>
                                       {b.kode}
@@ -1394,7 +1396,7 @@ $data = json_decode($response, true);
 
               <button
                 type="submit"
-                disabled={variantOptions.length === 0 || simSubmitting}
+                disabled={produkOptions.length === 0 || simSubmitting}
                 className={`w-full py-2.5 px-4 text-xs font-semibold text-white rounded-lg transition-colors flex items-center justify-center gap-2 shadow-xs whitespace-nowrap disabled:bg-slate-400 dark:disabled:bg-slate-700 ${
                   simMode === 'consume'
                     ? 'bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500'
@@ -1947,7 +1949,7 @@ $data = json_decode($response, true);
                 </span>
               </div>
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                Membaca daftar SKU varian (<code className="font-mono">available</code>, <code className="font-mono">tracking</code>, <code className="font-mono">boxes</code>, &amp; <code className="font-mono">cableSummary</code>) dengan pencarian multi-token (<code className="font-mono">?search=modem/zte</code>) dan SN aktif. Izin wajib: <code className="font-mono font-semibold">inventory.read</code>.
+                Membaca daftar SKU produk (<code className="font-mono">available</code>, <code className="font-mono">tracking</code>, <code className="font-mono">boxes</code>, &amp; <code className="font-mono">cableSummary</code>) dengan pencarian multi-token (<code className="font-mono">?search=modem/zte</code>) dan SN aktif. Izin wajib: <code className="font-mono font-semibold">inventory.read</code>.
               </p>
               <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 space-y-0.5 pt-1">
                 <div>tracking: serial | quantity | roll_meter</div>
@@ -2094,7 +2096,7 @@ $data = json_decode($response, true);
                   <td className="py-2 px-3">
                     <code className="font-mono">VALIDATION_ERROR</code>, <code className="font-mono">SERIAL_REQUIRED</code>, <code className="font-mono">SERIAL_QUANTITY_INVALID</code>, <code className="font-mono">INVALID_BOX</code>
                   </td>
-                  <td className="py-2 px-3">Varian <code className="font-mono">tracking: &quot;serial&quot;</code> wajib kirim kode SN fisik &amp; <code className="font-mono">quantity: 1</code>.</td>
+                  <td className="py-2 px-3">Produk <code className="font-mono">tracking: &quot;serial&quot;</code> wajib kirim kode SN fisik &amp; <code className="font-mono">quantity: 1</code>.</td>
                 </tr>
                 <tr>
                   <td className="py-2 px-3 font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400">

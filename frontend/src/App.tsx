@@ -43,7 +43,7 @@ const AppContent: React.FC = () => {
   const [isStockInputOpen, setIsStockInputOpen] = useState(false);
   const [isStockOutOpen, setIsStockOutOpen] = useState(false);
   const [isMobileInputSheetOpen, setIsMobileInputSheetOpen] = useState(false);
-  const [selectedItemForStockOut, setSelectedItemForStockOut] = useState<{ kode_id?: string; tipe_id?: number } | null>(null);
+  const [selectedItemForStockOut, setSelectedItemForStockOut] = useState<{ kode_id?: string; produk_id?: number } | null>(null);
 
   const [isUserRoleOpen, setIsUserRoleOpen] = useState(false);
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
@@ -58,7 +58,7 @@ const AppContent: React.FC = () => {
     setIsStockInputOpen(true);
   };
 
-  const handleOpenStockOut = (item?: { kode_id?: string; tipe_id?: number }) => {
+  const handleOpenStockOut = (item?: { kode_id?: string; produk_id?: number }) => {
     setSelectedItemForStockOut(item || null);
     setIsStockOutOpen(true);
   };

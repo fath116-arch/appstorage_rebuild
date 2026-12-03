@@ -1,6 +1,6 @@
 /**
  * Cable Ticket Integration Router (/api/integrasi/ticket/*)
- * FieldOps IT — Integrasi Pemakaian Kabel dari Web Ticket
+ * FieldOps IT v1.4.0 — Integrasi Pemakaian Kabel dari Web Ticket (Produk-Only Model)
  * - Autentikasi X-API-Key (SHA-256 + crypto.timingSafeEqual) terhadap tabel api_keys
  * - Sliding-window rate limiter & audit log ticket_integration_logs
  * - Idempoten ketat per (ticket_id, jenis_kabel):
@@ -12,7 +12,7 @@
 import crypto from 'crypto';
 import express from 'express';
 import { executeQuery, runTransaction } from '../db/database';
-import { CableStockService, toCm, withTipeLock } from '../services/cableStockService';
+import { CableStockService, toCm, withProdukLock } from '../services/cableStockService';
 import { WhatsappAlertService } from '../services/whatsappAlertService';
 import { getErrorMessage } from '../utils/errorUtils';
 import { parseToDate } from '../utils/timezone';
@@ -30,15 +30,14 @@ interface ApiKeyRecord {
   is_demo?: boolean | number;
 }
 
-interface CableTipeRow {
+interface CableProdukRow {
   id: number;
-  produk_id: number;
-  nama_tipe: string;
+  nama: string;
+  produk_nama: string;
   prefix_id?: string | null;
   mode_stok: string;
   roll_length_default?: number | null;
   is_demo?: boolean | number;
-  produk_nama: string;
   tipe_stok?: string;
   jenis_nama?: string;
 }
@@ -270,31 +269,39 @@ async function logIntegrationEvent(input: {
   }
 }
 
-async function listActiveCableTipes(): Promise<CableTipeRow[]> {
+async function listActiveCableProduks(): Promise<CableProdukRow[]> {
   const showDemo = await isDemoModeEnabled();
-  return await executeQuery<CableTipeRow>(
-    `SELECT t.id, t.produk_id, t.nama_tipe, t.prefix_id, t.mode_stok, t.roll_length_default, t.is_demo,
-            p.nama as produk_nama, p.tipe_stok, j.nama as jenis_nama
-     FROM tipe t
-     JOIN produk p ON t.produk_id = p.id
+  const rows = await executeQuery<any>(
+    `SELECT p.id, p.nama, p.nama as produk_nama, p.prefix_id, p.mode_stok, p.roll_length_default, p.is_demo,
+            p.tipe_stok, j.nama as jenis_nama
+     FROM produk p
      JOIN jenis j ON p.jenis_id = j.id
-     WHERE t.aktif = 1 AND p.aktif = 1 AND t.mode_stok = 'roll_meter'${demoModeSqlPredicate('t', showDemo)}${demoModeSqlPredicate('p', showDemo)}${demoModeSqlPredicate('j', showDemo)}
-     ORDER BY p.nama ASC, t.nama_tipe ASC`
+     WHERE p.aktif = 1 AND p.mode_stok = 'roll_meter'${demoModeSqlPredicate('p', showDemo)}${demoModeSqlPredicate('j', showDemo)}
+     ORDER BY p.nama ASC`
   );
+  return (Array.isArray(rows) ? rows : []).map((r) => ({
+    id: Number(r.id),
+    nama: String(r.nama || r.produk_nama || ''),
+    produk_nama: String(r.produk_nama || r.nama || ''),
+    prefix_id: r.prefix_id || null,
+    mode_stok: String(r.mode_stok || 'roll_meter'),
+    roll_length_default: r.roll_length_default ?? null,
+    is_demo: r.is_demo ?? 0,
+    tipe_stok: r.tipe_stok || 'meter',
+    jenis_nama: r.jenis_nama || ''
+  }));
 }
 
-async function resolveCableTipe(jenisKabel: string): Promise<CableTipeRow | null> {
+async function resolveCableProduk(jenisKabel: string): Promise<CableProdukRow | null> {
   const q = String(jenisKabel || '').trim();
   if (!q) return null;
   const qUpper = q.toUpperCase();
-  const list = await listActiveCableTipes();
+  const list = await listActiveCableProduks();
 
   return (
-    list.find((t) => (t.prefix_id || '').trim().toUpperCase() === qUpper) ||
-    list.find((t) => `TIPE-${t.id}` === qUpper || String(t.id) === q) ||
-    list.find((t) => t.nama_tipe.trim().toUpperCase() === qUpper) ||
-    list.find((t) => `${t.produk_nama} - ${t.nama_tipe}`.trim().toUpperCase() === qUpper) ||
-    list.find((t) => t.produk_nama.trim().toUpperCase() === qUpper) ||
+    list.find((p) => (p.prefix_id || '').trim().toUpperCase() === qUpper) ||
+    list.find((p) => `PROD-${p.id}` === qUpper || String(p.id) === q) ||
+    list.find((p) => p.nama.trim().toUpperCase() === qUpper) ||
     null
   );
 }
@@ -318,7 +325,7 @@ async function resolveUserActor(identifier: string): Promise<UserLookupRow | nul
 
 /**
  * GET /api/integrasi/ticket/jenis-kabel
- * Daftar jenis kabel aktif dengan sisa total meter, roll utuh, dan rincian roll terbuka
+ * Daftar produk kabel aktif dengan sisa total meter, roll utuh, dan rincian roll terbuka
  */
 router.get('/jenis-kabel', async (req, res) => {
   try {
@@ -340,18 +347,17 @@ router.get('/jenis-kabel', async (req, res) => {
       });
     }
 
-    const tipes = await listActiveCableTipes();
+    const produks = await listActiveCableProduks();
     const items = [];
-    for (const t of tipes) {
-      const summary = await CableStockService.getCableSummaryByTipe(t.id);
+    for (const p of produks) {
+      const summary = await CableStockService.getCableSummaryByProduk(p.id);
       items.push({
-        tipe_id: t.id,
-        kode: t.prefix_id || `TIPE-${t.id}`,
-        nama: `${t.produk_nama} - ${t.nama_tipe}`,
-        produk_nama: t.produk_nama,
-        tipe_nama: t.nama_tipe,
-        jenis_nama: t.jenis_nama || '',
-        roll_length_default: t.roll_length_default ?? null,
+        produk_id: p.id,
+        kode: p.prefix_id || `PROD-${p.id}`,
+        nama: p.nama,
+        produk_nama: p.nama,
+        jenis_nama: p.jenis_nama || '',
+        roll_length_default: p.roll_length_default ?? null,
         total_meter: summary.total_meter,
         roll_utuh: summary.roll_utuh,
         roll_terbuka: summary.roll_terbuka,
@@ -367,7 +373,7 @@ router.get('/jenis-kabel', async (req, res) => {
       apiKeyId: auth.keyRecord?.id,
       apiKeyName: auth.keyRecord?.name,
       isDemo: Number(auth.keyRecord?.is_demo || 0) === 1,
-      message: `Pembacaan daftar jenis kabel aktif (${items.length} varian).`
+      message: `Pembacaan daftar produk kabel aktif (${items.length} produk).`
     });
 
     return res.json({ ok: true, success: true, items });
@@ -426,9 +432,9 @@ router.post('/pemakaian-kabel', async (req, res) => {
   }
 
   try {
-    const tipe = await resolveCableTipe(jenisKabel);
-    if (!tipe) {
-      const msg = `Jenis kabel "${jenisKabel}" tidak ditemukan atau belum dikonfigurasi dalam mode Roll (meter).`;
+    const produk = await resolveCableProduk(jenisKabel);
+    if (!produk) {
+      const msg = `Produk kabel "${jenisKabel}" tidak ditemukan atau belum dikonfigurasi dalam mode Roll (meter).`;
       await logIntegrationEvent({
         eventType: 'CONSUME_FAILED',
         httpStatus: 404,
@@ -442,7 +448,7 @@ router.post('/pemakaian-kabel', async (req, res) => {
       return res.status(404).json({ ok: false, code: 'SKU_NOT_FOUND', message: msg });
     }
 
-    const maxAllowedMeters = Math.max(Number(tipe.roll_length_default || 1000) * 10, 20000);
+    const maxAllowedMeters = Math.max(Number(produk.roll_length_default || 1000) * 10, 20000);
     if (meterNum > maxAllowedMeters) {
       const msg = `Panjang meter (${meterNum} m) melebihi batas wajar maksimum (${maxAllowedMeters} m) per tiket.`;
       await logIntegrationEvent({
@@ -474,97 +480,43 @@ router.post('/pemakaian-kabel', async (req, res) => {
       return res.status(400).json({ ok: false, code: 'USER_NOT_FOUND', message: msg });
     }
 
-    const result = await withTipeLock(tipe.id, async () => {
-          const existing = await CableStockService.findActiveTicketTransaction(ticketId, tipe.id);
+    const result = await withProdukLock(produk.id, async () => {
+      const existing = await CableStockService.findActiveTicketTransaction(ticketId, produk.id);
 
-          if (existing) {
-            const existingCm = toCm(Number(existing.requested_meters || 0));
-            const newCm = toCm(meterNum);
+      if (existing) {
+        const existingCm = toCm(Number(existing.requested_meters || 0));
+        const newCm = toCm(meterNum);
 
-            if (existingCm === newCm) {
-              const summary = await CableStockService.getCableSummaryByTipe(tipe.id);
-              return {
-                httpStatus: 200,
-                payload: {
-                  ok: true,
-                  idempotent: true,
-                  duplicate: true,
-                  updated: false,
-                  message: `Pemakaian kabel tiket "${ticketId}" (${existing.requested_meters} m) sudah tercatat sebelumnya.`,
-                  ticket_id: ticketId,
-                  jenis_kabel: tipe.prefix_id || `TIPE-${tipe.id}`,
-                  tipe_id: tipe.id,
-                  transaction_id: existing.id,
-                  id_aktivitas: existing.id_aktivitas,
-                  meters_recorded: Number(existing.requested_meters),
-                  summary_after: summary
-                }
-              };
+        if (existingCm === newCm) {
+          const summary = await CableStockService.getCableSummaryByProduk(produk.id);
+          return {
+            httpStatus: 200,
+            payload: {
+              ok: true,
+              idempotent: true,
+              duplicate: true,
+              updated: false,
+              message: `Pemakaian kabel tiket "${ticketId}" (${existing.requested_meters} m) sudah tercatat sebelumnya.`,
+              ticket_id: ticketId,
+              jenis_kabel: produk.prefix_id || `PROD-${produk.id}`,
+              produk_id: produk.id,
+              transaction_id: existing.id,
+              id_aktivitas: existing.id_aktivitas,
+              meters_recorded: Number(existing.requested_meters),
+              summary_after: summary
             }
+          };
+        }
 
-            const updatedRes = await runTransaction(async (conn) => {
-              await CableStockService.revertCableUsage(existing.id, actorUser.id, {
-                conn,
-                _skipLock: true,
-                reason: `Pembaruan meter tiket #${ticketId}: membatalkan potongan lama (${existing.requested_meters} m)`
-              });
-              const consumed = await CableStockService.consumeCable(
-                {
-                  tipeId: tipe.id,
-                  meters: meterNum,
-                  userId: actorUser.id,
-                  actorId: actorUser.id,
-                  actorName: actorUser.name,
-                  recordedById: actorUser.id,
-                  recordedByName: `${auth.keyRecord?.name || 'Ticket Webhook'} -> ${actorUser.name}`,
-                  recordedByRole: actorUser.role,
-                  source: 'TICKET',
-                  externalRef: ticketId,
-                  recipientDestination: actorUser.name,
-                  catatan:
-                    typeof rawCatatan === 'string' && rawCatatan.trim()
-                      ? rawCatatan.trim()
-                      : `Pembaruan pemakaian kabel tiket #${ticketId} (${meterNum} m) oleh ${actorUser.name}`,
-                  skipWaAlert: true
-                },
-                { conn, _skipLock: true }
-              );
-              return consumed;
-            });
-
-            WhatsappAlertService.evaluateAndNotifyCable(tipe.id, {
-              stokMinus: updatedRes.stok_minus,
-              deficitMeters: updatedRes.deficit_meters,
-              triggerSource: `Pembaruan Tiket ${ticketId}`
-            }).catch(() => {});
-
-            return {
-              httpStatus: 200,
-              payload: {
-                ok: true,
-                idempotent: false,
-                duplicate: false,
-                updated: true,
-                message: `Pemakaian kabel tiket "${ticketId}" diperbarui dari ${existing.requested_meters} m menjadi ${updatedRes.requested_meters} m.`,
-                ticket_id: ticketId,
-                jenis_kabel: tipe.prefix_id || `TIPE-${tipe.id}`,
-                tipe_id: tipe.id,
-                previous_transaction_id: existing.id,
-                transaction_id: updatedRes.transaction_id,
-                id_aktivitas: updatedRes.id_aktivitas,
-                meters_recorded: updatedRes.requested_meters,
-                meters_deducted: updatedRes.meters_deducted,
-                stok_minus: updatedRes.stok_minus,
-                deficit_meters: updatedRes.deficit_meters,
-                deductions: updatedRes.deductions,
-                summary_after: updatedRes.summary_after
-              }
-            };
-          }
-
-          const createdRes = await CableStockService.consumeCable(
+        const updatedRes = await runTransaction(async (conn) => {
+          await CableStockService.revertCableUsage(existing.id, actorUser.id, {
+            conn,
+            _skipLock: true,
+            reason: `Pembaruan meter tiket #${ticketId}: membatalkan potongan lama (${existing.requested_meters} m)`
+          });
+          const consumed = await CableStockService.consumeCable(
             {
-              tipeId: tipe.id,
+              produkId: produk.id,
               meters: meterNum,
               userId: actorUser.id,
               actorId: actorUser.id,
@@ -578,40 +530,94 @@ router.post('/pemakaian-kabel', async (req, res) => {
               catatan:
                 typeof rawCatatan === 'string' && rawCatatan.trim()
                   ? rawCatatan.trim()
-                  : `Pemakaian kabel tiket #${ticketId} (${meterNum} m) oleh ${actorUser.name}`,
+                  : `Pembaruan pemakaian kabel tiket #${ticketId} (${meterNum} m) oleh ${actorUser.name}`,
               skipWaAlert: true
             },
-            { _skipLock: true }
+            { conn, _skipLock: true }
           );
-
-          WhatsappAlertService.evaluateAndNotifyCable(tipe.id, {
-            stokMinus: createdRes.stok_minus,
-            deficitMeters: createdRes.deficit_meters,
-            triggerSource: `Integrasi Tiket ${ticketId}`
-          }).catch(() => {});
-
-          return {
-            httpStatus: 201,
-            payload: {
-              ok: true,
-              idempotent: false,
-              duplicate: false,
-              updated: false,
-              message: `Pemakaian kabel tiket "${ticketId}" (${createdRes.requested_meters} m) berhasil dicatat.`,
-              ticket_id: ticketId,
-              jenis_kabel: tipe.prefix_id || `TIPE-${tipe.id}`,
-              tipe_id: tipe.id,
-              transaction_id: createdRes.transaction_id,
-              id_aktivitas: createdRes.id_aktivitas,
-              meters_recorded: createdRes.requested_meters,
-              meters_deducted: createdRes.meters_deducted,
-              stok_minus: createdRes.stok_minus,
-              deficit_meters: createdRes.deficit_meters,
-              deductions: createdRes.deductions,
-              summary_after: createdRes.summary_after
-            }
-          };
+          return consumed;
         });
+
+        WhatsappAlertService.evaluateAndNotifyCable(produk.id, {
+          stokMinus: updatedRes.stok_minus,
+          deficitMeters: updatedRes.deficit_meters,
+          triggerSource: `Pembaruan Tiket ${ticketId}`
+        }).catch(() => {});
+
+        return {
+          httpStatus: 200,
+          payload: {
+            ok: true,
+            idempotent: false,
+            duplicate: false,
+            updated: true,
+            message: `Pemakaian kabel tiket "${ticketId}" diperbarui dari ${existing.requested_meters} m menjadi ${updatedRes.requested_meters} m.`,
+            ticket_id: ticketId,
+            jenis_kabel: produk.prefix_id || `PROD-${produk.id}`,
+            produk_id: produk.id,
+            previous_transaction_id: existing.id,
+            transaction_id: updatedRes.transaction_id,
+            id_aktivitas: updatedRes.id_aktivitas,
+            meters_recorded: updatedRes.requested_meters,
+            meters_deducted: updatedRes.meters_deducted,
+            stok_minus: updatedRes.stok_minus,
+            deficit_meters: updatedRes.deficit_meters,
+            deductions: updatedRes.deductions,
+            summary_after: updatedRes.summary_after
+          }
+        };
+      }
+
+      const createdRes = await CableStockService.consumeCable(
+        {
+          produkId: produk.id,
+          meters: meterNum,
+          userId: actorUser.id,
+          actorId: actorUser.id,
+          actorName: actorUser.name,
+          recordedById: actorUser.id,
+          recordedByName: `${auth.keyRecord?.name || 'Ticket Webhook'} -> ${actorUser.name}`,
+          recordedByRole: actorUser.role,
+          source: 'TICKET',
+          externalRef: ticketId,
+          recipientDestination: actorUser.name,
+          catatan:
+            typeof rawCatatan === 'string' && rawCatatan.trim()
+              ? rawCatatan.trim()
+              : `Pemakaian kabel tiket #${ticketId} (${meterNum} m) oleh ${actorUser.name}`,
+          skipWaAlert: true
+        },
+        { _skipLock: true }
+      );
+
+      WhatsappAlertService.evaluateAndNotifyCable(produk.id, {
+        stokMinus: createdRes.stok_minus,
+        deficitMeters: createdRes.deficit_meters,
+        triggerSource: `Integrasi Tiket ${ticketId}`
+      }).catch(() => {});
+
+      return {
+        httpStatus: 201,
+        payload: {
+          ok: true,
+          idempotent: false,
+          duplicate: false,
+          updated: false,
+          message: `Pemakaian kabel tiket "${ticketId}" (${createdRes.requested_meters} m) berhasil dicatat.`,
+          ticket_id: ticketId,
+          jenis_kabel: produk.prefix_id || `PROD-${produk.id}`,
+          produk_id: produk.id,
+          transaction_id: createdRes.transaction_id,
+          id_aktivitas: createdRes.id_aktivitas,
+          meters_recorded: createdRes.requested_meters,
+          meters_deducted: createdRes.meters_deducted,
+          stok_minus: createdRes.stok_minus,
+          deficit_meters: createdRes.deficit_meters,
+          deductions: createdRes.deductions,
+          summary_after: createdRes.summary_after
+        }
+      };
+    });
 
     await logIntegrationEvent({
       eventType: result!.payload.idempotent ? 'CONSUME_IDEMPOTENT' : 'CONSUME_SUCCESS',
@@ -625,14 +631,14 @@ router.post('/pemakaian-kabel', async (req, res) => {
       activityId: result!.payload.id_aktivitas,
       items: [
         {
-          sku: tipe.prefix_id || `TIPE-${tipe.id}`,
-          name: `${tipe.produk_nama} - ${tipe.nama_tipe}`,
+          sku: produk.prefix_id || `PROD-${produk.id}`,
+          name: produk.nama,
           quantity: result!.payload.meters_recorded,
           remainingQty: result!.payload.summary_after.total_meter,
           unit: 'meter'
         }
       ],
-      isDemo: Number(auth.keyRecord?.is_demo || 0) === 1 || Number(tipe.is_demo || 0) === 1,
+      isDemo: Number(auth.keyRecord?.is_demo || 0) === 1 || Number(produk.is_demo || 0) === 1,
       message: result!.payload.message
     });
 
@@ -686,24 +692,24 @@ router.delete('/pemakaian-kabel/:ticket_id', async (req, res) => {
   }
 
   try {
-    let filterTipeId: number | undefined;
+    let filterProdukId: number | undefined;
     if (jenisKabelFilter) {
-      const tipe = await resolveCableTipe(jenisKabelFilter);
-      if (!tipe) {
-        return res.status(404).json({ ok: false, code: 'SKU_NOT_FOUND', message: `Jenis kabel "${jenisKabelFilter}" tidak ditemukan.` });
+      const produk = await resolveCableProduk(jenisKabelFilter);
+      if (!produk) {
+        return res.status(404).json({ ok: false, code: 'SKU_NOT_FOUND', message: `Produk kabel "${jenisKabelFilter}" tidak ditemukan.` });
       }
-      filterTipeId = tipe.id;
+      filterProdukId = produk.id;
     }
 
     const showDemo = await isDemoModeEnabled();
-    const activeRows = await executeQuery<{ id: string; cable_tipe_id: number; requested_meters: number; actor_id?: string; pelaku_id?: string }>(
-      `SELECT id, cable_tipe_id, requested_meters, actor_id, pelaku_id
+    const activeRows = await executeQuery<{ id: string; cable_produk_id: number; requested_meters: number; actor_id?: string; pelaku_id?: string }>(
+      `SELECT id, cable_produk_id, requested_meters, actor_id, pelaku_id
        FROM transaksi
        WHERE source = 'TICKET' AND external_ref = ? AND tx_status = 'AKTIF'${demoModeSqlPredicate(undefined, showDemo)}`,
       [ticketId]
     );
 
-    const matching = activeRows.filter((tx) => (filterTipeId ? Number(tx.cable_tipe_id) === filterTipeId : true));
+    const matching = activeRows.filter((tx) => (filterProdukId ? Number(tx.cable_produk_id) === filterProdukId : true));
     if (matching.length === 0) {
       return res.status(404).json({
         ok: false,

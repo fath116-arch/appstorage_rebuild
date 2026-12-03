@@ -172,79 +172,56 @@ export const WeeklyReport: React.FC = () => {
   }, [reportData, transactions, selectedWeek, fallbackRange]);
 
   const itemWeeklyStats: WeeklyRow[] = useMemo(() => {
-    const inByTipe = new Map<number, number>();
-    const outByTipe = new Map<number, number>();
+    const inByProduk = new Map<number, number>();
+    const outByProduk = new Map<number, number>();
 
     for (const tx of weekTransactions) {
       if (tx.type !== 'IN' && tx.type !== 'OUT') continue;
       const details = tx.details || [];
       if (details.length > 0) {
         for (const d of details) {
-          if (!d.tipe_id) continue;
+          if (!d.produk_id) continue;
           const qty = Number(d.jumlah || 1);
           if (tx.type === 'IN') {
-            inByTipe.set(d.tipe_id, (inByTipe.get(d.tipe_id) || 0) + qty);
+            inByProduk.set(d.produk_id, (inByProduk.get(d.produk_id) || 0) + qty);
           } else {
-            outByTipe.set(d.tipe_id, (outByTipe.get(d.tipe_id) || 0) + qty);
+            outByProduk.set(d.produk_id, (outByProduk.get(d.produk_id) || 0) + qty);
           }
         }
-      } else if (tx.tipe_id) {
+      } else if (tx.produk_id) {
         const qty = Number(tx.quantity || 0);
         if (tx.type === 'IN') {
-          inByTipe.set(tx.tipe_id, (inByTipe.get(tx.tipe_id) || 0) + qty);
+          inByProduk.set(tx.produk_id, (inByProduk.get(tx.produk_id) || 0) + qty);
         } else {
-          outByTipe.set(tx.tipe_id, (outByTipe.get(tx.tipe_id) || 0) + qty);
+          outByProduk.set(tx.produk_id, (outByProduk.get(tx.produk_id) || 0) + qty);
         }
       }
     }
 
     const rows: WeeklyRow[] = [];
     for (const p of products) {
-      const tipes = p.tipes || [];
-      if (tipes.length === 0) {
-        const avail = Number(p.total_stok || 0);
-        const statusUpper = String(p.status_stok || (avail === 0 ? 'habis' : 'aman')).toUpperCase();
-        rows.push({
-          rowKey: `prod-${p.id}`,
-          sku: `PROD-${p.id}`,
-          name: p.nama,
-          categoryName: p.jenis_nama || '-',
-          location: '-',
-          startStock: avail,
-          totalIn: 0,
-          totalOut: 0,
-          endStock: avail,
-          reservedStock: Number(p.total_dipesan || 0),
-          unit: p.tipe_stok || 'unit',
-          status: statusUpper === 'HABIS' ? 'HABIS' : statusUpper === 'MENIPIS' ? 'MENIPIS' : 'AMAN',
-          lowThreshold: 2
-        });
-      } else {
-        for (const t of tipes) {
-          const totalIn = inByTipe.get(t.id) || 0;
-          const totalOut = outByTipe.get(t.id) || 0;
-          const endStock = Number(t.stok_tersedia || 0);
-          const startStock = Math.max(0, endStock - totalIn + totalOut);
-          const statusUpper = String(t.status_stok || (endStock === 0 ? 'habis' : 'aman')).toUpperCase();
-          const locationText = (t.sebaran_box || []).map(b => `${b.box_kode}:${b.jumlah}`).join(', ') || '-';
+      const totalIn = inByProduk.get(p.id) || 0;
+      const totalOut = outByProduk.get(p.id) || 0;
+      const endStock = Number(p.total_stok || 0);
+      const startStock = Math.max(0, endStock - totalIn + totalOut);
+      const statusUpper = String(p.status_stok || (endStock === 0 ? 'habis' : 'aman')).toUpperCase();
+      const locationText = (p.sebaran_box || []).map(b => `${b.box_kode}:${b.jumlah}`).join(', ') || '-';
 
-          rows.push({
-            rowKey: `tipe-${t.id}`,
-            sku: t.prefix_id || `TIPE-${t.id}`,
-            name: `${p.nama} — ${t.nama_tipe}`,
-            categoryName: p.jenis_nama || '-',
-            location: locationText,
-            startStock,
-            totalIn,
-            totalOut,
-            endStock,
-            reservedStock: Number(t.stok_dipesan || 0),
-            unit: p.tipe_stok || 'unit',
-            status: statusUpper === 'HABIS' ? 'HABIS' : statusUpper === 'MENIPIS' ? 'MENIPIS' : 'AMAN',
-            lowThreshold: Number(t.threshold?.lowStockThreshold ?? 2)
-          });
-        }
-      }
+      rows.push({
+        rowKey: `prod-${p.id}`,
+        sku: p.prefix_id || `PROD-${p.id}`,
+        name: p.nama,
+        categoryName: p.jenis_nama || '-',
+        location: locationText,
+        startStock,
+        totalIn,
+        totalOut,
+        endStock,
+        reservedStock: Number(p.stok_dipesan || 0),
+        unit: p.mode_stok === 'roll_meter' ? 'roll' : (p.tipe_stok || 'unit'),
+        status: statusUpper === 'HABIS' ? 'HABIS' : statusUpper === 'MENIPIS' ? 'MENIPIS' : 'AMAN',
+        lowThreshold: Number(p.threshold?.lowStockThreshold ?? 2)
+      });
     }
     return rows;
   }, [products, weekTransactions]);
@@ -277,7 +254,7 @@ export const WeeklyReport: React.FC = () => {
   const handleExportCSV = () => {
     const headers = [
       'SKU / Kode',
-      'Nama Produk & Varian',
+      'Nama Produk',
       'Jenis',
       'Stok Awal (Est.)',
       'Masuk (+)',
@@ -552,8 +529,8 @@ export const WeeklyReport: React.FC = () => {
       <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-xs">
         <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Matriks Pergerakan Stok Produk &amp; Varian Mingguan
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+              Matriks Pergerakan Stok Produk Mingguan
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Komparasi estimasi stok awal vs mutasi masuk/keluar vs stok fisik tersedia akhir.
@@ -571,8 +548,8 @@ export const WeeklyReport: React.FC = () => {
             )}
             <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
               {globalSearchQuery.trim() !== ''
-                ? `${filteredWeeklyStats.length} dari ${itemWeeklyStats.length} varian`
-                : `Total ${itemWeeklyStats.length} varian aktif`}
+                ? `${filteredWeeklyStats.length} dari ${itemWeeklyStats.length} produk`
+                : `Total ${itemWeeklyStats.length} produk aktif`}
             </span>
           </div>
         </div>
@@ -582,7 +559,7 @@ export const WeeklyReport: React.FC = () => {
             <thead className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium">
               <tr>
                 <th className="py-3 px-4">SKU / Kode</th>
-                <th className="py-3 px-4">Produk &amp; Varian</th>
+                <th className="py-3 px-4">Produk</th>
                 <th className="py-3 px-4">Jenis</th>
                 <th className="py-3 px-4 text-right">Stok Awal</th>
                 <th className="py-3 px-4 text-right text-emerald-700 dark:text-emerald-400">Masuk (+)</th>

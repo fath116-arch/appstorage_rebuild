@@ -1,7 +1,7 @@
 /**
- * Box Content Modal (FieldOps Inventory v2 - v1.2.9)
- * Menampilkan isi box penyimpanan dikelompokkan per Produk & Tipe,
- * dengan fitur Pindah Box / Tipe (tunggal & massal), Ubah Kondisi,
+ * Box Content Modal (FieldOps Inventory v1.4.0 — Produk-Only Model)
+ * Menampilkan isi box penyimpanan dikelompokkan per Produk,
+ * dengan fitur Pindah Box / Produk (tunggal & massal), Ubah Kondisi,
  * serta Hapus Item Ber-ID maupun Stok Jumlah Non-SN.
  */
 
@@ -17,7 +17,7 @@ import {
   Square
 } from 'lucide-react';
 import { stockApi, Box, BoxContentsResponse, BoxContentItem } from '../../services/stockApi';
-import { catalogApi, Produk, Tipe } from '../../services/catalogApi';
+import { catalogApi, Produk } from '../../services/catalogApi';
 import { useAuth } from '../../context/AuthContext';
 import { useInventory } from '../../context/InventoryContext';
 import { isFeatureEnabled } from '../../utils/permissions';
@@ -34,13 +34,13 @@ interface MovingTarget {
   mode: 'per_id' | 'jumlah';
   itemIds?: string[];
   kodeIdLabel?: string;
-  tipeAsalId: number;
-  sourceTipeLabel: string;
+  produkAsalId: number;
+  sourceProdukLabel: string;
   jumlahAvailable?: number;
 }
 
 interface DeletingStokTarget {
-  tipeId: number;
+  produkId: number;
   boxId: string;
   label: string;
   totalQty: number;
@@ -66,13 +66,13 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
   const [allBoxes, setAllBoxes] = useState<Box[]>([]);
   const [allProducts, setAllProducts] = useState<Produk[]>([]);
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
-  const [selectedSjTipeIds, setSelectedSjTipeIds] = useState<number[]>([]);
+  const [selectedSjProdukIds, setSelectedSjProdukIds] = useState<number[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<DeleteConfirmTarget | null>(null);
 
-  // State Pindah Box &/atau Tipe
+  // State Pindah Box &/atau Produk
   const [movingTarget, setMovingTarget] = useState<MovingTarget | null>(null);
   const [targetBoxId, setTargetBoxId] = useState<string>('');
-  const [targetTipeId, setTargetTipeId] = useState<string>('SAME');
+  const [targetProdukId, setTargetProdukId] = useState<string>('SAME');
   const [moveQuantity, setMoveQuantity] = useState<string>('1');
   const [moveCatatan, setMoveCatatan] = useState<string>('');
   const [movingSubmitting, setMovingSubmitting] = useState<boolean>(false);
@@ -116,7 +116,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
       setDeletingStokTarget(null);
       setEditingConditionItem(null);
       setSelectedItemIds([]);
-      setSelectedSjTipeIds([]);
+      setSelectedSjProdukIds([]);
       setDeleteTarget(null);
       loadContents();
     } else if (!isOpen) {
@@ -126,7 +126,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
       setDeletingStokTarget(null);
       setEditingConditionItem(null);
       setSelectedItemIds([]);
-      setSelectedSjTipeIds([]);
+      setSelectedSjProdukIds([]);
       setDeleteTarget(null);
     }
   }, [isOpen, boxIdOrKode, loadContents]);
@@ -138,17 +138,13 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
     }
   }, [editingConditionItem]);
 
-  const compatibleTipeOptions = useMemo(() => {
-    if (!movingTarget) return [] as Array<{ tipe: Tipe; produkNama: string }>;
-    const list: Array<{ tipe: Tipe; produkNama: string }> = [];
-    for (const p of allProducts) {
-      for (const t of p.tipes || []) {
-        if (t.mode_stok === movingTarget.mode && t.id !== movingTarget.tipeAsalId) {
-          list.push({ tipe: t, produkNama: p.nama });
-        }
-      }
-    }
-    return list;
+  const compatibleProdukOptions = useMemo(() => {
+    if (!movingTarget) return [] as Produk[];
+    return allProducts.filter((p) => {
+      const isPerIdCompatible = movingTarget.mode === 'per_id' && (p.mode_stok === 'per_id' || p.mode_stok === 'roll_meter');
+      const isJumlahCompatible = movingTarget.mode === 'jumlah' && p.mode_stok === 'jumlah';
+      return (isPerIdCompatible || isJumlahCompatible) && p.id !== movingTarget.produkAsalId;
+    });
   }, [allProducts, movingTarget]);
 
   if (!isOpen || !boxIdOrKode) return null;
@@ -160,7 +156,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
     setMovingTarget(target);
     const otherBoxes = allBoxes.filter(b => b.id !== data.box.id);
     setTargetBoxId(otherBoxes.length > 0 ? otherBoxes[0].id : data.box.id);
-    setTargetTipeId('SAME');
+    setTargetProdukId('SAME');
     setMoveQuantity(target.mode === 'jumlah' ? String(Math.max(1, target.jumlahAvailable || 1)) : '1');
     setMoveCatatan('');
   };
@@ -170,12 +166,12 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
     if (!movingTarget || !data) return;
 
     const chosenBoxId = targetBoxId || data.box.id;
-    const chosenTipeId = targetTipeId !== 'SAME' ? Number(targetTipeId) : undefined;
+    const chosenProdukId = targetProdukId !== 'SAME' ? Number(targetProdukId) : undefined;
     const sameBox = chosenBoxId === data.box.id;
-    const sameTipe = !chosenTipeId || chosenTipeId === movingTarget.tipeAsalId;
+    const sameProduk = !chosenProdukId || chosenProdukId === movingTarget.produkAsalId;
 
-    if (sameBox && sameTipe) {
-      showToast('Pilih Box tujuan atau Varian Tipe tujuan yang berbeda.', 'warning');
+    if (sameBox && sameProduk) {
+      showToast('Pilih Box tujuan atau Produk tujuan yang berbeda.', 'warning');
       return;
     }
 
@@ -184,11 +180,11 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
       const qty = parseInt(moveQuantity, 10) || 1;
       const res = await stockApi.moveUnit({
         item_ids: movingTarget.itemIds,
-        tipe_asal_id: movingTarget.mode === 'jumlah' ? movingTarget.tipeAsalId : undefined,
+        produk_asal_id: movingTarget.mode === 'jumlah' ? movingTarget.produkAsalId : undefined,
         box_asal_id: data.box.id,
         jumlah: movingTarget.mode === 'jumlah' ? qty : undefined,
         box_tujuan_id: chosenBoxId,
-        tipe_tujuan_id: chosenTipeId,
+        produk_tujuan_id: chosenProdukId,
         catatan: moveCatatan.trim() || undefined
       });
 
@@ -220,7 +216,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
     if (deletingStokTarget.freeQty <= 0) {
       setDeleteTarget({
         actionType: 'delete_stok_jumlah',
-        targetId: `${deletingStokTarget.tipeId}:${deletingStokTarget.boxId}`,
+        targetId: `${deletingStokTarget.produkId}:${deletingStokTarget.boxId}`,
         targetName: deletingStokTarget.label,
         entityLabel: 'Stok Non-SN',
         blockerMessage: `Seluruh ${deletingStokTarget.totalQty} unit di ${data.box.kode} sedang dipesan (${deletingStokTarget.reservedQty} reserved) sehingga tidak dapat dihapus.`,
@@ -236,15 +232,15 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
     const snapTarget = deletingStokTarget;
     setDeleteTarget({
       actionType: 'delete_stok_jumlah',
-      targetId: `${snapTarget.tipeId}:${snapTarget.boxId}`,
+      targetId: `${snapTarget.produkId}:${snapTarget.boxId}`,
       targetName: `${snapTarget.label} (${parsedQty} unit di ${data.box.kode})`,
       entityLabel: 'Stok Non-SN',
       blockerMessage: null,
       onConfirm: async (token) => {
-        const res = await stockApi.deleteStokJumlah(snapTarget.tipeId, snapTarget.boxId, parsedQty, token);
+        const res = await stockApi.deleteStokJumlah(snapTarget.produkId, snapTarget.boxId, parsedQty, token);
         showToast(res.message, 'success');
         setDeletingStokTarget(null);
-        setSelectedSjTipeIds((prev) => prev.filter((id) => id !== snapTarget.tipeId));
+        setSelectedSjProdukIds((prev) => prev.filter((id) => id !== snapTarget.produkId));
         await Promise.all([loadContents(), refreshData()]);
         onRefreshParent?.();
       }
@@ -252,14 +248,14 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
   };
 
   const handleConfirmBulkStokDelete = () => {
-    if (!data || selectedSjTipeIds.length === 0) return;
-    const entries = selectedSjTipeIds
-      .map((tipeId) => data.raw_stok_jumlah.find((s) => s.tipe_id === tipeId))
+    if (!data || selectedSjProdukIds.length === 0) return;
+    const entries = selectedSjProdukIds
+      .map((produkId) => data.raw_stok_jumlah.find((s) => s.produk_id === produkId))
       .filter((s): s is NonNullable<typeof s> => Boolean(s));
 
     if (entries.length === 0) return;
     const blocked = entries.filter((s) => Math.max(0, Number(s.jumlah || 0) - Number(s.reserved_qty || 0)) <= 0);
-    const targetKeys = entries.map((s) => `${s.tipe_id}:${s.box_id}`).sort();
+    const targetKeys = entries.map((s) => `${s.produk_id}:${s.box_id}`).sort();
 
     setDeleteTarget({
       actionType: 'delete_stok_jumlah',
@@ -269,20 +265,20 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
       itemCount: entries.length,
       itemLabels: entries.map((s) => {
         const free = Math.max(0, Number(s.jumlah || 0) - Number(s.reserved_qty || 0));
-        return `${s.nama_produk || ''} - ${s.nama_tipe || ''} (${free} unit tersedia)`;
+        return `${s.nama_produk || `Produk #${s.produk_id}`} (${free} unit tersedia)`;
       }),
       blockerMessage: blocked.length > 0
-        ? `Entri berikut sedang dipesan seluruhnya: ${blocked.map((b) => `${b.nama_produk} - ${b.nama_tipe}`).join(', ')}.`
+        ? `Entri berikut sedang dipesan seluruhnya: ${blocked.map((b) => b.nama_produk || `Produk #${b.produk_id}`).join(', ')}.`
         : null,
       onConfirm: async (token) => {
         const payload = entries.map((s) => ({
-          tipe_id: s.tipe_id,
+          produk_id: s.produk_id,
           box_id: s.box_id,
           jumlah: Math.max(0, Number(s.jumlah || 0) - Number(s.reserved_qty || 0))
         }));
         const res = await stockApi.deleteStokJumlahBulk(payload, token);
         showToast(res.message, 'success');
-        setSelectedSjTipeIds([]);
+        setSelectedSjProdukIds([]);
         await Promise.all([loadContents(), refreshData()]);
         onRefreshParent?.();
       }
@@ -427,22 +423,22 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                       type="button"
                       onClick={() => {
                         const chosen = data.raw_items.filter((it) => selectedItemIds.includes(it.id));
-                        const distinctTypes = Array.from(new Set(chosen.map((c) => c.tipe_id)));
+                        const distinctProducts = Array.from(new Set(chosen.map((c) => c.produk_id)));
                         const first = chosen[0];
                         openMoveDialog({
                           mode: 'per_id',
                           itemIds: selectedItemIds,
                           kodeIdLabel: `${chosen.length} item ber-ID terpilih`,
-                          tipeAsalId: first ? first.tipe_id : 0,
-                          sourceTipeLabel: distinctTypes.length === 1 && first
-                            ? `${first.nama_produk} - ${first.nama_tipe}`
-                            : `${distinctTypes.length} varian berbeda`
+                          produkAsalId: first ? first.produk_id : 0,
+                          sourceProdukLabel: distinctProducts.length === 1 && first
+                            ? first.nama_produk
+                            : `${distinctProducts.length} produk berbeda`
                         });
                       }}
                       className="px-3 py-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-md flex items-center gap-1.5 shadow-xs"
                     >
                       <ArrowRightLeft className="w-3.5 h-3.5" />
-                      <span>Pindah Box / Tipe ({selectedItemIds.length})</span>
+                      <span>Pindah Box / Produk ({selectedItemIds.length})</span>
                     </button>
 
                     {canManageCatalog && (
@@ -458,7 +454,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                             targetName: `${chosen.length} Item Fisik`,
                             entityLabel: 'Item Fisik',
                             itemCount: chosen.length,
-                            itemLabels: chosen.map((it) => `${it.kode_id} (${it.nama_produk} - ${it.nama_tipe})`),
+                            itemLabels: chosen.map((it) => `${it.kode_id} (${it.nama_produk})`),
                             blockerMessage: nonActive.length > 0
                               ? `Item berikut tidak berstatus aktif dan tidak dapat dihapus: ${nonActive.map((x) => `${x.kode_id} (${x.status})`).join(', ')}.`
                               : null,
@@ -488,302 +484,292 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    if (selectedSjTipeIds.length === data.raw_stok_jumlah.length) {
-                      setSelectedSjTipeIds([]);
+                    if (selectedSjProdukIds.length === data.raw_stok_jumlah.length) {
+                      setSelectedSjProdukIds([]);
                     } else {
-                      setSelectedSjTipeIds(data.raw_stok_jumlah.map((s) => s.tipe_id));
+                      setSelectedSjProdukIds(data.raw_stok_jumlah.map((s) => s.produk_id));
                     }
                   }}
                   className="px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md flex items-center gap-1.5"
                 >
-                  {selectedSjTipeIds.length === data.raw_stok_jumlah.length ? (
+                  {selectedSjProdukIds.length === data.raw_stok_jumlah.length ? (
                     <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
                   ) : (
                     <Square className="w-3.5 h-3.5 text-slate-400" />
                   )}
                   <span>
-                    {selectedSjTipeIds.length === data.raw_stok_jumlah.length
+                    {selectedSjProdukIds.length === data.raw_stok_jumlah.length
                       ? 'Batal Pilih Stok Non-SN'
                       : `Pilih Semua Stok Non-SN (${data.raw_stok_jumlah.length})`}
                   </span>
                 </button>
 
-                {selectedSjTipeIds.length > 0 && (
+                {selectedSjProdukIds.length > 0 && (
                   <button
                     type="button"
                     onClick={handleConfirmBulkStokDelete}
                     className="px-3 py-1 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-md flex items-center gap-1.5 shadow-xs"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Hapus Stok Non-SN ({selectedSjTipeIds.length})</span>
+                    <span>Hapus Stok Non-SN ({selectedSjProdukIds.length})</span>
                   </button>
                 )}
               </div>
             )}
 
-            {/* List Grouped Contents */}
+            {/* List Grouped Contents by Produk */}
             {Object.keys(data.contents).length === 0 ? (
               <div className="p-8 text-center border border-dashed border-slate-200 dark:border-slate-800 rounded-lg text-slate-400">
                 Box ini saat ini masih kosong.
               </div>
             ) : (
               <div className="space-y-3">
-                {Object.entries(data.contents).map(([produkNama, tipesObj]) => (
-                  <div key={produkNama} className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-slate-50/50 dark:bg-slate-950/40">
-                    <div className="bg-slate-100 dark:bg-slate-800/80 px-3.5 py-2 font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
-                      <Tag className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>{produkNama}</span>
-                    </div>
+                {Object.entries(data.contents).map(([produkNama, contentObj]) => {
+                  const rawSj = data.raw_stok_jumlah.find((s) => s.nama_produk === produkNama);
+                  const sjReserved = Number(rawSj?.reserved_qty || 0);
+                  const sjFree = Math.max(0, contentObj.stokJumlah - sjReserved);
+                  const isSjChecked = rawSj ? selectedSjProdukIds.includes(rawSj.produk_id) : false;
+                  const isCableGroup = contentObj.items.some(
+                    (it) => it.mode_stok === 'roll_meter' || Boolean(it.roll_status)
+                  );
+                  const activeCableItems = isCableGroup
+                    ? contentObj.items.filter(
+                        (it) => it.roll_status !== 'HABIS' && Number(it.length_remaining ?? 0) > 0 && it.kondisi !== 'Rusak'
+                      )
+                    : [];
+                  const habisCableCount = isCableGroup
+                    ? contentObj.items.filter(
+                        (it) => it.roll_status === 'HABIS' || Number(it.length_remaining ?? 0) <= 0
+                      ).length
+                    : 0;
+                  const totalCableMeters = isCableGroup
+                    ? Number(
+                        (
+                          activeCableItems.reduce(
+                            (sum, it) => sum + Math.round(Number(it.length_remaining ?? 0) * 100),
+                            0
+                          ) / 100
+                        ).toFixed(2)
+                      )
+                    : 0;
+                  const rollLenDefault = isCableGroup
+                    ? contentObj.items.find((it) => it.roll_length_default)?.roll_length_default ?? null
+                    : null;
 
-                    <div className="p-3 space-y-3">
-                      {Object.entries(tipesObj).map(([tipeNama, contentObj]) => {
-                        const rawSj = data.raw_stok_jumlah.find(
-                          (s) => s.nama_tipe === tipeNama && s.nama_produk === produkNama
-                        );
-                        const sjReserved = Number(rawSj?.reserved_qty || 0);
-                        const sjFree = Math.max(0, contentObj.stokJumlah - sjReserved);
-                        const isSjChecked = rawSj ? selectedSjTipeIds.includes(rawSj.tipe_id) : false;
-                        const isCableGroup = contentObj.items.some(
-                          (it) => it.mode_stok === 'roll_meter' || Boolean(it.roll_status)
-                        );
-                        const activeCableItems = isCableGroup
-                          ? contentObj.items.filter(
-                              (it) => it.roll_status !== 'HABIS' && Number(it.length_remaining ?? 0) > 0 && it.kondisi !== 'Rusak'
-                            )
-                          : [];
-                        const habisCableCount = isCableGroup
-                          ? contentObj.items.filter(
-                              (it) => it.roll_status === 'HABIS' || Number(it.length_remaining ?? 0) <= 0
-                            ).length
-                          : 0;
-                        const totalCableMeters = isCableGroup
-                          ? Number(
-                              (
-                                activeCableItems.reduce(
-                                  (sum, it) => sum + Math.round(Number(it.length_remaining ?? 0) * 100),
-                                  0
-                                ) / 100
-                              ).toFixed(2)
-                            )
-                          : 0;
-                        const rollLenDefault = isCableGroup
-                          ? contentObj.items.find((it) => it.roll_length_default)?.roll_length_default ?? null
-                          : null;
+                  return (
+                    <div key={produkNama} className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-slate-50/50 dark:bg-slate-950/40">
+                      <div className="bg-slate-100 dark:bg-slate-800/80 px-3.5 py-2 font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                          <Tag className="w-3.5 h-3.5 text-emerald-500" />
+                          <span>{produkNama}</span>
+                        </div>
+                        <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums font-normal">
+                          {isCableGroup ? (
+                            <>
+                              <strong className="text-emerald-700 dark:text-emerald-400">
+                                {activeCableItems.length} roll
+                              </strong>
+                              {` · ${totalCableMeters.toLocaleString('id-ID')} m`}
+                              {rollLenDefault ? ` (${Number(rollLenDefault).toLocaleString('id-ID')} m/roll)` : ''}
+                              {habisCableCount > 0 ? ` · ${habisCableCount} habis` : ''}
+                            </>
+                          ) : (
+                            <>
+                              {contentObj.items.length > 0 && `${contentObj.items.length} item ber-ID`}
+                              {contentObj.items.length > 0 && contentObj.stokJumlah > 0 && ' · '}
+                              {contentObj.stokJumlah > 0 && `${contentObj.stokJumlah} unit stok jumlah`}
+                            </>
+                          )}
+                        </span>
+                      </div>
 
-                        return (
-                          <div key={tipeNama} className="bg-white dark:bg-slate-900 p-3 rounded-md border border-slate-200 dark:border-slate-800 space-y-2">
-                            <div className="flex items-center justify-between gap-2 flex-wrap">
-                              <span className="font-bold text-slate-800 dark:text-slate-200">
-                                Varian: {tipeNama}
-                              </span>
-                              <span className="text-[11px] font-mono text-slate-500 tabular-nums">
-                                {isCableGroup ? (
-                                  <>
-                                    <strong className="text-emerald-700 dark:text-emerald-400">
-                                      {activeCableItems.length} roll
-                                    </strong>
-                                    {` · ${totalCableMeters.toLocaleString('id-ID')} m`}
-                                    {rollLenDefault ? ` (${Number(rollLenDefault).toLocaleString('id-ID')} m/roll)` : ''}
-                                    {habisCableCount > 0 ? ` · ${habisCableCount} habis` : ''}
-                                  </>
-                                ) : (
-                                  <>
-                                    {contentObj.items.length > 0 && `${contentObj.items.length} item ber-ID`}
-                                    {contentObj.items.length > 0 && contentObj.stokJumlah > 0 && ' · '}
-                                    {contentObj.stokJumlah > 0 && `${contentObj.stokJumlah} unit stok jumlah`}
-                                  </>
-                                )}
-                              </span>
-                            </div>
+                      <div className="p-3 space-y-2">
+                        {/* Items List */}
+                        {contentObj.items.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {contentObj.items.map((it: BoxContentItem) => {
+                              const kondisi = it.kondisi || 'Baik';
+                              const isChecked = selectedItemIds.includes(it.id);
+                              const badgeColor =
+                                kondisi === 'Baru'
+                                  ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300 border-sky-300 dark:border-sky-700'
+                                  : kondisi === 'Perlu Perbaikan'
+                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 border-amber-300 dark:border-amber-700'
+                                  : kondisi === 'Rusak'
+                                  ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-300 border-rose-300 dark:border-rose-700'
+                                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700';
 
-                            {/* Items List */}
-                            {contentObj.items.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5 pt-1">
-                                {contentObj.items.map((it: BoxContentItem) => {
-                                  const kondisi = it.kondisi || 'Baik';
-                                  const isChecked = selectedItemIds.includes(it.id);
-                                  const badgeColor =
-                                    kondisi === 'Baru'
-                                      ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300 border-sky-300 dark:border-sky-700'
-                                      : kondisi === 'Perlu Perbaikan'
-                                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 border-amber-300 dark:border-amber-700'
-                                      : kondisi === 'Rusak'
-                                      ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-300 border-rose-300 dark:border-rose-700'
-                                      : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700';
-
-                                  return (
-                                    <div
-                                      key={it.id}
-                                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] font-mono ${
-                                        isChecked
-                                          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500'
-                                          : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
-                                      }`}
-                                    >
-                                      {canMove && (
-                                        <input
-                                          type="checkbox"
-                                          checked={isChecked}
-                                          onChange={() => {
-                                            setSelectedItemIds((prev) =>
-                                              prev.includes(it.id) ? prev.filter((id) => id !== it.id) : [...prev, it.id]
-                                            );
-                                          }}
-                                          aria-label={`Pilih item ${it.kode_id}`}
-                                          className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
-                                        />
-                                      )}
-                                      <span className="font-bold text-slate-900 dark:text-white">{it.kode_id}</span>
-                                      {(it.mode_stok === 'roll_meter' || it.roll_status) && (
-                                        <span className="text-[10px] font-mono tabular-nums text-emerald-700 dark:text-emerald-300 font-semibold">
-                                          {it.roll_status || 'UTUH'} · {Number(it.length_remaining ?? 0)}/{Number(it.length_initial ?? 0)} m
-                                        </span>
-                                      )}
-                                      <button
-                                        type="button"
-                                        onClick={() => setEditingConditionItem(it)}
-                                        className={`text-[9px] px-1.5 py-0.5 rounded font-sans font-semibold border ${badgeColor} hover:opacity-80 transition-opacity`}
-                                        title={it.catatan_kondisi ? `Kondisi: ${kondisi} (${it.catatan_kondisi}) - Klik untuk ubah` : `Kondisi: ${kondisi} - Klik untuk ubah`}
-                                      >
-                                        {kondisi}
-                                      </button>
-                                      {canMove && (
-                                        <button
-                                          type="button"
-                                          onClick={() => openMoveDialog({
-                                            mode: 'per_id',
-                                            itemIds: [it.id],
-                                            kodeIdLabel: it.kode_id,
-                                            tipeAsalId: it.tipe_id,
-                                            sourceTipeLabel: `${it.nama_produk} - ${it.nama_tipe}`
-                                          })}
-                                          className="p-0.5 text-slate-400 hover:text-emerald-500 transition-colors"
-                                          title="Pindahkan item ini ke box atau tipe lain"
-                                        >
-                                          <ArrowRightLeft className="w-3 h-3" />
-                                        </button>
-                                      )}
-                                      {canManageCatalog && (
-                                        <button
-                                          type="button"
-                                          onClick={() => {
-                                            setDeleteTarget({
-                                              actionType: 'delete_item',
-                                              targetId: it.id,
-                                              targetName: it.kode_id,
-                                              entityLabel: 'Item Fisik',
-                                              blockerMessage: it.status !== 'aktif'
-                                                ? `Item "${it.kode_id}" berstatus "${it.status}" sehingga tidak dapat dihapus.`
-                                                : null,
-                                              onConfirm: async (token) => {
-                                                const res = await stockApi.deleteItem(it.id, token);
-                                                showToast(res.message, 'success');
-                                                setSelectedItemIds((prev) => prev.filter((id) => id !== it.id));
-                                                await Promise.all([loadContents(), refreshData()]);
-                                                onRefreshParent?.();
-                                              }
-                                            });
-                                          }}
-                                          className="p-0.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 transition-colors"
-                                          title={`Hapus item ${it.kode_id}`}
-                                          aria-label={`Hapus item ${it.kode_id}`}
-                                        >
-                                          <Trash2 className="w-3 h-3" />
-                                        </button>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-
-                            {/* Stok Jumlah Row (Non-SN) */}
-                            {contentObj.stokJumlah > 0 && rawSj && (
-                              <div className={`flex flex-wrap items-center justify-between gap-2 p-2.5 rounded border text-[11px] ${
-                                isSjChecked
-                                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500'
-                                  : 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-100 dark:border-emerald-900/40'
-                              }`}>
-                                <div className="flex items-center gap-2">
-                                  {canManageCatalog && (
+                              return (
+                                <div
+                                  key={it.id}
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] font-mono ${
+                                    isChecked
+                                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500'
+                                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
+                                  }`}
+                                >
+                                  {canMove && (
                                     <input
                                       type="checkbox"
-                                      checked={isSjChecked}
+                                      checked={isChecked}
                                       onChange={() => {
-                                        setSelectedSjTipeIds((prev) =>
-                                          prev.includes(rawSj.tipe_id)
-                                            ? prev.filter((id) => id !== rawSj.tipe_id)
-                                            : [...prev, rawSj.tipe_id]
+                                        setSelectedItemIds((prev) =>
+                                          prev.includes(it.id) ? prev.filter((id) => id !== it.id) : [...prev, it.id]
                                         );
                                       }}
-                                      aria-label={`Pilih stok non-SN ${produkNama} ${tipeNama}`}
+                                      aria-label={`Pilih item ${it.kode_id}`}
                                       className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
                                     />
                                   )}
-                                  <span className="font-medium text-emerald-900 dark:text-emerald-300">
-                                    Total Stok Jumlah: <strong className="font-mono tabular-nums">{contentObj.stokJumlah} unit</strong>
-                                    {sjReserved > 0 && (
-                                      <span className="ml-1.5 text-[10px] text-amber-700 dark:text-amber-300 font-mono">
-                                        ({sjFree} bebas · {sjReserved} dipesan)
-                                      </span>
-                                    )}
-                                  </span>
-                                </div>
-
-                                <div className="flex items-center gap-1.5">
+                                  <span className="font-bold text-slate-900 dark:text-white">{it.kode_id}</span>
+                                  {(it.mode_stok === 'roll_meter' || it.roll_status) && (
+                                    <span className="text-[10px] font-mono tabular-nums text-emerald-700 dark:text-emerald-300 font-semibold">
+                                      {it.roll_status || 'UTUH'} · {Number(it.length_remaining ?? 0)}/{Number(it.length_initial ?? 0)} m
+                                    </span>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingConditionItem(it)}
+                                    className={`text-[9px] px-1.5 py-0.5 rounded font-sans font-semibold border ${badgeColor} hover:opacity-80 transition-opacity`}
+                                    title={it.catatan_kondisi ? `Kondisi: ${kondisi} (${it.catatan_kondisi}) - Klik untuk ubah` : `Kondisi: ${kondisi} - Klik untuk ubah`}
+                                  >
+                                    {kondisi}
+                                  </button>
                                   {canMove && (
                                     <button
                                       type="button"
                                       onClick={() => openMoveDialog({
-                                        mode: 'jumlah',
-                                        tipeAsalId: rawSj.tipe_id,
-                                        sourceTipeLabel: `${produkNama} - ${tipeNama}`,
-                                        jumlahAvailable: sjFree
+                                        mode: 'per_id',
+                                        itemIds: [it.id],
+                                        kodeIdLabel: it.kode_id,
+                                        produkAsalId: it.produk_id,
+                                        sourceProdukLabel: it.nama_produk
                                       })}
-                                      disabled={sjFree <= 0}
-                                      className="px-2 py-1 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 hover:bg-emerald-200 rounded transition-colors flex items-center gap-1 disabled:opacity-50"
+                                      className="p-0.5 text-slate-400 hover:text-emerald-500 transition-colors"
+                                      title="Pindahkan item ini ke box atau produk lain"
                                     >
                                       <ArrowRightLeft className="w-3 h-3" />
-                                      <span>Pindah Box / Tipe</span>
                                     </button>
                                   )}
-
                                   {canManageCatalog && (
                                     <button
                                       type="button"
-                                      onClick={() => handleOpenSingleStokDelete({
-                                        tipeId: rawSj.tipe_id,
-                                        boxId: rawSj.box_id,
-                                        label: `${produkNama} - ${tipeNama}`,
-                                        totalQty: contentObj.stokJumlah,
-                                        reservedQty: sjReserved,
-                                        freeQty: sjFree
-                                      })}
-                                      className="px-2 py-1 text-[10px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 rounded transition-colors flex items-center gap-1"
+                                      onClick={() => {
+                                        setDeleteTarget({
+                                          actionType: 'delete_item',
+                                          targetId: it.id,
+                                          targetName: it.kode_id,
+                                          entityLabel: 'Item Fisik',
+                                          blockerMessage: it.status !== 'aktif'
+                                            ? `Item "${it.kode_id}" berstatus "${it.status}" sehingga tidak dapat dihapus.`
+                                            : null,
+                                          onConfirm: async (token) => {
+                                            const res = await stockApi.deleteItem(it.id, token);
+                                            showToast(res.message, 'success');
+                                            setSelectedItemIds((prev) => prev.filter((id) => id !== it.id));
+                                            await Promise.all([loadContents(), refreshData()]);
+                                            onRefreshParent?.();
+                                          }
+                                        });
+                                      }}
+                                      className="p-0.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 transition-colors"
+                                      title={`Hapus item ${it.kode_id}`}
+                                      aria-label={`Hapus item ${it.kode_id}`}
                                     >
                                       <Trash2 className="w-3 h-3" />
-                                      <span>Hapus Stok</span>
                                     </button>
                                   )}
                                 </div>
-                              </div>
-                            )}
+                              );
+                            })}
                           </div>
-                        );
-                      })}
+                        )}
+
+                        {/* Stok Jumlah Row (Non-SN) */}
+                        {contentObj.stokJumlah > 0 && rawSj && (
+                          <div className={`flex flex-wrap items-center justify-between gap-2 p-2.5 rounded border text-[11px] ${
+                            isSjChecked
+                              ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500'
+                              : 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-100 dark:border-emerald-900/40'
+                          }`}>
+                            <div className="flex items-center gap-2">
+                              {canManageCatalog && (
+                                <input
+                                  type="checkbox"
+                                  checked={isSjChecked}
+                                  onChange={() => {
+                                    setSelectedSjProdukIds((prev) =>
+                                      prev.includes(rawSj.produk_id)
+                                        ? prev.filter((id) => id !== rawSj.produk_id)
+                                        : [...prev, rawSj.produk_id]
+                                    );
+                                  }}
+                                  aria-label={`Pilih stok non-SN ${produkNama}`}
+                                  className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
+                                />
+                              )}
+                              <span className="font-medium text-emerald-900 dark:text-emerald-300">
+                                Total Stok Jumlah: <strong className="font-mono tabular-nums">{contentObj.stokJumlah} unit</strong>
+                                {sjReserved > 0 && (
+                                  <span className="ml-1.5 text-[10px] text-amber-700 dark:text-amber-300 font-mono">
+                                    ({sjFree} bebas · {sjReserved} dipesan)
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              {canMove && (
+                                <button
+                                  type="button"
+                                  onClick={() => openMoveDialog({
+                                    mode: 'jumlah',
+                                    produkAsalId: rawSj.produk_id,
+                                    sourceProdukLabel: produkNama,
+                                    jumlahAvailable: sjFree
+                                  })}
+                                  disabled={sjFree <= 0}
+                                  className="px-2 py-1 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 hover:bg-emerald-200 rounded transition-colors flex items-center gap-1 disabled:opacity-50"
+                                >
+                                  <ArrowRightLeft className="w-3 h-3" />
+                                  <span>Pindah Box / Produk</span>
+                                </button>
+                              )}
+
+                              {canManageCatalog && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenSingleStokDelete({
+                                    produkId: rawSj.produk_id,
+                                    boxId: rawSj.box_id,
+                                    label: produkNama,
+                                    totalQty: contentObj.stokJumlah,
+                                    reservedQty: sjReserved,
+                                    freeQty: sjFree
+                                  })}
+                                  className="px-2 py-1 text-[10px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 rounded transition-colors flex items-center gap-1"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>Hapus Stok</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
-            {/* Modal Sub-Dialog Pindah Box / Tipe */}
+            {/* Modal Sub-Dialog Pindah Box / Produk */}
             {movingTarget && (
               <form onSubmit={handleExecuteMove} className="p-4 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-emerald-900 dark:text-emerald-200 text-xs flex items-center gap-1.5">
                     <ArrowRightLeft className="w-4 h-4" />
-                    Pindah Box / Tipe: {movingTarget.kodeIdLabel || movingTarget.sourceTipeLabel}
+                    Pindah Box / Produk: {movingTarget.kodeIdLabel || movingTarget.sourceProdukLabel}
                   </span>
                   <button type="button" onClick={() => setMovingTarget(null)} className="text-emerald-700 hover:text-emerald-900 dark:text-emerald-300">
                     <X className="w-4 h-4" />
@@ -810,17 +796,17 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
-                      Varian Tipe Tujuan ({movingTarget.mode === 'per_id' ? 'Mode Ber-ID' : 'Mode Jumlah'})
+                      Produk Tujuan ({movingTarget.mode === 'per_id' ? 'Mode Ber-ID' : 'Mode Jumlah'})
                     </label>
                     <select
-                      value={targetTipeId}
-                      onChange={e => setTargetTipeId(e.target.value)}
+                      value={targetProdukId}
+                      onChange={e => setTargetProdukId(e.target.value)}
                       className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
                     >
-                      <option value="SAME">Tetap sama ({movingTarget.sourceTipeLabel})</option>
-                      {compatibleTipeOptions.map(({ tipe, produkNama }) => (
-                        <option key={tipe.id} value={String(tipe.id)}>
-                          {produkNama} — {tipe.nama_tipe}
+                      <option value="SAME">Tetap sama ({movingTarget.sourceProdukLabel})</option>
+                      {compatibleProdukOptions.map((p) => (
+                        <option key={p.id} value={String(p.id)}>
+                          {p.nama} ({p.jenis_nama || 'Umum'})
                         </option>
                       ))}
                     </select>
@@ -848,7 +834,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                 <div>
                   <input
                     type="text"
-                    placeholder="Catatan alasan relokasi box / penyesuaian tipe..."
+                    placeholder="Catatan alasan relokasi box / penyesuaian produk..."
                     value={moveCatatan}
                     onChange={e => setMoveCatatan(e.target.value)}
                     className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 text-[11px]"
@@ -947,7 +933,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                       <option value="Baru">Baru</option>
                       <option value="Baik">Baik</option>
                       <option value="Perlu Perbaikan">Perlu Perbaikan</option>
-                      <option value="Rusak">Rusak (Tidak Tersedia untuk Request)</option>
+                      <option value="Rusak">Rusak (Tidak Tersedia untuk Dipakai)</option>
                     </select>
                   </div>
 

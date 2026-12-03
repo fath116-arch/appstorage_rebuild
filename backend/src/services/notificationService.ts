@@ -125,7 +125,7 @@ export class NotificationService {
     requestId: string;
     pemohonId: string;
     produkNama: string;
-    tipeNama: string;
+    tipeNama?: string;
     jumlah: number;
     alasan: string;
   }): Promise<{ attempted: boolean; targetsCount: number }> {

@@ -1,5 +1,5 @@
 /**
- * Canonical Single-Model & Accountability Verification Suite
+ * Canonical Single-Model & Accountability Verification Suite (v1.4.0 Produk-Only)
  * FieldOps IT — Covers:
  *  1. WIB weekly boundaries & 00:00–06:59 WIB boundary mapping
  *  2. on_behalf RBAC & mandatory reason enforcement
@@ -9,7 +9,7 @@
  *  6. Catalog -> Input -> Multi-item Output Cart -> Weekly Feed consistency
  */
 
-import { initDatabase } from '../db/database';
+import { initDatabase, executeQuery } from '../db/database';
 import { CatalogService } from '../services/catalogService';
 import { StockService } from '../services/stockService';
 import { ActivityLogService } from '../services/activityLogService';
@@ -24,7 +24,7 @@ async function runCanonicalTests() {
   console.log('  FIELDOPS IT - PENGUJIAN KANONIK TUNGGAL (WIB, RBAC, LEDGER)');
   console.log('================================================================\n');
 
-  await initDatabase();
+  await initDatabase({ forceMemory: true });
 
   let passed = 0;
   let failed = 0;
@@ -45,7 +45,6 @@ async function runCanonicalTests() {
     // --------------------------------------------------------------------------
     console.log('[1] Batas Minggu WIB (Senin 00:00 WIB - Minggu 23:59:59.999 WIB):');
 
-    // Monday 00:30 WIB on 2027-01-04 = 2027-01-03T17:30:00.000Z (previous UTC day!)
     const mondayEarlyWib = new Date('2027-01-03T17:30:00.000Z');
     assert(getWibDateKey(mondayEarlyWib) === '2027-01-04', '00:30 WIB pada Senin pagi tetap terpetakan ke tanggal WIB hari Senin (2027-01-04)');
 
@@ -57,7 +56,6 @@ async function runCanonicalTests() {
       'Senin 00:30 WIB masuk minggu 2027-01-04..2027-01-10 dengan startUtc = Minggu 17:00 UTC'
     );
 
-    // Sunday 23:30 WIB on 2027-01-10 = 2027-01-10T16:30:00.000Z
     const sundayLateWib = new Date('2027-01-10T16:30:00.000Z');
     assert(getWibDateKey(sundayLateWib) === '2027-01-10', '23:30 WIB pada Minggu malam masuk tanggal WIB 2027-01-10');
     const weekSundayLate = getWibWeekRange(0, sundayLateWib);
@@ -66,7 +64,6 @@ async function runCanonicalTests() {
       'Minggu 23:30 WIB tetap berada di minggu yang sama dengan Senin 00:30 WIB'
     );
 
-    // Month/year crossover check: Friday 2027-01-01 00:30 WIB = 2026-12-31T17:30:00.000Z
     const newYearWib = new Date('2026-12-31T17:30:00.000Z');
     assert(getWibDateKey(newYearWib) === '2027-01-01', 'Pergantian tahun UTC 31 Des 17:30 = 1 Jan 00:30 WIB');
     const crossYearWeek = getWibWeekRange(0, newYearWib);
@@ -108,9 +105,9 @@ async function runCanonicalTests() {
     try {
       await ActivityLogService.recordActivity({
         aksi: 'buat_request',
-        pelaku_id: 'usr-tek-demo',
-        actor_id: 'usr-admin-demo',
-        recorded_by_id: 'usr-tek-demo',
+        pelaku_id: 'usr-tech-01',
+        actor_id: 'usr-admin-01',
+        recorded_by_id: 'usr-tech-01',
         recorded_by_role: 'technician',
         on_behalf_reason: 'Coba atas nama orang lain',
         catatan: 'Harus ditolak'
@@ -124,11 +121,11 @@ async function runCanonicalTests() {
     try {
       await ActivityLogService.recordActivity({
         aksi: 'buat_request',
-        pelaku_id: 'usr-tek-demo',
-        actor_id: 'usr-tek-demo',
-        recorded_by_id: 'usr-wh-demo',
+        pelaku_id: 'usr-tech-01',
+        actor_id: 'usr-tech-01',
+        recorded_by_id: 'usr-wh-01',
         recorded_by_role: 'warehouse_admin',
-        on_behalf_reason: 'ok', // < 3 karakter
+        on_behalf_reason: 'ok',
         catatan: 'Harus ditolak'
       });
     } catch {
@@ -138,9 +135,9 @@ async function runCanonicalTests() {
 
     const validOnBehalf = await ActivityLogService.recordActivity({
       aksi: 'sistem_log',
-      pelaku_id: 'usr-tek-demo',
-      actor_id: 'usr-tek-demo',
-      recorded_by_id: 'usr-wh-demo',
+      pelaku_id: 'usr-tech-01',
+      actor_id: 'usr-tech-01',
+      recorded_by_id: 'usr-wh-01',
       recorded_by_role: 'warehouse_admin',
       on_behalf_reason: 'Teknisi tidak membawa perangkat saat serah terima',
       catatan: 'Validasi pencatatan atas nama'
@@ -148,7 +145,7 @@ async function runCanonicalTests() {
     const feedOnBehalf = await ActivityLogService.getTransactionsFeed({ limit: 50 });
     const matchedBehalf = feedOnBehalf.find(t => t.id === validOnBehalf.transaksiId);
     assert(
-      !!matchedBehalf && matchedBehalf.is_on_behalf === true && matchedBehalf.actor_id === 'usr-tek-demo' && matchedBehalf.recorded_by_id === 'usr-wh-demo',
+      !!matchedBehalf && matchedBehalf.is_on_behalf === true && matchedBehalf.actor_id === 'usr-tech-01' && matchedBehalf.recorded_by_id === 'usr-wh-01',
       'Pengelola dengan alasan valid berhasil mencatat is_on_behalf = true beserta actor & recorded_by terpisah'
     );
 
@@ -161,40 +158,34 @@ async function runCanonicalTests() {
       nama: `Jenis Kanonik ${suffix}`,
       sumber_id_bawaan: 'scan_sn',
       prefix_id_bawaan: 'ONT',
-      atributs: [{ kode: 'port', nama: 'Port', tipe_isian: 'teks', wajib: true, urutan: 1, masuk_nama: true }]
-    }, 'usr-admin-demo');
+      atributs: []
+    }, 'usr-admin-01');
 
     const produk = await CatalogService.createProduk({
       jenis_id: jenis.id,
-      nama: `ONT Dualband ${suffix}`,
+      nama: `ONT Dualband 4P ${suffix}`,
       kategori: 'fast_moving',
       kategori_barang: 'Alat',
-      tipe_stok: 'unit'
-    }, 'usr-admin-demo');
-
-    const tipe = await CatalogService.createTipe({
-      produk_id: produk.id,
+      tipe_stok: 'unit',
       sumber_id: 'scan_sn',
-      pola_id: '^ZTEGD[0-9A-F]{7}$',
-      nilai_atribut: [{ atribut_id: jenis.atributs![0].id, nilai_teks: '4P' }]
-    }, 'usr-admin-demo');
+      mode_stok: 'per_id',
+      pola_id: '^ZTEGD[0-9A-F]{7}$'
+    }, 'usr-admin-01');
 
-    const box = await StockService.createBox(`BOX-CAN-${suffix}`, 'Rak Kanonik', 'usr-admin-demo');
+    const box = await StockService.createBox(`BOX-CAN-${suffix}`, 'Rak Kanonik', 'usr-admin-01');
     const snGood = `ZTEGD${suffix}12`;
     const snDamaged = `ZTEGD${suffix}34`;
     const snReserved = `ZTEGD${suffix}56`;
 
     await StockService.inputStokItemBulk({
-      tipe_id: tipe.id,
+      produk_id: produk.id,
       box_id: box.id,
       kode_ids: [snGood, snDamaged, snReserved],
-      user_id: 'usr-admin-demo',
+      user_id: 'usr-admin-01',
       catatan: 'Stok masuk awal uji kanonik'
     });
 
-    // Tandai 1 item sebagai Rusak via SQL (kompatibel MariaDB & memory adapter)
     const dupDamaged = await StockService.checkDuplicateKodeId(snDamaged);
-    const { executeQuery } = await import('../db/database');
     await executeQuery('UPDATE item SET kondisi = ?, catatan_kondisi = ? WHERE id = ?', ['Rusak', 'Unit uji rusak', dupDamaged.item!.id]);
 
     // Guard Output 1: Item Rusak ditolak
@@ -202,8 +193,8 @@ async function runCanonicalTests() {
     try {
       await StockService.barangKeluarSingle({
         kodeId: snDamaged,
-        userId: 'usr-wh-demo',
-        recordedById: 'usr-wh-demo',
+        userId: 'usr-wh-01',
+        recordedById: 'usr-wh-01',
         recordedByRole: 'warehouse_admin'
       });
     } catch {
@@ -219,8 +210,8 @@ async function runCanonicalTests() {
     try {
       await StockService.barangKeluarSingle({
         kodeId: snReserved,
-        userId: 'usr-wh-demo',
-        recordedById: 'usr-wh-demo',
+        userId: 'usr-wh-01',
+        recordedById: 'usr-wh-01',
         recordedByRole: 'warehouse_admin'
       });
     } catch {
@@ -231,9 +222,9 @@ async function runCanonicalTests() {
     // Valid Output via Cart + On-behalf + Weekly Feed check
     const bulkOut = await StockService.barangKeluarBulk({
       items: [{ kodeId: snGood }],
-      userId: 'usr-wh-demo',
-      actorId: 'usr-tek-demo',
-      recordedById: 'usr-wh-demo',
+      userId: 'usr-wh-01',
+      actorId: 'usr-tech-01',
+      recordedById: 'usr-wh-01',
       recordedByRole: 'warehouse_admin',
       onBehalfReason: 'Pengambilan cepat teknisi di loket gudang',
       recipientDestination: 'Pelanggan Blok M',
@@ -247,7 +238,7 @@ async function runCanonicalTests() {
     // Append-Only Audit Correction
     const corrRes = await ActivityLogService.createCorrectionEntry({
       targetTransactionId: bulkOut.transaksiId,
-      recordedById: 'usr-admin-demo',
+      recordedById: 'usr-admin-01',
       recordedByName: 'Admin Utama',
       recordedByRole: 'admin',
       alasanKoreksi: 'Pelanggan sebenarnya Blok N bukan Blok M'

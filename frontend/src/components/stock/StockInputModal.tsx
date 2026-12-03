@@ -1,6 +1,6 @@
 /**
- * Stock Input Modal (Canonical Single Model)
- * Pemindaian Kamera/Foto Barcode/QR, Scan Beruntun, Auto N-Unit, & Stok Jumlah
+ * Stock Input Modal (Canonical Single Model v1.4.0)
+ * Pemindaian Kamera/Foto Barcode/QR, Scan Beruntun, Auto N-Unit, Stok Jumlah, & Input Roll Kabel
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -15,7 +15,7 @@ import {
   Search
 } from 'lucide-react';
 import { stockApi } from '../../services/stockApi';
-import { catalogApi, Tipe } from '../../services/catalogApi';
+import { catalogApi, Produk } from '../../services/catalogApi';
 import { useInventory } from '../../context/InventoryContext';
 import { useAuth } from '../../context/AuthContext';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
@@ -38,13 +38,10 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
   const { products: contextProducts, boxes: contextBoxes, refreshData, showToast } = useInventory();
 
   const [productSearch, setProductSearch] = useState<string>('');
-  const [tipesForSelectedProduct, setTipesForSelectedProduct] = useState<Tipe[]>([]);
   const [selectedProductId, setSelectedProductId] = useState<number | ''>('');
-  const [selectedTipeId, setSelectedTipeId] = useState<number | ''>('');
   const [selectedBoxId, setSelectedBoxId] = useState<string>('');
   const [loadingInitial, setLoadingInitial] = useState<boolean>(false);
 
-  const [currentTipe, setCurrentTipe] = useState<Tipe | null>(null);
   const [inputMode, setInputMode] = useState<'single_scan' | 'bulk_auto' | 'quantity' | 'cable_roll'>('single_scan');
 
   const [singleKodeInput, setSingleKodeInput] = useState<string>('');
@@ -70,9 +67,28 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
     return contextProducts.filter(
       (p) =>
         p.nama.toLowerCase().includes(q) ||
-        (p.jenis_nama && p.jenis_nama.toLowerCase().includes(q))
+        (p.jenis_nama && p.jenis_nama.toLowerCase().includes(q)) ||
+        (p.prefix_id && p.prefix_id.toLowerCase().includes(q))
     );
   }, [contextProducts, productSearch]);
+
+  const currentProduct: Produk | null = useMemo(() => {
+    if (!selectedProductId) return null;
+    return contextProducts.find((p) => p.id === Number(selectedProductId)) || null;
+  }, [contextProducts, selectedProductId]);
+
+  const applyProductMode = useCallback((p: Produk) => {
+    if (p.mode_stok === 'roll_meter') {
+      setInputMode('cable_roll');
+      setRollLengthInput(String(p.roll_length_default || 1000));
+    } else if (p.sumber_id === 'tanpa_id' || p.mode_stok === 'jumlah') {
+      setInputMode('quantity');
+    } else if (p.sumber_id === 'otomatis') {
+      setInputMode('bulk_auto');
+    } else {
+      setInputMode('single_scan');
+    }
+  }, []);
 
   const initSelections = useCallback(async () => {
     setLoadingInitial(true);
@@ -86,6 +102,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
       }
       if (prods.length > 0 && !selectedProductId) {
         setSelectedProductId(prods[0].id);
+        applyProductMode(prods[0]);
       }
       if (bList.length > 0 && !selectedBoxId) {
         setSelectedBoxId(bList[0].id);
@@ -95,7 +112,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
     } finally {
       setLoadingInitial(false);
     }
-  }, [contextProducts, contextBoxes, refreshData, selectedProductId, selectedBoxId, showToast]);
+  }, [contextProducts, contextBoxes, refreshData, selectedProductId, selectedBoxId, showToast, applyProductMode]);
 
   useEffect(() => {
     if (isOpen) {
@@ -115,65 +132,26 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
   useEffect(() => {
     if (filteredProducts.length > 0 && !filteredProducts.some((p) => p.id === Number(selectedProductId))) {
       setSelectedProductId(filteredProducts[0].id);
+      applyProductMode(filteredProducts[0]);
     }
-  }, [filteredProducts, selectedProductId]);
+  }, [filteredProducts, selectedProductId, applyProductMode]);
 
-  // Load tipes when selectedProductId changes
   useEffect(() => {
-    if (!selectedProductId) {
-      setTipesForSelectedProduct([]);
-      setSelectedTipeId('');
-      setCurrentTipe(null);
-      return;
+    if (currentProduct) {
+      applyProductMode(currentProduct);
     }
+  }, [currentProduct?.id, applyProductMode]);
 
-    const applyInitialTipeMode = (t: Tipe) => {
-      if (t.mode_stok === 'roll_meter') {
-        setInputMode('cable_roll');
-        setRollLengthInput(String(t.roll_length_default || 1000));
-      } else if (t.sumber_id === 'tanpa_id') setInputMode('quantity');
-      else if (t.sumber_id === 'otomatis') setInputMode('bulk_auto');
-      else setInputMode('single_scan');
-    };
-
-    const fromContext = contextProducts.find((p) => p.id === Number(selectedProductId));
-    if (fromContext?.tipes && fromContext.tipes.length > 0) {
-      const tipes = fromContext.tipes;
-      setTipesForSelectedProduct(tipes);
-      setSelectedTipeId(tipes[0].id);
-      setCurrentTipe(tipes[0]);
-      applyInitialTipeMode(tipes[0]);
-    } else {
-      catalogApi.listTipeByProduk(Number(selectedProductId)).then((tipes) => {
-        setTipesForSelectedProduct(tipes);
-        if (tipes.length > 0) {
-          setSelectedTipeId(tipes[0].id);
-          setCurrentTipe(tipes[0]);
-          applyInitialTipeMode(tipes[0]);
-        } else {
-          setSelectedTipeId('');
-          setCurrentTipe(null);
-        }
-      });
-    }
-  }, [selectedProductId, contextProducts]);
-
-  const handleTipeChange = (tipeId: number) => {
-    setSelectedTipeId(tipeId);
-    const t = tipesForSelectedProduct.find((item) => item.id === tipeId);
-    if (t) {
-      setCurrentTipe(t);
-      if (t.mode_stok === 'roll_meter') {
-        setInputMode('cable_roll');
-        setRollLengthInput(String(t.roll_length_default || 1000));
-      } else if (t.sumber_id === 'tanpa_id') setInputMode('quantity');
-      else if (t.sumber_id === 'otomatis') setInputMode('bulk_auto');
-      else setInputMode('single_scan');
+  const handleProductChange = (prodId: number) => {
+    setSelectedProductId(prodId);
+    const p = contextProducts.find((item) => item.id === prodId);
+    if (p) {
+      applyProductMode(p);
     }
   };
 
-  const isScanSn = currentTipe?.sumber_id === 'scan_sn';
-  const tipePolaRegex = isScanSn ? (currentTipe?.pola_id || '') : undefined;
+  const isScanSn = currentProduct?.sumber_id === 'scan_sn';
+  const productPolaRegex = isScanSn ? (currentProduct?.pola_id || '') : undefined;
 
   const queueScannedSN = async (cleanSN: string, source: 'camera' | 'photo') => {
     if (!cleanSN) return;
@@ -211,7 +189,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
     stopCamera,
     handlePhotoUpload
   } = useBarcodeScanner({
-    tipePolaRegex,
+    tipePolaRegex: productPolaRegex,
     onCameraStart: () => setCameraErrorNotice(null),
     onDetected: (filter) => queueScannedSN(filter.cleanValue.trim(), 'camera'),
     onIgnored: (ignored) => {
@@ -253,15 +231,15 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
         return;
       }
 
-      if (currentTipe?.pola_id) {
+      if (currentProduct?.pola_id) {
         try {
-          const regex = isScanSn ? new RegExp(currentTipe.pola_id.trim(), 'i') : new RegExp(currentTipe.pola_id);
+          const regex = isScanSn ? new RegExp(currentProduct.pola_id.trim(), 'i') : new RegExp(currentProduct.pola_id);
           if (!regex.test(clean)) {
-            showToast(`Format ID tidak cocok dengan pola regex: ${currentTipe.pola_id}`, 'error');
+            showToast(`Format ID tidak cocok dengan pola regex: ${currentProduct.pola_id}`, 'error');
             return;
           }
         } catch {
-          showToast(`Pola regex tipe tidak valid: ${currentTipe.pola_id}`, 'error');
+          showToast(`Pola regex produk tidak valid: ${currentProduct.pola_id}`, 'error');
           return;
         }
       }
@@ -276,8 +254,8 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
   const handleSubmitStock = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedTipeId || !selectedBoxId) {
-      showToast('Lengkapi pilihan Produk, Tipe, dan Storage Box.', 'warning');
+    if (!selectedProductId || !selectedBoxId) {
+      showToast('Lengkapi pilihan Produk dan Storage Box.', 'warning');
       return;
     }
     if (timeError) {
@@ -314,7 +292,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
         if (finalSNs.length === 1) {
           const res = await stockApi.inputSingleStock({
             ...attribution,
-            tipe_id: Number(selectedTipeId),
+            produk_id: Number(selectedProductId),
             box_id: selectedBoxId,
             kode_id: finalSNs[0],
             catatan: catatanInput.trim() || undefined
@@ -323,7 +301,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
         } else {
           const res = await stockApi.inputBulkStock({
             ...attribution,
-            tipe_id: Number(selectedTipeId),
+            produk_id: Number(selectedProductId),
             box_id: selectedBoxId,
             kode_ids: finalSNs,
             catatan: catatanInput.trim() || undefined
@@ -340,7 +318,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
         const res = await stockApi.inputBulkStock({
           ...attribution,
-          tipe_id: Number(selectedTipeId),
+          produk_id: Number(selectedProductId),
           box_id: selectedBoxId,
           auto_count: count,
           catatan: catatanInput.trim() || undefined
@@ -356,7 +334,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
         const res = await stockApi.inputQuantityStock({
           ...attribution,
-          tipe_id: Number(selectedTipeId),
+          produk_id: Number(selectedProductId),
           box_id: selectedBoxId,
           jumlah: qty,
           catatan: catatanInput.trim() || undefined
@@ -383,7 +361,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
         const res = await stockApi.inputCableRolls({
           ...attribution,
-          tipe_id: Number(selectedTipeId),
+          produk_id: Number(selectedProductId),
           box_id: selectedBoxId,
           roll_count: parsedRollCount,
           roll_length_meters: parsedRollLength,
@@ -419,7 +397,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                 Input Barang Masuk (Katalog Tunggal)
               </h3>
               <p className="text-xs text-slate-500">
-                Setiap transaksi mencatat ID Aktivitas unik & waktu kejadian (WIB)
+                Setiap transaksi mencatat ID Aktivitas unik &amp; waktu kejadian (WIB)
               </p>
             </div>
           </div>
@@ -432,11 +410,11 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
         {loadingInitial ? (
           <div className="p-8 text-center text-slate-500 text-xs">
             <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-emerald-500" />
-            <span>Memuat daftar produk & storage box...</span>
+            <span>Memuat daftar produk &amp; storage box...</span>
           </div>
         ) : (
           <form onSubmit={handleSubmitStock} className="space-y-4 text-xs">
-            {/* Searchable Produk Filter + Produk + Tipe + Box */}
+            {/* Searchable Produk Filter + Produk + Box */}
             <div className="space-y-2.5">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -444,19 +422,19 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   type="text"
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  placeholder="Cari nama produk atau jenis katalog..."
+                  placeholder="Cari nama produk, prefix kode, atau jenis katalog..."
                   className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100"
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     1. Pilih Produk *
                   </label>
                   <select
                     value={selectedProductId}
-                    onChange={(e) => setSelectedProductId(Number(e.target.value))}
+                    onChange={(e) => handleProductChange(Number(e.target.value))}
                     className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-medium"
                   >
                     {filteredProducts.length === 0 ? (
@@ -473,28 +451,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    2. Pilih Varian Tipe *
-                  </label>
-                  <select
-                    value={selectedTipeId}
-                    onChange={(e) => handleTipeChange(Number(e.target.value))}
-                    className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-bold"
-                  >
-                    {tipesForSelectedProduct.length === 0 ? (
-                      <option value="">Belum ada tipe</option>
-                    ) : (
-                      tipesForSelectedProduct.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.nama_tipe}
-                        </option>
-                      ))
-                    )}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    3. Storage Box Tujuan *
+                    2. Storage Box Tujuan *
                   </label>
                   <select
                     value={selectedBoxId}
@@ -511,26 +468,26 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
               </div>
             </div>
 
-            {/* Banner Aturan ID Tipe */}
-            {currentTipe && (
+            {/* Banner Aturan ID Produk */}
+            {currentProduct && (
               <div className="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-bold text-slate-800 dark:text-slate-200 block">
-                    Aturan ID Tipe: <code className="text-emerald-600 dark:text-emerald-400">{currentTipe.sumber_id}</code>
+                    Aturan ID Produk: <code className="text-emerald-600 dark:text-emerald-400">{currentProduct.sumber_id || 'otomatis'}</code>
                   </span>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     Mode Stok:{' '}
-                    {currentTipe.mode_stok === 'roll_meter'
-                      ? `Roll Kabel (${currentTipe.roll_length_default || 1000} m/roll)`
-                      : currentTipe.mode_stok === 'per_id'
+                    {currentProduct.mode_stok === 'roll_meter'
+                      ? `Roll Kabel (${currentProduct.roll_length_default || 1000} m/roll)`
+                      : currentProduct.mode_stok === 'per_id'
                         ? 'Item Ber-ID Fisik'
                         : 'Stok Jumlah (Non-SN)'}
-                    {currentTipe.pola_id ? ` · Regex: ${currentTipe.pola_id}` : ''}
+                    {currentProduct.pola_id ? ` · Regex: ${currentProduct.pola_id}` : ''}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  {currentTipe.mode_stok === 'roll_meter' ? (
+                  {currentProduct.mode_stok === 'roll_meter' ? (
                     <button
                       type="button"
                       onClick={() => setInputMode('cable_roll')}
@@ -543,7 +500,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setInputMode('single_scan')}
-                        disabled={currentTipe.sumber_id === 'tanpa_id'}
+                        disabled={currentProduct.sumber_id === 'tanpa_id'}
                         className={`px-2 py-1 rounded text-[10px] font-bold ${
                           inputMode === 'single_scan'
                             ? 'bg-emerald-600 text-white'
@@ -556,7 +513,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setInputMode('bulk_auto')}
-                        disabled={currentTipe.sumber_id !== 'otomatis'}
+                        disabled={currentProduct.sumber_id !== 'otomatis'}
                         className={`px-2 py-1 rounded text-[10px] font-bold ${
                           inputMode === 'bulk_auto'
                             ? 'bg-emerald-600 text-white'
@@ -569,7 +526,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setInputMode('quantity')}
-                        disabled={currentTipe.sumber_id !== 'tanpa_id'}
+                        disabled={currentProduct.sumber_id !== 'tanpa_id'}
                         className={`px-2 py-1 rounded text-[10px] font-bold ${
                           inputMode === 'quantity'
                             ? 'bg-emerald-600 text-white'
@@ -730,7 +687,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono font-bold"
                 />
                 <span className="text-[11px] text-slate-500 block">
-                  Sistem membuat {autoCountInput || '0'} ID berurutan dengan prefix "{currentTipe?.prefix_id || 'ITEM-'}" dalam 1 transaksi.
+                  Sistem membuat {autoCountInput || '0'} ID berurutan dengan prefix &ldquo;{currentProduct?.prefix_id || 'ITEM-'}&rdquo; dalam 1 transaksi.
                 </span>
               </div>
             )}
@@ -788,7 +745,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   </div>
                 </div>
 
-                {(currentTipe?.sumber_id === 'manual' || currentTipe?.sumber_id === 'scan_sn') && (
+                {(currentProduct?.sumber_id === 'manual' || currentProduct?.sumber_id === 'scan_sn') && (
                   <div>
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Kode / Serial Number Roll Kustom (Opsional, pisahkan koma atau baris baru)

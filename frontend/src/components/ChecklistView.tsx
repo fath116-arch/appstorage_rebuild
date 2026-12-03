@@ -56,9 +56,8 @@ export interface InspectionLog {
 }
 
 interface BagDraftItem {
-  tipe_id: number;
+  produk_id: number;
   nama_produk: string;
-  nama_tipe: string;
   kategori_barang: 'Alat' | 'Barang Habis Pakai';
   tipe_stok: string;
   mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
@@ -91,8 +90,8 @@ function buildChecklistFromBag(bag: ToolBagRecord | null): FieldToolCheckItem[] 
     }));
   }
   return bag.items.map((it, idx) => ({
-    id: `bag-${bag.id}-${it.tipe_id}-${idx}`,
-    toolName: `${it.nama_produk} — ${it.nama_tipe} (${it.jumlah} ${it.tipe_stok || 'unit'}${it.kode_id ? `, SN: ${it.kode_id}` : ''})`,
+    id: `bag-${bag.id}-${it.produk_id}-${idx}`,
+    toolName: `${it.nama_produk} (${it.jumlah} ${it.tipe_stok || 'unit'}${it.kode_id ? `, SN: ${it.kode_id}` : ''})`,
     category: it.kategori_barang || 'Alat',
     departureStatus: 'LENGKAP',
     returnStatus: 'LENGKAP',
@@ -123,7 +122,7 @@ export const ChecklistView: React.FC = () => {
   const [bagDraftItems, setBagDraftItems] = useState<BagDraftItem[]>([]);
   const [catalogSearch, setCatalogSearch] = useState('');
   const [onlyToolCategory, setOnlyToolCategory] = useState(true);
-  const [pickTipeId, setPickTipeId] = useState<number | ''>('');
+  const [pickProdukId, setPickProdukId] = useState<number | ''>('');
   const [pickQty, setPickQty] = useState('1');
   const [pickKodeId, setPickKodeId] = useState('');
   const [savingBag, setSavingBag] = useState(false);
@@ -149,12 +148,11 @@ export const ChecklistView: React.FC = () => {
   }, [historyLogs]);
 
   // Catalog Tool Options for Bag Builder
-  const catalogTipeOptions = useMemo(() => {
+  const catalogProductOptions = useMemo(() => {
     const q = catalogSearch.trim().toLowerCase();
     const list: Array<{
-      tipe_id: number;
+      produk_id: number;
       nama_produk: string;
-      nama_tipe: string;
       kategori_barang: 'Alat' | 'Barang Habis Pakai';
       tipe_stok: string;
       mode_stok: 'per_id' | 'jumlah' | 'roll_meter';
@@ -164,34 +162,31 @@ export const ChecklistView: React.FC = () => {
     for (const p of products) {
       const katBarang = p.kategori_barang === 'Alat' ? 'Alat' : 'Barang Habis Pakai';
       if (onlyToolCategory && katBarang !== 'Alat') continue;
-      for (const t of p.tipes || []) {
-        const label = `${p.nama} ${t.nama_tipe}`.toLowerCase();
-        if (q && !label.includes(q)) continue;
-        const resolvedMode: 'per_id' | 'jumlah' | 'roll_meter' =
-          t.mode_stok === 'roll_meter' ? 'roll_meter' : t.mode_stok === 'per_id' ? 'per_id' : 'jumlah';
-        list.push({
-          tipe_id: t.id,
-          nama_produk: p.nama,
-          nama_tipe: t.nama_tipe,
-          kategori_barang: katBarang,
-          tipe_stok: resolvedMode === 'roll_meter' ? 'meter' : (p.tipe_stok || 'unit'),
-          mode_stok: resolvedMode,
-          stok_tersedia: resolvedMode === 'roll_meter' && t.cable_summary
-            ? Number(t.cable_summary.total_meter || 0)
-            : Number(t.stok_tersedia || 0)
-        });
-      }
+      const label = `${p.nama} ${p.jenis_nama || ''} ${p.prefix_id || ''}`.toLowerCase();
+      if (q && !label.includes(q)) continue;
+      const resolvedMode: 'per_id' | 'jumlah' | 'roll_meter' =
+        p.mode_stok === 'roll_meter' ? 'roll_meter' : p.mode_stok === 'per_id' ? 'per_id' : 'jumlah';
+      list.push({
+        produk_id: p.id,
+        nama_produk: p.nama,
+        kategori_barang: katBarang,
+        tipe_stok: resolvedMode === 'roll_meter' ? 'meter' : (p.tipe_stok || 'unit'),
+        mode_stok: resolvedMode,
+        stok_tersedia: resolvedMode === 'roll_meter' && p.cable_summary
+          ? Number(p.cable_summary.total_meter || 0)
+          : Number(p.total_stok || 0)
+      });
     }
     return list;
   }, [products, catalogSearch, onlyToolCategory]);
 
   useEffect(() => {
-    if (catalogTipeOptions.length > 0 && !catalogTipeOptions.some(o => o.tipe_id === Number(pickTipeId))) {
-      setPickTipeId(catalogTipeOptions[0].tipe_id);
-    } else if (catalogTipeOptions.length === 0) {
-      setPickTipeId('');
+    if (catalogProductOptions.length > 0 && !catalogProductOptions.some(o => o.produk_id === Number(pickProdukId))) {
+      setPickProdukId(catalogProductOptions[0].produk_id);
+    } else if (catalogProductOptions.length === 0) {
+      setPickProdukId('');
     }
-  }, [catalogTipeOptions, pickTipeId]);
+  }, [catalogProductOptions, pickProdukId]);
 
   const selectedBag = useMemo(
     () => bags.find(b => b.id === selectedBagId) || null,
@@ -229,9 +224,8 @@ export const ChecklistView: React.FC = () => {
     setBagNotes(bag.keterangan || '');
     setBagDraftItems(
       bag.items.map(it => ({
-        tipe_id: it.tipe_id,
+        produk_id: it.produk_id,
         nama_produk: it.nama_produk,
-        nama_tipe: it.nama_tipe,
         kategori_barang: it.kategori_barang || 'Alat',
         tipe_stok: it.tipe_stok || 'unit',
         mode_stok: it.mode_stok === 'roll_meter' ? 'roll_meter' : it.mode_stok === 'per_id' ? 'per_id' : 'jumlah',
@@ -246,9 +240,9 @@ export const ChecklistView: React.FC = () => {
   };
 
   const handleAddCatalogToolToBag = () => {
-    const matched = catalogTipeOptions.find(o => o.tipe_id === Number(pickTipeId));
+    const matched = catalogProductOptions.find(o => o.produk_id === Number(pickProdukId));
     if (!matched) {
-      showToast('Pilih produk & tipe alat dari katalog terlebih dahulu.', 'warning');
+      showToast('Pilih produk alat dari katalog terlebih dahulu.', 'warning');
       return;
     }
     const isCable = matched.mode_stok === 'roll_meter';
@@ -259,7 +253,7 @@ export const ChecklistView: React.FC = () => {
 
     setBagDraftItems(prev => {
       const existingIdx = prev.findIndex(
-        x => x.tipe_id === matched.tipe_id && (x.kode_id || null) === cleanKode
+        x => x.produk_id === matched.produk_id && (x.kode_id || null) === cleanKode
       );
       if (existingIdx >= 0) {
         const copy = [...prev];
@@ -271,9 +265,8 @@ export const ChecklistView: React.FC = () => {
       return [
         ...prev,
         {
-          tipe_id: matched.tipe_id,
+          produk_id: matched.produk_id,
           nama_produk: matched.nama_produk,
-          nama_tipe: matched.nama_tipe,
           kategori_barang: matched.kategori_barang,
           tipe_stok: matched.tipe_stok,
           mode_stok: matched.mode_stok,
@@ -303,7 +296,7 @@ export const ChecklistView: React.FC = () => {
         nama_tas: bagName.trim(),
         keterangan: bagNotes.trim(),
         items: bagDraftItems.map(it => ({
-          tipe_id: it.tipe_id,
+          produk_id: it.produk_id,
           jumlah: it.jumlah,
           kode_id: it.kode_id || null
         }))
@@ -632,7 +625,7 @@ export const ChecklistView: React.FC = () => {
 
                 <input
                   type="text"
-                  placeholder="Cari nama produk atau tipe alat..."
+                  placeholder="Cari nama produk atau kode alat..."
                   value={catalogSearch}
                   onChange={e => setCatalogSearch(e.target.value)}
                   className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
@@ -641,19 +634,19 @@ export const ChecklistView: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                   <div className="sm:col-span-6">
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                      Produk &amp; Tipe Katalog
+                      Produk Katalog
                     </label>
                     <select
-                      value={pickTipeId}
-                      onChange={e => setPickTipeId(e.target.value ? Number(e.target.value) : '')}
+                      value={pickProdukId}
+                      onChange={e => setPickProdukId(e.target.value ? Number(e.target.value) : '')}
                       className="w-full px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
                     >
-                      {catalogTipeOptions.length === 0 ? (
+                      {catalogProductOptions.length === 0 ? (
                         <option value="">Tidak ada item katalog yang cocok</option>
                       ) : (
-                        catalogTipeOptions.map(opt => (
-                          <option key={opt.tipe_id} value={opt.tipe_id}>
-                            {opt.nama_produk} — {opt.nama_tipe} (Stok: {opt.stok_tersedia} {opt.tipe_stok})
+                        catalogProductOptions.map(opt => (
+                          <option key={opt.produk_id} value={opt.produk_id}>
+                            {opt.nama_produk} (Stok: {opt.stok_tersedia} {opt.tipe_stok})
                           </option>
                         ))
                       )}
@@ -662,7 +655,7 @@ export const ChecklistView: React.FC = () => {
 
                   <div className="sm:col-span-2">
                     {(() => {
-                      const pickedOpt = catalogTipeOptions.find(o => o.tipe_id === Number(pickTipeId));
+                      const pickedOpt = catalogProductOptions.find(o => o.produk_id === Number(pickProdukId));
                       const isCablePick = pickedOpt?.mode_stok === 'roll_meter';
                       return (
                         <>
@@ -717,10 +710,10 @@ export const ChecklistView: React.FC = () => {
                 ) : (
                   <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900">
                     {bagDraftItems.map((it, idx) => (
-                      <div key={`${it.tipe_id}-${it.kode_id || idx}`} className="px-3 py-2 flex items-center justify-between gap-2">
+                      <div key={`${it.produk_id}-${it.kode_id || idx}`} className="px-3 py-2 flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
-                            {it.nama_produk} — {it.nama_tipe}
+                            {it.nama_produk}
                           </div>
                           <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                             {it.kategori_barang} · {it.jumlah} {it.tipe_stok}
@@ -852,7 +845,7 @@ export const ChecklistView: React.FC = () => {
                         className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2"
                       >
                         <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
-                          {it.nama_produk} — {it.nama_tipe}
+                          {it.nama_produk}
                           {it.kode_id ? ` (${it.kode_id})` : ''}
                         </span>
                         <span className="font-mono font-bold shrink-0 tabular-nums text-emerald-700 dark:text-emerald-400">

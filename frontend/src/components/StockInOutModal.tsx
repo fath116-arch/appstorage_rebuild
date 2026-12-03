@@ -1,7 +1,7 @@
 /**
- * Stock Output Modal (Catat Barang Keluar — Canonical Single Catalog)
- * Mendukung pencarian 300ms (SN/Produk/Tipe/Box), Scan Foto/Kamera, Keranjang Keluar Multi-Item,
- * Mode Stok Jumlah (TANPA_ID), Atas Nama + Alasan, Waktu Kejadian WIB, & 1-Klik Hubungkan Request.
+ * Stock Output Modal (Catat Barang Keluar — Canonical Single Catalog v1.4.0)
+ * Mendukung pencarian 300ms (SN/Produk/Box), Scan Foto/Kamera, Keranjang Keluar Multi-Item,
+ * Mode Stok Jumlah (TANPA_ID), Pengeluaran Kabel (Roll Utuh atau Meter FIFO), Atas Nama + Alasan, & Waktu Kejadian WIB.
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -31,14 +31,13 @@ import { TransactionAttributionFields } from './stock/TransactionAttributionFiel
 
 interface OutputCartEntry {
   key: string;
-  kind: 'per_id' | 'quantity' | 'cable';
+  kind: 'per_id' | 'quantity' | 'cable_meter' | 'cable_roll';
   itemId?: string;
   kodeId?: string;
-  tipeId: number;
+  produkId: number;
   boxId?: string;
   boxKode?: string;
   namaProduk: string;
-  namaTipe: string;
   jumlah: number;
   unit: string;
 }
@@ -46,7 +45,7 @@ interface OutputCartEntry {
 interface StockInOutModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialItem?: { kode_id?: string; tipe_id?: number } | null;
+  initialItem?: { kode_id?: string; produk_id?: number } | null;
   onSuccessPrint?: (txData: {
     type: 'IN' | 'OUT';
     itemName: string;
@@ -81,14 +80,14 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
   // Non-SN / TANPA_ID alternative selector
   const [nonSnProductId, setNonSnProductId] = useState<number | ''>('');
-  const [nonSnTipeId, setNonSnTipeId] = useState<number | ''>('');
   const [nonSnBoxId, setNonSnBoxId] = useState<string>('');
   const [nonSnQty, setNonSnQty] = useState<string>('1');
 
-  // Cable roll-meter selector
+  // Cable roll-meter selector (Roll Utuh vs Meter FIFO)
   const [cableProdId, setCableProdId] = useState<number | ''>('');
-  const [cableTipeId, setCableTipeId] = useState<number | ''>('');
+  const [cableOutMode, setCableOutMode] = useState<'meter_fifo' | 'roll_utuh'>('meter_fifo');
   const [cableMeters, setCableMeters] = useState<string>('10');
+  const [cableRollsCount, setCableRollsCount] = useState<string>('1');
 
   // Metadata & Attribution
   const [referenceNumber, setReferenceNumber] = useState<string>('');
@@ -100,54 +99,36 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
   const [timeError, setTimeError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
-  // Products that have at least one non-SN (jumlah / tanpa_id) type
+  // Products with mode_stok === 'jumlah' (or sumber_id === 'tanpa_id')
   const quantityProducts = useMemo(() => {
-    return products.filter((p) => (p.tipes || []).some((t) => t.mode_stok === 'jumlah' || t.sumber_id === 'tanpa_id'));
+    return products.filter((p) => p.mode_stok === 'jumlah' || p.sumber_id === 'tanpa_id');
   }, [products]);
 
   const cableProducts = useMemo(() => {
-    return products.filter((p) => (p.tipes || []).some((t) => t.mode_stok === 'roll_meter'));
+    return products.filter((p) => p.mode_stok === 'roll_meter');
   }, [products]);
 
   const selectedCableProduct = useMemo(() => {
     return cableProducts.find((p) => p.id === Number(cableProdId)) || null;
   }, [cableProducts, cableProdId]);
 
-  const cableTipes = useMemo(() => {
-    if (!selectedCableProduct) return [];
-    return (selectedCableProduct.tipes || []).filter((t) => t.mode_stok === 'roll_meter');
-  }, [selectedCableProduct]);
-
-  const selectedCableTipe = useMemo(() => {
-    return cableTipes.find((t) => t.id === Number(cableTipeId)) || null;
-  }, [cableTipes, cableTipeId]);
-
   const selectedNonSnProduct = useMemo(() => {
     return quantityProducts.find((p) => p.id === Number(nonSnProductId)) || null;
   }, [quantityProducts, nonSnProductId]);
 
-  const nonSnTipes = useMemo(() => {
+  const availableBoxesForNonSn = useMemo(() => {
     if (!selectedNonSnProduct) return [];
-    return (selectedNonSnProduct.tipes || []).filter((t) => t.mode_stok === 'jumlah' || t.sumber_id === 'tanpa_id');
+    return selectedNonSnProduct.sebaran_box || [];
   }, [selectedNonSnProduct]);
 
-  const selectedNonSnTipe = useMemo(() => {
-    return nonSnTipes.find((t) => t.id === Number(nonSnTipeId)) || null;
-  }, [nonSnTipes, nonSnTipeId]);
-
-  const availableBoxesForNonSn = useMemo(() => {
-    if (!selectedNonSnTipe) return [];
-    return selectedNonSnTipe.sebaran_box || [];
-  }, [selectedNonSnTipe]);
-
   const maxAvailNonSnBox = useMemo(() => {
-    if (!selectedNonSnTipe) return 0;
+    if (!selectedNonSnProduct) return 0;
     if (nonSnBoxId && availableBoxesForNonSn.length > 0) {
       const b = availableBoxesForNonSn.find((sb) => sb.box_id === nonSnBoxId);
       return b ? Number(b.jumlah || 0) : 0;
     }
-    return Number(selectedNonSnTipe.stok_tersedia || 0);
-  }, [selectedNonSnTipe, nonSnBoxId, availableBoxesForNonSn]);
+    return Number(selectedNonSnProduct.total_stok || 0);
+  }, [selectedNonSnProduct, nonSnBoxId, availableBoxesForNonSn]);
 
   // Reset form on open
   useEffect(() => {
@@ -165,35 +146,30 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     setOccurredAtLocal(getCurrentWibDateTimeLocalInput());
     setNonSnQty('1');
     setCableMeters('10');
+    setCableRollsCount('1');
+    setCableOutMode('meter_fifo');
 
-    if (quantityProducts.length > 0) {
+    if (initialItem?.produk_id) {
+      const initProd = products.find((p) => p.id === initialItem.produk_id);
+      if (initProd?.mode_stok === 'roll_meter') {
+        setCableProdId(initProd.id);
+      } else if (initProd && (initProd.mode_stok === 'jumlah' || initProd.sumber_id === 'tanpa_id')) {
+        setNonSnProductId(initProd.id);
+      }
+    }
+
+    if (quantityProducts.length > 0 && !initialItem?.produk_id) {
       setNonSnProductId(quantityProducts[0].id);
-    } else {
+    } else if (quantityProducts.length === 0) {
       setNonSnProductId('');
     }
-    if (cableProducts.length > 0) {
+
+    if (cableProducts.length > 0 && (!initialItem?.produk_id || !cableProducts.some((c) => c.id === initialItem.produk_id))) {
       setCableProdId(cableProducts[0].id);
-    } else {
+    } else if (cableProducts.length === 0) {
       setCableProdId('');
     }
-  }, [isOpen, initialItem?.kode_id, user?.id, quantityProducts.length, cableProducts.length]);
-
-  useEffect(() => {
-    if (cableTipes.length > 0) {
-      setCableTipeId(cableTipes[0].id);
-    } else {
-      setCableTipeId('');
-    }
-  }, [selectedCableProduct?.id]);
-
-  // Sync non-SN tipe & box defaults
-  useEffect(() => {
-    if (nonSnTipes.length > 0) {
-      setNonSnTipeId(nonSnTipes[0].id);
-    } else {
-      setNonSnTipeId('');
-    }
-  }, [selectedNonSnProduct?.id]);
+  }, [isOpen, initialItem?.kode_id, initialItem?.produk_id, user?.id, quantityProducts.length, cableProducts.length]);
 
   useEffect(() => {
     if (availableBoxesForNonSn.length > 0) {
@@ -203,7 +179,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     } else {
       setNonSnBoxId('');
     }
-  }, [selectedNonSnTipe?.id, availableBoxesForNonSn.length]);
+  }, [selectedNonSnProduct?.id, availableBoxesForNonSn.length]);
 
   // 300ms debounced search
   useEffect(() => {
@@ -243,18 +219,17 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
         kind: 'per_id',
         itemId: item.id,
         kodeId: item.kode_id,
-        tipeId: item.tipe_id,
+        produkId: item.produk_id,
         boxId: item.box_id,
         boxKode: item.box_kode,
         namaProduk: item.nama_produk,
-        namaTipe: item.nama_tipe,
         jumlah: 1,
         unit: item.tipe_stok || 'unit'
       }
     ]);
     setScanFeedback({
       type: 'success',
-      message: `[${item.kode_id}] ${item.nama_produk} (${item.nama_tipe}) ditambahkan ke Keranjang Keluar.`
+      message: `[${item.kode_id}] ${item.nama_produk} ditambahkan ke Keranjang Keluar.`
     });
   }, [cart, showToast]);
 
@@ -326,8 +301,8 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
   };
 
   const handleAddNonSnToCart = () => {
-    if (!selectedNonSnProduct || !selectedNonSnTipe || !nonSnBoxId) {
-      showToast('Pilih Produk, Tipe, dan Box untuk mode tanpa SN.', 'warning');
+    if (!selectedNonSnProduct || !nonSnBoxId) {
+      showToast('Pilih Produk dan Box untuk mode tanpa SN.', 'warning');
       return;
     }
     const qty = parseInt(nonSnQty, 10) || 0;
@@ -337,7 +312,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     }
 
     const alreadyInCart = cart
-      .filter((c) => c.kind === 'quantity' && c.tipeId === selectedNonSnTipe.id && c.boxId === nonSnBoxId)
+      .filter((c) => c.kind === 'quantity' && c.produkId === selectedNonSnProduct.id && c.boxId === nonSnBoxId)
       .reduce((sum, c) => sum + c.jumlah, 0);
 
     if (qty + alreadyInCart > maxAvailNonSnBox) {
@@ -346,7 +321,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     }
 
     const boxObj = boxes.find((b) => b.id === nonSnBoxId);
-    const key = `qty-${selectedNonSnTipe.id}-${nonSnBoxId}`;
+    const key = `qty-${selectedNonSnProduct.id}-${nonSnBoxId}`;
     setCart((prev) => {
       const existing = prev.find((c) => c.key === key);
       if (existing) {
@@ -357,11 +332,10 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
         {
           key,
           kind: 'quantity',
-          tipeId: selectedNonSnTipe.id,
+          produkId: selectedNonSnProduct.id,
           boxId: nonSnBoxId,
           boxKode: boxObj?.kode || nonSnBoxId,
           namaProduk: selectedNonSnProduct.nama,
-          namaTipe: selectedNonSnTipe.nama_tipe,
           jumlah: qty,
           unit: selectedNonSnProduct.tipe_stok || 'unit'
         }
@@ -371,10 +345,49 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
   };
 
   const handleAddCableToCart = () => {
-    if (!selectedCableProduct || !selectedCableTipe) {
-      showToast('Pilih Produk & Varian Kabel terlebih dahulu.', 'warning');
+    if (!selectedCableProduct) {
+      showToast('Pilih Produk Kabel terlebih dahulu.', 'warning');
       return;
     }
+
+    if (cableOutMode === 'roll_utuh') {
+      const rollCount = parseInt(cableRollsCount, 10) || 0;
+      const availFullRolls = selectedCableProduct.cable_summary?.roll_utuh ?? 0;
+      if (rollCount <= 0) {
+        showToast('Jumlah roll utuh keluar harus lebih besar dari 0.', 'warning');
+        return;
+      }
+      const alreadyRolls = cart
+        .filter((c) => c.kind === 'cable_roll' && c.produkId === selectedCableProduct.id)
+        .reduce((sum, c) => sum + c.jumlah, 0);
+      if (availFullRolls > 0 && rollCount + alreadyRolls > availFullRolls) {
+        showToast(`Hanya tersedia ${availFullRolls} roll utuh siap keluar.`, 'error');
+        return;
+      }
+
+      const key = `cable-roll-${selectedCableProduct.id}`;
+      setCart((prev) => {
+        const existing = prev.find((c) => c.key === key);
+        if (existing) {
+          return prev.map((c) => (c.key === key ? { ...c, jumlah: c.jumlah + rollCount } : c));
+        }
+        return [
+          ...prev,
+          {
+            key,
+            kind: 'cable_roll',
+            produkId: selectedCableProduct.id,
+            boxKode: 'Roll Utuh',
+            namaProduk: selectedCableProduct.nama,
+            jumlah: rollCount,
+            unit: 'roll'
+          }
+        ];
+      });
+      setCableRollsCount('1');
+      return;
+    }
+
     const rawMeters = parseFloat(cableMeters);
     const meters = Math.round((Number.isFinite(rawMeters) ? rawMeters : 0) * 100) / 100;
     if (meters <= 0) {
@@ -382,7 +395,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
       return;
     }
 
-    const key = `cable-${selectedCableTipe.id}`;
+    const key = `cable-meter-${selectedCableProduct.id}`;
     setCart((prev) => {
       const existing = prev.find((c) => c.key === key);
       if (existing) {
@@ -394,11 +407,10 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
         ...prev,
         {
           key,
-          kind: 'cable',
-          tipeId: selectedCableTipe.id,
+          kind: 'cable_meter',
+          produkId: selectedCableProduct.id,
           boxKode: 'FIFO Otomatis',
           namaProduk: selectedCableProduct.nama,
-          namaTipe: selectedCableTipe.nama_tipe,
           jumlah: meters,
           unit: 'meter'
         }
@@ -424,8 +436,9 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     }
 
     const occurredIso = wibLocalInputToUtcIso(occurredAtLocal);
-    const standardEntries = cart.filter((c) => c.kind !== 'cable');
-    const cableEntries = cart.filter((c) => c.kind === 'cable');
+    const standardEntries = cart.filter((c) => c.kind === 'per_id' || c.kind === 'quantity');
+    const cableMeterEntries = cart.filter((c) => c.kind === 'cable_meter');
+    const cableRollEntries = cart.filter((c) => c.kind === 'cable_roll');
 
     setSubmitting(true);
     try {
@@ -436,8 +449,8 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
       if (standardEntries.length > 0) {
         const payloadItems = standardEntries.map((c) =>
           c.kind === 'per_id'
-            ? { itemId: c.itemId, kodeId: c.kodeId, tipeId: c.tipeId }
-            : { tipeId: c.tipeId, boxId: c.boxId, jumlah: c.jumlah }
+            ? { itemId: c.itemId, kodeId: c.kodeId, produkId: c.produkId }
+            : { produkId: c.produkId, boxId: c.boxId, jumlah: c.jumlah }
         );
         const res = await stockApi.outBulk({
           items: payloadItems,
@@ -453,9 +466,9 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
         if (res.message) messages.push(res.message);
       }
 
-      for (const ce of cableEntries) {
+      for (const ce of cableMeterEntries) {
         const res = await stockApi.consumeCable({
-          tipe_id: ce.tipeId,
+          produk_id: ce.produkId,
           meters: ce.jumlah,
           actor_id: actorId || user?.id,
           on_behalf_reason: isOnBehalf ? onBehalfReason.trim() : undefined,
@@ -468,11 +481,26 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
         if (res.stok_minus) {
           anyAlert = true;
           messages.push(
-            `Pemakaian ${ce.namaProduk} - ${ce.namaTipe} (${res.requested_meters} m) dicatat dengan DEFISIT -${res.deficit_meters} m.`
+            `Pemakaian ${ce.namaProduk} (${res.requested_meters} m) dicatat dengan DEFISIT -${res.deficit_meters} m.`
           );
         } else {
-          messages.push(`Pemakaian ${ce.namaProduk} - ${ce.namaTipe} (${res.requested_meters} m) berhasil dipotong FIFO.`);
+          messages.push(`Pemakaian ${ce.namaProduk} (${res.requested_meters} m) berhasil dipotong FIFO.`);
         }
+      }
+
+      for (const cr of cableRollEntries) {
+        const res = await stockApi.issueCableRolls({
+          produk_id: cr.produkId,
+          roll_count: cr.jumlah,
+          actor_id: actorId || user?.id,
+          on_behalf_reason: isOnBehalf ? onBehalfReason.trim() : undefined,
+          occurred_at: occurredIso,
+          reference_number: referenceNumber.trim() || undefined,
+          recipient_destination: recipientDestination.trim() || 'Pekerjaan Lapangan',
+          catatan: notes.trim() || undefined
+        });
+        if (res.activityId) lastActivityId = res.activityId;
+        messages.push(res.message || `Pengeluaran ${cr.jumlah} roll utuh ${cr.namaProduk} berhasil dicatat.`);
       }
 
       showToast(messages.join(' ') || 'Barang keluar berhasil dicatat.', anyAlert ? 'warning' : 'success');
@@ -484,8 +512,8 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
         const actorName = actorId && actorId !== user?.id ? recipientDestination || actorId : user?.name || 'Petugas IT';
         onSuccessPrint({
           type: 'OUT',
-          itemName: cart.length === 1 ? `${first.namaProduk} - ${first.namaTipe}` : `${cart.length} Item Data Barang`,
-          itemSku: cart.length === 1 ? (first.kodeId || `TIPE-${first.tipeId}`) : `BULK-${cart.length}`,
+          itemName: cart.length === 1 ? first.namaProduk : `${cart.length} Item Data Barang`,
+          itemSku: cart.length === 1 ? (first.kodeId || `PROD-${first.produkId}`) : `BULK-${cart.length}`,
           quantity: totalQty,
           unit: first.unit,
           referenceNumber: referenceNumber.trim() || lastActivityId || '-',
@@ -504,6 +532,8 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
       setSubmitting(false);
     }
   };
+
+  const availFullRolls = selectedCableProduct?.cable_summary?.roll_utuh ?? 0;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
@@ -584,7 +614,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Ketik SN (misal ZTEGD...), nama produk, tipe, atau kode box..."
+                placeholder="Ketik SN (misal ZTEGD...), nama produk, atau kode box..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -663,7 +693,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                           </span>
                         </div>
                         <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
-                          {item.nama_produk} — {item.nama_tipe} · Kondisi: {item.kondisi}
+                          {item.nama_produk} · Kondisi: {item.kondisi}
                         </div>
                         {!item.selectable && item.unselectableReason && (
                           <div className="text-[10px] text-rose-600 dark:text-rose-400">
@@ -701,7 +731,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 <Package className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                 <span>Tambah Item Tanpa SN (Mode Stok Jumlah)</span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <div>
                   <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Produk</label>
                   <select
@@ -711,22 +741,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                   >
                     {quantityProducts.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.nama}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Tipe</label>
-                  <select
-                    value={nonSnTipeId}
-                    onChange={(e) => setNonSnTipeId(Number(e.target.value))}
-                    className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
-                  >
-                    {nonSnTipes.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.nama_tipe} (Sisa: {t.stok_tersedia ?? 0})
+                        {p.nama} (Sisa: {p.total_stok ?? 0})
                       </option>
                     ))}
                   </select>
@@ -777,19 +792,19 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             </div>
           )}
 
-          {/* Cable Roll-Meter Selector (FIFO Automatic) */}
+          {/* Cable Roll-Meter Selector (Roll Utuh vs Meter FIFO) */}
           {cableProducts.length > 0 && (
             <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                   <Ruler className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Pemakaian Kabel (Roll / Meter · FIFO Otomatis)</span>
+                  <span>Pengeluaran Kabel (Roll Utuh atau Meter FIFO)</span>
                 </span>
-                {selectedCableTipe?.cable_summary && (
+                {selectedCableProduct?.cable_summary && (
                   <span className="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300">
-                    {selectedCableTipe.cable_summary.roll_utuh} roll utuh · {selectedCableTipe.cable_summary.roll_terbuka} terbuka ·{' '}
+                    {selectedCableProduct.cable_summary.roll_utuh} roll utuh · {selectedCableProduct.cable_summary.roll_terbuka} terbuka ·{' '}
                     <strong className="text-emerald-700 dark:text-emerald-400">
-                      {selectedCableTipe.cable_summary.total_meter.toLocaleString('id-ID')} m
+                      {selectedCableProduct.cable_summary.total_meter.toLocaleString('id-ID')} m
                     </strong>
                   </span>
                 )}
@@ -803,70 +818,102 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                     onChange={(e) => setCableProdId(Number(e.target.value))}
                     className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
                   >
-                    {cableProducts.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.nama}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Varian Jenis Kabel</label>
-                  <select
-                    value={cableTipeId}
-                    onChange={(e) => setCableTipeId(Number(e.target.value))}
-                    className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
-                  >
-                    {cableTipes.map((t) => {
-                      const totalM = t.cable_summary?.total_meter ?? Number(t.stok_tersedia || 0);
+                    {cableProducts.map((p) => {
+                      const totalM = p.cable_summary?.total_meter ?? 0;
                       return (
-                        <option key={t.id} value={t.id}>
-                          {t.nama_tipe} ({totalM} m)
+                        <option key={p.id} value={p.id}>
+                          {p.nama} ({p.total_stok ?? 0} roll · {totalM.toLocaleString('id-ID')} m)
                         </option>
                       );
                     })}
                   </select>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <div className="flex-1">
-                    <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
-                      Panjang Terpakai (m)
-                    </label>
-                    <input
-                      type="number"
-                      min="0.01"
-                      step="0.01"
-                      value={cableMeters}
-                      onChange={(e) => setCableMeters(e.target.value)}
-                      className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold tabular-nums text-slate-900 dark:text-white"
-                    />
+                <div>
+                  <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Cara Pengeluaran</label>
+                  <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <button
+                      type="button"
+                      onClick={() => setCableOutMode('meter_fifo')}
+                      className={`py-1 px-2 rounded text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                        cableOutMode === 'meter_fifo'
+                          ? 'bg-slate-900 dark:bg-emerald-600 text-white'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      Meter FIFO
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCableOutMode('roll_utuh')}
+                      className={`py-1 px-2 rounded text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                        cableOutMode === 'roll_utuh'
+                          ? 'bg-slate-900 dark:bg-emerald-600 text-white'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      Roll Utuh
+                    </button>
                   </div>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {cableOutMode === 'meter_fifo' ? (
+                    <div className="flex-1">
+                      <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                        Panjang Keluar (m)
+                      </label>
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={cableMeters}
+                        onChange={(e) => setCableMeters(e.target.value)}
+                        className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold tabular-nums text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex-1">
+                      <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                        Roll Utuh (Tersedia: {availFullRolls})
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={cableRollsCount}
+                        onChange={(e) => setCableRollsCount(e.target.value.replace(/\D/g, ''))}
+                        className="w-full px-2 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold tabular-nums text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={handleAddCableToCart}
-                    className="mt-4 px-2.5 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shrink-0"
+                    disabled={cableOutMode === 'roll_utuh' && availFullRolls <= 0}
+                    className="mt-4 px-2.5 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 rounded-lg shrink-0"
                   >
                     + Keranjang
                   </button>
                 </div>
               </div>
 
-              {selectedCableTipe && (
+              {selectedCableProduct && (
                 <div className="text-[11px] space-y-1">
                   <p className="text-slate-500 dark:text-slate-400">
-                    Sistem memotong otomatis dari roll terbuka terkecil terlebih dahulu, lalu roll utuh terlama (FIFO).
+                    {cableOutMode === 'roll_utuh'
+                      ? 'Mengeluarkan roll kabel utuh secara penuh (status berubah menjadi keluar).'
+                      : 'Sistem memotong otomatis dari roll terbuka terkecil terlebih dahulu, lalu roll utuh terlama (FIFO).'}
                   </p>
-                  {(parseFloat(cableMeters) || 0) >
-                    (selectedCableTipe.cable_summary?.total_meter ?? Number(selectedCableTipe.stok_tersedia || 0)) && (
-                    <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                      <span>
-                        Panjang melebihi sisa stok saat ini. Transaksi tetap dicatat sebagai defisit (<code className="font-mono">stok_minus = true</code>) &amp; memicu alert koreksi admin.
-                      </span>
-                    </div>
-                  )}
+                  {cableOutMode === 'meter_fifo' &&
+                    (parseFloat(cableMeters) || 0) >
+                      (selectedCableProduct.cable_summary?.total_meter ?? Number(selectedCableProduct.total_stok || 0)) && (
+                      <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          Panjang melebihi sisa stok saat ini. Transaksi tetap dicatat sebagai defisit (<code className="font-mono">stok_minus = true</code>) &amp; memicu alert koreksi admin.
+                        </span>
+                      </div>
+                    )}
                 </div>
               )}
             </div>
@@ -900,12 +947,14 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                   <div key={entry.key} className="p-2.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
-                        {entry.namaProduk} — {entry.namaTipe}
+                        {entry.namaProduk}
                       </div>
                       <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                        {entry.kind === 'cable'
+                        {entry.kind === 'cable_meter'
                           ? `Kabel Roll (FIFO Otomatis) · ${entry.jumlah} meter`
-                          : `${entry.kodeId ? `SN: ${entry.kodeId}` : `Stok Jumlah`} · Box ${entry.boxKode} · Qty: ${entry.jumlah} ${entry.unit}`}
+                          : entry.kind === 'cable_roll'
+                          ? `Kabel Roll Utuh · ${entry.jumlah} roll`
+                          : `${entry.kodeId ? `SN: ${entry.kodeId}` : 'Stok Jumlah'} · Box ${entry.boxKode} · Qty: ${entry.jumlah} ${entry.unit}`}
                       </div>
                     </div>
                     <button

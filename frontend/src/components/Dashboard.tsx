@@ -131,9 +131,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return Object.values(daysMap);
   }, [rangeTransactions, daysRange]);
 
-  // Top moving items from canonical OUT transactions + live product/tipe stock
+  // Top moving items from canonical OUT transactions + live product stock
   const topMovingItems = useMemo(() => {
-    const tipeMap = new Map<
+    const produkMap = new Map<
       number,
       {
         name: string;
@@ -146,25 +146,23 @@ export const Dashboard: React.FC<DashboardProps> = ({
       }
     >();
     for (const p of products) {
-      for (const t of p.tipes || []) {
-        const isCable = t.mode_stok === 'roll_meter';
-        const cs = t.cable_summary;
-        const subInfo =
-          isCable && cs
-            ? `${Number(cs.total_meter || 0).toLocaleString('id-ID')} m${
-                t.roll_length_default ? ` · ${Number(t.roll_length_default).toLocaleString('id-ID')} m/roll` : ''
-              }`
-            : undefined;
-        tipeMap.set(t.id, {
-          name: `${p.nama} - ${t.nama_tipe}`,
-          sku: t.prefix_id || `TIPE-${t.id}`,
-          stock: Number(t.stok_tersedia || 0),
-          unit: isCable ? 'meter' : (p.tipe_stok || 'unit'),
-          stockUnit: p.tipe_stok || (isCable ? 'roll' : 'unit'),
-          subInfo,
-          isLow: t.status_stok === 'menipis' || t.status_stok === 'habis'
-        });
-      }
+      const isCable = p.mode_stok === 'roll_meter';
+      const cs = p.cable_summary;
+      const subInfo =
+        isCable && cs
+          ? `${Number(cs.total_meter || 0).toLocaleString('id-ID')} m${
+              p.roll_length_default ? ` · ${Number(p.roll_length_default).toLocaleString('id-ID')} m/roll` : ''
+            }`
+          : undefined;
+      produkMap.set(p.id, {
+        name: p.nama,
+        sku: p.prefix_id || `PROD-${p.id}`,
+        stock: Number(p.total_stok || 0),
+        unit: isCable ? 'meter' : (p.tipe_stok || 'unit'),
+        stockUnit: isCable ? 'roll' : (p.tipe_stok || 'unit'),
+        subInfo,
+        isLow: p.status_stok === 'menipis' || p.status_stok === 'habis'
+      });
     }
 
     const agg = new Map<
@@ -189,7 +187,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         ? tx.details
         : [
             {
-              tipe_id: tx.tipe_id,
+              produk_id: tx.produk_id,
               kode_id: tx.item_sku,
               nama_snapshot: tx.item_name,
               jumlah: tx.quantity
@@ -197,21 +195,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
           ];
 
       for (const d of details) {
-        const tipeInfo = d.tipe_id ? tipeMap.get(d.tipe_id) : undefined;
-        const fullName = tipeInfo?.name || d.nama_snapshot || tx.item_name || 'Barang';
-        const key = d.tipe_id ? `tipe-${d.tipe_id}` : fullName;
+        const produkInfo = d.produk_id ? produkMap.get(d.produk_id) : undefined;
+        const fullName = produkInfo?.name || d.nama_snapshot || tx.item_name || 'Barang';
+        const key = d.produk_id ? `prod-${d.produk_id}` : fullName;
 
         const existing = agg.get(key) || {
           name: fullName.length > 24 ? `${fullName.slice(0, 22)}...` : fullName,
           fullName,
-          sku: tipeInfo?.sku || d.kode_id || tx.item_sku || '-',
+          sku: produkInfo?.sku || d.kode_id || tx.item_sku || '-',
           consumed: 0,
-          unit: tipeInfo?.unit || tx.item_unit || 'unit',
-          stockUnit: tipeInfo?.stockUnit || tipeInfo?.unit || tx.item_unit || 'unit',
-          subInfo: tipeInfo?.subInfo,
+          unit: produkInfo?.unit || tx.item_unit || 'unit',
+          stockUnit: produkInfo?.stockUnit || produkInfo?.unit || tx.item_unit || 'unit',
+          subInfo: produkInfo?.subInfo,
           tickets: 0,
-          stock: tipeInfo?.stock ?? 0,
-          isLow: tipeInfo?.isLow ?? false
+          stock: produkInfo?.stock ?? 0,
+          isLow: produkInfo?.isLow ?? false
         };
 
         existing.consumed += Number(d.jumlah || 1);
@@ -294,14 +292,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const criticalItemsCount = useMemo(() => {
     let count = 0;
     for (const p of products) {
-      const tipes = p.tipes || [];
-      if (tipes.length === 0) {
-        if (p.status_stok === 'menipis' || p.status_stok === 'habis') count++;
-      } else {
-        for (const t of tipes) {
-          if (t.status_stok === 'menipis' || t.status_stok === 'habis') count++;
-        }
-      }
+      if (p.status_stok === 'menipis' || p.status_stok === 'habis') count++;
     }
     return count;
   }, [products]);
@@ -391,7 +382,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <div className="space-y-0.5 min-w-0">
                   <div className="font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
                     <span>
-                      {alert.cable_produk_nama || 'Kabel'} — {alert.cable_tipe_nama || `TIPE-${alert.cable_tipe_id}`}
+                      {alert.cable_produk_nama || `Kabel PROD-${alert.cable_produk_id ?? ''}`}
                     </span>
                     <span className="font-mono text-rose-600 dark:text-rose-400 tabular-nums">
                       Defisit -{Number(alert.deficit_meters).toLocaleString('id-ID')} m (Diminta {Number(alert.requested_meters).toLocaleString('id-ID')} m)
@@ -497,7 +488,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           </div>
                           <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5 font-mono">
                             <span className="text-slate-700 dark:text-slate-300 font-semibold">
-                              {tx.reference_number || tx.request_id || tx.id_aktivitas}
+                              {tx.reference_number || tx.id_aktivitas}
                             </span>
                             {tx.sub_info && (
                               <>

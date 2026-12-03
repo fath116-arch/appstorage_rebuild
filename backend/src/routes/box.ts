@@ -65,14 +65,14 @@ router.post(
   requireFeature('stock_in_out'),
   async (req: AuthenticatedRequest, res: express.Response) => {
     try {
-      const { item_id, tipe_id, box_asal_id, box_tujuan_id, jumlah, catatan } = req.body;
+      const { item_id, produk_id, box_asal_id, box_tujuan_id, jumlah, catatan } = req.body;
       if (!box_asal_id || !box_tujuan_id) {
         return res.status(400).json({ success: false, message: 'box_asal_id dan box_tujuan_id wajib diisi.' });
       }
 
       const result = await StockService.pindahBox({
         itemId: item_id,
-        tipeId: tipe_id ? Number(tipe_id) : undefined,
+        produkId: produk_id ? Number(produk_id) : undefined,
         boxAsalId: String(box_asal_id),
         boxTujuanId: String(box_tujuan_id),
         jumlah: jumlah ? Number(jumlah) : undefined,
