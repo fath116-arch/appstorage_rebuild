@@ -19,7 +19,7 @@
     <link rel="shortcut icon" href="/logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
     <script>
       (function() {
         try {
@@ -44,8 +44,71 @@
         } catch (e) {}
       })();
     </script>
+    <style id="app-splash-style">
+      /* Splash layar pembuka: tampil seketika sebelum bundel aplikasi selesai dimuat */
+      #app-splash {
+        position: fixed; inset: 0; z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+        background: #f8fafc; color: #0f172a;
+        font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+        transition: opacity .45s ease, visibility .45s ease;
+      }
+      html.dark #app-splash { background: #020617; color: #f8fafc; }
+      #app-splash.is-hiding { opacity: 0; visibility: hidden; pointer-events: none; }
+      #app-splash .sp-logo-wrap { position: relative; width: 88px; height: 88px; }
+      #app-splash .sp-spin {
+        position: absolute; inset: -12px; border-radius: 9999px; box-sizing: border-box;
+        border: 3px solid rgba(16, 185, 129, .16); border-top-color: #10b981;
+        animation: sp-spin 1s linear infinite;
+      }
+      #app-splash .sp-logo {
+        position: relative; width: 88px; height: 88px; border-radius: 9999px;
+        background: #fff; border: 1px solid #e2e8f0; padding: 14px; box-sizing: border-box;
+        box-shadow: 0 10px 30px -12px rgba(15, 23, 42, .25);
+        display: flex; align-items: center; justify-content: center;
+        animation: sp-pop .6s cubic-bezier(.22, 1, .36, 1) both;
+      }
+      html.dark #app-splash .sp-logo { border-color: #334155; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .6); }
+      #app-splash .sp-logo img { width: 100%; height: 100%; object-fit: contain; }
+      #app-splash .sp-text { text-align: center; animation: sp-rise .6s .15s cubic-bezier(.22, 1, .36, 1) both; }
+      #app-splash .sp-title { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+      #app-splash .sp-sub { margin-top: 4px; font-size: 12px; color: #64748b; }
+      html.dark #app-splash .sp-sub { color: #94a3b8; }
+      #app-splash .sp-slow {
+        display: none; font-size: 12px; color: #64748b; text-align: center; max-width: 280px; line-height: 1.5;
+      }
+      #app-splash .sp-slow a { color: #059669; font-weight: 600; text-decoration: underline; }
+      html.dark #app-splash .sp-slow { color: #94a3b8; }
+      @keyframes sp-spin { to { transform: rotate(360deg); } }
+      @keyframes sp-pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
+      @keyframes sp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) {
+        #app-splash *:not(.sp-spin), #app-splash { animation: none !important; transition-duration: .01ms !important; }
+        #app-splash .sp-spin { animation-duration: 2s; }
+      }
+    </style>
   </head>
   <body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-[100dvh] w-full overflow-x-hidden selection:bg-slate-900 selection:text-white">
+    <div id="app-splash" role="status" aria-live="polite" aria-label="Memuat FieldOps IT">
+      <div class="sp-logo-wrap">
+        <span class="sp-spin"></span>
+        <div class="sp-logo"><img src="/logo.webp" alt="" /></div>
+      </div>
+      <div class="sp-text">
+        <div class="sp-title">FieldOps IT</div>
+        <div class="sp-sub">Manajemen Inventaris Barang Lapangan</div>
+      </div>
+      <div class="sp-slow" id="app-splash-slow">
+        Memuat lebih lama dari biasanya. Periksa koneksi Anda atau <a href="" onclick="location.reload();return false;">muat ulang halaman</a>.
+      </div>
+    </div>
+    <script>
+      // Jika aplikasi belum siap setelah 12 detik, tampilkan petunjuk muat ulang.
+      setTimeout(function () {
+        var el = document.getElementById('app-splash-slow');
+        if (el && document.getElementById('app-splash')) el.style.display = 'block';
+      }, 12000);
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

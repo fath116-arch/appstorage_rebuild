@@ -15,6 +15,7 @@ import {
 } from 'recharts';
 import { Activity, ArrowRight } from 'lucide-react';
 import { formatWibDate } from '../../utils/timezone';
+import { CardHeader, StatusPill } from '../common/CardKit';
 
 interface TrendAreaChartProps {
   trendData: Array<{
@@ -47,7 +48,7 @@ const CustomTrendTooltip = ({ active, payload, label }: any) => {
         <div className="flex items-center justify-between gap-3 text-[11px]">
           <span className="flex items-center gap-1.5 text-emerald-400 truncate">
             <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-            Masuk (In):
+            Masuk:
           </span>
           <span className="font-mono font-bold tabular-nums shrink-0 text-right">
             +{inVal} item{inMeters > 0 ? ` (${inMeters.toLocaleString('id-ID')} m)` : ''}
@@ -56,7 +57,7 @@ const CustomTrendTooltip = ({ active, payload, label }: any) => {
         <div className="flex items-center justify-between gap-3 text-[11px]">
           <span className="flex items-center gap-1.5 text-blue-400 truncate">
             <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
-            Keluar (Out):
+            Keluar:
           </span>
           <span className="font-mono font-bold tabular-nums shrink-0 text-right">
             -{outVal} item{outMeters > 0 ? ` (${outMeters.toLocaleString('id-ID')} m)` : ''}
@@ -80,31 +81,27 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
   onViewDetails,
 }) => {
   return (
-    <div className="lg:col-span-7 glass rounded-xl p-5 flex flex-col justify-between transition-colors">
+    <div data-anim-card className="lg:col-span-7 glass p-5 sm:p-6 flex flex-col justify-between transition-colors">
       <div>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white font-display">
-              Tren Arus Barang Masuk vs Keluar ({timeRangeDays} Hari)
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Visualisasi volume penerimaan data barang baru vs konsumsi pekerjaan tiket.
-            </p>
-          </div>
+        <CardHeader
+          eyebrow="Tren mutasi"
+          title={`Arus Barang Masuk vs Keluar (${timeRangeDays} Hari)`}
+          subtitle="Visualisasi volume penerimaan data barang baru vs konsumsi pekerjaan tiket."
+          right={
+            <div className="flex flex-col items-end gap-1.5">
+              <StatusPill tone="emerald">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                Masuk
+              </StatusPill>
+              <StatusPill tone="dark">
+                <span className="w-1.5 h-1.5 rounded-full bg-white dark:bg-slate-900"></span>
+                Keluar
+              </StatusPill>
+            </div>
+          }
+        />
 
-          <div className="flex items-center gap-3 text-xs font-semibold">
-            <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              <span>Masuk (In)</span>
-            </span>
-            <span className="flex items-center gap-1.5 text-slate-900 dark:text-slate-200">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-900 dark:bg-slate-200"></span>
-              <span>Keluar (Out)</span>
-            </span>
-          </div>
-        </div>
-
-        <div className="h-72 w-full mt-4 select-none outline-none focus:outline-none focus-visible:outline-none">
+        <div className="h-72 w-full mt-5 select-none outline-none focus:outline-none focus-visible:outline-none">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={trendData}
@@ -122,11 +119,11 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
                   <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-slate-200/70 dark:stroke-slate-700/60" />
+              <CartesianGrid strokeDasharray="2 6" vertical={false} className="stroke-slate-300/70 dark:stroke-slate-700/60" />
               <XAxis 
                 dataKey="dateLabel" 
                 tickLine={false} 
-                axisLine={{ stroke: '#cbd5e1' }}
+                axisLine={false}
                 tick={{ fontSize: 11, fill: '#94a3b8' }}
                 interval={timeRangeDays > 14 ? 3 : 1}
               />
@@ -146,7 +143,10 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
                 type="monotone"
                 dataKey="inflow"
                 stroke="#10b981"
-                strokeWidth={2}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                dot={false}
+                activeDot={{ r: 5, strokeWidth: 3, stroke: '#ffffff' }}
                 fillOpacity={1}
                 fill="url(#colorInflow)"
                 name="Barang Masuk"
@@ -155,7 +155,10 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
                 type="monotone"
                 dataKey="outflow"
                 stroke="#38bdf8"
-                strokeWidth={2}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                dot={false}
+                activeDot={{ r: 5, strokeWidth: 3, stroke: '#ffffff' }}
                 fillOpacity={1}
                 fill="url(#colorOutflow)"
                 name="Barang Keluar"
@@ -165,14 +168,14 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
         </div>
       </div>
 
-      <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-2">
+      <div className="pt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mt-2">
         <span className="flex items-center gap-1.5">
           <Activity className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
           <span>Aktivitas terekam dari tiket Jira, Zendesk, dan form manual lapangan.</span>
         </span>
         <button
           onClick={onViewDetails}
-          className="text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold flex items-center gap-1 transition-colors"
+          className="px-3.5 py-1.5 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 font-semibold flex items-center gap-1.5 transition-opacity"
         >
           <span>Lihat Detail Mutasi</span>
           <ArrowRight className="w-3 h-3" />

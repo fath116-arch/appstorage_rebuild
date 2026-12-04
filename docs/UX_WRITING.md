@@ -1,0 +1,64 @@
+# Panduan Penulisan UI (UX Writing) - FieldOps IT
+
+> Berlaku untuk v1.4.x. Istilah "Varian Tipe" sudah dihapus dari aplikasi sejak v1.4.0.
+
+Panduan ini menjaga agar semua teks di aplikasi terdengar satu suara. Gunakan saat menambah atau mengubah teks.
+
+## Suara dan nada
+
+- **Sopan, jelas, ringkas.** Menyapa pengguna dengan "Anda", bukan "kamu" atau "kalian".
+- **Kalimat aktif dan pendek.** Satu pesan, satu gagasan. Hindari kalimat bertingkat.
+- **Bahasa sehari-hari yang baku.** Hindari istilah teknis (regex, payload, endpoint, sync, ledger, token internal) pada layar yang dipakai teknisi dan petugas gudang. Istilah teknis boleh muncul di layar admin dan developer.
+- **Tanda seru dipakai sangat jarang.** Pesan sukses cukup berakhir dengan titik.
+- **Tidak menyalahkan pengguna.** Tulis "Isi nama Varian Tipe" bukan "Anda salah mengisi".
+
+## Istilah baku
+
+| Pakai | Jangan pakai |
+|---|---|
+| Produk (tanpa lapisan Tipe Varian sejak v1.4.0) | Tipe varian, Varian Tipe |
+| Storage Box (singkat: Box bila ruang sempit) | storage box, kotak, kontainer |
+| Barang Masuk / Barang Keluar | Inflow / Outflow, Input / Output barang |
+| Nomor seri (SN) | Serial Number, kode_id |
+| Kata sandi | Password |
+| Tautan | Link |
+| Cadangan | Backup |
+| Contoh: ... (pada placeholder) | Misal: ... |
+| Keranjang Keluar | Keranjang, Cart |
+| Permohonan / Pengajuan | Request (kecuali nama menu yang sudah baku) |
+
+## Pola per jenis teks
+
+### Tombol (CTA)
+- Mulai dengan kata kerja dan sebut hasilnya: "Simpan Barang Masuk", "Hapus Produk", "Unduh Laporan".
+- Hindari "OK", "Submit", dan "Ya". Pasangan tombol konfirmasi memakai kata kerja yang sama dengan judul dialog.
+
+### Pesan validasi (peringatan)
+- Rumus: **apa yang perlu dilakukan** + (bila perlu) batasnya.
+- Contoh: "Isi nama produk untuk melanjutkan." / "Tulis alasan koreksi minimal 5 karakter."
+
+### Pesan galat (error)
+- Rumus: **apa yang terjadi** + **langkah berikutnya**.
+- Contoh: "Cadangan dari server belum terunduh. Coba lagi."
+- Sebut penyebab hanya jika pasti. Pesan dari server tetap ditampilkan apa adanya.
+- Bila tindakan pengguna bisa memperbaikinya, sebut langkahnya. Bila tidak, arahkan ke admin.
+
+### Pesan sukses
+- Singkat, menyebut apa yang berhasil: "Barang keluar berhasil dicatat." Tanpa tanda seru.
+
+### Keadaan kosong (empty state)
+- Rumus: **apa ini** + **mengapa kosong** + **cara memulai**.
+- Contoh: "Belum ada stok aktif untuk varian ini. Catat barang masuk untuk mengisinya."
+
+### Placeholder
+- Berisi contoh nyata, diawali "Contoh:" bila berupa contoh isian. Tidak mengulang label.
+
+### Dialog konfirmasi
+- Judul menyebut tindakan dan objeknya: "Hapus Produk". Isi menjelaskan akibatnya. Tombol berlabel tindakan.
+
+### Pemuatan
+- Gunakan skeleton untuk halaman. Teks pemuatan pendek: "Memuat...".
+
+## Pesan galat terpusat
+
+Pesan bawaan dari jaringan dan status server ada di `src/services/httpClient.ts` dan `src/utils/errorUtils.ts`. Ubah di sana agar berlaku di seluruh aplikasi.

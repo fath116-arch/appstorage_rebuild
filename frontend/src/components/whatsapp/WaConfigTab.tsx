@@ -108,7 +108,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
           (s, idx) => idx !== index && s.number.trim() === candidate
         );
         if (duplicateIdx !== -1) {
-          showToast(`Nomor "${candidate}" sudah digunakan di Slot ${duplicateIdx + 1}.`, 'warning');
+          showToast(`Nomor "${candidate}" sudah dipakai di Slot ${duplicateIdx + 1}. Gunakan nomor lain.`, 'warning');
           return;
         }
         if (!slots[index].number.trim() && patch.enabled === undefined) {
@@ -173,7 +173,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                 onChange={e => setConfig(prev => ({ ...prev, cooldownMinutes: Math.max(1, parseInt(e.target.value) || 1) }))}
                 disabled={!canEdit}
                 required
-                className="w-full py-2 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
+                className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-xs font-mono font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
               />
               <Clock className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
             </div>
@@ -193,14 +193,14 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                 value={config.activeHoursStart || ''}
                 onChange={e => setConfig(prev => ({ ...prev, activeHoursStart: e.target.value }))}
                 disabled={!canEdit}
-                className="w-full py-2 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-900 dark:text-white"
+                className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-xs font-mono text-slate-900 dark:text-white"
               />
               <input
                 type="time"
                 value={config.activeHoursEnd || ''}
                 onChange={e => setConfig(prev => ({ ...prev, activeHoursEnd: e.target.value }))}
                 disabled={!canEdit}
-                className="w-full py-2 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-900 dark:text-white"
+                className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-xs font-mono text-slate-900 dark:text-white"
               />
             </div>
             <span className="text-[11px] text-slate-500 mt-1 block">
@@ -275,7 +275,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               value={config.globalLowStockThreshold}
               onChange={e => setConfig(prev => ({ ...prev, globalLowStockThreshold: Math.max(1, parseInt(e.target.value) || 1) }))}
               disabled={!canEdit}
-              className="w-full py-2 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono font-bold text-slate-900 dark:text-white"
+              className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-xs font-mono font-bold text-slate-900 dark:text-white"
             />
             <span className="text-[10px] text-slate-500 mt-0.5 block">
               Dipakai bila produk &amp; tipe tidak memiliki ambang khusus.
@@ -292,7 +292,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               value={config.globalEarlyWarningThreshold}
               onChange={e => setConfig(prev => ({ ...prev, globalEarlyWarningThreshold: Math.max(1, parseInt(e.target.value) || 1) }))}
               disabled={!canEdit}
-              className="w-full py-2 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono font-bold text-slate-900 dark:text-white"
+              className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-xs font-mono font-bold text-slate-900 dark:text-white"
             />
             <span className="text-[10px] text-slate-500 mt-0.5 block">
               Dipakai untuk item daftar pantauan yang tidak punya ambang khusus.
@@ -343,7 +343,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                     value={slot.label}
                     onChange={(e) => handleSlotChange(idx, { label: e.target.value })}
                     disabled={!canEdit}
-                    className="w-full py-1.5 px-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white disabled:opacity-60"
+                    className="w-full py-1.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-xs text-slate-900 dark:text-white disabled:opacity-60"
                   />
                   <div className="relative flex items-center">
                     <input
@@ -352,7 +352,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                       value={slot.number}
                       onChange={(e) => handleSlotChange(idx, { number: e.target.value })}
                       disabled={!canEdit}
-                      className="w-full py-1.5 pl-2.5 pr-8 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono tabular-nums text-slate-900 dark:text-white disabled:opacity-60"
+                      className="w-full py-1.5 pl-2.5 pr-8 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-xs font-mono tabular-nums text-slate-900 dark:text-white disabled:opacity-60"
                     />
                     {canEdit && (hasNumber || slot.label) && (
                       <button
@@ -416,7 +416,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                     gatewayMode: e.target.value === 'parallel' ? 'parallel' : 'failover'
                   }))
                 }
-                className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white"
+                className="px-4 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white"
               >
                 <option value="failover">Failover Otomatis (GW1 -&gt; GW2)</option>
                 <option value="parallel">Kirim Paralel (Keduanya Aktif)</option>
@@ -471,7 +471,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                         value={gw.name}
                         onChange={(e) => handleGatewayPatch(gwId, { name: e.target.value })}
                         placeholder={`Gateway ${idx + 1}`}
-                        className="w-full py-1.5 px-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white"
+                        className="w-full py-1.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
@@ -485,7 +485,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                             provider: e.target.value as 'fonnte' | 'wablas' | 'webhook'
                           })
                         }
-                        className="w-full py-1.5 px-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-white"
+                        className="w-full py-1.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-xs text-slate-900 dark:text-white"
                       >
                         <option value="fonnte">Fonnte</option>
                         <option value="wablas">Wablas</option>
@@ -503,7 +503,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                       value={gw.apiUrl}
                       onChange={(e) => handleGatewayPatch(gwId, { apiUrl: e.target.value })}
                       placeholder="https://api.fonnte.com/send"
-                      className="w-full py-1.5 px-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full py-1.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
 
@@ -516,7 +516,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                       placeholder={gw.maskedToken || `Masukkan token Gateway ${idx + 1}...`}
                       value={gw.apiToken}
                       onChange={(e) => handleGatewayPatch(gwId, { apiToken: e.target.value })}
-                      className="w-full py-1.5 px-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-900 dark:text-white"
+                      className="w-full py-1.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
 
@@ -526,7 +526,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                         type="button"
                         onClick={() => onTestGateway(gwId)}
                         disabled={isTestingThis || !gw.enabled}
-                        className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white border border-slate-700 flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        className="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white border border-slate-700 flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                       >
                         <Send className="w-3 h-3" />
                         <span>{isTestingThis ? 'Menguji...' : `Uji Gateway ${idx + 1}`}</span>
@@ -548,7 +548,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               type="button"
               onClick={onTestConnection}
               disabled={testing}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg flex items-center gap-1.5 transition-colors border border-slate-200 dark:border-slate-700"
+              className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full flex items-center gap-1.5 transition-colors border border-slate-200 dark:border-slate-700"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{testing ? 'Menguji...' : 'Kirim Pesan Uji'}</span>
@@ -560,7 +560,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               type="button"
               onClick={onDispatchAlert}
               disabled={loading}
-              className="px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg flex items-center gap-1.5 transition-colors border border-emerald-200 dark:border-emerald-800"
+              className="px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-full flex items-center gap-1.5 transition-colors border border-emerald-200 dark:border-emerald-800"
             >
               <BellRing className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Kirim Ringkasan Sekarang</span>
@@ -578,7 +578,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="px-5 py-2 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-lg shadow-xs transition-colors"
+            className="px-5 py-2 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full shadow-xs transition-colors"
           >
             {loading ? 'Menyimpan...' : 'Simpan Pengaturan'}
           </button>

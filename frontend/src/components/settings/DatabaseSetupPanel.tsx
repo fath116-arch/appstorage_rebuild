@@ -78,13 +78,13 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
         setRootPassword('');
         showToast(payload.message, 'success');
       } else {
-        setStatusMessage({ ok: false, text: payload?.message || 'Koneksi ke MariaDB gagal.' });
-        showToast(payload?.message || 'Koneksi ke MariaDB gagal.', 'warning');
+        setStatusMessage({ ok: false, text: payload?.message || 'Tidak bisa terhubung ke database. Periksa host, port, dan kata sandi.' });
+        showToast(payload?.message || 'Tidak bisa terhubung ke database. Periksa host, port, dan kata sandi.', 'warning');
       }
       await onUpdated();
     } catch {
-      setStatusMessage({ ok: false, text: 'Gagal menyimpan atau menguji koneksi database.' });
-      showToast('Gagal menyimpan atau menguji koneksi database.', 'error');
+      setStatusMessage({ ok: false, text: 'Koneksi database belum tersimpan. Periksa pengaturan, lalu coba lagi.' });
+      showToast('Koneksi database belum tersimpan. Periksa pengaturan, lalu coba lagi.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -132,7 +132,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
               onChange={(e) => setHost(e.target.value)}
               placeholder="localhost atau mariadb"
               required
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
 
@@ -146,7 +146,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
               onChange={(e) => setPort(e.target.value)}
               placeholder="3306"
               required
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono tabular-nums"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono tabular-nums"
             />
           </div>
 
@@ -160,7 +160,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
               onChange={(e) => setDbName(e.target.value)}
               placeholder="fieldops_inventory"
               required
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
 
@@ -174,7 +174,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
               onChange={(e) => setDbUser(e.target.value)}
               placeholder="fieldops_user"
               required
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
 
@@ -187,7 +187,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={settings?.database.password.hasValue ? `Tersimpan (${settings.database.password.masked})` : 'Masukkan password baru...'}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
             />
             <span className="text-[11px] text-slate-400 mt-1 block">
               Kosongkan untuk mempertahankan password tersimpan.
@@ -203,7 +203,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
               value={rootPassword}
               onChange={(e) => setRootPassword(e.target.value)}
               placeholder={settings?.database.rootPassword.hasValue ? `Tersimpan (${settings.database.rootPassword.masked})` : 'Opsional untuk container MariaDB'}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
         </div>
@@ -222,7 +222,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
           <button
             type="submit"
             disabled={isSaving}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors"
           >
             {isSaving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             <span>{isSaving ? 'Menyimpan & Menguji...' : 'Simpan ke .env & Uji Koneksi'}</span>

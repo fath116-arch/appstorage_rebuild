@@ -198,7 +198,7 @@ export interface CableDeficitAlert {
 
 export const stockApi = {
   async listBoxes(): Promise<Box[]> {
-    const data = await apiFetch<{ boxes?: Box[] }>('/api/boxes', {}, 'Gagal memuat daftar box.');
+    const data = await apiFetch<{ boxes?: Box[] }>('/api/boxes', {}, 'Daftar box belum bisa dimuat. Coba lagi.');
     return data.boxes || [];
   },
 
@@ -206,7 +206,7 @@ export const stockApi = {
     return apiFetch<BoxContentsResponse>(
       `/api/boxes/${encodeURIComponent(boxIdOrKode)}`,
       {},
-      'Gagal memuat isi box.'
+      'Isi box belum bisa dimuat. Coba lagi.'
     );
   },
 
@@ -214,7 +214,7 @@ export const stockApi = {
     const data = await apiFetch<{ box: Box }>(
       '/api/boxes',
       { method: 'POST', body: JSON.stringify({ kode, keterangan }) },
-      'Gagal membuat box baru.'
+      'Box baru belum bisa dibuat. Coba lagi.'
     );
     return data.box;
   },
@@ -226,7 +226,7 @@ export const stockApi = {
         method: 'DELETE',
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {}
       },
-      'Gagal menghapus storage box.'
+      'Storage Box belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -238,7 +238,7 @@ export const stockApi = {
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {},
         body: JSON.stringify({ ids, confirmation_token: confirmationToken })
       },
-      'Gagal menghapus storage box terpilih.'
+      'Storage Box terpilih belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -249,7 +249,7 @@ export const stockApi = {
         method: 'DELETE',
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {}
       },
-      'Gagal menghapus item fisik.'
+      'Item fisik belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -261,7 +261,7 @@ export const stockApi = {
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {},
         body: JSON.stringify({ ids, confirmation_token: confirmationToken })
       },
-      'Gagal menghapus item fisik terpilih.'
+      'Item fisik terpilih belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -276,7 +276,7 @@ export const stockApi = {
     return apiFetch<{ success: boolean; message: string; activityId: string }>(
       '/api/boxes/move',
       { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal memindahkan barang antar box.'
+      'Barang antar box belum bisa dipindahkan. Coba lagi.'
     );
   },
 
@@ -298,7 +298,7 @@ export const stockApi = {
           confirmation_token: confirmationToken
         })
       },
-      'Gagal menghapus stok jumlah.'
+      'Stok jumlah belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -313,7 +313,7 @@ export const stockApi = {
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {},
         body: JSON.stringify({ entries, confirmation_token: confirmationToken })
       },
-      'Gagal menghapus stok jumlah terpilih.'
+      'Stok jumlah terpilih belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -411,7 +411,7 @@ export const stockApi = {
     }>(
       '/api/stock/out',
       { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal mencatat barang keluar.'
+      'Barang keluar belum bisa dicatat. Coba lagi.'
     );
   },
 
@@ -436,7 +436,7 @@ export const stockApi = {
     }>(
       '/api/stock/out/bulk',
       { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal mencatat keranjang barang keluar.'
+      'Keranjang barang keluar belum bisa dicatat. Coba lagi.'
     );
   },
 
@@ -445,7 +445,7 @@ export const stockApi = {
     const data = await apiFetch<{ items?: ArchivedItemRecord[] }>(
       `/api/stock/archive${query}`,
       {},
-      'Gagal memuat daftar arsip barang keluar.'
+      'Daftar arsip barang keluar belum bisa dimuat. Coba lagi.'
     );
     return data.items || [];
   },
@@ -489,7 +489,7 @@ export const stockApi = {
     return apiFetch<ProdukItemsResponse>(
       `/api/stock/products/${encodeURIComponent(String(produkId))}/items${qs}`,
       {},
-      'Gagal memuat daftar stok produk.'
+      'Daftar stok produk belum bisa dimuat. Coba lagi.'
     );
   },
 
@@ -502,7 +502,7 @@ export const stockApi = {
     return apiFetch<{ success: boolean; summary: CableRollSummary; rolls: CableRollRecord[] }>(
       `/api/stock/cable/products/${encodeURIComponent(String(produkId))}/rolls?include_exhausted=${includeExhausted ? 'true' : 'false'}`,
       {},
-      'Gagal memuat daftar roll kabel.'
+      'Daftar roll kabel belum bisa dimuat. Coba lagi.'
     );
   },
 
@@ -510,7 +510,7 @@ export const stockApi = {
     return apiFetch<{ success: boolean; roll: CableRollRecord; history: CableRollHistoryEntry[] }>(
       `/api/stock/cable/rolls/${encodeURIComponent(itemIdOrKode)}`,
       {},
-      'Gagal memuat detail riwayat roll kabel.'
+      'Detail riwayat roll kabel belum bisa dimuat. Coba lagi.'
     );
   },
 
@@ -570,7 +570,7 @@ export const stockApi = {
     return apiFetch(
       '/api/stock/cable/out',
       { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal mencatat pemakaian kabel.'
+      'Pemakaian kabel belum bisa dicatat. Coba lagi.'
     );
   },
 
@@ -654,7 +654,7 @@ export const stockApi = {
     const data = await apiFetch<{ alerts?: CableDeficitAlert[] }>(
       `/api/stock/cable/alerts/deficit${qs}`,
       {},
-      'Gagal memuat daftar alert defisit kabel.'
+      'Daftar alert defisit kabel belum bisa dimuat. Coba lagi.'
     );
     return data.alerts || [];
   },
@@ -663,7 +663,7 @@ export const stockApi = {
     return apiFetch<{ success: boolean; message: string }>(
       `/api/stock/cable/alerts/deficit/${encodeURIComponent(txId)}/resolve`,
       { method: 'POST', body: JSON.stringify({}) },
-      'Gagal menyelesaikan alert defisit kabel.'
+      'Alert defisit kabel belum bisa diselesaikan. Coba lagi.'
     );
   }
 };

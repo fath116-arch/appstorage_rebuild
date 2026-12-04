@@ -4,17 +4,8 @@
  */
 
 import React from 'react';
-import { 
-  ResponsiveContainer, 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
-  Cell 
-} from 'recharts';
 import { ArrowRight } from 'lucide-react';
+import { CardHeader, SegmentBar, StatusPill } from '../common/CardKit';
 
 interface TopMovingItem {
   name: string;
@@ -35,110 +26,71 @@ interface TopMovingBarChartProps {
   onViewReport: () => void;
 }
 
-const CustomBarTooltip = ({ active, payload }: any) => {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload;
-    return (
-      <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-xl border border-slate-700 text-xs space-y-1 pointer-events-none select-none z-50 max-w-[200px] sm:max-w-[260px]">
-        <div className="font-mono text-[9px] text-slate-400 truncate">{data.sku}</div>
-        <div className="font-bold text-slate-100 text-[11px] line-clamp-2 leading-tight break-words">{data.fullName}</div>
-        <div className="pt-1.5 border-t border-slate-800 flex items-center justify-between gap-2 text-[10px]">
-          <span className="text-slate-400">Total Terpakai:</span>
-          <span className="font-mono font-bold text-emerald-400 tabular-nums">
-            {data.consumed} {data.unit}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-[10px]">
-          <span className="text-slate-400">Tiket Terkait:</span>
-          <span className="font-mono text-slate-200">{data.tickets} pek.</span>
-        </div>
-        <div className="flex items-center justify-between gap-2 text-[10px]">
-          <span className="text-slate-400">Stok Saat Ini:</span>
-          <span className={`font-mono font-bold text-right ${data.isLow ? 'text-amber-400' : 'text-slate-200'}`}>
-            {data.stock} {data.stockUnit || data.unit}
-            {data.subInfo ? ` (${data.subInfo})` : ''}
-            {data.isLow ? ' (Menipis)' : ''}
-          </span>
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
-
+/**
+ * Peringkat barang paling banyak terpakai, ditampilkan sebagai daftar
+ * dengan bar bersegmen (menggantikan bar chart horizontal sebelumnya).
+ * Data dan props tidak berubah.
+ */
 export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
   topMovingItems,
   timeRangeDays,
   onViewReport,
 }) => {
-  return (
-    <div className="lg:col-span-5 glass rounded-xl p-5 flex flex-col justify-between transition-colors">
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white font-display">
-              Data Barang Paling Banyak Terpakai (*Top-Moving*)
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Peringkat barang dengan volume penggunaan tertinggi {timeRangeDays} hari terakhir.
-            </p>
-          </div>
-          <span className="text-[10px] font-mono font-bold text-slate-700 dark:text-slate-200 bg-slate-900/10 dark:bg-slate-700/80 px-2.5 py-1 rounded-md uppercase tracking-wider shrink-0">
-            High Velocity
-          </span>
-        </div>
+  const maxConsumed = topMovingItems.reduce((m, it) => Math.max(m, it.consumed), 0);
 
-        <div className="h-72 w-full mt-4 select-none outline-none focus:outline-none focus-visible:outline-none">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={topMovingItems}
-              layout="vertical"
-              margin={{ top: 5, right: 10, left: 15, bottom: 5 }}
-              style={{ outline: 'none', border: 'none' }}
-              tabIndex={-1}
-            >
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-slate-200/70 dark:stroke-slate-700/60" />
-              <XAxis 
-                type="number" 
-                tickLine={false} 
-                axisLine={false}
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
-              />
-              <YAxis 
-                type="category" 
-                dataKey="name" 
-                tickLine={false} 
-                axisLine={false}
-                tick={{ fontSize: 11, fill: '#64748b' }}
-                width={105}
-              />
-              <Tooltip 
-                content={<CustomBarTooltip />} 
-                isAnimationActive={false} 
-                allowEscapeViewBox={{ x: false, y: false }}
-                wrapperStyle={{ pointerEvents: 'none', outline: 'none', zIndex: 50 }} 
-                cursor={false} 
-              />
-              <Bar dataKey="consumed" radius={[0, 4, 4, 0]} background={false} activeBar={false}>
-                {topMovingItems.map((entry, index) => (
-                  <Cell 
-                    key={`cell-${index}`} 
-                    fill={entry.isLow ? '#f59e0b' : '#10b981'} 
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+  return (
+    <div data-anim-card className="lg:col-span-5 glass p-5 sm:p-6 flex flex-col justify-between gap-4 transition-colors">
+      <div className="space-y-4">
+        <CardHeader
+          eyebrow="Top-moving"
+          title="Barang Paling Banyak Terpakai"
+          subtitle={`Peringkat volume penggunaan tertinggi ${timeRangeDays} hari terakhir.`}
+          right={<StatusPill tone="slate">Paling aktif</StatusPill>}
+        />
+
+        {topMovingItems.length === 0 ? (
+          <div className="ui-inset p-6 text-center text-xs text-slate-500 dark:text-slate-400 border-dashed">
+            Belum ada barang yang terpakai dalam {timeRangeDays} hari terakhir.
+          </div>
+        ) : (
+          <ol className="space-y-3">
+            {topMovingItems.map((item, idx) => (
+              <li key={`${item.sku}-${idx}`} className="space-y-1.5" title={`${item.fullName} (${item.sku})`}>
+                <div className="flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-5 h-5 rounded-full bg-slate-900/5 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 tabular-nums">
+                      {idx + 1}
+                    </span>
+                    <span className="font-semibold text-slate-900 dark:text-white truncate">{item.name}</span>
+                    {item.isLow && <StatusPill tone="amber">Menipis</StatusPill>}
+                  </div>
+                  <span className="font-semibold tabular-nums text-slate-900 dark:text-white shrink-0">
+                    {item.consumed}
+                    <span className="ml-1 font-medium text-slate-500 dark:text-slate-400">{item.unit}</span>
+                  </span>
+                </div>
+                <SegmentBar
+                  value={item.consumed}
+                  max={maxConsumed}
+                  tone={item.isLow ? 'amber' : 'emerald'}
+                />
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                  {item.tickets} pekerjaan &middot; stok saat ini {item.stock} {item.stockUnit || item.unit}
+                  {item.subInfo ? ` (${item.subInfo})` : ''}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
 
-      <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mt-2">
-        <span className="text-[11px] font-mono">
-          <span className="text-amber-500 font-bold font-mono">Kuning</span> = Stok &le; min alert
+      <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <span className="text-[11px]">
+          <span className="text-amber-500 font-bold">Kuning</span> = stok &le; min alert
         </span>
         <button
           onClick={onViewReport}
-          className="text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold flex items-center gap-1 transition-colors"
+          className="px-3.5 py-1.5 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 font-semibold flex items-center gap-1.5 transition-opacity"
         >
           <span>Laporan Lengkap</span>
           <ArrowRight className="w-3 h-3" />

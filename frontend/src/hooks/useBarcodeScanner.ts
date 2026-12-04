@@ -102,7 +102,7 @@ export function useBarcodeScanner(options: UseBarcodeScannerOptions) {
         opts.tipePolaRegex
       );
       if (!filter.isSN || !filter.cleanValue.trim()) {
-        throw new Error('SN tidak terdeteksi, coba foto ulang');
+        throw new Error('SN tidak terbaca. Foto ulang dengan pencahayaan yang cukup.');
       }
       if (opts.onPhotoDetected) {
         await opts.onPhotoDetected(filter);
@@ -110,7 +110,7 @@ export function useBarcodeScanner(options: UseBarcodeScannerOptions) {
         await opts.onDetected(filter);
       }
     } catch (err: unknown) {
-      const msg = getErrorMessage(err, 'SN tidak terdeteksi, coba foto ulang');
+      const msg = getErrorMessage(err, 'SN tidak terbaca. Foto ulang dengan pencahayaan yang cukup.');
       opts.onPhotoError?.(msg);
     } finally {
       setIsPhotoScanning(false);

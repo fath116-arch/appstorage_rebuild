@@ -60,7 +60,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
   const handleCreateBox = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newKode.trim()) {
-      showToast('Kode Box wajib diisi.', 'warning');
+      showToast('Isi kode Storage Box untuk melanjutkan.', 'warning');
       return;
     }
 
@@ -84,7 +84,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto transition-colors">
+      <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto transition-colors">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-lg">
@@ -114,13 +114,13 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
               placeholder="Cari kode box atau lokasi..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
             />
           </div>
 
           <button
             onClick={() => setIsAdding(!isAdding)}
-            className="px-3 py-1.5 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 rounded-lg transition-colors flex items-center gap-1 shrink-0"
+            className="px-3 py-1.5 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 rounded-full transition-colors flex items-center gap-1 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{isAdding ? 'Tutup Form' : 'Tambah Box'}</span>
@@ -139,10 +139,10 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
               <input
                 type="text"
                 required
-                placeholder="Misal: BOX-C-01"
+                placeholder="Contoh: BOX-C-01"
                 value={newKode}
                 onChange={e => setNewKode(e.target.value.toUpperCase())}
-                className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-mono font-bold"
+                className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full font-mono font-bold"
               />
             </div>
 
@@ -150,10 +150,10 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
               <label className="block text-slate-600 dark:text-slate-400 mb-1">Keterangan Lokasi Rak / Posisi</label>
               <input
                 type="text"
-                placeholder="Misal: Rak C Level 2 Sektor Barat"
+                placeholder="Contoh: Rak C Level 2 Sektor Barat"
                 value={newKeterangan}
                 onChange={e => setNewKeterangan(e.target.value)}
-                className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg"
+                className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full"
               />
             </div>
 
@@ -167,7 +167,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 font-bold text-white bg-emerald-600 rounded-lg"
+                className="px-4 py-1.5 font-bold text-white bg-emerald-600 rounded-full"
               >
                 Simpan Box
               </button>
@@ -179,7 +179,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
         {loading ? (
           <div className="p-8 text-center text-slate-500">
             <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-emerald-500" />
-            <span>Memuat lokasi storage box...</span>
+            <span>Memuat lokasi Storage Box...</span>
           </div>
         ) : filteredBoxes.length === 0 ? (
           <div className="p-6 text-center text-slate-400 text-xs border border-dashed rounded-lg">
@@ -212,7 +212,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
                       onSelectBox(b);
                       onClose();
                     }}
-                    className="px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950 hover:bg-emerald-100 rounded-lg"
+                    className="px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950 hover:bg-emerald-100 rounded-full"
                   >
                     Pilih Box Ini
                   </button>

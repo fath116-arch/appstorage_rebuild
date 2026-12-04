@@ -258,7 +258,7 @@ export const api = {
     const data = await apiFetch<{ logs?: UserActivityLogEntry[] }>(
       `/api/auth/user-logs${qs}`,
       {},
-      'Gagal memuat log aktivitas pengguna.'
+      'Log aktivitas pengguna belum bisa dimuat. Coba lagi.'
     );
     return data.logs || [];
   },
@@ -299,7 +299,7 @@ export const api = {
     return apiFetch(
       '/api/checklists/bags',
       { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal membuat Tas Lapangan baru.'
+      'Tas Lapangan baru belum bisa dibuat. Coba lagi.'
     );
   },
 
@@ -314,7 +314,7 @@ export const api = {
     return apiFetch(
       `/api/checklists/bags/${encodeURIComponent(id)}`,
       { method: 'PUT', body: JSON.stringify(payload) },
-      'Gagal memperbarui Tas Lapangan.'
+      'Tas Lapangan belum bisa diperbarui. Coba lagi.'
     );
   },
 
@@ -322,7 +322,7 @@ export const api = {
     return apiFetch(
       `/api/checklists/bags/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
-      'Gagal menghapus Tas Lapangan.'
+      'Tas Lapangan belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -335,7 +335,7 @@ export const api = {
     return apiFetch(
       '/api/checklists',
       { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal menyimpan checklist.'
+      'Checklist belum bisa disimpan. Coba lagi.'
     );
   }
 };

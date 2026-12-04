@@ -2,7 +2,7 @@
  * Error handling utilities (Frontend)
  */
 
-export function getErrorMessage(err: unknown, fallback: string = 'Terjadi kesalahan.'): string {
+export function getErrorMessage(err: unknown, fallback: string = 'Terjadi kesalahan. Coba lagi sebentar lagi.'): string {
   if (err instanceof Error && err.message) {
     return err.message;
   }

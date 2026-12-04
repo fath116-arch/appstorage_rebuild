@@ -169,7 +169,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
   return (
     <div className="space-y-4">
       {(selectedCategoryId !== null || searchQuery.trim() !== '') && (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="glass p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="text-slate-600 dark:text-slate-300">
             {searchQuery.trim() !== '' ? (
               <span>
@@ -184,7 +184,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               <button
                 type="button"
                 onClick={() => setGlobalSearchQuery('')}
-                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg"
+                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full"
               >
                 Reset Pencarian
               </button>
@@ -193,7 +193,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               <button
                 type="button"
                 onClick={() => setSelectedCategoryId(null)}
-                className="px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+                className="px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Kembali ke Semua Kategori</span>
@@ -217,12 +217,12 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
           />
 
           {filteredCategories.length === 0 ? (
-            <div className="p-12 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500">
+            <div className="p-12 text-center glass text-slate-500">
               <Folder className="w-8 h-8 mx-auto mb-2 opacity-40" />
-              <p className="text-sm">Tidak ada kategori yang cocok dengan pencarian.</p>
+              <p className="text-sm">Kategori tidak ditemukan. Coba kata kunci lain.</p>
             </div>
           ) : catDisplay.displayMode === 'table' ? (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div className="glass overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
@@ -260,7 +260,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                             <button
                               type="button"
                               onClick={() => setSelectedCategoryId(cat.id)}
-                              className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md"
+                              className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full"
                             >
                               Buka
                             </button>
@@ -268,7 +268,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                               <button
                                 type="button"
                                 onClick={() => onDeleteCategory(cat)}
-                                className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md"
+                                className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
                                 title={`Hapus Kategori ${cat.nama}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -283,7 +283,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               </div>
             </div>
           ) : catDisplay.displayMode === 'list' ? (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+            <div className="glass divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
               {catPagination.pagedItems.map((cat) => (
                 <div
                   key={cat.id}
@@ -316,7 +316,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <button
                         type="button"
                         onClick={() => onDeleteCategory(cat)}
-                        className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md"
+                        className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
                         title={`Hapus Kategori ${cat.nama}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -325,7 +325,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                     <button
                       type="button"
                       onClick={() => setSelectedCategoryId(cat.id)}
-                      className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md flex items-center gap-1"
+                      className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full flex items-center gap-1"
                     >
                       <span>Jelajah</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -373,7 +373,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                             e.stopPropagation();
                             onDeleteCategory(cat);
                           }}
-                          className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md transition-colors"
+                          className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full transition-colors"
                           title={`Hapus Kategori ${cat.nama}`}
                           aria-label={`Hapus Kategori ${cat.nama}`}
                         >
@@ -444,7 +444,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                 <button
                   type="button"
                   onClick={() => onOpenManageCategoryMembers(activeCategory)}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Sliders className="w-3.5 h-3.5" />
                   <span>Atur Produk Kategori</span>
@@ -455,7 +455,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                 <button
                   type="button"
                   onClick={() => onDeleteCategory(activeCategory)}
-                  className="px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 rounded-full flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Hapus Kategori</span>
@@ -476,11 +476,11 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
           />
 
           {activeCategoryProducts.length === 0 ? (
-            <div className="p-8 text-center bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 text-xs">
+            <div className="p-8 text-center glass text-slate-500 text-xs">
               Tidak ada produk di kategori ini.
             </div>
           ) : prodDisplay.displayMode === 'table' ? (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div className="glass overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
@@ -551,7 +551,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               </div>
             </div>
           ) : prodDisplay.displayMode === 'list' ? (
-            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+            <div className="glass divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
               {prodPagination.pagedItems.map((prod) => {
                 const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
                 const isOut = avail <= 0;
@@ -611,7 +611,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                 return (
                   <div
                     key={prod.id}
-                    className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3"
+                    className="glass p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -678,7 +678,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                           <button
                             type="button"
                             onClick={() => onMoveProduct(prod)}
-                            className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md"
+                            className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full"
                             title="Pindah Kategori"
                           >
                             Pindah
@@ -689,7 +689,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                             type="button"
                             onClick={() => onOpenStockOut(prod)}
                             disabled={isOut}
-                            className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-colors flex items-center gap-1 ${
+                            className={`px-2.5 py-1 text-[11px] font-bold rounded-full transition-colors flex items-center gap-1 ${
                               isOut
                                 ? 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'
                                 : 'bg-emerald-600 hover:bg-emerald-500 text-white'

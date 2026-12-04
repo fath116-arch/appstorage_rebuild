@@ -93,7 +93,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
         'success'
       );
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal mengubah Mode Data Demo.';
+      const msg = err instanceof Error ? err.message : 'Mode Data Demo belum bisa diubah. Coba lagi.';
       showToast(msg, 'error');
     } finally {
       setIsTogglingDemo(false);
@@ -104,7 +104,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
     e.preventDefault();
     const cleanUsername = testUsername.trim();
     if (!cleanUsername) {
-      showToast('Masukkan username yang ingin diuji.', 'error');
+      showToast('Isi username yang ingin diuji.', 'error');
       return;
     }
     setIsTestingLogin(true);
@@ -135,7 +135,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
       showToast(`Perintah "${cmd}" disalin ke clipboard.`, 'success');
       setTimeout(() => setCopiedCmd(null), 2000);
     } catch {
-      showToast('Gagal menyalin perintah.', 'error');
+      showToast('Perintah belum tersalin. Salin secara manual.', 'error');
     }
   };
 
@@ -187,7 +187,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             type="button"
             onClick={() => onRunCheck(publicUrlInput.trim() || undefined)}
             disabled={isChecking}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
             <span>{isChecking ? 'Memeriksa Koneksi...' : 'Cek Semua Koneksi'}</span>
@@ -206,7 +206,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 value={publicUrlInput}
                 onChange={(e) => setPublicUrlInput(e.target.value)}
                 placeholder="https://stok.domainanda.com"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 font-mono"
+                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-full text-slate-900 dark:text-slate-100 font-mono"
               />
             </div>
           </div>
@@ -310,7 +310,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             type="button"
             onClick={handleToggleDemoMode}
             disabled={isTogglingDemo || isLoadingDemo}
-            className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-colors shrink-0 disabled:opacity-60 ${
+            className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors shrink-0 disabled:opacity-60 ${
               (demoStatus?.enabled ?? settings?.app.demoMode ?? true)
                 ? 'bg-amber-600 hover:bg-amber-500 text-white'
                 : 'bg-emerald-600 hover:bg-emerald-500 text-white'
@@ -398,7 +398,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
               value={testUsername}
               onChange={(e) => setTestUsername(e.target.value)}
               placeholder="developer"
-              className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-full text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
           <div className="sm:col-span-5">
@@ -411,7 +411,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 value={testPassword}
                 onChange={(e) => setTestPassword(e.target.value)}
                 placeholder="Kosongkan untuk cek akun & struktur sesi saja"
-                className="w-full pl-3 pr-9 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100"
+                className="w-full pl-3 pr-9 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-full text-slate-900 dark:text-slate-100"
               />
               <button
                 type="button"
@@ -427,7 +427,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             <button
               type="submit"
               disabled={isTestingLogin}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{isTestingLogin ? 'Menguji...' : 'Uji Login & Sesi'}</span>
@@ -519,7 +519,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
               <button
                 type="button"
                 onClick={() => handleCopyCommand(script.command)}
-                className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
+                className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
               >
                 {copiedCmd === script.command ? (
                   <Check className="w-3.5 h-3.5 text-emerald-500" />

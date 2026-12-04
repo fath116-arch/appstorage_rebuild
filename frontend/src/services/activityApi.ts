@@ -187,7 +187,7 @@ export const activityApi = {
     const data = await apiFetch<{ transactions?: CanonicalTransactionView[] }>(
       `/api/activities${qs}`,
       {},
-      'Gagal memuat log aktivitas mutasi.'
+      'Log aktivitas mutasi belum bisa dimuat. Coba lagi.'
     );
     return data.transactions || [];
   },
@@ -196,7 +196,7 @@ export const activityApi = {
     const data = await apiFetch<{ details?: ActivityDetailView[] }>(
       `/api/activities/${encodeURIComponent(aktivitasId)}/details`,
       {},
-      'Gagal memuat rincian aktivitas.'
+      'Rincian aktivitas belum bisa dimuat. Coba lagi.'
     );
     return data.details || [];
   },
@@ -210,7 +210,7 @@ export const activityApi = {
     }>(
       `/api/activities/${encodeURIComponent(aktivitasId)}/correct`,
       { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal mencatat entri koreksi audit.'
+      'Entri koreksi audit belum bisa dicatat. Coba lagi.'
     );
   },
 
@@ -218,7 +218,7 @@ export const activityApi = {
     return apiFetch<WeeklyReportResponse>(
       `/api/reports/weekly?week=${encodeURIComponent(week)}`,
       {},
-      'Gagal memuat laporan mingguan.'
+      'Laporan mingguan belum bisa dimuat. Coba lagi.'
     );
   },
 
@@ -226,7 +226,7 @@ export const activityApi = {
     return apiFetch<DebugClockResponse>(
       '/api/reports/debug-clock',
       {},
-      'Gagal memuat informasi jam server.'
+      'Informasi jam server belum bisa dimuat. Coba lagi.'
     );
   },
 
@@ -234,7 +234,7 @@ export const activityApi = {
     const data = await apiFetch<{ config?: ReportApprovalConfig }>(
       '/api/reports/approval-config',
       {},
-      'Gagal memuat konfigurasi lembar pengesahan laporan.'
+      'Konfigurasi lembar pengesahan laporan belum bisa dimuat. Coba lagi.'
     );
     return data.config || DEFAULT_REPORT_APPROVAL_CONFIG;
   },
@@ -247,7 +247,7 @@ export const activityApi = {
     return apiFetch<{ success: boolean; message: string; config: ReportApprovalConfig }>(
       '/api/reports/approval-config',
       { method: 'PUT', body: JSON.stringify(payload) },
-      'Gagal menyimpan konfigurasi lembar pengesahan laporan.'
+      'Konfigurasi lembar pengesahan laporan belum bisa disimpan. Coba lagi.'
     );
   },
 
@@ -255,7 +255,7 @@ export const activityApi = {
     const data = await apiFetch<{ actors?: ActorOption[] }>(
       '/api/auth/actors',
       {},
-      'Gagal memuat daftar pengguna.'
+      'Daftar pengguna belum bisa dimuat. Coba lagi.'
     );
     return data.actors || [];
   }

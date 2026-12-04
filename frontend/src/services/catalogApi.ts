@@ -118,12 +118,12 @@ export interface Produk {
 export const catalogApi = {
   // JENIS
   async listJenis(): Promise<Jenis[]> {
-    const data = await apiFetch<{ jenis?: Jenis[] }>('/api/catalog/jenis', {}, 'Gagal memuat jenis katalog.');
+    const data = await apiFetch<{ jenis?: Jenis[] }>('/api/catalog/jenis', {}, 'Jenis katalog belum bisa dimuat. Coba lagi.');
     return data.jenis || [];
   },
 
   async getJenis(id: number): Promise<Jenis> {
-    const data = await apiFetch<{ jenis: Jenis }>(`/api/catalog/jenis/${id}`, {}, 'Gagal mengambil detail jenis.');
+    const data = await apiFetch<{ jenis: Jenis }>(`/api/catalog/jenis/${id}`, {}, 'Detail jenis belum bisa diambil. Coba lagi.');
     return data.jenis;
   },
 
@@ -145,7 +145,7 @@ export const catalogApi = {
     const data = await apiFetch<{ jenis: Jenis }>(
       '/api/catalog/jenis',
       { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal membuat Jenis baru.'
+      'Jenis baru belum bisa dibuat. Coba lagi.'
     );
     return data.jenis;
   },
@@ -161,7 +161,7 @@ export const catalogApi = {
     const data = await apiFetch<{ jenis: Jenis }>(
       `/api/catalog/jenis/${id}`,
       { method: 'PUT', body: JSON.stringify(payload) },
-      'Gagal memperbarui kategori.'
+      'Kategori belum bisa diperbarui. Coba lagi.'
     );
     return data.jenis;
   },
@@ -173,7 +173,7 @@ export const catalogApi = {
         method: 'DELETE',
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {}
       },
-      'Gagal menghapus kategori.'
+      'Kategori belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -193,7 +193,7 @@ export const catalogApi = {
           confirmation_token: confirmationToken
         })
       },
-      'Gagal menghapus kategori.'
+      'Kategori belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -205,7 +205,7 @@ export const catalogApi = {
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {},
         body: JSON.stringify({ ids, confirmation_token: confirmationToken })
       },
-      'Gagal menghapus kategori terpilih.'
+      'Kategori terpilih belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -214,7 +214,7 @@ export const catalogApi = {
     const data = await apiFetch<{ atributs?: Atribut[] }>(
       `/api/catalog/jenis/${jenisId}/attributes`,
       {},
-      'Gagal memuat atribut.'
+      'Atribut belum bisa dimuat. Coba lagi.'
     );
     return data.atributs || [];
   },
@@ -233,7 +233,7 @@ export const catalogApi = {
     const data = await apiFetch<{ atribut: Atribut }>(
       '/api/catalog/attributes',
       { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal menambahkan atribut.'
+      'Atribut belum bisa ditambahkan. Coba lagi.'
     );
     return data.atribut;
   },
@@ -254,7 +254,7 @@ export const catalogApi = {
     const data = await apiFetch<{ atribut: Atribut }>(
       `/api/catalog/attributes/${id}`,
       { method: 'PUT', body: JSON.stringify(payload) },
-      'Gagal memperbarui atribut.'
+      'Atribut belum bisa diperbarui. Coba lagi.'
     );
     return data.atribut;
   },
@@ -266,7 +266,7 @@ export const catalogApi = {
         method: 'DELETE',
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {}
       },
-      'Gagal menghapus atribut.'
+      'Atribut belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -278,7 +278,7 @@ export const catalogApi = {
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {},
         body: JSON.stringify({ ids, confirmation_token: confirmationToken })
       },
-      'Gagal menghapus atribut terpilih.'
+      'Atribut terpilih belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -286,7 +286,7 @@ export const catalogApi = {
     const data = await apiFetch<{ option: AtributOpsi }>(
       `/api/catalog/attributes/${atributId}/options`,
       { method: 'POST', body: JSON.stringify({ nilai }) },
-      'Gagal menambahkan opsi atribut.'
+      'Opsi atribut belum bisa ditambahkan. Coba lagi.'
     );
     return data.option;
   },
@@ -304,13 +304,13 @@ export const catalogApi = {
     const data = await apiFetch<{ products?: Produk[] }>(
       `/api/catalog/products?${params.toString()}`,
       {},
-      'Gagal memuat daftar produk.'
+      'Daftar produk belum bisa dimuat. Coba lagi.'
     );
     return data.products || [];
   },
 
   async getProduk(id: number): Promise<Produk> {
-    const data = await apiFetch<{ product: Produk }>(`/api/catalog/products/${id}`, {}, 'Gagal mengambil detail produk.');
+    const data = await apiFetch<{ product: Produk }>(`/api/catalog/products/${id}`, {}, 'Detail produk belum bisa diambil. Coba lagi.');
     return data.product;
   },
 
@@ -332,7 +332,7 @@ export const catalogApi = {
     const data = await apiFetch<{ product: Produk }>(
       '/api/catalog/products',
       { method: 'POST', body: JSON.stringify(payload) },
-      'Gagal membuat produk baru.'
+      'Produk baru belum bisa dibuat. Coba lagi.'
     );
     return data.product;
   },
@@ -355,7 +355,7 @@ export const catalogApi = {
     const data = await apiFetch<{ product: Produk }>(
       `/api/catalog/products/${id}`,
       { method: 'PUT', body: JSON.stringify(payload) },
-      'Gagal memperbarui produk.'
+      'Produk belum bisa diperbarui. Coba lagi.'
     );
     return data.product;
   },
@@ -391,7 +391,7 @@ export const catalogApi = {
     return apiFetch(
       `/api/stock/items/${encodeURIComponent(itemId)}/condition`,
       { method: 'PUT', body: JSON.stringify({ kondisi, catatan_kondisi }) },
-      'Gagal memperbarui kondisi item.'
+      'Kondisi item belum bisa diperbarui. Coba lagi.'
     );
   },
 
@@ -402,7 +402,7 @@ export const catalogApi = {
         method: 'DELETE',
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {}
       },
-      'Gagal menghapus produk.'
+      'Produk belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -414,7 +414,7 @@ export const catalogApi = {
         headers: confirmationToken ? { 'X-Confirmation-Token': confirmationToken } : {},
         body: JSON.stringify({ ids, confirmation_token: confirmationToken })
       },
-      'Gagal menghapus produk terpilih.'
+      'Produk terpilih belum bisa dihapus. Coba lagi.'
     );
   },
 
@@ -428,7 +428,7 @@ export const catalogApi = {
         method: 'POST',
         body: JSON.stringify({ produk_ids: produkIds, target_jenis_id: targetJenisId })
       },
-      'Gagal memindahkan produk ke kategori tujuan.'
+      'Produk belum bisa dipindahkan ke kategori tujuan. Coba lagi.'
     );
   },
 
@@ -442,7 +442,7 @@ export const catalogApi = {
     });
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
-      throw new Error(errData?.message || 'Gagal mengunduh template impor.');
+      throw new Error(errData?.message || 'Template impor belum bisa diunduh. Coba lagi.');
     }
     const blob = await res.blob();
     const url = window.URL.createObjectURL(blob);

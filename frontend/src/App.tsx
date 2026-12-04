@@ -16,6 +16,8 @@ import { StockInputModal } from './components/stock/StockInputModal';
 import { MobileInputScanSheet } from './components/MobileInputScanSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { ToastContainer } from './components/ToastContainer';
+import { PageSkeleton, AppShellSkeleton, ModalSkeleton } from './components/common/Skeleton';
+import { PageEnter } from './components/common/PageEnter';
 import type { PrintDocumentData } from './components/PrintDocumentModal';
 import type { CanonicalTransactionView } from './services/activityApi';
 
@@ -29,12 +31,7 @@ const GoLiveModal = lazy(() => import('./components/GoLiveModal').then(m => ({ d
 const MobileAccessModal = lazy(() => import('./components/MobileAccessModal').then(m => ({ default: m.MobileAccessModal })));
 const BatchLabelPrintModal = lazy(() => import('./components/BatchLabelPrintModal').then(m => ({ default: m.BatchLabelPrintModal })));
 
-const TabLoadingFallback: React.FC = () => (
-  <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-12 text-center flex flex-col items-center justify-center space-y-3">
-    <div className="w-8 h-8 border-2 border-slate-200 dark:border-slate-700 border-t-emerald-500 rounded-full animate-spin" />
-    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Memuat modul...</span>
-  </div>
-);
+const TabLoadingFallback: React.FC = () => <PageSkeleton />;
 
 const AppContent: React.FC = () => {
   const { activeTab, setActiveTab, openSettingsSection, refreshData, VERSION } = useInventory();
@@ -83,11 +80,7 @@ const AppContent: React.FC = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="w-8 h-8 border-2 border-slate-300 dark:border-slate-700 border-t-emerald-500 rounded-full animate-spin" />
-      </div>
-    );
+    return <AppShellSkeleton />;
   }
 
   if (!isAuthenticated) {
@@ -111,6 +104,7 @@ const AppContent: React.FC = () => {
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 md:pb-6">
+        <PageEnter key={activeTab}>
         {activeTab === 'dashboard' && (
           <Dashboard
             onOpenStockIn={() => handleOpenStockIn()}
@@ -147,16 +141,17 @@ const AppContent: React.FC = () => {
             <SettingsHub />
           </Suspense>
         )}
+        </PageEnter>
       </main>
 
-      <footer className="no-print border-t border-slate-200/60 dark:border-slate-800/80 glass py-4 pb-24 md:pb-6 mt-12 text-xs text-slate-600 dark:text-slate-400">
+      <footer className="no-print border-t border-slate-200/60 dark:border-slate-800/80 glass py-4 pb-28 md:pb-6 mt-12 text-xs text-slate-600 dark:text-slate-400">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded-md bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/50 flex items-center justify-center p-0.5 shrink-0">
               <img src="/logo.webp" alt="FieldOps IT" className="w-full h-full object-contain" />
             </div>
             <span className="font-bold text-slate-900 dark:text-slate-100">FieldOps IT</span>
-            <span className="font-medium text-slate-600 dark:text-slate-400">· Inventarisasi Data Barang &amp; Auto-Deduct Tiket Lapangan</span>
+            <span className="font-medium text-slate-600 dark:text-slate-400">· Manajemen Inventaris Barang Lapangan</span>
             <span className="font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 rounded-md">
               v{VERSION}
             </span>
@@ -166,7 +161,7 @@ const AppContent: React.FC = () => {
               onClick={() => setIsDownloadOpen(true)}
               className="text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 underline font-sans font-medium"
             >
-              Download Source Code (.ZIP)
+              Unduh Berkas Aplikasi (.ZIP)
             </button>
             <span>·</span>
             <span>WIB (Asia/Jakarta)</span>
@@ -198,7 +193,7 @@ const AppContent: React.FC = () => {
       />
 
       {isUserRoleOpen && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModalSkeleton />}>
           <UserRoleSwitcher
             isOpen={isUserRoleOpen}
             onClose={() => setIsUserRoleOpen(false)}
@@ -207,7 +202,7 @@ const AppContent: React.FC = () => {
       )}
 
       {isPrintOpen && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModalSkeleton />}>
           <PrintDocumentModal
             isOpen={isPrintOpen}
             onClose={() => setIsPrintOpen(false)}
@@ -217,7 +212,7 @@ const AppContent: React.FC = () => {
       )}
 
       {isDownloadOpen && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModalSkeleton />}>
           <DownloadModal
             isOpen={isDownloadOpen}
             onClose={() => setIsDownloadOpen(false)}
@@ -226,7 +221,7 @@ const AppContent: React.FC = () => {
       )}
 
       {isGoLiveOpen && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModalSkeleton />}>
           <GoLiveModal
             isOpen={isGoLiveOpen}
             onClose={() => setIsGoLiveOpen(false)}
@@ -239,7 +234,7 @@ const AppContent: React.FC = () => {
       )}
 
       {isMobileAccessOpen && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModalSkeleton />}>
           <MobileAccessModal
             isOpen={isMobileAccessOpen}
             onClose={() => setIsMobileAccessOpen(false)}
@@ -248,7 +243,7 @@ const AppContent: React.FC = () => {
       )}
 
       {isLabelPrintOpen && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<ModalSkeleton />}>
           <BatchLabelPrintModal
             isOpen={isLabelPrintOpen}
             onClose={() => setIsLabelPrintOpen(false)}

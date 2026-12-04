@@ -76,7 +76,7 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
   }, [actors, user]);
 
   return (
-    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-3 text-xs">
+    <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-3 text-xs">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Pelaku / Atas Nama */}
         <div>
@@ -90,7 +90,7 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
               onChange={(e) => {
                 onActorIdChange(e.target.value);
               }}
-              className="w-full px-2.5 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-medium"
+              className="w-full px-4 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100 font-medium"
             >
               {actorOptions.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -104,10 +104,10 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
               readOnly
               disabled
               value={`${user?.name || '-'} (${user?.role || 'technician'})`}
-              className="w-full px-2.5 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-400 cursor-not-allowed"
+              className="w-full px-4 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-600 dark:text-slate-400 cursor-not-allowed"
             />
           )}
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
+          <span className="px-4 text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
             Dicatat oleh: <strong className="text-slate-700 dark:text-slate-300">{user?.name}</strong>
           </span>
         </div>
@@ -122,18 +122,18 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
             type="datetime-local"
             value={occurredAtLocal}
             onChange={(e) => onOccurredAtLocalChange(e.target.value)}
-            className={`w-full px-2.5 py-2 bg-white dark:bg-slate-950 border rounded-lg font-mono text-slate-900 dark:text-slate-100 ${
+            className={`w-full px-4 py-2 bg-white dark:bg-slate-950 border rounded-full font-mono text-slate-900 dark:text-slate-100 ${
               timeError
                 ? 'border-rose-500 focus:ring-rose-500'
                 : 'border-slate-200 dark:border-slate-700'
             }`}
           />
           {timeError ? (
-            <span className="text-[10px] text-rose-600 dark:text-rose-400 font-medium mt-1 block">
+            <span className="px-4 text-[10px] text-rose-600 dark:text-rose-400 font-medium mt-1 block">
               {timeError}
             </span>
           ) : (
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="px-4 text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
               Disimpan UTC, ditampilkan WIB · Maks {allowBackdateOverride ? 'tak terbatas' : '7 hari'}
             </span>
           )}
@@ -149,10 +149,10 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
           <input
             type="text"
             required
-            placeholder="Misal: Teknisi sedang berada di lokasi pemasangan / serah terima gudang..."
+            placeholder="Contoh: Teknisi sedang berada di lokasi pemasangan / serah terima gudang..."
             value={onBehalfReason}
             onChange={(e) => onBehalfReasonChange(e.target.value)}
-            className="w-full px-3 py-2 bg-white dark:bg-slate-950 border border-amber-300 dark:border-amber-800 rounded-lg text-slate-900 dark:text-slate-100"
+            className="w-full px-4 py-2 bg-white dark:bg-slate-950 border border-amber-300 dark:border-amber-800 rounded-full text-slate-900 dark:text-slate-100"
           />
         </div>
       )}

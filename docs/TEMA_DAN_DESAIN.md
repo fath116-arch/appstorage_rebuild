@@ -4,6 +4,42 @@ Dokumen ini memuat spesifikasi sistem desain, token warna CSS di `frontend/src/i
 
 ---
 
+## ✨ 0. Pembaruan Desain (Restyle: Kartu Bento, Pill, & Motion)
+
+Bagian ini menggantikan butir lama yang bertentangan (mis. `.glass` sebagai *frosted glass*, logo `rounded-xl`, dan GSAP). Palet warna (slate/emerald/amber) dan tata letak halaman **tidak berubah**.
+
+### A. Sistem Kartu & Bentuk
+- **Kartu utama** memakai kelas `.glass` yang kini berupa **kartu putih solid** (`--color-surface-card`) bersudut `--radius-card` (1.75rem) dengan bayangan lembut `--shadow-card`; tanpa blur. Header hanya membulat di sudut bawah (`header.glass`).
+- **Tile di dalam kartu**: `.ui-inset` (`--color-surface-inset`, sudut `--radius-inner` 1.25rem). Area kosong pada bar progres memakai `.ui-stripe` (arsiran diagonal).
+- **Skala radius global** (`@theme` di `index.css`): `md 0.625rem`, `lg 0.875rem`, `xl 1.125rem`, `2xl 1.5rem`, `3xl 2rem` sehingga seluruh `rounded-*` ikut lebih membulat.
+- **Pill**: tab navigasi, tombol aksi, badge status, kolom input/select satu baris (`rounded-full`, padding horizontal `px-4`). Textarea memakai `rounded-2xl`. Modal memakai sudut `1.75rem`.
+- **Label di atas kolom pill** digeser `padding-left: 1rem` lewat aturan CSS `label:has(+ ... .rounded-full)` agar sejajar dengan teks di dalam kolom.
+- **Checkbox & radio** memakai `accent-color` emerald.
+
+### B. Komponen Bersama
+- `components/common/CardKit.tsx`: `CardHeader` (label kecil di atas judul), `IconCircle`, `StatusPill`, `SegmentBar` (bar bersegmen).
+- `components/common/CountUp.tsx`: angka berhitung (Motion).
+- `components/common/Skeleton.tsx`: `Skeleton` (shimmer), `PageSkeleton`, `AppShellSkeleton`, `ModalSkeleton`.
+- `components/common/PageEnter.tsx`: fade + naik tipis saat halaman baru muncul.
+- `components/MobileBottomNav.tsx`: bar navigasi bawah mobile *floating* dengan notch.
+- `hooks/useStaggerIn.ts` dan `utils/pageTransition.ts`.
+
+### C. Animasi (pustaka `motion`, tanpa GSAP)
+- **Muncul bertahap**: kartu Dashboard, kartu ringkasan Katalog, serta baris/kartu produk (`animate` + `stagger` dari `motion`). Elemen ditandai atribut `data-anim-card`, `data-anim-item`, `data-anim-seg`; kelas `anim-busy` mematikan transisi CSS sementara animasi berjalan.
+- **Angka KPI** berhitung naik dari nilai sebelumnya.
+- **Transisi tema** dan **pindah halaman**: lingkaran melebar dari tombol yang diklik memakai *View Transitions API* (fallback langsung ganti bila tidak didukung).
+- **Bar navigasi mobile**: satu spring (`useSpring`) menggerakkan lekukan bar dan lingkaran ikon aktif; nama menu hanya tampil pada tab aktif. Slot tengah adalah tombol aksi **Input & Scan**.
+- **Skeleton shimmer** dan **layar pembuka** (di `index.html`, tampil sebelum React dimuat) tetap CSS murni.
+- **Kurangi gerakan**: seluruh animasi dimatikan untuk pengguna dengan `prefers-reduced-motion: reduce`; hanya spinner kecil yang tetap berputar.
+
+### D. Daftar Komponen & Animasi
+Daftar lengkap komponen UI dan animasinya (dibagi Desktop/Mobile dan per layar) ada di [`UI_ANIMASI.md`](./UI_ANIMASI.md).
+
+### E. Penulisan UI
+Lihat [`UX_WRITING.md`](./UX_WRITING.md) untuk nada suara, istilah baku, dan pola pesan. Pesan galat jaringan/status server terpusat di `src/services/httpClient.ts` dan `src/utils/errorUtils.ts`.
+
+---
+
 ## 🎨 1. Palette Warna & Token Desain (`frontend/src/index.css`)
 
 Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@custom-variant dark (&:where(.dark, .dark *));`) dan variabel CSS terstruktur:

@@ -532,7 +532,7 @@ export async function scanBarcodeFromImageFile(
   if (tipePolaRegex !== undefined) {
     const extractedSN = extractSNByRule(rawCandidates, tipePolaRegex);
     if (!extractedSN) {
-      throw new Error('SN tidak terdeteksi, coba foto ulang');
+      throw new Error('SN tidak terbaca. Foto ulang dengan pencahayaan yang cukup.');
     }
     return {
       isSN: true,
@@ -556,7 +556,7 @@ export async function scanBarcodeFromImageFile(
     }
   }
 
-  throw new Error('SN tidak terdeteksi, coba foto ulang');
+  throw new Error('SN tidak terbaca. Foto ulang dengan pencahayaan yang cukup.');
 }
 
 /**

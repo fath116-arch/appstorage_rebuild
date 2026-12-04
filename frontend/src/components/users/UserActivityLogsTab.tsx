@@ -123,7 +123,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
       });
       setLogs(items);
     } catch (err: unknown) {
-      setErrorMsg(getErrorMessage(err, 'Gagal memuat log aktivitas pengguna.'));
+      setErrorMsg(getErrorMessage(err, 'Log aktivitas pengguna belum bisa dimuat. Coba lagi.'));
     } finally {
       setIsLoading(false);
     }
@@ -176,7 +176,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
             Log Aktivitas User, Sesi &amp; Manajemen Akun
           </h4>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Terpisah dari Riwayat Barang Masuk &amp; Barang Keluar · Zona Waktu WIB (Asia/Jakarta)
+            Terpisah dari Riwayat Barang Masuk dan Keluar · Zona Waktu WIB (Asia/Jakarta)
           </p>
         </div>
 
@@ -208,7 +208,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama, @username, ID AKT-..., IP, atau catatan..."
-            className="w-full pl-8 pr-7 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-emerald-500"
+            className="w-full pl-8 pr-7 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-emerald-500"
           />
           {searchQuery && (
             <button
@@ -229,7 +229,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
                 key={tab.id}
                 type="button"
                 onClick={() => setCategory(tab.id)}
-                className={`px-2.5 py-1.5 rounded-md font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   category === tab.id
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -244,7 +244,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
             type="button"
             onClick={() => void loadLogs()}
             disabled={isLoading}
-            className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-full transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             title="Muat ulang log aktivitas user"
           >
             <RotateCcw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -260,7 +260,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
           <button
             type="button"
             onClick={() => void loadLogs()}
-            className="px-2.5 py-1 rounded-md bg-rose-600 text-white font-semibold hover:bg-rose-700 shrink-0 cursor-pointer"
+            className="px-2.5 py-1 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shrink-0 cursor-pointer"
           >
             Coba Lagi
           </button>
@@ -296,7 +296,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
                   setSearchQuery('');
                   setCategory('all');
                 }}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors cursor-pointer"
               >
                 Reset Filter
               </button>

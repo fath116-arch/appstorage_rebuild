@@ -40,17 +40,17 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
   const handleDownloadZip = async () => {
     try {
       setIsZipping(true);
-      showToast('Sedang membundel seluruh source code proyek...', 'info');
+      showToast('Menyiapkan file ZIP aplikasi...', 'info');
       await downloadProjectZip({
         products,
         jenisList,
         transactions,
         currentUser: user
       });
-      showToast('File ZIP source code berhasil diunduh!', 'success');
+      showToast('File ZIP aplikasi berhasil diunduh.', 'success');
     } catch (err) {
       console.error(err);
-      showToast('Gagal membundel file zip', 'error');
+      showToast('File ZIP belum berhasil dibuat. Coba lagi.', 'error');
     } finally {
       setIsZipping(false);
     }
@@ -63,12 +63,12 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
       transactions,
       currentUser: user
     });
-    showToast('File backup database JSON berhasil diunduh!', 'success');
+    showToast('Cadangan database (JSON) berhasil diunduh.', 'success');
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95">
+      <div className="bg-white dark:bg-slate-800 rounded-[1.75rem] shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
           <div className="flex items-center gap-2">
@@ -86,7 +86,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full"
           >
             <X className="w-5 h-5" />
           </button>
@@ -119,7 +119,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
               <button
                 onClick={handleDownloadZip}
                 disabled={isZipping}
-                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 disabled:bg-slate-400 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
+                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 disabled:bg-slate-400 rounded-full transition-colors flex items-center gap-1.5 shadow-xs"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{isZipping ? 'Membundel...' : 'Download Source Code (.ZIP)'}</span>
@@ -151,7 +151,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
               </span>
               <button
                 onClick={handleDownloadBackup}
-                className="px-4 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-lg transition-colors flex items-center gap-1.5"
+                className="px-4 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-full transition-colors flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download Data Backup (.JSON)</span>
@@ -185,14 +185,14 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
               <button
                 onClick={async () => {
                   try {
-                    showToast('Mengunduh backup snapshot otomatis dari Express 5 Backend...', 'info');
+                    showToast('Mengunduh cadangan dari server...', 'info');
                     window.open('/api/backup/download', '_blank');
-                    showToast('Backup server berhasil diunduh!', 'success');
+                    showToast('Cadangan dari server berhasil diunduh.', 'success');
                   } catch (err) {
-                    showToast('Gagal mengunduh backup dari server', 'error');
+                    showToast('Cadangan dari server belum terunduh. Coba lagi.', 'error');
                   }
                 }}
-                className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
+                className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-full transition-colors flex items-center gap-1.5 shadow-xs"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Unduh Server Backup (JSON)</span>
@@ -223,7 +223,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
         <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-lg transition-colors"
+            className="px-4 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 rounded-full transition-colors"
           >
             Tutup
           </button>

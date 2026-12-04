@@ -102,7 +102,7 @@ export const WeeklyReport: React.FC = () => {
       showToast(res.message || 'Konfigurasi Kop & Lembar Pengesahan berhasil disimpan.', 'success');
       setIsEditingApproval(false);
     } catch (err: unknown) {
-      showToast(getErrorMessage(err, 'Gagal menyimpan konfigurasi pengesahan.'), 'error');
+      showToast(getErrorMessage(err, 'Pengaturan pengesahan belum tersimpan. Coba lagi.'), 'error');
     } finally {
       setSavingApprovalConfig(false);
     }
@@ -338,7 +338,7 @@ export const WeeklyReport: React.FC = () => {
             <div className="flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-lg text-xs font-medium">
               <button
                 onClick={() => setSelectedWeek('current')}
-                className={`px-3 py-1.5 rounded-md transition-colors ${
+                className={`px-3 py-1.5 rounded-full transition-colors ${
                   selectedWeek === 'current'
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -348,7 +348,7 @@ export const WeeklyReport: React.FC = () => {
               </button>
               <button
                 onClick={() => setSelectedWeek('previous')}
-                className={`px-3 py-1.5 rounded-md transition-colors ${
+                className={`px-3 py-1.5 rounded-full transition-colors ${
                   selectedWeek === 'previous'
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -358,7 +358,7 @@ export const WeeklyReport: React.FC = () => {
               </button>
               <button
                 onClick={() => setSelectedWeek('all')}
-                className={`px-3 py-1.5 rounded-md transition-colors ${
+                className={`px-3 py-1.5 rounded-full transition-colors ${
                   selectedWeek === 'all'
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -371,7 +371,7 @@ export const WeeklyReport: React.FC = () => {
             <button
               onClick={() => loadReportAndClock(selectedWeek)}
               disabled={loadingReport}
-              className="p-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
+              className="p-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors"
               title="Muat ulang laporan & verifikasi jam server"
             >
               <RefreshCw className={`w-4 h-4 ${loadingReport ? 'animate-spin' : ''}`} />
@@ -379,7 +379,7 @@ export const WeeklyReport: React.FC = () => {
 
             <button
               onClick={handleExportExcel}
-              className="px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-2xs"
+              className="px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-2xs"
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Export Excel (.xlsx)</span>
@@ -387,7 +387,7 @@ export const WeeklyReport: React.FC = () => {
 
             <button
               onClick={handleExportCSV}
-              className="px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap"
             >
               <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               <span>CSV</span>
@@ -395,7 +395,7 @@ export const WeeklyReport: React.FC = () => {
 
             <button
               onClick={() => setIsPrintModalOpen(true)}
-              className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs"
+              className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs"
             >
               <Printer className="w-4 h-4" />
               <span>Cetak Laporan</span>
@@ -669,7 +669,7 @@ export const WeeklyReport: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsEditingApproval((v) => !v)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1.5 self-start sm:self-center shrink-0"
+              className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1.5 self-start sm:self-center shrink-0"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>{isEditingApproval ? 'Tutup Pengaturan Pengesahan' : 'Sesuaikan Kop & Penandatangan'}</span>
@@ -692,7 +692,7 @@ export const WeeklyReport: React.FC = () => {
                     type="button"
                     disabled={savingApprovalConfig}
                     onClick={handleSaveApprovalConfig}
-                    className="px-3.5 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 shrink-0 disabled:opacity-50"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>{savingApprovalConfig ? 'Menyimpan...' : 'Simpan Permanen'}</span>
@@ -709,7 +709,7 @@ export const WeeklyReport: React.FC = () => {
                     type="text"
                     value={approvalConfig.companyName}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, companyName: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
@@ -720,7 +720,7 @@ export const WeeklyReport: React.FC = () => {
                     type="text"
                     value={approvalConfig.divisionName}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, divisionName: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
@@ -731,7 +731,7 @@ export const WeeklyReport: React.FC = () => {
                     type="text"
                     value={approvalConfig.companyAddress}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, companyAddress: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
@@ -755,7 +755,7 @@ export const WeeklyReport: React.FC = () => {
                           type="text"
                           value={signer.roleLabel}
                           onChange={(e) => handleSignerChange(slotIdx, { roleLabel: e.target.value })}
-                          className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                          className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                         />
                       </div>
                       <div>
@@ -768,7 +768,7 @@ export const WeeklyReport: React.FC = () => {
                           disabled={signer.useCurrentUser}
                           onChange={(e) => handleSignerChange(slotIdx, { name: e.target.value })}
                           placeholder={signer.useCurrentUser ? (user?.name || 'Mengikuti akun login') : 'Nama lengkap...'}
-                          className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 disabled:opacity-60"
+                          className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100 disabled:opacity-60"
                         />
                       </div>
                       <div>
@@ -779,7 +779,7 @@ export const WeeklyReport: React.FC = () => {
                           type="text"
                           value={signer.title}
                           onChange={(e) => handleSignerChange(slotIdx, { title: e.target.value })}
-                          className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                          className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                         />
                       </div>
                       <label className="flex items-center gap-2 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer pt-1">

@@ -85,10 +85,10 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         showNotice('success', `Akun "${username}" telah disetujui dan kini AKTIF.`);
         loadUsers();
       } else {
-        showNotice('error', res.message || 'Gagal menyetujui akun.');
+        showNotice('error', res.message || 'Akun belum bisa disetujui. Coba lagi.');
       }
     } catch (err: unknown) {
-      showNotice('error', getErrorMessage(err, 'Gagal menyetujui akun.'));
+      showNotice('error', getErrorMessage(err, 'Akun belum bisa disetujui. Coba lagi.'));
     }
   };
 
@@ -104,10 +104,10 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         showNotice('success', `Status akun "${username}" berhasil diubah menjadi ${nextStatus}.`);
         loadUsers();
       } else {
-        showNotice('error', res.message || 'Gagal mengubah status akun.');
+        showNotice('error', res.message || 'Status akun belum bisa diubah. Coba lagi.');
       }
     } catch (err: unknown) {
-      showNotice('error', getErrorMessage(err, 'Gagal mengubah status.'));
+      showNotice('error', getErrorMessage(err, 'Status belum bisa diubah. Coba lagi.'));
     }
   };
 
@@ -130,7 +130,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
           showNotice('success', `Pendaftaran akun "${username}" telah DITOLAK.`);
           loadUsers();
         } else {
-          showNotice('error', res.message || 'Gagal menolak akun.');
+          showNotice('error', res.message || 'Akun belum bisa ditolak. Coba lagi.');
         }
       } else if (type === 'delete') {
         const res = await api.deleteUser(userId);
@@ -138,7 +138,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
           showNotice('success', `Akun "${username}" berhasil dihapus secara permanen.`);
           loadUsers();
         } else {
-          showNotice('error', res.message || 'Gagal menghapus akun.');
+          showNotice('error', res.message || 'Akun belum bisa dihapus. Coba lagi.');
         }
       } else if (type === 'reset-password') {
         if (!resetPasswordValue.trim()) {
@@ -153,7 +153,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         }
       }
     } catch (err: unknown) {
-      showNotice('error', getErrorMessage(err, 'Gagal memproses aksi akun.'));
+      showNotice('error', getErrorMessage(err, 'Aksi akun belum bisa diproses. Coba lagi.'));
     } finally {
       setPendingAction(null);
       setResetPasswordValue('');
@@ -162,7 +162,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
   const innerCard = (
     <div className={embedded
-      ? 'bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 w-full overflow-hidden'
+      ? 'bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 w-full overflow-hidden'
       : 'bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in-95'
     }>
 
@@ -191,7 +191,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         {!embedded && (
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -212,21 +212,21 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               value={resetPasswordValue}
               onChange={(e) => setResetPasswordValue(e.target.value)}
               placeholder="Kata sandi baru..."
-              className="w-full max-w-sm px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+              className="w-full max-w-sm px-4 py-1.5 rounded-full border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
             />
           )}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleConfirmPendingAction}
-              className="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white font-semibold hover:bg-slate-800"
+              className="px-3 py-1.5 rounded-full bg-slate-900 dark:bg-emerald-600 text-white font-semibold hover:bg-slate-800"
             >
               Konfirmasi
             </button>
             <button
               type="button"
               onClick={() => { setPendingAction(null); setResetPasswordValue(''); }}
-              className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium"
+              className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium"
             >
               Batal
             </button>
@@ -283,7 +283,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                 onClose();
                 logout();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950/60 hover:bg-rose-200 rounded-lg transition-colors shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950/60 hover:bg-rose-200 rounded-full transition-colors shrink-0 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Logout Sesi</span>
@@ -414,7 +414,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
           <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-end text-xs text-slate-500">
             <button
               onClick={onClose}
-              className="px-4 py-1.5 rounded-lg bg-slate-900 text-white dark:bg-slate-700 hover:bg-slate-800 transition-colors font-medium cursor-pointer"
+              className="px-4 py-1.5 rounded-full bg-slate-900 text-white dark:bg-slate-700 hover:bg-slate-800 transition-colors font-medium cursor-pointer"
             >
               Tutup
             </button>

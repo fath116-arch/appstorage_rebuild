@@ -64,7 +64,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
       await catalogApi.downloadImportTemplate();
       showToast('Template Excel (.xlsx) berhasil diunduh.', 'success');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal mengunduh template impor.';
+      const msg = err instanceof Error ? err.message : 'Template impor belum bisa diunduh. Coba lagi.';
       setErrorMsg(msg);
       showToast(msg, 'error');
     } finally {
@@ -178,7 +178,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 max-w-5xl w-full p-6 shadow-2xl space-y-5 max-h-[92vh] flex flex-col">
+      <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 max-w-5xl w-full p-6 shadow-2xl space-y-5 max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3.5 shrink-0">
           <div className="flex items-center gap-3">
@@ -190,7 +190,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                 Impor Katalog, Box &amp; Stok Awal (Excel / Google Spreadsheet)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Buat kategori, produk, aturan ID, storage box, dan stok awal secara massal menggunakan format standar FieldOps IT.
+                Buat kategori, produk, aturan ID, Storage Box, dan stok awal secara massal menggunakan format standar FieldOps IT.
               </p>
             </div>
           </div>
@@ -224,7 +224,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
               type="button"
               onClick={handleDownloadTemplate}
               disabled={downloadingTemplate}
-              className="px-4 py-2 font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors flex items-center gap-2 shrink-0 disabled:opacity-50 whitespace-nowrap"
+              className="px-4 py-2 font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full transition-colors flex items-center gap-2 shrink-0 disabled:opacity-50 whitespace-nowrap"
             >
               {downloadingTemplate ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
               <span>{downloadingTemplate ? 'Mengunduh...' : 'Download Template Excel (.xlsx)'}</span>
@@ -249,7 +249,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                     setPreviewData(null);
                     setErrorMsg(null);
                   }}
-                  className={`px-3 py-1.5 rounded-md font-semibold flex items-center gap-1.5 transition-colors ${
+                  className={`px-3 py-1.5 rounded-full font-semibold flex items-center gap-1.5 transition-colors ${
                     sourceType === 'file'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -265,7 +265,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                     setPreviewData(null);
                     setErrorMsg(null);
                   }}
-                  className={`px-3 py-1.5 rounded-md font-semibold flex items-center gap-1.5 transition-colors ${
+                  className={`px-3 py-1.5 rounded-full font-semibold flex items-center gap-1.5 transition-colors ${
                     sourceType === 'google_sheet'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -300,7 +300,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3.5 py-2 font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-1.5"
+                    className="px-3.5 py-2 font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-1.5"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>{selectedFile ? 'Ganti Berkas' : 'Pilih Berkas'}</span>
@@ -321,7 +321,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                       setGoogleSheetUrl(e.target.value);
                       setPreviewData(null);
                     }}
-                    className="flex-1 px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 font-mono focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                    className="flex-1 px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100 font-mono focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
                   />
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
@@ -368,7 +368,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                 type="button"
                 onClick={handlePreview}
                 disabled={validating || (sourceType === 'file' ? !selectedFile : !googleSheetUrl.trim())}
-                className="px-4 py-2 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-lg transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0"
+                className="px-4 py-2 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0"
               >
                 {validating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Layers className="w-4 h-4" />}
                 <span>{validating ? 'Memvalidasi...' : 'Pratinjau & Validasi Data'}</span>
@@ -516,7 +516,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
             <button
               type="button"
               onClick={resetAllAndClose}
-              className="px-4 py-2 text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg font-medium"
+              className="px-4 py-2 text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full font-medium"
             >
               Tutup
             </button>
@@ -524,7 +524,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
               type="button"
               onClick={handleCommit}
               disabled={committing || actionableCount === 0}
-              className="px-4 py-2 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
+              className="px-4 py-2 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
             >
               {committing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
               <span>{committing ? 'Mengimpor...' : `Konfirmasi & Impor (${actionableCount})`}</span>

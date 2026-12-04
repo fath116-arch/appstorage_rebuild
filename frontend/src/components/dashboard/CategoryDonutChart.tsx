@@ -12,6 +12,7 @@ import {
   Tooltip 
 } from 'recharts';
 import { Package } from 'lucide-react';
+import { CardHeader, IconCircle } from '../common/CardKit';
 
 interface CategoryVolumeItem {
   name: string;
@@ -51,38 +52,41 @@ const CustomPieTooltip = ({ active, payload }: any) => {
 };
 
 export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ categoryData }) => {
-  return (
-    <div className="lg:col-span-5 glass rounded-xl p-5 flex flex-col justify-between transition-colors">
-      <div className="flex items-center justify-between mb-2">
-        <div>
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white font-display">
-            Porsi Kuantitas Fisik per Kategori
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Distribusi total stok barang yang tersimpan di gudang saat ini.
-          </p>
-        </div>
-        <Package className="w-4 h-4 text-slate-400 dark:text-slate-500" />
-      </div>
+  const totalStock = categoryData.reduce((sum, c) => sum + c.value, 0);
 
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-2">
-        <div className="w-44 h-44 shrink-0 select-none outline-none focus:outline-none focus-visible:outline-none">
+  return (
+    <div data-anim-card className="lg:col-span-5 glass p-5 sm:p-6 flex flex-col gap-4 transition-colors">
+      <CardHeader
+        eyebrow="Komposisi stok"
+        title="Porsi Kuantitas Fisik per Kategori"
+        subtitle="Distribusi total stok barang yang tersimpan di gudang saat ini."
+        right={
+          <IconCircle tone="dark">
+            <Package className="w-4 h-4" />
+          </IconCircle>
+        }
+      />
+
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-5">
+        <div className="relative w-44 h-44 shrink-0 select-none outline-none focus:outline-none focus-visible:outline-none">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart style={{ outline: 'none', border: 'none' }} tabIndex={-1}>
               <Pie
                 data={categoryData}
                 cx="50%"
                 cy="50%"
-                innerRadius={45}
-                outerRadius={68}
-                paddingAngle={3}
+                innerRadius={54}
+                outerRadius={74}
+                paddingAngle={4}
+                cornerRadius={8}
+                stroke="none"
                 dataKey="value"
               >
                 {categoryData.map((entry, index) => (
                   <Cell key={`cat-cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>
-              <Tooltip 
+              <Tooltip
                 content={<CustomPieTooltip />}
                 isAnimationActive={false}
                 allowEscapeViewBox={{ x: false, y: false }}
@@ -91,18 +95,27 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
               />
             </PieChart>
           </ResponsiveContainer>
+
+          {/* Total di tengah donut */}
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <span className="text-2xl font-semibold font-display tabular-nums text-slate-900 dark:text-white">
+              {totalStock}
+            </span>
+            <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">Total stok</span>
+          </div>
         </div>
 
         <div className="flex-1 space-y-1.5 text-xs w-full">
           {categoryData.map(cat => (
-            <div key={cat.code} className="flex items-center justify-between text-slate-700 dark:text-slate-300 p-1 rounded hover:bg-slate-50 dark:hover:bg-slate-700/60">
+            <div
+              key={cat.code}
+              className="ui-inset flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300 px-3 py-2 !rounded-full"
+            >
               <div className="flex items-center gap-2 truncate">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }}></span>
-                <span className="truncate">{cat.name}</span>
+                <span className="truncate font-medium">{cat.name}</span>
               </div>
-              <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                {cat.value}
-              </span>
+              <span className="font-semibold text-slate-900 dark:text-white tabular-nums">{cat.value}</span>
             </div>
           ))}
         </div>

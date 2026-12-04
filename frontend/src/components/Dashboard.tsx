@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
+import { animate, stagger } from 'motion';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import { stockApi, CableDeficitAlert } from '../services/stockApi';
@@ -20,6 +21,7 @@ import {
   parseDateSafe
 } from '../utils/timezone';
 import { getErrorMessage } from '../utils/errorUtils';
+import { PageSkeleton } from './common/Skeleton';
 
 interface DashboardProps {
   onOpenStockIn: () => void;
@@ -30,7 +32,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenStockOut,
 }) => {
   const { user } = useAuth();
-  const { products, jenisList, transactions, setActiveTab, openReportsActivity, refreshData, showToast } = useInventory();
+  const { products, jenisList, transactions, setActiveTab, openReportsActivity, refreshData, showToast, isLoading } = useInventory();
 
   const [timeRangeDays, setTimeRangeDays] = useState<30 | 14 | 7>(30);
   const [deficitAlerts, setDeficitAlerts] = useState<CableDeficitAlert[]>([]);
@@ -297,37 +299,105 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return count;
   }, [products]);
 
+  const showSkeleton = isLoading && products.length === 0;
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // Animasi masuk dashboard: kartu muncul bertahap, lalu bar bersegmen terisi.
+  // Dilewati otomatis bila pengguna memilih "kurangi gerakan".
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (showSkeleton || !root) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-anim-card]'));
+    const segs = Array.from(root.querySelectorAll<HTMLElement>('[data-anim-seg]'));
+    // Bila halaman datang lewat lingkaran melebar, beri jeda agar kartu tidak muncul di balik lingkaran kecil.
+    const base = document.documentElement.hasAttribute('data-page-reveal') ? 0.3 : 0.05;
+
+    // Selama animasi, transisi CSS pada kartu dimatikan agar tidak berebut dengan Motion.
+    root.classList.add('anim-busy');
+    cards.forEach((el) => {
+      el.style.opacity = '0';
+    });
+    segs.forEach((el) => {
+      el.style.opacity = '0';
+      el.style.transformOrigin = '0% 50%';
+    });
+
+    const runs: ReturnType<typeof animate>[] = [];
+    if (cards.length > 0) {
+      runs.push(
+        animate(
+          cards,
+          { opacity: [0, 1], y: [24, 0], scale: [0.98, 1] },
+          { duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: stagger(0.07, { startDelay: base }) }
+        )
+      );
+    }
+    if (segs.length > 0) {
+      runs.push(
+        animate(
+          segs,
+          { opacity: [0, 1], scaleX: [0, 1] },
+          { duration: 0.4, ease: 'easeOut', delay: stagger(0.03, { startDelay: base + 0.55 }) }
+        )
+      );
+    }
+
+    const cleanup = () => {
+      root.classList.remove('anim-busy');
+      cards.forEach((el) => {
+        el.style.removeProperty('opacity');
+        el.style.removeProperty('transform');
+      });
+      segs.forEach((el) => {
+        el.style.removeProperty('opacity');
+        el.style.removeProperty('transform');
+        el.style.removeProperty('transform-origin');
+      });
+    };
+    Promise.all(runs).then(cleanup);
+
+    return () => {
+      runs.forEach((r) => r.stop());
+      cleanup();
+    };
+  }, [showSkeleton]);
+
+  // Muat pertama kali: tampilkan kerangka sampai data barang tiba
+  if (showSkeleton) {
+    return <PageSkeleton />;
+  }
+
   return (
-    <div className="space-y-5">
+    <div ref={rootRef} className="space-y-5">
       {/* Hero Banner */}
-      <div className="glass rounded-2xl p-5 sm:p-6 transition-all shadow-sm">
+      <div data-anim-card className="glass p-5 sm:p-7 transition-all">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>VISUALISASI ANALITIK</span>
+              <span>Ringkasan</span>
               <span aria-hidden="true">·</span>
-              <span>TREN MUTASI {timeRangeDays} HARI WIB</span>
-              <span aria-hidden="true">·</span>
-              <span className="text-slate-600 dark:text-slate-300">SUMBER DATA TUNGGAL</span>
+              <span>{timeRangeDays} hari terakhir (WIB)</span>
             </div>
-            <h1 className="text-xl md:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight mt-1.5 font-display">
-              Dashboard Tren Inventori &amp; Data Barang Lapangan
+            <h1 className="text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight mt-2 font-display">
+              Ringkasan Inventaris Lapangan
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl leading-relaxed">
-              Pantau arus barang masuk vs keluar (WIB), pemakaian tiket lapangan, dan varian data barang yang paling cepat terpakai.
+              Pantau arus barang masuk dan keluar, pemakaian tiket lapangan, serta barang yang paling sering dipakai.
             </p>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-            <div className="flex items-center bg-slate-900/5 dark:bg-slate-900/60 p-1 rounded-xl text-xs font-semibold border border-slate-200/50 dark:border-slate-700/50">
+            <div className="flex items-center bg-slate-100 dark:bg-slate-900/60 p-1 rounded-full text-xs font-semibold border border-slate-200/70 dark:border-slate-700/50">
               {([7, 14, 30] as const).map(days => (
                 <button
                   key={days}
                   onClick={() => setTimeRangeDays(days)}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                  className={`px-3.5 py-1.5 rounded-full transition-all ${
                     timeRangeDays === days
-                      ? 'bg-slate-900 text-white dark:bg-emerald-600 shadow-xs'
+                      ? 'bg-slate-900 text-white dark:bg-emerald-600 shadow-sm'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
@@ -338,7 +408,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             <button
               onClick={onOpenStockOut}
-              className="px-4 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-xl transition-all flex items-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap"
+              className="pl-3 pr-4.5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap"
             >
               <ArrowUpRight className="w-4 h-4" />
               <span>Keluarkan Barang</span>
@@ -349,10 +419,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* Deficit Cable Correction Alert (Admin / Developer Only) */}
       {canResolveDeficit && deficitAlerts.length > 0 && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-amber-300 dark:border-amber-800/80 p-4 sm:p-5 space-y-3 shadow-xs">
+        <div data-anim-card className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-amber-300 dark:border-amber-800/80 p-5 sm:p-6 space-y-4 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
+              <div className="p-2.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
                 <AlertTriangle className="w-4 h-4" />
               </div>
               <div>
@@ -367,13 +437,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('catalog')}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+              className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
             >
               Buka Katalog Roll Kabel
             </button>
           </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-[1.25rem] overflow-hidden">
             {deficitAlerts.map((alert) => (
               <div
                 key={alert.id}
@@ -400,7 +470,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   type="button"
                   disabled={resolvingTxId === alert.id}
                   onClick={() => handleResolveDeficit(alert.id)}
-                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold flex items-center gap-1.5 self-start sm:self-auto shrink-0 whitespace-nowrap"
+                  className="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold flex items-center gap-1.5 self-start sm:self-auto shrink-0 whitespace-nowrap"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{resolvingTxId === alert.id ? 'Menyimpan...' : 'Selesaikan'}</span>
@@ -442,21 +512,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <CategoryDonutChart categoryData={categoryData} />
 
-        <div className="lg:col-span-7 glass rounded-xl p-5 flex flex-col justify-between transition-colors">
+        <div data-anim-card className="lg:col-span-7 glass p-5 sm:p-6 flex flex-col justify-between transition-colors">
           <div>
-            <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
+            <div className="flex items-start justify-between mb-3 gap-3 flex-wrap">
               <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white font-display">
-                  Aktivitas Barang Keluar Terbaru
+                <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Aktivitas lapangan</div>
+                <h2 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white font-display tracking-tight leading-snug mt-0.5">
+                  Barang Keluar Terbaru
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   Pemakaian data barang dan peminjaman alat terkini di lapangan.
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setActiveTab('checklist')}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-900/5 dark:bg-slate-800 hover:bg-slate-900/10 dark:hover:bg-slate-700/80 rounded-lg transition-colors flex items-center gap-1.5 border border-slate-200/50 dark:border-slate-700/50"
+                  className="px-3.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700/80 rounded-full transition-colors flex items-center gap-1.5 border border-slate-200/50 dark:border-slate-700/50"
                 >
                   <span>Cek Tas Lapangan</span>
                 </button>
@@ -465,7 +536,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             <div className="space-y-2 mt-3">
               {rangeTransactions.filter(t => t.type === 'OUT').length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400 bg-white/40 dark:bg-slate-900/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/40 rounded-[1.25rem] border border-dashed border-slate-200 dark:border-slate-800">
                   Belum ada aktivitas barang keluar dalam {timeRangeDays} hari terakhir.
                 </div>
               ) : (
@@ -475,10 +546,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   .map(tx => (
                     <div
                       key={tx.id_aktivitas}
-                      className="p-3 bg-white/50 dark:bg-slate-900/50 rounded-xl border border-slate-200/60 dark:border-slate-800/80 flex items-center justify-between text-xs hover:bg-white/80 dark:hover:bg-slate-900/80 transition-all"
+                      className="p-3 bg-slate-50 dark:bg-slate-900/50 rounded-[1.25rem] border border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs hover:bg-slate-100/70 dark:hover:bg-slate-900/80 transition-all"
                     >
                       <div className="flex items-center gap-3 truncate">
-                        <div className="min-w-11 h-9 px-1.5 rounded-lg bg-slate-900/5 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center font-mono font-bold tabular-nums text-slate-800 dark:text-slate-200 text-xs shrink-0">
+                        <div className="min-w-10 h-10 px-2 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 flex items-center justify-center font-semibold tabular-nums text-xs shrink-0">
                           {tx.quantity}
                           {tx.item_unit === 'meter' ? 'm' : tx.item_unit === 'roll' ? ' rl' : 'x'}
                         </div>
@@ -518,11 +589,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-200/60 dark:border-slate-800/80 mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span className="text-[11px]">Tersinkronisasi otomatis dengan katalog tunggal &amp; log aktivitas WIB.</span>
+          <div className="pt-4 mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-[11px]">Data diperbarui otomatis dari katalog dan log aktivitas.</span>
             <button
               onClick={() => openReportsActivity('activity')}
-              className="text-slate-800 dark:text-slate-200 hover:text-emerald-600 dark:hover:text-emerald-400 font-bold transition-colors"
+              className="px-3.5 py-1.5 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 font-semibold transition-opacity"
             >
               Semua Riwayat &rarr;
             </button>

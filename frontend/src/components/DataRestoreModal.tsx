@@ -49,7 +49,7 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
         headers: getAuthHeaders()
       });
       if (!res.ok) {
-        throw new Error('Gagal mengunduh file cadangan inventaris.');
+        throw new Error('File cadangan inventaris belum bisa diunduh. Coba lagi.');
       }
       const blob = await res.blob();
       const objectUrl = URL.createObjectURL(blob);
@@ -64,7 +64,7 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
       URL.revokeObjectURL(objectUrl);
       showToast('File cadangan inventaris (.json) berhasil diunduh.', 'success');
     } catch (err: any) {
-      showToast(err?.message || 'Gagal mengunduh file cadangan.', 'error');
+      showToast(err?.message || 'File cadangan belum terunduh. Coba lagi.', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -72,7 +72,7 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
 
   const innerContent = (
     <div className={embedded
-      ? 'w-full flex flex-col bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden text-slate-800 dark:text-slate-200'
+      ? 'w-full flex flex-col bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 overflow-hidden text-slate-800 dark:text-slate-200'
       : 'relative w-full max-w-2xl flex flex-col glass rounded-2xl shadow-2xl border border-slate-200/60 dark:border-slate-800/80 overflow-hidden text-slate-800 dark:text-slate-200'
     }>
         
@@ -100,7 +100,7 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
           {!embedded && (
             <button
               onClick={onClose}
-              className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-2 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>

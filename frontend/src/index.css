@@ -2,6 +2,17 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Skala radius lebih membulat (gaya dashboard referensi).
+   Semua utilitas rounded-* di seluruh aplikasi otomatis ikut. */
+@theme {
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+}
+
 /* Design Tokens for System-wide Theme Engine */
 :root {
   color-scheme: light;
@@ -40,6 +51,17 @@
   /* Scrollbar Track & Thumb */
   --color-scrollbar-track: #f1f5f9;
   --color-scrollbar-thumb: #cbd5e1;
+
+  /* Card system (gaya referensi): kartu putih besar, bayangan lembut */
+  --radius-card: 1.75rem;
+  --radius-inner: 1.25rem;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -12px rgba(15, 23, 42, 0.12);
+  --color-surface-inset: #f8fafc;  /* tile di dalam kartu */
+  --stripe-color: rgba(100, 116, 139, 0.16);
+
+  /* Skeleton loading */
+  --skeleton-base: #e2e8f0;
+  --skeleton-shine: rgba(255, 255, 255, 0.75);
 }
 
 .dark, [data-theme="dark"] {
@@ -79,6 +101,13 @@
   /* Scrollbar Track & Thumb */
   --color-scrollbar-track: #0f172a;
   --color-scrollbar-thumb: #334155;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -14px rgba(0, 0, 0, 0.6);
+  --color-surface-inset: rgba(15, 23, 42, 0.6);
+  --stripe-color: rgba(148, 163, 184, 0.14);
+
+  --skeleton-base: #334155;
+  --skeleton-shine: rgba(148, 163, 184, 0.22);
 }
 
 @layer base {
@@ -106,7 +135,7 @@
   }
   
   h1, h2, h3, .font-display {
-    font-family: 'Inter', 'Outfit', system-ui, sans-serif;
+    font-family: var(--font-display);
     letter-spacing: -0.025em;
   }
   
@@ -116,21 +145,115 @@
   }
 }
 
-/* Glassmorphism Design Variation Utility */
+/* Kartu utama: putih solid, sudut besar, bayangan lembut (menggantikan glassmorphism) */
 .glass {
-  background: rgba(255, 255, 255, 0.65);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.08);
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
 .dark .glass, [data-theme="dark"] .glass {
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(51, 65, 85, 0.5);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
+  border-color: rgba(51, 65, 85, 0.55);
+}
+
+/* Header tetap menempel di atas, hanya sudut bawahnya yang membulat */
+header.glass {
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  border-top: 0;
+}
+
+/* Tile di dalam kartu (mis. kartu KPI kecil, baris daftar) */
+.ui-inset {
+  background: var(--color-surface-inset);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-inner);
+}
+
+/* Arsiran diagonal tipis untuk bagian track yang kosong */
+.ui-stripe {
+  background-image: repeating-linear-gradient(135deg, var(--stripe-color) 0 2px, transparent 2px 7px);
+}
+
+/* Label di atas kolom isian berbentuk pill digeser ke dalam agar sejajar dengan teks di dalam kolom,
+   bukan menempel di tepi lengkungan. */
+label:has(+ :is(input, select).rounded-full),
+label:has(+ div > :is(input, select).rounded-full) {
+  padding-left: 1rem;
+}
+
+/* Checkbox & radio mengikuti warna aksen aplikasi (emerald) */
+@layer base {
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: #059669;
+  }
+}
+
+/* ---------- Animasi ---------- */
+
+/* Skeleton shimmer: kerangka abu dengan kilau yang bergerak */
+.ui-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--skeleton-base);
+  border-radius: 0.75rem;
+}
+.ui-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+  animation: ui-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes ui-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+/* Selama animasi Motion berjalan, matikan transisi CSS pada elemen yang dianimasikan */
+.anim-busy [data-anim-card],
+.anim-busy [data-anim-item],
+.anim-busy [data-anim-seg] {
+  transition: none !important;
+}
+
+/* Transisi tema: lingkaran melebar dari tombol (View Transitions API).
+   Animasi lingkaran dijalankan dari ThemeContext; di sini hanya menonaktifkan crossfade bawaan. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; }
+
+/* Hormati pengaturan "kurangi gerakan" di perangkat pengguna.
+   Spinner (animate-spin) tetap berputar agar indikator loading tidak tampak macet. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .ui-skeleton::after { display: none; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ---------- Bar navigasi mobile: floating notch ---------- */
+.ui-notch-bg {
+  /* Lekukan berbentuk lingkaran di tepi atas bar; posisi --nx digerakkan oleh Motion (MobileBottomNav) */
+  -webkit-mask-image: radial-gradient(circle 32px at var(--nx, 50%) 2px, transparent 31px, #000 32px);
+  mask-image: radial-gradient(circle 32px at var(--nx, 50%) 2px, transparent 31px, #000 32px);
+}
+.ui-notch-bg[data-notch='off'] {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 /* Custom scrollbars for mobile & desktop */

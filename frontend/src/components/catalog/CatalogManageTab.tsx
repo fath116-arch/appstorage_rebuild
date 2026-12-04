@@ -291,7 +291,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Intro Bar */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5">
+      <div className="glass p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
@@ -318,7 +318,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* ===================================================================== */}
       {/* KARTU 1: PENGATURAN PRODUK & ATURAN ID                                */}
       {/* ===================================================================== */}
-      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+      <section className="glass p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -356,7 +356,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             <select
               value={prodCategoryFilter}
               onChange={(e) => setProdCategoryFilter(e.target.value)}
-              className="px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100"
+              className="px-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-full text-slate-900 dark:text-slate-100"
             >
               <option value="ALL">Semua Kategori ({categories.length})</option>
               {categories.map((c) => (
@@ -372,7 +372,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               <button
                 type="button"
                 onClick={() => onToggleSelectAllProducts(filteredProductIds)}
-                className="px-3 py-2 font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
+                className="px-3 py-2 font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full flex items-center gap-1.5 whitespace-nowrap"
               >
                 {allFilteredProductsSelected ? (
                   <CheckSquare className="w-4 h-4 text-emerald-500" />
@@ -392,7 +392,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     <select
                       value={bulkMoveTargetJenisId}
                       onChange={(e) => setBulkMoveTargetJenisId(e.target.value)}
-                      className="px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                      className="px-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                       aria-label="Pilih kategori tujuan pindah produk massal"
                     >
                       {categories.map((c) => (
@@ -405,7 +405,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       type="button"
                       disabled={bulkMovingProducts || !bulkMoveTargetJenisId}
                       onClick={handleBulkMoveSubmit}
-                      className="px-3 py-2 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+                      className="px-3 py-2 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
                     >
                       <ArrowRightLeft className="w-3.5 h-3.5" />
                       <span>
@@ -417,7 +417,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onDeleteProductsBulk(selectedProductsList)}
-                    className="px-3 py-2 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
+                    className="px-3 py-2 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-full flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Hapus Produk ({selectedProductsList.length})</span>
@@ -500,7 +500,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                             <button
                               type="button"
                               onClick={() => onEditProductAndIdRule(prod)}
-                              className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md inline-flex items-center gap-1"
+                              className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full inline-flex items-center gap-1"
                             >
                               <Pencil className="w-3 h-3" />
                               <span>Produk &amp; ID</span>
@@ -508,7 +508,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                             <button
                               type="button"
                               onClick={() => onMoveSingleProduct(prod)}
-                              className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md inline-flex items-center gap-1"
+                              className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full inline-flex items-center gap-1"
                             >
                               <ArrowRightLeft className="w-3 h-3" />
                               <span>Pindah</span>
@@ -516,7 +516,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                             <button
                               type="button"
                               onClick={() => onDeleteSingleProduct(prod)}
-                              className="p-1 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md"
+                              className="p-1 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
                               title={`Hapus Produk ${prod.nama}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -576,14 +576,14 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         <button
                           type="button"
                           onClick={() => onEditProductAndIdRule(prod)}
-                          className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md"
+                          className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full"
                         >
                           ID
                         </button>
                         <button
                           type="button"
                           onClick={() => onMoveSingleProduct(prod)}
-                          className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md"
+                          className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full"
                           title="Pindah Kategori"
                         >
                           <ArrowRightLeft className="w-3 h-3" />
@@ -591,7 +591,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         <button
                           type="button"
                           onClick={() => onDeleteSingleProduct(prod)}
-                          className="p-1 text-rose-500 hover:text-rose-700 dark:text-rose-400 rounded-md"
+                          className="p-1 text-rose-500 hover:text-rose-700 dark:text-rose-400 rounded-full"
                           title={`Hapus Produk ${prod.nama}`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -647,14 +647,14 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onEditProductAndIdRule(prod)}
-                        className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md whitespace-nowrap"
+                        className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full whitespace-nowrap"
                       >
                         Ubah Produk &amp; ID
                       </button>
                       <button
                         type="button"
                         onClick={() => onMoveSingleProduct(prod)}
-                        className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md flex items-center gap-1 whitespace-nowrap"
+                        className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full flex items-center gap-1 whitespace-nowrap"
                       >
                         <ArrowRightLeft className="w-3 h-3" />
                         <span>Pindah Kategori</span>
@@ -662,7 +662,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onDeleteSingleProduct(prod)}
-                        className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md transition-colors"
+                        className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full transition-colors"
                         title={`Hapus Produk ${prod.nama}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -690,7 +690,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* ===================================================================== */}
       {/* KARTU 2: PENGATURAN JELAJAH KATEGORI & ANGGOTA BARANG MANUAL          */}
       {/* ===================================================================== */}
-      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+      <section className="glass p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -712,7 +712,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 <button
                   type="button"
                   onClick={onToggleSelectAllCategories}
-                  className="px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full flex items-center gap-1.5 whitespace-nowrap"
                 >
                   {allCatsSelected ? <CheckSquare className="w-4 h-4 text-emerald-500" /> : <Square className="w-4 h-4 text-slate-400" />}
                   <span>{allCatsSelected ? 'Batal Pilih Kategori' : `Pilih Semua (${categories.length})`}</span>
@@ -723,7 +723,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onDeleteCategoriesBulk(selectedCats)}
-                  className="px-3 py-1.5 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3 py-1.5 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-full flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Hapus Kategori Kosong ({selectedCats.length})</span>
@@ -733,7 +733,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               <button
                 type="button"
                 onClick={onOpenAddCategory}
-                className="px-3.5 py-1.5 font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
+                className="px-3.5 py-1.5 font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>Tambah Kategori</span>
@@ -1043,7 +1043,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         type="button"
                         disabled={assigningMembers}
                         onClick={handleAssignToCategory}
-                        className="px-3 py-1.5 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+                        className="px-3 py-1.5 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
                       >
                         <ArrowRight className="w-3.5 h-3.5" />
                         <span>
@@ -1062,7 +1062,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       value={memberSearchQuery}
                       onChange={(e) => setMemberSearchQuery(e.target.value)}
                       placeholder="Cari produk dari kategori lain..."
-                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-900 dark:text-slate-100"
+                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-full text-slate-900 dark:text-slate-100"
                     />
                   </div>
 
@@ -1122,7 +1122,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* ===================================================================== */}
       {/* KARTU 3: PENGATURAN STORAGE BOX                                       */}
       {/* ===================================================================== */}
-      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+      <section className="glass p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -1144,7 +1144,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 <button
                   type="button"
                   onClick={onToggleSelectAllBoxes}
-                  className="px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full flex items-center gap-1.5 whitespace-nowrap"
                 >
                   {allBoxesSelected ? <CheckSquare className="w-4 h-4 text-emerald-500" /> : <Square className="w-4 h-4 text-slate-400" />}
                   <span>{allBoxesSelected ? 'Batal Pilih Box' : `Pilih Semua Box (${boxesList.length})`}</span>
@@ -1155,7 +1155,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onDeleteBoxesBulk(selectedBoxes)}
-                  className="px-3 py-1.5 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3 py-1.5 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-full flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Hapus Box Terpilih ({selectedBoxes.length})</span>
@@ -1165,7 +1165,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               <button
                 type="button"
                 onClick={onOpenCreateBox}
-                className="px-3.5 py-1.5 font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-lg flex items-center gap-1.5 whitespace-nowrap"
+                className="px-3.5 py-1.5 font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>Tambah Box Baru</span>
@@ -1232,7 +1232,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenBoxContents(box.id)}
-                            className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 rounded-md inline-flex items-center gap-1"
+                            className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 rounded-full inline-flex items-center gap-1"
                           >
                             <ArrowRightLeft className="w-3 h-3" />
                             <span>Isi Box</span>
@@ -1241,7 +1241,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                             <button
                               type="button"
                               onClick={() => onDeleteBox(box)}
-                              className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md"
+                              className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
                               title={`Hapus Box ${box.kode}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1294,7 +1294,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenBoxContents(box.id)}
-                      className="flex-1 py-1.5 px-2.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 rounded-md inline-flex items-center justify-center gap-1"
+                      className="flex-1 py-1.5 px-2.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 rounded-full inline-flex items-center justify-center gap-1"
                     >
                       <ArrowRightLeft className="w-3 h-3" />
                       <span>Kelola Isi</span>
@@ -1303,7 +1303,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onDeleteBox(box)}
-                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md"
+                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
                         title={`Hapus Box ${box.kode}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1349,7 +1349,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenBoxContents(box.id)}
-                      className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-md flex items-center gap-1 whitespace-nowrap"
+                      className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-full flex items-center gap-1 whitespace-nowrap"
                     >
                       <ArrowRightLeft className="w-3 h-3" />
                       <span>Kelola &amp; Pindah Isi</span>
@@ -1358,7 +1358,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onDeleteBox(box)}
-                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md transition-colors"
+                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full transition-colors"
                         title={`Hapus Box ${box.kode}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1386,7 +1386,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* ===================================================================== */}
       {/* KARTU 4: ATURAN SERIAL NUMBER, IMPOR & PEMULIHAN DATA                 */}
       {/* ===================================================================== */}
-      <section className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+      <section className="glass p-5 space-y-4">
         <div className="flex items-start gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
             <Settings className="w-4 h-4" />
@@ -1406,7 +1406,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             <button
               type="button"
               onClick={onOpenImportModal}
-              className="px-4 py-2 font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap"
+              className="px-4 py-2 font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full transition-colors flex items-center gap-2 whitespace-nowrap"
             >
               <FileSpreadsheet className="w-4 h-4" />
               <span>Impor Excel / Google Sheets</span>
@@ -1417,7 +1417,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             <button
               type="button"
               onClick={onOpenSNPatterns}
-              className="px-4 py-2 font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap"
+              className="px-4 py-2 font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-2 whitespace-nowrap"
             >
               <Settings className="w-4 h-4 text-slate-500" />
               <span>Aturan Pola Serial Number</span>
@@ -1428,7 +1428,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             <button
               type="button"
               onClick={onOpenRestore}
-              className="px-4 py-2 font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap"
+              className="px-4 py-2 font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-full transition-colors flex items-center gap-2 whitespace-nowrap"
             >
               <RotateCcw className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>Restore Data Cadangan</span>
@@ -1439,7 +1439,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             <button
               type="button"
               onClick={onOpenTrash}
-              className="px-4 py-2 font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/80 rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap"
+              className="px-4 py-2 font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/80 rounded-full transition-colors flex items-center gap-2 whitespace-nowrap"
             >
               <Trash2 className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Kotak Sampah (14 Hari)</span>

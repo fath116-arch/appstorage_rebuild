@@ -4,13 +4,15 @@
  */
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 interface ThemeContextType {
   themeMode: ThemeMode;
   effectiveTheme: 'light' | 'dark';
-  setThemeMode: (mode: ThemeMode) => void;
+  /** `origin` = titik layar (px) asal lingkaran transisi, biasanya pusat tombol yang diklik. */
+  setThemeMode: (mode: ThemeMode, origin?: { x: number; y: number }) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -76,8 +78,51 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [themeMode]);
 
-  const setThemeMode = (mode: ThemeMode) => {
-    setThemeModeState(mode);
+  const setThemeMode = (mode: ThemeMode, origin?: { x: number; y: number }) => {
+    if (mode === themeMode) return;
+
+    const root = document.documentElement;
+    const nextIsDark =
+      mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const currentlyDark = root.classList.contains('dark');
+
+    type ViewTransitionDoc = Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+    const doc = document as ViewTransitionDoc;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Tanpa dukungan browser, dengan "kurangi gerakan", atau bila tampilan tidak berubah: ganti langsung.
+    if (!doc.startViewTransition || reduceMotion || nextIsDark === currentlyDark) {
+      setThemeModeState(mode);
+      return;
+    }
+
+    const x = origin?.x ?? window.innerWidth / 2;
+    const y = origin?.y ?? window.innerHeight / 2;
+    const radius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const transition = doc.startViewTransition(() => {
+      // Terapkan kelas dulu agar snapshot baru sudah bertema baru, lalu sinkronkan state React.
+      root.classList.toggle('dark', nextIsDark);
+      root.setAttribute('data-theme', nextIsDark ? 'dark' : 'light');
+      root.style.colorScheme = nextIsDark ? 'dark' : 'light';
+      flushSync(() => setThemeModeState(mode));
+    });
+
+    transition.ready
+      .then(() => {
+        root.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 950, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' }
+        );
+      })
+      .catch(() => {
+        /* transisi dibatalkan; tema tetap berganti */
+      });
   };
 
   return (

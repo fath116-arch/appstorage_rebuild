@@ -55,7 +55,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-3">
+      <div className="glass p-4 shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -72,7 +72,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
               <button
                 type="button"
                 onClick={onOpenCreateBox}
-                className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs whitespace-nowrap"
+                className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full transition-colors flex items-center gap-1.5 shadow-xs whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>Tambah Box Baru</span>
@@ -106,17 +106,17 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           totalItems={boxPagination.totalItems}
           startIndex={boxPagination.startIndex}
           endIndex={boxPagination.endIndex}
-          itemLabel="storage box"
+          itemLabel="Storage Box"
         />
       )}
 
       {loading ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-12 text-center text-slate-500">
+        <div className="glass p-12 text-center text-slate-500">
           <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-500" />
-          <span>Memuat data storage box...</span>
+          <span>Memuat data Storage Box...</span>
         </div>
       ) : filteredBoxes.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-12 text-center">
+        <div className="glass p-12 text-center">
           <BoxIcon className="w-10 h-10 text-slate-400 mx-auto mb-3" />
           <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
             {boxesList.length === 0 ? 'Belum ada Storage Box' : 'Storage Box tidak ditemukan'}
@@ -130,7 +130,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
             <button
               type="button"
               onClick={onOpenCreateBox}
-              className="mt-3 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-lg inline-flex items-center gap-1.5"
+              className="mt-3 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-full inline-flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Buat Box Pertama</span>
@@ -138,7 +138,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           )}
         </div>
       ) : boxDisplay.displayMode === 'table' ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div className="glass shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
@@ -166,7 +166,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectBox(box.id)}
-                          className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-md inline-flex items-center gap-1"
+                          className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-full inline-flex items-center gap-1"
                         >
                           <span>Buka Isi Box</span>
                           <ArrowRightLeft className="w-3 h-3" />
@@ -175,7 +175,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                           <button
                             type="button"
                             onClick={() => onDeleteBox(box)}
-                            className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-md"
+                            className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
                             title={`Hapus Box ${box.kode}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -190,7 +190,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           </div>
         </div>
       ) : boxDisplay.displayMode === 'list' ? (
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+        <div className="glass shadow-xs divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
           {boxPagination.pagedItems.map((box: any) => (
             <div
               key={box.id}
@@ -211,7 +211,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectBox(box.id)}
-                  className="px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg inline-flex items-center gap-1 whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-full inline-flex items-center gap-1 whitespace-nowrap"
                 >
                   <span>Buka Isi Box</span>
                   <ArrowRightLeft className="w-3.5 h-3.5" />
@@ -220,7 +220,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onDeleteBox(box)}
-                    className="p-1.5 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-lg"
+                    className="p-1.5 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-full"
                     title={`Hapus Box ${box.kode}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -235,7 +235,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           {boxPagination.pagedItems.map((box: any) => (
             <div
               key={box.id}
-              className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 p-4 shadow-xs transition-all flex flex-col justify-between space-y-3 group"
+              className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 p-4 shadow-xs transition-all flex flex-col justify-between space-y-3 group"
             >
               <div>
                 <div className="flex items-center justify-between">
@@ -259,7 +259,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectBox(box.id)}
-                  className="flex-1 py-2 px-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="flex-1 py-2 px-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-full transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <span>Buka Isi Box</span>
                   <ArrowRightLeft className="w-3.5 h-3.5" />
@@ -268,7 +268,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onDeleteBox(box)}
-                    className="p-2 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-lg transition-colors shrink-0"
+                    className="p-2 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-full transition-colors shrink-0"
                     title={`Hapus Box ${box.kode}`}
                     aria-label={`Hapus Box ${box.kode}`}
                   >
@@ -289,7 +289,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           startIndex={boxPagination.startIndex}
           endIndex={boxPagination.endIndex}
           onPageChange={boxDisplay.setPage}
-          itemLabel="storage box"
+          itemLabel="Storage Box"
         />
       )}
     </div>

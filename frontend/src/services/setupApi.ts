@@ -179,7 +179,7 @@ export interface DemoModeStatusResponse {
 
 export const setupApi = {
   getStatus: () =>
-    apiFetch<SetupStatusResponse>('/api/setup/status', {}, 'Gagal memuat status konfigurasi sistem.'),
+    apiFetch<SetupStatusResponse>('/api/setup/status', {}, 'Status konfigurasi sistem belum bisa dimuat. Coba lagi.'),
 
   runCheck: (publicUrl?: string) =>
     apiFetch<{ success: boolean; settings: SystemMaskedSettings; report: SystemCheckReport }>(
@@ -236,7 +236,7 @@ export const setupApi = {
         method: 'POST',
         body: JSON.stringify(payload)
       },
-      'Gagal memperbarui konfigurasi Cloudflare Tunnel.'
+      'Konfigurasi Cloudflare Tunnel belum bisa diperbarui. Coba lagi.'
     ),
 
   saveAndTestWhatsapp: (payload: {
@@ -261,7 +261,7 @@ export const setupApi = {
         method: 'POST',
         body: JSON.stringify(payload)
       },
-      'Gagal memperbarui konfigurasi WhatsApp Gateway.'
+      'Konfigurasi WhatsApp Gateway belum bisa diperbarui. Coba lagi.'
     ),
 
   testLogin: (payload: { username: string; password?: string }) =>
@@ -278,7 +278,7 @@ export const setupApi = {
     ),
 
   getDemoMode: () =>
-    apiFetch<DemoModeStatusResponse>('/api/setup/demo-mode', {}, 'Gagal memuat status Mode Data Demo.'),
+    apiFetch<DemoModeStatusResponse>('/api/setup/demo-mode', {}, 'Status Mode Data Demo belum bisa dimuat. Coba lagi.'),
 
   setDemoMode: (enabled: boolean) =>
     apiFetch<DemoModeStatusResponse>(
@@ -287,6 +287,6 @@ export const setupApi = {
         method: 'POST',
         body: JSON.stringify({ enabled })
       },
-      'Gagal mengubah status Mode Data Demo.'
+      'Status Mode Data Demo belum bisa diubah. Coba lagi.'
     )
 };

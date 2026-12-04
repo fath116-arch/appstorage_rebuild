@@ -70,7 +70,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
       showToast(res.message, res.result.inspection.validFormat ? 'success' : 'info');
       await onUpdated();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal menyimpan konfigurasi Cloudflare Tunnel.';
+      const msg = err instanceof Error ? err.message : 'Konfigurasi Cloudflare Tunnel belum bisa disimpan. Coba lagi.';
       showToast(msg, 'error');
     } finally {
       setIsSaving(false);
@@ -87,10 +87,10 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
         dockerHint: res.result.dockerHint
       });
       setConfirmClear(false);
-      showToast('Token Cloudflare Tunnel dihapus dari .env.', 'info');
+      showToast('Token Cloudflare Tunnel berhasil dihapus.', 'info');
       await onUpdated();
     } catch {
-      showToast('Gagal menghapus token Tunnel.', 'error');
+      showToast('Token Tunnel belum terhapus. Coba lagi.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -137,7 +137,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
               placeholder={settings?.tunnel.token.hasValue ? `Tersimpan (${settings.tunnel.token.masked})` : 'Tempel token eyJhIjo... dari Zero Trust'}
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
             />
             <span className="text-[11px] text-slate-400 mt-1 block">
               Kosongkan jika hanya ingin mengubah atau menguji URL publik.
@@ -153,7 +153,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
               value={publicUrlInput}
               onChange={(e) => setPublicUrlInput(e.target.value)}
               placeholder="https://stok.domainanda.com"
-              className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
             />
             <label className="inline-flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 mt-1.5 cursor-pointer">
               <input
@@ -193,7 +193,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmClear(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-medium hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-medium hover:bg-rose-50 dark:hover:bg-rose-950/30"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Hapus Token</span>
@@ -205,7 +205,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
           <button
             type="submit"
             disabled={isSaving}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors"
           >
             {isSaving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             <span>{isSaving ? 'Menyimpan...' : 'Simpan ke .env & Validasi'}</span>

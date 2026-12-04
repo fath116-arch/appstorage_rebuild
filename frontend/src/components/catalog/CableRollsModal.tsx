@@ -87,7 +87,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
         return next;
       });
     } catch (err) {
-      setLoadError(getErrorMessage(err, 'Gagal memuat daftar roll kabel.'));
+      setLoadError(getErrorMessage(err, 'Daftar roll kabel belum bisa dimuat. Coba lagi.'));
     } finally {
       setLoading(false);
     }
@@ -101,7 +101,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
         const res = await stockApi.getCableRollDetail(rollId);
         setRollHistory(res.history || []);
       } catch (err) {
-        showToast(getErrorMessage(err, 'Gagal memuat riwayat roll.'), 'error');
+        showToast(getErrorMessage(err, 'Riwayat roll belum bisa dimuat. Coba lagi.'), 'error');
         setRollHistory([]);
       } finally {
         setHistoryLoading(false);
@@ -286,7 +286,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
       await Promise.all([loadRolls(), refreshData()]);
       onSuccess?.();
     } catch (err) {
-      setAdjustError(getErrorMessage(err, 'Gagal menyimpan penyesuaian roll kabel.'));
+      setAdjustError(getErrorMessage(err, 'Penyesuaian roll kabel belum bisa disimpan. Coba lagi.'));
     } finally {
       setSubmittingAdjust(false);
     }
@@ -296,7 +296,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
           <div>
@@ -317,7 +317,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
               type="button"
               onClick={loadRolls}
               disabled={loading}
-              className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
               title="Muat ulang data roll"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -325,7 +325,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <X className="w-5 h-5" />
             </button>
@@ -399,7 +399,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200"
+                className="text-xs px-4 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200"
               >
                 <option value="ALL">Semua Roll</option>
                 <option value="TERBUKA">Roll Terbuka</option>
@@ -527,7 +527,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => loadHistory(roll.id)}
-                                    className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1"
+                                    className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center gap-1"
                                   >
                                     <History className="w-3 h-3" />
                                     <span>Riwayat</span>
@@ -536,7 +536,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                                     <button
                                       type="button"
                                       onClick={() => openQuickAdjustForRoll(roll)}
-                                      className="px-2 py-1 text-[11px] font-medium text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 rounded-md hover:bg-cyan-50 dark:hover:bg-cyan-950/50"
+                                      className="px-2 py-1 text-[11px] font-medium text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 rounded-full hover:bg-cyan-50 dark:hover:bg-cyan-950/50"
                                     >
                                       Koreksi
                                     </button>
@@ -559,7 +559,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setActiveTab('adjust')}
-                      className="px-3 py-1.5 text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-500 rounded-lg inline-flex items-center gap-1.5"
+                      className="px-3 py-1.5 text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-500 rounded-full inline-flex items-center gap-1.5"
                     >
                       <span>Sesuaikan {checkedRollIds.length} Roll</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -736,7 +736,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                                       [item.roll.id]: e.target.value
                                     }))
                                   }
-                                  className="w-28 px-2.5 py-1.5 text-right font-mono tabular-nums bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                                  className="w-28 px-2.5 py-1.5 text-right font-mono tabular-nums bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                                 />
                                 <span className="text-slate-500 dark:text-slate-400">m</span>
                                 <button
@@ -747,7 +747,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                                       [item.roll.id]: '0'
                                     }))
                                   }
-                                  className="px-2 py-1.5 text-[11px] font-medium border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                  className="px-2 py-1.5 text-[11px] font-medium border border-slate-200 dark:border-slate-700 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                                 >
                                   Habis (0m)
                                 </button>
@@ -769,7 +769,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                             value={adjustReason}
                             onChange={(e) => setAdjustReason(e.target.value)}
                             placeholder="Contoh: Penarikan kabel bersama dari 2 roll di cluster utara"
-                            className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                            className="w-full px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                           />
                         </div>
                         <div>
@@ -782,7 +782,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                             value={confirmWord}
                             onChange={(e) => setConfirmWord(e.target.value)}
                             placeholder="approve"
-                            className="w-full px-3 py-2 font-mono bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100"
+                            className="w-full px-4 py-2 font-mono bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                           />
                         </div>
                       </div>
@@ -797,7 +797,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setActiveTab('rolls')}
-                          className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg"
+                          className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full"
                         >
                           Batal
                         </button>
@@ -810,7 +810,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                             adjustReason.trim().length < 3 ||
                             confirmWord.trim().toLowerCase() !== 'approve'
                           }
-                          className="px-4 py-2 text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-500 rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
+                          className="px-4 py-2 text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-500 rounded-full inline-flex items-center gap-1.5 disabled:opacity-50"
                         >
                           {submittingAdjust ? (
                             <RefreshCw className="w-3.5 h-3.5 animate-spin" />

@@ -215,7 +215,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                   <button
                     type="button"
                     onClick={() => (isCameraActive ? stopCamera() : void startCamera())}
-                    className={`min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors ${
+                    className={`min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors ${
                       isCameraActive
                         ? 'bg-rose-600 text-white border-rose-600'
                         : 'bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-600'

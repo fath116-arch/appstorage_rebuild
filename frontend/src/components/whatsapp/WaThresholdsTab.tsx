@@ -47,7 +47,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
     });
 
     if (res.success) {
-      showToast(`Ambang khusus produk (${editingItem.produkNama}) berhasil disimpan!`, 'success');
+      showToast(`Ambang khusus produk (${editingItem.produkNama}) berhasil disimpan.`, 'success');
       setEditingItem(null);
       onRefresh();
     } else {
@@ -86,11 +86,11 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
             placeholder="Cari produk / kode..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="py-1.5 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+            className="py-1.5 px-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-xs"
           />
           <button
             onClick={() => setFilterWatchlistOnly(!filterWatchlistOnly)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
               filterWatchlistOnly
                 ? 'bg-emerald-600 text-white border-emerald-600'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -219,7 +219,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
       {/* Modal Edit Ambang Khusus */}
       {editingItem && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60">
-          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 w-full max-w-md shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-slate-800 rounded-[1.75rem] border border-slate-200 dark:border-slate-700 p-5 w-full max-w-md shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-2">
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">
                 Atur Ambang Khusus: {editingItem.produkNama}
@@ -243,7 +243,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                 <input
                   type="number"
                   min="1"
-                  placeholder="Kosongkan untuk pakai global"
+                  placeholder="Kosongkan untuk memakai pengaturan global"
                   value={customLowStock}
                   onChange={e => setCustomLowStock(e.target.value === '' ? '' : Number(e.target.value))}
                   className="w-full py-1.5 px-3 bg-slate-50 dark:bg-slate-900 border rounded"
@@ -257,7 +257,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                 <input
                   type="number"
                   min="1"
-                  placeholder="Kosongkan untuk pakai global"
+                  placeholder="Kosongkan untuk memakai pengaturan global"
                   value={customEarlyWarning}
                   onChange={e => setCustomEarlyWarning(e.target.value === '' ? '' : Number(e.target.value))}
                   className="w-full py-1.5 px-3 bg-slate-50 dark:bg-slate-900 border rounded"

@@ -3,6 +3,7 @@
  * FieldOps IT - Login Terpusat (Pembuatan Akun dari Dalam Web / CLI Server)
  */
 
+import { motion, useReducedMotion } from 'motion/react';
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
@@ -71,7 +72,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             setMode('login');
           }, 2500);
         } else {
-          setErrorMsg(result.message || 'Gagal memperbarui kata sandi.');
+          setErrorMsg(result.message || 'Kata sandi belum bisa diperbarui. Coba lagi.');
         }
       }
     } catch (err: any) {
@@ -81,29 +82,36 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     }
   };
 
+  const reduceMotion = useReducedMotion();
+
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-8 space-y-6">
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[1.75rem] shadow-[var(--shadow-card)] p-8 space-y-6"
+      >
         {/* Header Branding */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/60 shadow-md p-2 mb-1 overflow-hidden">
+          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/60 shadow-md p-3 mb-1 overflow-hidden">
             <img
               src="/logo.webp"
               alt="FieldOps IT Icon"
               className="w-full h-full object-contain"
             />
           </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50 font-display">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50 font-display">
             FieldOps IT
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            Sistem Inventarisasi Data Barang &amp; Manajemen IT Lapangan
+            Manajemen Inventaris Barang Lapangan
           </p>
         </div>
 
         {/* Forgot mode banner */}
         {mode === 'forgot' && (
-          <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs flex items-center justify-between">
+          <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl text-xs flex items-center justify-between">
             <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-semibold">
               <KeyRound className="w-4 h-4 text-amber-500" />
               <span>Reset / Pemulihan Kata Sandi</span>
@@ -125,7 +133,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
         {/* Error Alert */}
         {errorMsg && (
-          <div className="flex items-start gap-3 p-3.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs animate-in fade-in">
+          <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs animate-in fade-in">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
@@ -133,7 +141,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
         {/* Success Alert */}
         {successMsg && (
-          <div className="flex items-start gap-3 p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs animate-in fade-in">
+          <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs animate-in fade-in">
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{successMsg}</span>
           </div>
@@ -153,7 +161,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Masukkan username..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
+                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
               />
             </div>
           </div>
@@ -169,8 +177,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Contoh: budi@fieldops.local (Opsional)"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
+                  placeholder="Contoh: nama@perusahaan.com (opsional)"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -203,7 +211,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={mode === 'forgot' ? 'Masukkan kata sandi baru...' : 'Masukkan kata sandi...'}
-                className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
+                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
               />
             </div>
           </div>
@@ -221,7 +229,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Ulangi kata sandi baru..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -230,7 +238,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm mt-3"
+            className="w-full py-3 px-4 rounded-full shadow-sm bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm mt-3"
           >
             {isLoading ? (
               <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
@@ -251,13 +259,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
         {/* Footer Security Notice */}
         <div className="border-t border-slate-200 dark:border-slate-800/80 pt-4 text-center space-y-1.5">
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Pembuatan akun hanya tersedia dari dalam aplikasi oleh Admin/Developer atau melalui terminal server (<code className="font-mono text-[10px]">npm run setup:admin</code>).
+            Akun dibuat oleh Admin. Hubungi administrator jika Anda belum memiliki akun.
           </p>
-          <p className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
-            Sistem Inventarisasi Data Barang · FieldOps IT
-          </p>
+          <p className="text-[10px] text-slate-400 dark:text-slate-500">FieldOps IT</p>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

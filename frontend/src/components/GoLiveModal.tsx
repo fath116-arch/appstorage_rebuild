@@ -77,7 +77,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 transition-colors">
+      <div className="bg-white dark:bg-slate-800 rounded-[1.75rem] shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 transition-colors">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-900 text-white">
           <div className="flex items-center gap-3">
@@ -87,7 +87,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold">
-                  Protokol Uji Go-Live, Cloudflare Tunnel & Keamanan v{APP_VERSION}
+                  Panduan Peluncuran, Akses Jarak Jauh & Keamanan v{APP_VERSION}
                 </h2>
                 <span className="font-mono text-[10px] font-bold bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 px-2 py-0.5 rounded">
                   v{APP_VERSION}
@@ -100,7 +100,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-lg"
+            className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-full"
           >
             <X className="w-5 h-5" />
           </button>
@@ -111,7 +111,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
           <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
             <button
               onClick={() => setActiveTabSection('checklist')}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
                 activeTabSection === 'checklist' 
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs' 
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -121,7 +121,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
             </button>
             <button
               onClick={() => setActiveTabSection('cloudflare')}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
                 activeTabSection === 'cloudflare' 
                   ? 'bg-white dark:bg-slate-800 text-teal-800 dark:text-teal-300 font-bold shadow-xs' 
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -131,7 +131,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
             </button>
             <button
               onClick={() => setActiveTabSection('deployment')}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
                 activeTabSection === 'deployment' 
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs' 
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -141,7 +141,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
             </button>
             <button
               onClick={() => setActiveTabSection('changelog')}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
                 activeTabSection === 'changelog' 
                   ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 font-bold shadow-xs' 
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -151,7 +151,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
             </button>
             <button
               onClick={() => setActiveTabSection('architecture')}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
                 activeTabSection === 'architecture' 
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs' 
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -413,7 +413,7 @@ cloudflared tunnel run --config /path/to/config.yml
                 <ol className="list-decimal list-inside space-y-1.5 text-[11px] leading-relaxed">
                   <li>Jalankan aplikasi di komputer lokal: <code>npm run dev</code> (port 3000).</li>
                   <li>Jalankan Cloudflare Tunnel: <code>cloudflared tunnel run NAMA_TUNNEL</code> atau <code>cloudflared tunnel --url http://localhost:3000</code>.</li>
-                  <li>Salin URL HTTPS publik yang dihasilkan (misal <code>https://inventori-it.domain-anda.com</code>) atau bagikan QR Code ke smartphone teknisi.</li>
+                  <li>Salin URL HTTPS publik yang dihasilkan (contoh <code>https://inventori-it.domain-anda.com</code>) atau bagikan QR Code ke smartphone teknisi.</li>
                   <li>Teknisi lapangan dapat langsung membuka browser HP, login dengan role masing-masing, dan melakukan pencatatan barang secara real-time.</li>
                 </ol>
               </div>
@@ -447,7 +447,7 @@ cloudflared tunnel run --config /path/to/config.yml
                     <code>cp .env.example .env</code> <span className="text-slate-400 dark:text-slate-500 font-sans text-[10px]">(macOS / Linux / Git Bash)</span>
                   </div>
                   <div className="p-2 bg-white dark:bg-slate-900 rounded border border-amber-200 dark:border-amber-800/80 text-slate-800 dark:text-slate-200">
-                    <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px] block font-semibold mb-0.5">2. Menjalankan salinan port berbeda (misal 3001):</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px] block font-semibold mb-0.5">2. Menjalankan salinan port berbeda (contoh 3001):</span>
                     <code>npm run dev -- --port=3001</code>
                   </div>
                 </div>
@@ -599,7 +599,7 @@ npm run build
           </span>
           <button
             onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-lg shadow-xs"
+            className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-full shadow-xs"
           >
             Tutup & Lanjutkan Pengujian
           </button>

@@ -1,0 +1,167 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useEffect } from 'react';
+import { motion, useReducedMotion, useSpring, useTransform, type MotionStyle } from 'motion/react';
+import type { LucideIcon } from 'lucide-react';
+
+export interface MobileNavTabItem<TId extends string> {
+  kind: 'tab';
+  id: TId;
+  icon: LucideIcon;
+  mobileLabel: string;
+}
+
+/** Tombol aksi (bukan halaman), mis. menu Input & Scan di tengah bar. */
+export interface MobileNavActionItem {
+  kind: 'action';
+  key: string;
+  icon: LucideIcon;
+  ariaLabel: string;
+  onClick: () => void;
+}
+
+export type MobileNavItem<TId extends string> = MobileNavTabItem<TId> | MobileNavActionItem;
+
+interface MobileBottomNavProps<TId extends string> {
+  items: MobileNavItem<TId>[];
+  activeTab: TId;
+  lowOrOutCount: number;
+  onSelectTab: (id: TId, e: React.MouseEvent<HTMLElement>) => void;
+}
+
+/**
+ * Bar navigasi bawah mobile (floating) dengan notch yang mengikuti tab aktif.
+ * Satu spring Motion menggerakkan lekukan di bar dan lingkaran ikon sekaligus,
+ * jadi keduanya selalu sinkron dan tidak bergantung pada CSS @property.
+ */
+export function MobileBottomNav<TId extends string>({
+  items,
+  activeTab,
+  lowOrOutCount,
+  onSelectTab,
+}: MobileBottomNavProps<TId>) {
+  const reduceMotion = useReducedMotion();
+
+  const activeIndex = items.findIndex((item) => item.kind === 'tab' && item.id === activeTab);
+  const hasActive = activeIndex >= 0;
+  const activeItem = hasActive ? items[activeIndex] : null;
+  const ActiveIcon = activeItem ? activeItem.icon : null;
+  // Posisi tengah slot aktif dalam persen lebar bar (tombol aksi ikut dihitung sebagai slot).
+  const targetX = hasActive ? ((activeIndex + 0.5) / items.length) * 100 : 50;
+
+  const x = useSpring(targetX, { stiffness: 320, damping: 30, mass: 0.9 });
+  useEffect(() => {
+    if (reduceMotion) x.jump(targetX);
+    else x.set(targetX);
+  }, [targetX, reduceMotion, x]);
+
+  const left = useTransform(x, (v) => `${v}%`);
+
+  return (
+    <nav
+      className="md:hidden fixed left-3 right-3 z-40 no-print"
+      style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
+      aria-label="Navigasi Bawah Smartphone"
+    >
+      <div className="relative h-16 drop-shadow-[0_12px_20px_rgba(15,23,42,0.18)] dark:drop-shadow-[0_12px_20px_rgba(0,0,0,0.55)]">
+        {/* Latar bar dengan lekukan (notch) di belakang tab aktif */}
+        <motion.div
+          className="ui-notch-bg absolute inset-0 rounded-[1.75rem] bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+          data-notch={hasActive ? 'on' : 'off'}
+          style={{ '--nx': left } as MotionStyle}
+        />
+
+        {/* Lingkaran ikon aktif yang naik ke atas notch */}
+        <motion.div
+          className="absolute top-0 -mt-[22px] w-12 h-12 rounded-full flex items-center justify-center text-white bg-slate-900 dark:bg-emerald-600 shadow-lg"
+          style={{ left, x: '-50%' }}
+          initial={false}
+          animate={{ scale: hasActive ? 1 : 0.4, opacity: hasActive ? 1 : 0 }}
+          transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 26 }}
+          aria-hidden="true"
+        >
+          {ActiveIcon && (
+            <motion.span
+              key={activeTab}
+              className="flex items-center justify-center"
+              initial={reduceMotion ? false : { opacity: 0, y: 6, scale: 0.6 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 24 }}
+            >
+              <ActiveIcon className="w-5 h-5" />
+            </motion.span>
+          )}
+          {String(activeTab) === 'catalog' && lowOrOutCount > 0 && (
+            <span className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-slate-900"></span>
+          )}
+        </motion.div>
+
+        {/* Tombol-tombol tab */}
+        <div className="relative h-full flex items-stretch">
+          {items.map((item) => {
+            const Icon = item.icon;
+
+            if (item.kind === 'action') {
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={item.onClick}
+                  aria-label={item.ariaLabel}
+                  title={item.ariaLabel}
+                  className="flex-1 flex items-center justify-center"
+                >
+                  <span className="w-11 h-11 rounded-full bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center shadow-md active:scale-95 transition-transform">
+                    <Icon className="w-5 h-5" />
+                  </span>
+                </button>
+              );
+            }
+
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={(e) => onSelectTab(item.id, e)}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={item.mobileLabel}
+                title={item.mobileLabel}
+                className={`relative flex-1 flex items-center justify-center transition-colors ${
+                  isActive
+                    ? 'text-slate-900 dark:text-white'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                {/* Ikon tab tidak aktif; pada tab aktif ikon pindah ke lingkaran di atas notch */}
+                <span
+                  className={`relative transition-all duration-300 ${
+                    isActive ? 'opacity-0 -translate-y-3 scale-75' : 'opacity-100 translate-y-0 scale-100'
+                  }`}
+                >
+                  <Icon className="w-[22px] h-[22px] text-slate-400 dark:text-slate-500" />
+                  {String(item.id) === 'catalog' && lowOrOutCount > 0 && !isActive && (
+                    <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-amber-500"></span>
+                  )}
+                </span>
+
+                {/* Nama menu hanya tampil untuk tab aktif, di bawah notch */}
+                <span
+                  aria-hidden="true"
+                  className={`absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-bold leading-none transition-all duration-300 pointer-events-none ${
+                    isActive ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
+                  }`}
+                >
+                  {item.mobileLabel}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </nav>
+  );
+}

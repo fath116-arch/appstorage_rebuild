@@ -36,7 +36,7 @@ export const PWAInstallButton: React.FC = () => {
         {isInstallable && (
           <button
             onClick={install}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 shadow-sm transition-all animate-pulse"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 shadow-sm transition-all animate-pulse"
             title="Pasang FieldOps IT di HP / PC sebagai Aplikasi PWA Native"
           >
             <Download className="w-3.5 h-3.5" />
@@ -48,7 +48,7 @@ export const PWAInstallButton: React.FC = () => {
         {isIOS && !isInstalled && (
           <button
             onClick={() => setShowIOSGuide(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             <Smartphone className="w-3.5 h-3.5 text-blue-500" />
             <span className="hidden sm:inline">Install iOS</span>
@@ -59,7 +59,7 @@ export const PWAInstallButton: React.FC = () => {
       {/* iOS Modal Guide */}
       {showIOSGuide && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 max-w-sm w-full border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-slate-800 rounded-[1.75rem] p-5 max-w-sm w-full border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                 <Smartphone className="w-4 h-4 text-blue-500" />

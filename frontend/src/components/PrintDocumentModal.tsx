@@ -65,7 +65,7 @@ export const PrintDocumentModal: React.FC<PrintDocumentModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-      <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95">
+      <div className="bg-white rounded-[1.75rem] shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95">
         {/* Modal bar */}
         <div className="no-print px-5 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <span className="font-bold text-xs text-slate-700">
@@ -74,7 +74,7 @@ export const PrintDocumentModal: React.FC<PrintDocumentModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-md flex items-center gap-1.5 shadow-xs"
+              className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-full flex items-center gap-1.5 shadow-xs"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Cetak Sekarang</span>

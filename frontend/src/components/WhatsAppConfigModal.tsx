@@ -118,7 +118,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
       setThresholdMatrix(thresh);
       setLogs(lg);
     } catch {
-      showToast('Gagal memuat data konfigurasi WhatsApp.', 'error');
+      showToast('Pengaturan WhatsApp belum bisa dimuat. Muat ulang halaman.', 'error');
     } finally {
       setLoading(false);
     }
@@ -135,12 +135,12 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
   const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) {
-      showToast('Anda tidak memiliki hak akses untuk mengubah pengaturan.', 'error');
+      showToast('Anda belum punya izin untuk mengubah pengaturan ini.', 'error');
       return;
     }
 
     if (config.cooldownMinutes < 1) {
-      showToast('Jeda antar alert (cooldown) minimal 1 menit dan tidak boleh 0.', 'error');
+      showToast('Jeda antar peringatan minimal 1 menit.', 'error');
       return;
     }
 
@@ -181,8 +181,8 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
     if (res.success) {
       showToast(
         canManageCredentials
-          ? 'Konfigurasi WhatsApp Alert, 4 slot penerima, & Gateway ganda berhasil disimpan!'
-          : 'Konfigurasi WhatsApp Alert & 4 slot penerima berhasil disimpan!',
+          ? 'Konfigurasi WhatsApp Alert, 4 slot penerima, & Gateway ganda berhasil disimpan.'
+          : 'Konfigurasi WhatsApp Alert & 4 slot penerima berhasil disimpan.',
         'success'
       );
       loadData();
@@ -235,7 +235,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
     setLoading(false);
 
     if (res.sent) {
-      showToast(res.message || 'Ringkasan alert berhasil dikirim!', 'success');
+      showToast(res.message || 'Ringkasan alert berhasil dikirim.', 'success');
       loadData();
     } else if (res.inCooldown) {
       showToast(res.message || 'Jeda pengiriman 15 menit masih aktif.', 'warning');
@@ -246,7 +246,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
   const cardContent = (
     <div className={embedded
-      ? 'bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 w-full flex flex-col overflow-hidden'
+      ? 'bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 w-full flex flex-col overflow-hidden'
       : 'bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95'
     }>
 
@@ -269,7 +269,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
         {!embedded && (
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -373,7 +373,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg hover:bg-slate-100"
+            className="px-4 py-1.5 font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-full hover:bg-slate-100"
           >
             Tutup
           </button>

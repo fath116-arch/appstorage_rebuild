@@ -82,10 +82,13 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
             <button
               key={opt.id}
               type="button"
-              onClick={() => setThemeMode(opt.id)}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setThemeMode(opt.id, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+              }}
               title={isCompact ? undefined : opt.title}
               className={`flex items-center justify-center transition-all ${
-                isCompact ? 'py-0.5 px-1.5 rounded gap-1' : 'py-1 px-2 rounded-lg gap-1.5'
+                isCompact ? 'py-0.5 px-1.5 rounded gap-1' : 'py-1 px-2 rounded-full gap-1.5'
               } ${
                 isActive
                   ? isCompact

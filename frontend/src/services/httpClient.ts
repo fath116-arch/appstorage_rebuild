@@ -60,11 +60,16 @@ export async function requestJson<T = Record<string, unknown>>(
     ? { 'Content-Type': 'application/json', ...customHeaders }
     : getAuthHeaders(customHeaders);
 
-  const res = await fetch(url, {
-    ...rest,
-    headers,
-    credentials
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...rest,
+      headers,
+      credentials
+    });
+  } catch {
+    throw new Error('Tidak bisa terhubung ke server. Periksa koneksi internet Anda, lalu coba lagi.');
+  }
 
   const data = (await res.json().catch(() => ({}))) as T;
   return { ok: res.ok, status: res.status, data };
@@ -73,11 +78,21 @@ export async function requestJson<T = Record<string, unknown>>(
 export async function apiFetch<T = Record<string, unknown>>(
   url: string,
   options: RequestJsonOptions = {},
-  fallbackError: string = 'Permintaan ke server gagal.'
+  fallbackError: string = 'Permintaan ke server belum berhasil. Coba lagi.'
 ): Promise<T> {
-  const { ok, data } = await requestJson<T & { message?: string }>(url, options);
+  const { ok, status, data } = await requestJson<T & { message?: string }>(url, options);
   if (!ok) {
-    throw new Error(data?.message || fallbackError);
+    // Pesan dari server selalu didahulukan; bila tidak ada, pakai pesan sesuai status.
+    throw new Error(data?.message || messageForStatus(status, fallbackError));
   }
   return data;
+}
+
+/** Pesan bawaan yang mudah dipahami untuk status HTTP umum. */
+function messageForStatus(status: number, fallback: string): string {
+  if (status === 401) return 'Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan.';
+  if (status === 403) return 'Anda belum punya izin untuk tindakan ini. Hubungi admin bila perlu.';
+  if (status === 429) return 'Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.';
+  if (status >= 500) return `${fallback} Server sedang bermasalah, coba lagi beberapa saat lagi.`;
+  return fallback;
 }

@@ -219,7 +219,7 @@ export class WhatsAppService {
     } catch (err: unknown) {
       return {
         success: false,
-        message: getErrorMessage(err, 'Gagal menyimpan ambang khusus.')
+        message: getErrorMessage(err, 'Ambang khusus belum bisa disimpan. Coba lagi.')
       };
     }
   }

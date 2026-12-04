@@ -50,7 +50,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
       if (res.success) {
         setFormMsg({
           type: 'success',
-          text: `Akun "${newUsername}" (${getRoleDisplayLabel(newRole)}) berhasil dibuat langsung AKTIF!`
+          text: `Akun "${newUsername}" (${getRoleDisplayLabel(newRole)}) berhasil dibuat langsung AKTIF.`
         });
         setNewUsername('');
         setNewName('');
@@ -58,7 +58,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
         setNewPassword('');
         onUserCreated();
       } else {
-        setFormMsg({ type: 'error', text: res.message || 'Gagal membuat akun.' });
+        setFormMsg({ type: 'error', text: res.message || 'Akun belum bisa dibuat. Coba lagi.' });
       }
     } catch (err: unknown) {
       setFormMsg({ type: 'error', text: getErrorMessage(err, 'Gagal menghubungi server.') });
@@ -101,7 +101,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
           value={newUsername}
           onChange={(e) => setNewUsername(e.target.value)}
           placeholder="Contoh: budi"
-          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
@@ -114,7 +114,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Contoh: Budi Santoso"
-          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
@@ -126,8 +126,8 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
           type="email"
           value={newEmail}
           onChange={(e) => setNewEmail(e.target.value)}
-          placeholder="Contoh: budi@fieldops.local"
-          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          placeholder="Contoh: nama@perusahaan.com"
+          className="w-full px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
@@ -138,7 +138,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
         <select
           value={newRole}
           onChange={(e) => setNewRole(e.target.value as CreatableRole)}
-          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         >
           {isDeveloper && (
             <option value="developer">Developer (Sistem Engineering, Atur Fitur Akun &amp; Gateway WA)</option>
@@ -157,8 +157,8 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
           required
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          placeholder="Masukkan kata sandi akun..."
-          className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          placeholder="Masukkan kata sandi"
+          className="w-full px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 

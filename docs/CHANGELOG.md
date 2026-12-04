@@ -6,6 +6,16 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ---
 
+## 🎨 [Belum dirilis] - Restyle UI (Kartu Bento & Pill), Animasi `motion`, Navbar Mobile Floating Notch, & UX Writing
+- **1. Sistem desain baru**: kartu putih solid bersudut besar, skala radius global lebih membulat, kontrol berbentuk pill, dan kit komponen bersama (`CardKit`, `Skeleton`, `CountUp`, `PageEnter`). Palet dan tata letak tidak berubah. Detail di `TEMA_DAN_DESAIN.md` bagian 0.
+- **2. Animasi memakai `motion`** (tanpa GSAP): muncul bertahap, angka berhitung, skeleton shimmer, layar pembuka, serta transisi lingkaran melebar untuk ganti tema dan pindah halaman. Seluruhnya menghormati `prefers-reduced-motion`.
+- **3. Navbar mobile floating notch** (`MobileBottomNav.tsx`): nama menu hanya tampil pada tab aktif; slot tengah tetap tombol **Input & Scan**.
+- **4. UX writing** (`UX_WRITING.md`): istilah baku, pesan validasi/galat yang menyebut langkah berikutnya, pesan jaringan dan status server terpusat, serta keadaan kosong yang menjelaskan cara memulai.
+- **5. Dokumentasi komponen & animasi**: `UI_ANIMASI.md` (Desktop/Mobile, per layar).
+- **6. Catatan verifikasi**: perubahan ini belum dijalankan lewat `npm run build`, lint, atau test; jalankan sebelum rilis.
+
+---
+
 ## 🚀 [v1.4.0] - Penghapusan Total Tipe Varian, Dropdown 3 Kartu Kondisi & Layar Stok 3-Tab Produk, Satuan Roll vs Meter Kabel Konsisten, & Startup Database Bersih + Demo Mode - 2026-12-03
 - **1. Penghapusan Total Fitur & Tabel `Tipe Varian` (`19_v140_remove_tipe_variant.sql`, `CatalogService`, `StockService`, `CableStockService`)**:
   - Menghapus tabel `tipe`, `tipe_nilai`, dan tabel historis `request` melalui migrasi `19_v140_remove_tipe_variant.sql`. Hierarki inventori disederhanakan menjadi **`jenis` → `produk` → `item` / `stok_jumlah`** dengan atribut aturan ID & mode stok (`sumber_id`, `mode_stok`, `prefix_id`, `pola_id`, `roll_length_default`, `id_dikunci`) langsung di tabel `produk` serta `cable_produk_id` di tabel `transaksi`.

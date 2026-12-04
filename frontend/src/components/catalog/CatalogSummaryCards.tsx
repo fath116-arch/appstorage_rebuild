@@ -7,6 +7,8 @@
 import React from 'react';
 import { Package, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import { Produk } from '../../services/catalogApi';
+import { IconCircle, type Tone } from '../common/CardKit';
+import { CountUp } from '../common/CountUp';
 
 interface CatalogSummaryCardsProps {
   products: Produk[];
@@ -54,7 +56,7 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       sublabel: `${totalUnits.toLocaleString('id-ID')} total stok`,
       icon: Package,
       activeRing: 'border-slate-900 dark:border-emerald-500 bg-slate-50/80 dark:bg-slate-800/80',
-      iconColor: 'text-slate-700 dark:text-slate-300',
+      tone: 'dark' as Tone,
     },
     {
       id: 'aman' as const,
@@ -63,7 +65,7 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       sublabel: 'Di atas ambang batas',
       icon: CheckCircle2,
       activeRing: 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40',
-      iconColor: 'text-emerald-600 dark:text-emerald-400',
+      tone: 'emerald' as Tone,
     },
     {
       id: 'menipis' as const,
@@ -72,7 +74,7 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       sublabel: 'Mendekati ambang alert',
       icon: AlertTriangle,
       activeRing: 'border-amber-600 dark:border-amber-500 bg-amber-50/60 dark:bg-amber-950/40',
-      iconColor: 'text-amber-600 dark:text-amber-400',
+      tone: 'amber' as Tone,
     },
     {
       id: 'habis' as const,
@@ -81,12 +83,12 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       sublabel: 'Produk kosong (0 tersedia)',
       icon: XCircle,
       activeRing: 'border-rose-600 dark:border-rose-500 bg-rose-50/60 dark:bg-rose-950/40',
-      iconColor: 'text-rose-600 dark:text-rose-400',
+      tone: 'rose' as Tone,
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       {cards.map((card) => {
         const Icon = card.icon;
         const isActive = selectedStatus === card.id;
@@ -95,27 +97,27 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
           <button
             key={card.id}
             type="button"
+            data-anim-card
             onClick={() => onSelectStatus(card.id)}
-            className={`text-left p-3.5 rounded-xl border transition-all relative overflow-hidden flex flex-col justify-between ${
+            aria-pressed={isActive}
+            className={`text-left p-4 sm:p-5 rounded-[1.75rem] border transition-all flex flex-col justify-between gap-3 shadow-[var(--shadow-card)] ${
               isActive
-                ? `${card.activeRing} ring-1 ring-slate-900/10 dark:ring-emerald-500/30`
-                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50/50 dark:hover:bg-slate-800/40'
+                ? `${card.activeRing} ring-2 ring-slate-900/10 dark:ring-emerald-500/30`
+                : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 hover:-translate-y-0.5'
             }`}
           >
-            <div className="flex items-center justify-between w-full mb-2">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                {card.label}
-              </span>
-              <Icon className={`w-4 h-4 ${card.iconColor}`} />
+            <div className="flex items-center justify-between gap-2 w-full">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{card.label}</span>
+              <IconCircle tone={card.tone} size="sm">
+                <Icon className="w-4 h-4" />
+              </IconCircle>
             </div>
 
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
-                {card.count}
-              </span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                {card.sublabel}
-              </span>
+            <div>
+              <div className="text-3xl font-semibold font-display tabular-nums tracking-tight text-slate-900 dark:text-white">
+                <CountUp value={card.count} />
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{card.sublabel}</div>
             </div>
           </button>
         );

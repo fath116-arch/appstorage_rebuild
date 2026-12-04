@@ -40,7 +40,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
 
   if (!canViewReports && !canViewActivity) {
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-8 text-center">
+      <div className="glass p-8 text-center">
         <h2 className="text-base font-bold text-slate-900 dark:text-white">
           Akses Laporan &amp; Aktifitas Terbatas
         </h2>
@@ -77,7 +77,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
               role="tab"
               aria-selected={reportsSubTab === 'report'}
               onClick={() => setReportsSubTab('report')}
-              className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
                 reportsSubTab === 'report'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -94,7 +94,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
               role="tab"
               aria-selected={reportsSubTab === 'activity'}
               onClick={() => setReportsSubTab('activity')}
-              className={`min-h-[40px] px-4 py-2 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
                 reportsSubTab === 'activity'
                   ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
