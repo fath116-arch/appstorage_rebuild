@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import { useAuth } from '../context/AuthContext';
 import { api, UserProfile } from '../services/api';
 import { getRoleDisplayLabel, isDeveloperRole, isFeatureEnabled, normalizeRole } from '../utils/permissions';
@@ -292,75 +293,87 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         )}
 
         {/* Tab Navigation */}
-        <div className="px-6 pt-3 flex items-center gap-2 border-b border-slate-100 dark:border-slate-700/60 bg-white dark:bg-slate-800 overflow-x-auto">
-          <button
-            onClick={() => setActiveTab('matrix')}
-            className={`pb-2.5 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-              activeTab === 'matrix'
-                ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Matriks Hak Akses</span>
-          </button>
+        <div className="px-6 pt-3 border-b border-slate-100 dark:border-slate-700/60 bg-white dark:bg-slate-800">
+          <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Manajemen pengguna" className="flex items-center gap-2 overflow-x-auto">
+            <SlidingTab
+              role="tab"
+              ariaSelected={activeTab === 'matrix'}
+              active={activeTab === 'matrix'}
+              onClick={() => setActiveTab('matrix')}
+              className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+              activeClassName="text-emerald-600 dark:text-emerald-400"
+              inactiveClassName="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+              highlightClassName="bg-emerald-500"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>Matriks Hak Akses</span>
+            </SlidingTab>
 
-          {hasAdminAccess && (
-            <>
-              <button
-                onClick={() => setActiveTab('approvals')}
-                className={`pb-2.5 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                  activeTab === 'approvals'
-                    ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                <Clock className="w-4 h-4 text-amber-500" />
-                <span>Persetujuan Akun</span>
-                {pendingUsers.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
-                    {pendingUsers.length}
-                  </span>
-                )}
-              </button>
+            {hasAdminAccess && (
+              <>
+                <SlidingTab
+                  role="tab"
+                  ariaSelected={activeTab === 'approvals'}
+                  active={activeTab === 'approvals'}
+                  onClick={() => setActiveTab('approvals')}
+                  className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  activeClassName="text-emerald-600 dark:text-emerald-400"
+                  inactiveClassName="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  highlightClassName="bg-emerald-500"
+                >
+                  <Clock className="w-4 h-4 text-amber-500" />
+                  <span>Persetujuan Akun</span>
+                  {pendingUsers.length > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
+                      {pendingUsers.length}
+                    </span>
+                  )}
+                </SlidingTab>
 
-              <button
-                onClick={() => setActiveTab('users')}
-                className={`pb-2.5 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                  activeTab === 'users'
-                    ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                <span>Daftar Pengguna ({usersList.length})</span>
-              </button>
+                <SlidingTab
+                  role="tab"
+                  ariaSelected={activeTab === 'users'}
+                  active={activeTab === 'users'}
+                  onClick={() => setActiveTab('users')}
+                  className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  activeClassName="text-emerald-600 dark:text-emerald-400"
+                  inactiveClassName="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  highlightClassName="bg-emerald-500"
+                >
+                  <Users className="w-4 h-4" />
+                  <span>Daftar Pengguna ({usersList.length})</span>
+                </SlidingTab>
 
-              <button
-                onClick={() => setActiveTab('add')}
-                className={`pb-2.5 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                  activeTab === 'add'
-                    ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>+ Buat Akun Server</span>
-              </button>
+                <SlidingTab
+                  role="tab"
+                  ariaSelected={activeTab === 'add'}
+                  active={activeTab === 'add'}
+                  onClick={() => setActiveTab('add')}
+                  className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  activeClassName="text-emerald-600 dark:text-emerald-400"
+                  inactiveClassName="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  highlightClassName="bg-emerald-500"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span>+ Buat Akun Server</span>
+                </SlidingTab>
 
-              <button
-                onClick={() => setActiveTab('logs')}
-                className={`pb-2.5 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
-                  activeTab === 'logs'
-                    ? 'border-emerald-500 text-emerald-600 dark:text-emerald-400'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                }`}
-              >
-                <Activity className="w-4 h-4" />
-                <span>Log Aktivitas User</span>
-              </button>
-            </>
-          )}
+                <SlidingTab
+                  role="tab"
+                  ariaSelected={activeTab === 'logs'}
+                  active={activeTab === 'logs'}
+                  onClick={() => setActiveTab('logs')}
+                  className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  activeClassName="text-emerald-600 dark:text-emerald-400"
+                  inactiveClassName="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  highlightClassName="bg-emerald-500"
+                >
+                  <Activity className="w-4 h-4" />
+                  <span>Log Aktivitas User</span>
+                </SlidingTab>
+              </>
+            )}
+          </SlidingTabsTrack>
         </div>
 
         {/* Content Body */}

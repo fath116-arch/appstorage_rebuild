@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { TabSlideView } from './common/TabSlideView';
 import {
   FileText,
   ArrowLeftRight,
@@ -23,6 +24,8 @@ import { TransactionHistory, type TransactionHistoryHandle } from './Transaction
 import {
   HeroSegmentedButton,
   HeroSegmentedTrack,
+  HeroTab,
+  HeroTabsTrack,
   PageHeroCard
 } from './common/CardKit';
 import type { CanonicalTransactionView } from '../services/activityApi';
@@ -116,35 +119,30 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
             : 'Catatan mutasi terpusat lengkap dengan identitas pelaku (actor), pencatat (recorded-by), dan koreksi audit non-destruktif.'
         }
         tabs={
-          <HeroSegmentedTrack role="tablist" ariaLabel="Sub-menu Laporan dan Aktifitas">
+          <HeroTabsTrack ariaLabel="Sub-menu Laporan dan Aktifitas">
             {canViewReports && (
-              <HeroSegmentedButton
-                role="tab"
-                ariaSelected={reportsSubTab === 'report'}
+              <HeroTab
                 active={reportsSubTab === 'report'}
                 onClick={() => setReportsSubTab('report')}
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>Laporan</span>
-              </HeroSegmentedButton>
+              </HeroTab>
             )}
 
             {canViewActivity && (
-              <HeroSegmentedButton
-                role="tab"
-                ariaSelected={reportsSubTab === 'activity'}
+              <HeroTab
                 active={reportsSubTab === 'activity'}
                 onClick={() => setReportsSubTab('activity')}
               >
                 <ArrowLeftRight className="w-3.5 h-3.5" />
                 <span>Log Aktifitas</span>
-              </HeroSegmentedButton>
+              </HeroTab>
             )}
-          </HeroSegmentedTrack>
+          </HeroTabsTrack>
         }
-        actions={
+        filters={
           isReportTab ? (
-            <>
               <HeroSegmentedTrack ariaLabel="Pilih periode laporan">
                 <HeroSegmentedButton
                   active={selectedWeek === 'current'}
@@ -165,7 +163,11 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                   Semua
                 </HeroSegmentedButton>
               </HeroSegmentedTrack>
-
+          ) : undefined
+        }
+        actions={
+          isReportTab ? (
+            <>
               <button
                 type="button"
                 onClick={() => reportRef.current?.refresh()}
@@ -241,6 +243,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
         }
       />
 
+      <TabSlideView tabKey={reportsSubTab} order={['report', 'activity']}>
       {/* Tab Content Panel */}
       {reportsSubTab === 'report' && canViewReports && (
         <WeeklyReport
@@ -258,6 +261,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
           onPrintTransaction={onPrintTransaction}
         />
       )}
+      </TabSlideView>
     </div>
   );
 };

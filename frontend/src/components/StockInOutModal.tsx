@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import {
   X,
   ArrowUpRight,
@@ -831,30 +832,31 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
                 <div>
                   <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Cara Pengeluaran</label>
-                  <div className="grid grid-cols-2 gap-1 p-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                    <button
-                      type="button"
+                  <SlidingTabsTrack
+                    ariaLabel="Cara pengeluaran kabel"
+                    className="grid grid-cols-2 gap-1 p-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                  >
+                    <SlidingTab
+                      active={cableOutMode === 'meter_fifo'}
+                      ariaPressed={cableOutMode === 'meter_fifo'}
                       onClick={() => setCableOutMode('meter_fifo')}
-                      className={`py-1 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                        cableOutMode === 'meter_fifo'
-                          ? 'bg-slate-900 dark:bg-emerald-600 text-white'
-                          : 'text-slate-600 dark:text-slate-300'
-                      }`}
+                      className="py-1 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap"
+                      activeClassName="text-white"
+                      inactiveClassName="text-slate-600 dark:text-slate-300"
                     >
                       Meter FIFO
-                    </button>
-                    <button
-                      type="button"
+                    </SlidingTab>
+                    <SlidingTab
+                      active={cableOutMode === 'roll_utuh'}
+                      ariaPressed={cableOutMode === 'roll_utuh'}
                       onClick={() => setCableOutMode('roll_utuh')}
-                      className={`py-1 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
-                        cableOutMode === 'roll_utuh'
-                          ? 'bg-slate-900 dark:bg-emerald-600 text-white'
-                          : 'text-slate-600 dark:text-slate-300'
-                      }`}
+                      className="py-1 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap"
+                      activeClassName="text-white"
+                      inactiveClassName="text-slate-600 dark:text-slate-300"
                     >
                       Roll Utuh
-                    </button>
-                  </div>
+                    </SlidingTab>
+                  </SlidingTabsTrack>
                 </div>
 
                 <div className="flex items-center gap-1.5">

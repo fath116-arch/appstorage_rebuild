@@ -4,6 +4,9 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { TabSlideView } from './common/TabSlideView';
+import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
+import { HeroTab, HeroTabsTrack, PageHeroCard } from './common/CardKit';
 import { useInventory } from '../context/InventoryContext';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -1033,50 +1036,41 @@ $data = json_decode($response, true);
 
   return (
     <div className="space-y-6">
-      <div className="glass p-5 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium flex-wrap">
-              <span>Integrasi Eksternal</span>
-              <span aria-hidden="true">·</span>
-              <span>REST API &amp; Webhook Gateway</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono text-slate-600 dark:text-slate-300">Idempotent &amp; Rate-Limited</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">v{APP_VERSION}</span>
-            </div>
-            <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight mt-1">
-              Koneksi Sistem Tiket Eksternal &amp; API Gateway
-            </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-3xl">
-              Sambungkan aplikasi ke helpdesk atau web eksternal untuk membaca stok beserta Serial Number opsional, memotong stok per Storage Box secara idempoten, serta mengembalikan stok saat tiket dibatalkan.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-full text-xs font-medium self-start md:self-auto shrink-0 flex-wrap">
+      <PageHeroCard
+        eyebrow={
+          <>
+            <span>Integrasi Eksternal</span>
+            <span aria-hidden="true">·</span>
+            <span>REST API &amp; Webhook Gateway</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono text-slate-600 dark:text-slate-300">Idempotent &amp; Rate-Limited</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">v{APP_VERSION}</span>
+          </>
+        }
+        title="Koneksi Sistem Tiket Eksternal & API Gateway"
+        subtitle="Sambungkan aplikasi ke helpdesk atau web eksternal untuk membaca stok beserta Serial Number opsional, memotong stok per Storage Box secara idempoten, serta mengembalikan stok saat tiket dibatalkan."
+        tabs={
+          <HeroTabsTrack ariaLabel="Menu integrasi tiket">
             {([
               { id: 'simulator', label: 'Simulasi Langsung' },
               { id: 'keys', label: `API Keys (${apiKeys.length})` },
               { id: 'docs', label: 'Dokumentasi API' },
               { id: 'logs', label: `Log Aktivitas (${logsTotal})` },
             ] as const).map(tab => (
-              <button
+              <HeroTab
                 key={tab.id}
-                type="button"
+                active={integrationTab === tab.id}
                 onClick={() => setIntegrationTab(tab.id)}
-                className={`px-3 py-1.5 rounded-full transition-colors whitespace-nowrap ${
-                  integrationTab === tab.id
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
               >
                 {tab.label}
-              </button>
+              </HeroTab>
             ))}
-          </div>
-        </div>
-      </div>
+          </HeroTabsTrack>
+        }
+      />
 
+      <TabSlideView tabKey={integrationTab} order={['simulator', 'keys', 'docs', 'logs']}>
       {/* TAB 1: SIMULATOR */}
       {integrationTab === 'simulator' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1095,30 +1089,32 @@ $data = json_decode($response, true);
                 </p>
               </div>
 
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-full text-xs shrink-0 self-start sm:self-auto">
-                <button
-                  type="button"
+              <SlidingTabsTrack
+                ariaLabel="Mode simulasi"
+                highlightClassName="bg-white dark:bg-slate-800 shadow-xs"
+                className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-full text-xs shrink-0 self-start sm:self-auto"
+              >
+                <SlidingTab
+                  active={simMode === 'consume'}
+                  ariaPressed={simMode === 'consume'}
                   onClick={() => setSimMode('consume')}
-                  className={`px-2.5 py-1 rounded-full font-medium whitespace-nowrap transition-colors ${
-                    simMode === 'consume'
-                      ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-2xs font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
+                  className="px-2.5 py-1 rounded-full font-medium whitespace-nowrap"
+                  activeClassName="text-slate-900 dark:text-slate-100 font-semibold"
+                  inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 >
                   Potong Stok
-                </button>
-                <button
-                  type="button"
+                </SlidingTab>
+                <SlidingTab
+                  active={simMode === 'refund'}
+                  ariaPressed={simMode === 'refund'}
                   onClick={() => setSimMode('refund')}
-                  className={`px-2.5 py-1 rounded-full font-medium whitespace-nowrap transition-colors ${
-                    simMode === 'refund'
-                      ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-2xs font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
+                  className="px-2.5 py-1 rounded-full font-medium whitespace-nowrap"
+                  activeClassName="text-slate-900 dark:text-slate-100 font-semibold"
+                  inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 >
                   Kembalikan Stok
-                </button>
-              </div>
+                </SlidingTab>
+              </SlidingTabsTrack>
             </div>
 
             <form onSubmit={handleRunSimulation} className="space-y-4 text-xs">
@@ -2366,6 +2362,7 @@ $data = json_decode($response, true);
           </div>
         </div>
       )}
+      </TabSlideView>
     </div>
   );
 };

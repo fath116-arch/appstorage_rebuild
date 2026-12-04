@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
 import {
   X,
   RefreshCw,
@@ -362,36 +363,36 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
 
         {/* Navigation Tabs */}
         <div className="px-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-6">
-            <button
-              type="button"
+          <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Tampilan roll kabel" highlightClassName="bg-cyan-600 dark:bg-cyan-400" className="flex items-center gap-6">
+            <SlidingTab
+              role="tab"
+              ariaSelected={activeTab === 'rolls'}
+              active={activeTab === 'rolls'}
               onClick={() => setActiveTab('rolls')}
-              className={`py-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-                activeTab === 'rolls'
-                  ? 'border-cyan-600 text-cyan-700 dark:text-cyan-400 dark:border-cyan-400'
-                  : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-              }`}
+              className="py-3 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
+              activeClassName="text-cyan-700 dark:text-cyan-400"
+              inactiveClassName="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
             >
               <Ruler className="w-3.5 h-3.5" />
               <span>Daftar Roll ({rolls.length})</span>
-            </button>
+            </SlidingTab>
             {canManage && (
-              <button
-                type="button"
+              <SlidingTab
+                role="tab"
+                ariaSelected={activeTab === 'adjust'}
+                active={activeTab === 'adjust'}
                 onClick={() => setActiveTab('adjust')}
-                className={`py-3 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-                  activeTab === 'adjust'
-                    ? 'border-cyan-600 text-cyan-700 dark:text-cyan-400 dark:border-cyan-400'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-                }`}
+                className="py-3 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
+                activeClassName="text-cyan-700 dark:text-cyan-400"
+                inactiveClassName="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
                 <span>
                   Penyesuaian Roll {checkedRollIds.length > 0 ? `(${checkedRollIds.length} dipilih)` : ''}
                 </span>
-              </button>
+              </SlidingTab>
             )}
-          </div>
+          </SlidingTabsTrack>
 
           {activeTab === 'rolls' && (
             <div className="flex items-center gap-2 py-2">

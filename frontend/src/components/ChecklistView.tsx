@@ -5,6 +5,8 @@
  */
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { TabSlideView } from './common/TabSlideView';
+import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import { api, ToolBagRecord } from '../services/api';
@@ -29,8 +31,8 @@ import {
 import {
   BentoKpiTile,
   CardHeader,
-  HeroSegmentedButton,
-  HeroSegmentedTrack,
+  HeroTab,
+  HeroTabsTrack,
   PageHeroCard,
   StatusPill
 } from './common/CardKit';
@@ -505,37 +507,31 @@ export const ChecklistView: React.FC = () => {
         title="Checklist & Pengecekan Isi Tas Kerja"
         subtitle="Periksa kelengkapan isi tas sebelum berangkat maupun sesudah pulang tugas lapangan, serta atur daftar alat standar per tas kerja."
         tabs={
-          <HeroSegmentedTrack role="tablist" ariaLabel="Tampilan Checklist Tas">
-            <HeroSegmentedButton
-              role="tab"
-              ariaSelected={activeView === 'INSPECTION'}
+          <HeroTabsTrack ariaLabel="Tampilan Checklist Tas">
+            <HeroTab
               active={activeView === 'INSPECTION'}
               onClick={() => setActiveView('INSPECTION')}
             >
               <CheckSquare className="w-3.5 h-3.5" />
               <span>Cek Isi Tas</span>
-            </HeroSegmentedButton>
+            </HeroTab>
 
-            <HeroSegmentedButton
-              role="tab"
-              ariaSelected={activeView === 'BAGS'}
+            <HeroTab
               active={activeView === 'BAGS'}
               onClick={() => setActiveView('BAGS')}
             >
               <Package className="w-3.5 h-3.5" />
               <span>Daftar Tas ({bags.length})</span>
-            </HeroSegmentedButton>
+            </HeroTab>
 
-            <HeroSegmentedButton
-              role="tab"
-              ariaSelected={activeView === 'HISTORY'}
+            <HeroTab
               active={activeView === 'HISTORY'}
               onClick={() => setActiveView('HISTORY')}
             >
               <History className="w-3.5 h-3.5" />
               <span>Riwayat ({historyLogs.length})</span>
-            </HeroSegmentedButton>
-          </HeroSegmentedTrack>
+            </HeroTab>
+          </HeroTabsTrack>
         }
         actions={
           <button
@@ -609,6 +605,7 @@ export const ChecklistView: React.FC = () => {
         />
       </div>
 
+      <TabSlideView tabKey={activeView} order={['INSPECTION', 'BAGS', 'HISTORY']}>
       {/* VIEW 1: KELOLA DAFTAR TAS */}
       {activeView === 'BAGS' && (
         <div data-anim-card className="glass p-5 sm:p-6 space-y-4 text-xs">
@@ -1067,33 +1064,36 @@ export const ChecklistView: React.FC = () => {
           </div>
 
           {/* Phase Selector */}
-          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-950 rounded-full border border-slate-200 dark:border-slate-800">
-            <button
-              type="button"
+          <SlidingTabsTrack
+            ariaLabel="Fase pengecekan"
+            className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-950 rounded-full border border-slate-200 dark:border-slate-800"
+          >
+            <SlidingTab
+              active={inspectionPhase === 'KEBERANGKATAN'}
+              ariaPressed={inspectionPhase === 'KEBERANGKATAN'}
               onClick={() => setInspectionPhase('KEBERANGKATAN')}
-              className={`py-2 px-3 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-                inspectionPhase === 'KEBERANGKATAN'
-                  ? 'bg-slate-900 text-white dark:bg-slate-800 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
+              highlightClassName="bg-slate-900 dark:bg-slate-800 shadow-xs"
+              className="py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-2"
+              activeClassName="text-white"
+              inactiveClassName="text-slate-600 dark:text-slate-400"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
               <span>Fase 1: Cek Sebelum Berangkat</span>
-            </button>
+            </SlidingTab>
 
-            <button
-              type="button"
+            <SlidingTab
+              active={inspectionPhase === 'KEPULANGAN'}
+              ariaPressed={inspectionPhase === 'KEPULANGAN'}
               onClick={() => setInspectionPhase('KEPULANGAN')}
-              className={`py-2 px-3 rounded-full text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-                inspectionPhase === 'KEPULANGAN'
-                  ? 'bg-emerald-800 text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400'
-              }`}
+              highlightClassName="bg-emerald-800 shadow-xs"
+              className="py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-2"
+              activeClassName="text-white"
+              inactiveClassName="text-slate-600 dark:text-slate-400"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
               <span>Fase 2: Cek Kelengkapan Pulang</span>
-            </button>
-          </div>
+            </SlidingTab>
+          </SlidingTabsTrack>
 
           {/* Summary Status Banner */}
           {inspectionPhase === 'KEBERANGKATAN' ? (
@@ -1266,6 +1266,7 @@ export const ChecklistView: React.FC = () => {
           </div>
         </div>
       )}
+      </TabSlideView>
     </div>
   );
 };

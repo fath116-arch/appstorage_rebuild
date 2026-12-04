@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
 import {
   LayoutGrid,
   Table2,
@@ -160,31 +161,30 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
     >
       <div className="flex flex-wrap items-center gap-2.5">
         {!hideModeSwitch && (
-          <div
+          <SlidingTabsTrack
             role="group"
-            aria-label="Mode Tampilan Data"
+            ariaLabel="Mode Tampilan Data"
+            highlightClassName="bg-white dark:bg-slate-900 shadow-xs"
             className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-full"
           >
             {modeOptions.map((opt) => {
               const active = displayMode === opt.id;
               return (
-                <button
+                <SlidingTab
                   key={opt.id}
-                  type="button"
+                  active={active}
+                  ariaPressed={active}
                   onClick={() => onChangeDisplayMode(opt.id)}
-                  aria-pressed={active}
-                  className={`px-2.5 py-1.5 rounded-full font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
+                  className="px-2.5 py-1.5 rounded-full font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  activeClassName="text-slate-900 dark:text-white font-semibold"
+                  inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 >
                   {opt.icon}
                   <span>{opt.label}</span>
-                </button>
+                </SlidingTab>
               );
             })}
-          </div>
+          </SlidingTabsTrack>
         )}
 
         <span className="text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">

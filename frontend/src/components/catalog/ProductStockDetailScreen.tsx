@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
 import {
   ArrowLeft,
   ArrowRightLeft,
@@ -482,28 +483,28 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
       <div className="glass overflow-hidden">
         {/* 3 Condition Tabs */}
         <div className="border-b border-slate-200 dark:border-slate-800 px-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
+          <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Kondisi stok" className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
             {tabs.map((tab) => {
               const isSelected = activeTab === tab.id;
               return (
-                <button
+                <SlidingTab
                   key={tab.id}
-                  type="button"
+                  role="tab"
+                  ariaSelected={isSelected}
+                  active={isSelected}
                   onClick={() => handleSwitchTab(tab.id)}
-                  className={`py-3.5 px-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 ${
-                    isSelected
-                      ? 'border-emerald-600 dark:border-emerald-400 text-slate-900 dark:text-white'
-                      : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                  }`}
+                  className="py-3.5 px-3 text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap shrink-0"
+                  activeClassName="text-slate-900 dark:text-white"
+                  inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                 >
                   <span>{tab.label}</span>
                   <span className={`font-mono tabular-nums font-bold ${isSelected ? tab.accent : 'text-slate-400 dark:text-slate-500'}`}>
                     {tab.count}
                   </span>
-                </button>
+                </SlidingTab>
               );
             })}
-          </div>
+          </SlidingTabsTrack>
 
           <div className="text-[11px] text-slate-500 dark:text-slate-400 py-2">
             Baru / Normal hanya kondisi <strong>Baru</strong> ({counts.baru}) &amp; <strong>Baik</strong> ({counts.baik})

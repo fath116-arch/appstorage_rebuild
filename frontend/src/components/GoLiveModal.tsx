@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import { useInventory } from '../context/InventoryContext';
 import { APP_VERSION } from '../constants/version';
 import { 
@@ -108,58 +109,63 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
 
         {/* Tab switcher inside modal */}
         <div className="px-6 pt-3 pb-2 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/80 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
-            <button
+          <SlidingTabsTrack role="tablist" ariaLabel="Bagian Go-Live" highlightClassName="bg-white dark:bg-slate-800 shadow-xs" className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
+            <SlidingTab
+              role="tab"
+              ariaSelected={activeTabSection === 'checklist'}
+              active={activeTabSection === 'checklist'}
               onClick={() => setActiveTabSection('checklist')}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
-                activeTabSection === 'checklist' 
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs' 
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
+              className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap"
+              activeClassName="text-slate-900 dark:text-white"
+              inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               Checklist Pengujian ({completedCount}/6)
-            </button>
-            <button
+            </SlidingTab>
+            <SlidingTab
+              role="tab"
+              ariaSelected={activeTabSection === 'cloudflare'}
+              active={activeTabSection === 'cloudflare'}
               onClick={() => setActiveTabSection('cloudflare')}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
-                activeTabSection === 'cloudflare' 
-                  ? 'bg-white dark:bg-slate-800 text-teal-800 dark:text-teal-300 font-bold shadow-xs' 
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
+              className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap"
+              activeClassName="text-teal-800 dark:text-teal-300 font-bold"
+              inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               Cloudflare Tunnel 🌐
-            </button>
-            <button
+            </SlidingTab>
+            <SlidingTab
+              role="tab"
+              ariaSelected={activeTabSection === 'deployment'}
+              active={activeTabSection === 'deployment'}
               onClick={() => setActiveTabSection('deployment')}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
-                activeTabSection === 'deployment' 
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs' 
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
+              className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap"
+              activeClassName="text-slate-900 dark:text-white"
+              inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               Setup & .env
-            </button>
-            <button
+            </SlidingTab>
+            <SlidingTab
+              role="tab"
+              ariaSelected={activeTabSection === 'changelog'}
+              active={activeTabSection === 'changelog'}
               onClick={() => setActiveTabSection('changelog')}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
-                activeTabSection === 'changelog' 
-                  ? 'bg-white dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 font-bold shadow-xs' 
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
+              className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap"
+              activeClassName="text-emerald-800 dark:text-emerald-300 font-bold"
+              inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               Changelog v0.2.2 ✨
-            </button>
-            <button
+            </SlidingTab>
+            <SlidingTab
+              role="tab"
+              ariaSelected={activeTabSection === 'architecture'}
+              active={activeTabSection === 'architecture'}
               onClick={() => setActiveTabSection('architecture')}
-              className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
-                activeTabSection === 'architecture' 
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs' 
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
+              className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap"
+              activeClassName="text-slate-900 dark:text-white"
+              inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               Kesiapan System
-            </button>
-          </div>
+            </SlidingTab>
+          </SlidingTabsTrack>
 
           <div className="flex items-center gap-2 text-xs font-mono">
             <span className="text-slate-500 dark:text-slate-400">Kesiapan:</span>

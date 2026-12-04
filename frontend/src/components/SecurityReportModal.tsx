@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
+import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -304,42 +305,47 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
         </div>
 
         {/* Tab Navigation Controls */}
-        <div className="flex items-center gap-1 px-4 pt-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0 text-xs font-medium overflow-x-auto">
-          <button
-            onClick={() => setActiveTab('findings')}
-            className={`py-2.5 px-4 rounded-t-xl flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
-              activeTab === 'findings'
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold bg-blue-50/50 dark:bg-blue-950/40'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <ShieldAlert className="w-4 h-4" />
-            <span>Temuan Keamanan ({auditFindings.length})</span>
-          </button>
+        <div className="px-4 pt-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0 text-xs font-medium">
+          <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Laporan keamanan" highlightClassName="bg-blue-600 dark:bg-blue-400" className="flex items-center gap-1 overflow-x-auto">
+            <SlidingTab
+              role="tab"
+              ariaSelected={activeTab === 'findings'}
+              active={activeTab === 'findings'}
+              onClick={() => setActiveTab('findings')}
+              className="py-2.5 px-4 flex items-center gap-2 whitespace-nowrap"
+              activeClassName="text-blue-600 dark:text-blue-400 font-bold"
+              inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            >
+              <ShieldAlert className="w-4 h-4" />
+              <span>Temuan Keamanan ({auditFindings.length})</span>
+            </SlidingTab>
 
-          <button
-            onClick={() => setActiveTab('performance')}
-            className={`py-2.5 px-4 rounded-t-xl flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
-              activeTab === 'performance'
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold bg-blue-50/50 dark:bg-blue-950/40'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <BarChart2 className="w-4 h-4" />
-            <span>Performa & Chunk Size</span>
-          </button>
+            <SlidingTab
+              role="tab"
+              ariaSelected={activeTab === 'performance'}
+              active={activeTab === 'performance'}
+              onClick={() => setActiveTab('performance')}
+              className="py-2.5 px-4 flex items-center gap-2 whitespace-nowrap"
+              activeClassName="text-blue-600 dark:text-blue-400 font-bold"
+              inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            >
+              <BarChart2 className="w-4 h-4" />
+              <span>Performa & Chunk Size</span>
+            </SlidingTab>
 
-          <button
-            onClick={() => setActiveTab('checklist')}
-            className={`py-2.5 px-4 rounded-t-xl flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
-              activeTab === 'checklist'
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold bg-blue-50/50 dark:bg-blue-950/40'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <ListTodo className="w-4 h-4" />
-            <span>Tugas Remidiasi Admin ({resolvedCount}/{totalRemediationTasks})</span>
-          </button>
+            <SlidingTab
+              role="tab"
+              ariaSelected={activeTab === 'checklist'}
+              active={activeTab === 'checklist'}
+              onClick={() => setActiveTab('checklist')}
+              className="py-2.5 px-4 flex items-center gap-2 whitespace-nowrap"
+              activeClassName="text-blue-600 dark:text-blue-400 font-bold"
+              inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            >
+              <ListTodo className="w-4 h-4" />
+              <span>Tugas Remidiasi Admin ({resolvedCount}/{totalRemediationTasks})</span>
+            </SlidingTab>
+          </SlidingTabsTrack>
         </div>
 
         {/* Tab Body Contents */}

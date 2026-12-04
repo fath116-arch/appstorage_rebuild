@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { TabSlideView } from '../common/TabSlideView';
 import {
   Plus,
   Tag,
@@ -32,8 +33,8 @@ import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Skeleton } from '../common/Skeleton';
 import {
-  HeroSegmentedButton,
-  HeroSegmentedTrack,
+  HeroTab,
+  HeroTabsTrack,
   PageHeroCard
 } from '../common/CardKit';
 import { useStaggerIn } from '../../hooks/useStaggerIn';
@@ -950,10 +951,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
         title="Katalog Barang"
         subtitle="Klik produk untuk melihat stok Total, Baru/Normal, dan Rusak, lengkap dengan daftar barang fisik dan lokasi Storage Box."
         tabs={
-          <HeroSegmentedTrack role="tablist" ariaLabel="Sub-menu Katalog">
-            <HeroSegmentedButton
-              role="tab"
-              ariaSelected={activeSubTab === 'produk'}
+          <HeroTabsTrack ariaLabel="Sub-menu Katalog">
+            <HeroTab
               active={activeSubTab === 'produk'}
               onClick={() => {
                 setActiveSubTab('produk');
@@ -962,11 +961,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             >
               <Tag className="w-3.5 h-3.5" />
               <span>Daftar Produk</span>
-            </HeroSegmentedButton>
+            </HeroTab>
 
-            <HeroSegmentedButton
-              role="tab"
-              ariaSelected={activeSubTab === 'kategori'}
+            <HeroTab
               active={activeSubTab === 'kategori'}
               onClick={() => {
                 setActiveSubTab('kategori');
@@ -975,11 +972,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             >
               <Folder className="w-3.5 h-3.5" />
               <span>Jelajah Kategori</span>
-            </HeroSegmentedButton>
+            </HeroTab>
 
-            <HeroSegmentedButton
-              role="tab"
-              ariaSelected={activeSubTab === 'boxes'}
+            <HeroTab
               active={activeSubTab === 'boxes'}
               onClick={() => {
                 setActiveSubTab('boxes');
@@ -988,12 +983,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             >
               <BoxIcon className="w-3.5 h-3.5" />
               <span>Storage Box ({boxesList.length})</span>
-            </HeroSegmentedButton>
+            </HeroTab>
 
             {canManageCatalog && (
-              <HeroSegmentedButton
-                role="tab"
-                ariaSelected={activeSubTab === 'kelola'}
+              <HeroTab
                 active={activeSubTab === 'kelola'}
                 onClick={() => {
                   setActiveSubTab('kelola');
@@ -1002,9 +995,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               >
                 <Sliders className="w-3.5 h-3.5" />
                 <span>Kelola &amp; Pengaturan</span>
-              </HeroSegmentedButton>
+              </HeroTab>
             )}
-          </HeroSegmentedTrack>
+          </HeroTabsTrack>
         }
         actions={
           (canImportCatalog || canManageStock || canManageCatalog) ? (
@@ -1035,6 +1028,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
         }
       />
 
+      <TabSlideView tabKey={activeSubTab} order={['produk', 'kategori', 'boxes', 'kelola']}>
       {/* ========================================================================= */}
       {/* SUBTAB 1: DAFTAR PRODUK ATAU FULL-PAGE 3-TAB DETAIL SCREEN               */}
       {/* ========================================================================= */}
@@ -1594,6 +1588,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           trashCount={trashItems?.length || 0}
         />
       )}
+      </TabSlideView>
 
       {/* ========================================================================= */}
       {/* MODAL: BUAT PRODUK BARU (DENGAN MODE STOK & ATURAN ID LANGSUNG)           */}

@@ -47,6 +47,8 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | **Pindah halaman** | VT | Lingkaran melebar dari titik tengah tombol navbar yang diklik, durasi 750 ms. Dilewati bila browser tidak mendukung, kurangi gerakan aktif, atau halaman yang sama diklik ulang. | `utils/pageTransition.ts`, `Navbar.tsx` |
 | **Ganti tema** | VT | Lingkaran melebar dari opsi tema yang diklik, durasi 950 ms. Dilewati bila tampilan tidak berubah (mis. Terang ke Sistem saat perangkat memang terang). | `context/ThemeContext.tsx`, `ThemeSelector.tsx` |
 | **Masuk halaman** | M | Konten halaman fade masuk dan naik 8px dalam 0,32 detik setiap tab berganti. Dilewati saat halaman datang lewat lingkaran melebar, agar tidak menumpuk. | `common/PageEnter.tsx`, `App.tsx` |
+| **Highlight tab bergeser** | M | Semua tombol pindah tab memakai satu highlight bersama. Saat tab lain diklik, highlight meluncur dan melebar ke tab itu dengan spring (kekakuan 380, redaman 34), bukan tiap tombol berganti warna sendiri. Dua bentuk: latar pill dan garis bawah. Kurangi gerakan: highlight langsung pindah. | `common/SlidingTabs.tsx` |
+| **Geser konten antar-tab** | M | Isi tab bergeser seperti swipe di HP: konten lama keluar ke satu sisi, konten baru masuk dari sisi sebaliknya, bersamaan (0,34 detik). Arah mengikuti urutan tab (pindah ke kanan = konten bergeser ke kiri). Layar di bawah 768px bergeser selebar layar, layar lebar lebih pendek. Render pertama tanpa animasi. Kurangi gerakan: konten langsung berganti. | `common/TabSlideView.tsx` |
 | **Skeleton shimmer** | CSS | Kerangka abu dengan kilau bergerak (1,4 detik, berulang) serta sudut dalam konsentris (`.ui-skeleton-nested`). Dipakai saat memuat awal, refresh data, dan reload pasca-login. | `index.css` (`.ui-skeleton`), `common/Skeleton.tsx` |
 | **Koordinasi animasi** | CSS | Atribut `data-page-reveal` di `<html>` membuat animasi Motion menunggu lingkaran. Kelas `anim-busy` mematikan transisi CSS sementara animasi Motion berjalan. | `index.css`, `utils/pageTransition.ts` |
 
@@ -58,6 +60,12 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | `PageSkeleton` | Kerangka halaman penuh (hero banner, 4 kartu KPI, 2 panel konten besar) saat muat awal maupun klik **Refresh** dengan header tetap tampil | Shimmer (CSS) | `common/Skeleton.tsx` |
 | `AppShellSkeleton` | Kerangka header dan konten halaman saat sesi login diperiksa ulang setelah reload browser | Shimmer (CSS) | `common/Skeleton.tsx` |
 | `ModalSkeleton` | Overlay dan kartu kerangka konsentris (`rounded-3xl`) untuk modal yang dimuat lazy | Shimmer (CSS) | `common/Skeleton.tsx` |
+| `SlidingTabsTrack` + `SlidingTab` | Dasar semua tombol pindah tab: satu highlight (`layoutId`) yang bergeser ke tab aktif. Varian `pill` dan `underline` | Highlight meluncur dengan spring (M) | `common/SlidingTabs.tsx` |
+| `PageHeroCard` | Kartu hero di puncak halaman. Atas: eyebrow, judul, deskripsi, tombol aksi (kanan atas). Bawah: baris tab bergaris bawah yang menempel di tepi kartu, posisinya sama di semua layar | - | `common/CardKit.tsx` |
+| `HeroTabsTrack` + `HeroTab` | Tab halaman (Laporan/Log, sub-tab Katalog, tampilan Checklist, menu Integrasi Tiket). Garis bawah emerald meluncur ke tab aktif | Garis bawah bergeser lewat `SlidingTabs` (M) | `common/CardKit.tsx` |
+| `HeroSegmentedTrack` + `HeroSegmentedButton` | Filter berbentuk pill (rentang hari, periode laporan, jenis mutasi). Dipasang lewat prop `filters`; di baris tab hero ukurannya otomatis lebih slim (tinggi tombol 28px) | Highlight pill bergeser lewat `SlidingTabs` (M) | `common/CardKit.tsx` |
+| `BentoKpiTile` | Kartu KPI slim (±92px): ikon bulat di kiri, label + angka di kanannya, keterangan satu baris di bawah | Angka berhitung (`CountUp`, M); hover naik 2px (TW) | `common/CardKit.tsx` |
+| `TabSlideView` | Pembungkus konten tab yang bergeser sesuai arah pindah tab. Dipakai di Katalog, Laporan & Aktifitas, Checklist Tas, dan Integrasi Tiket | Geser + fade, 0,34 detik (M) | `common/TabSlideView.tsx` |
 | `PageEnter` | Pembungkus konten halaman | Fade + naik 8px, 0,32 detik (M) | `common/PageEnter.tsx` |
 | `CountUp` | Angka berhitung naik/turun | Berhitung 1,1 detik, easeOut; mulai setelah jeda 0,2 detik (0,4 detik saat lingkaran). Saat nilai berubah, bergerak dari nilai yang sedang tampil (M) | `common/CountUp.tsx` |
 | `PageHeroCard` | Hero banner terpadu (eyebrow, judul display `h1`, deskripsi, jalur sub-tab segmen, & aksi) untuk Dashboard, Katalog, Checklist Tas, dan Laporan & Aktifitas | Kartu masuk bertahap bila `animated` (M) | `common/CardKit.tsx` |
@@ -68,7 +76,7 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | `SegmentBar` | Bar progres bersegmen dengan arsiran | Segmen terisi bertahap dari kiri (M, diatur oleh halaman yang memakainya) | `common/CardKit.tsx` |
 | `useStaggerIn` | Hook muncul bertahap untuk daftar | Fade + naik, total sebaran maksimal 0,5 detik (M) | `hooks/useStaggerIn.ts` |
 | `MobileBottomNav` | Bar navigasi bawah mobile | Lihat bagian B.1 | `MobileBottomNav.tsx` |
-| `ThemeSelector` | Pemilih Terang / Gelap / Sistem | Transisi warna tombol (TW); memicu lingkaran melebar (VT) | `ThemeSelector.tsx` |
+| `ThemeSelector` | Pemilih Terang / Gelap / Sistem | Highlight meluncur ke opsi yang dipilih (M); memicu lingkaran melebar (VT) | `ThemeSelector.tsx` |
 | `ToastContainer` | Notifikasi pojok layar | Naik dari bawah 20px dalam 200 ms (TW `animate-in slide-in-from-bottom-5`); tanpa animasi keluar | `ToastContainer.tsx` |
 | `ConfirmDeleteModal` | Dialog konfirmasi hapus | Tanpa animasi masuk; spinner kecil saat proses (TW) | `common/ConfirmDeleteModal.tsx` |
 
@@ -91,7 +99,7 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | **Header (sticky)** | Kartu putih, sudut bawah membulat, menempel di atas | Transisi warna 200 ms (TW) |
 | **Tombol logo + dropdown utama** | Daftar datar berurutan tanpa pengelompokan: Dashboard, Katalog Inventaris, Log Aktifitas Masuk / Keluar, Checklist Isi Tas Kerja, Laporan Pergerakan Mingguan, Cetak Label Batch A4, Ekspor Katalog Excel, Akses HP & QR Code PWA, Download Source Code, Setting Sistem, lalu pemilih tema dan refresh | Dropdown masuk fade + turun 8px, 200 ms (TW). `ThemeSelector` varian penuh ada di bagian bawah |
 | **Kolom cari global** (768px ke atas) | Cari produk/SN, dengan daftar hasil | Tanpa animasi; daftar hasil muncul langsung (-) |
-| **Tab halaman** (1280px ke atas) | Dashboard, Katalog, Checklist Tas, Laporan & Aktifitas, Setting; berbentuk pill | Transisi warna dan latar saat hover atau aktif (TW). Klik memicu **lingkaran melebar** dari tab (VT 750 ms) |
+| **Tab halaman** (1280px ke atas) | Dashboard, Katalog, Checklist Tas, Laporan & Aktifitas, Setting; berbentuk pill | Satu highlight pill meluncur ke tab yang diklik (M). Warna teks berubah saat hover (TW). Klik juga memicu **lingkaran melebar** dari tab (VT 750 ms) |
 | **Tombol PWA** | Pasang aplikasi / status offline | Transisi hover (TW) |
 | **Profil** | Avatar, nama, peran; dropdown profil khusus akun berisi info sesi, pemilih tema varian ringkas, kelola akun / matriks wewenang, dan keluar | Dropdown fade + turun 4px, 150 ms (TW). Memilih tema memicu **lingkaran tema** (VT 950 ms) |
 | **Konten halaman** | Pembungkus tiap halaman | **Masuk halaman** fade + naik (M 0,32 detik) |
@@ -202,7 +210,7 @@ Komponen dan animasi yang sama dengan Desktop tetap berlaku kecuali disebutkan l
 | **Header** | Tombol logo + dropdown utama, cari, PWA, profil | Dropdown sama dengan desktop (TW) |
 | **Tombol cari + panel cari** | Menggantikan kolom cari global; panel muncul di bawah header | Tanpa animasi (-) |
 | **Bar navigasi bawah (floating notch)** (`MobileBottomNav`) | Melayang 12px dari tepi layar, kapsul besar. 4 tab halaman (Dashboard, Katalog, Cek Tas, Laporan) dengan **slot tengah = tombol Input & Scan** | Lihat rincian di bawah |
-| **Sheet Input & Scan** (`MobileInputScanSheet`) | Muncul dari bawah (bottom sheet) berisi pilihan input barang dan scan | Panel naik dari bawah 20px, 200 ms (TW `animate-in slide-in-from-bottom-5`). Latar buram tanpa fade. Pada lebar 640 sampai 767px sheet tampil sebagai modal di tengah layar |
+| **Sheet Input & Scan** (`MobileInputScanSheet`) | Muncul dari bawah (bottom sheet) berisi pilihan input barang dan scan | Panel naik dari bawah layar dengan spring (kekakuan 380, redaman 36) dan turun lagi saat ditutup; latar buram fade 0,22 detik (M, `AnimatePresence`). Bisa ditarik ke bawah lewat handle untuk menutup (lepas lewat 100px atau cukup cepat). Pada lebar 640 sampai 767px tampil sebagai modal di tengah layar yang fade + membesar dari 95%. Kurangi gerakan: fade tanpa geser |
 | **Footer** | Padding bawah ekstra agar tidak tertutup bar | - |
 | **Toast** | Sama dengan desktop | Naik dari bawah 200 ms (TW) |
 
@@ -258,7 +266,7 @@ Animasi sama seperti A.7. **Setting tidak ada di bar bawah mobile**; aksesnya le
 
 Animasi masuk sama seperti A.8, dengan catatan:
 
-- Sheet Input & Scan tampil dari bawah (bukan di tengah).
+- Sheet Input & Scan tampil dari bawah (bukan di tengah), naik dengan spring dan bisa ditarik ke bawah untuk menutup.
 - Modal besar memenuhi lebar layar dengan margin kecil dan bisa digulir.
 
 ---
@@ -266,12 +274,14 @@ Animasi masuk sama seperti A.8, dengan catatan:
 ## 2. Yang sengaja tidak dianimasikan
 
 - Daftar hasil pencarian global dan panel pencarian mobile.
-- Pindah sub-tab di Katalog, Laporan & Aktifitas, dan Checklist Tas (konten berganti langsung).
+- Pindah tab di modal dan panel (konten berganti langsung); geser konten hanya dipasang di tab halaman.
 - Animasi bawaan grafik Recharts (dimatikan agar tidak berebut dengan animasi kartu).
 - Animasi keluar toast, dialog konfirmasi, dan sebagian besar modal.
 - Tabel besar di layar Setting dan Laporan (tanpa stagger agar tidak lambat).
 
 ## 3. Panduan menambah animasi pada komponen baru
+
+0. **Tombol pindah tab**: jangan buat sendiri. Tab halaman masuk ke prop `tabs` di `PageHeroCard` (pakai `HeroTabsTrack` + `HeroTab`), filter pill ke prop `filters`. Di luar hero pakai `SlidingTabsTrack` + `SlidingTab` supaya highlight-nya satu dan bergeser. Pilih `variant="underline"` untuk tab bergaris bawah. Warna highlight diatur lewat `highlightClassName`.
 
 1. **Pakai `motion`**, bukan pustaka lain. Untuk animasi imperatif gunakan `animate` dan `stagger` dari `motion`; untuk deklaratif gunakan `motion.div` dari `motion/react`.
 2. **Hormati kurangi gerakan**: cek `window.matchMedia('(prefers-reduced-motion: reduce)')` atau `useReducedMotion()`. Hook `useStaggerIn`, `CountUp`, dan `PageEnter` sudah melakukannya.

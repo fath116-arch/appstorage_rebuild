@@ -6,6 +6,7 @@
 import React from 'react';
 import { Sun, Moon, Monitor } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 
 interface ThemeSelectorProps {
   variant?: 'default' | 'compact';
@@ -14,28 +15,28 @@ interface ThemeSelectorProps {
 const THEME_OPTIONS = [
   {
     id: 'light' as const,
+    highlightClass: 'bg-white shadow-xs',
+    activeTextClass: 'text-slate-900 font-bold',
     label: 'Terang',
     title: 'Mode Terang (Light Mode)',
-    activeClass: 'bg-white text-slate-900 font-bold shadow-xs',
-    compactActiveClass: 'bg-white text-slate-900 font-bold shadow-2xs',
     icon: Sun,
     iconClass: 'text-amber-500'
   },
   {
     id: 'dark' as const,
+    highlightClass: 'bg-slate-900 shadow-xs',
+    activeTextClass: 'text-white font-bold',
     label: 'Gelap',
     title: 'Mode Gelap (Dark Mode)',
-    activeClass: 'bg-slate-900 text-white font-bold shadow-xs',
-    compactActiveClass: 'bg-slate-900 text-white font-bold shadow-2xs',
     icon: Moon,
     iconClass: 'text-indigo-400'
   },
   {
     id: 'system' as const,
+    highlightClass: 'bg-white shadow-xs',
+    activeTextClass: 'text-slate-900 font-bold',
     label: 'Sistem',
     title: 'Ikuti Sistem Perangkat (System)',
-    activeClass: 'bg-white text-slate-900 font-bold shadow-xs',
-    compactActiveClass: 'bg-white text-slate-900 font-bold shadow-2xs',
     icon: Monitor,
     iconClass: 'text-blue-500'
   }
@@ -68,7 +69,9 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
         </span>
       </div>
 
-      <div
+      <SlidingTabsTrack
+        role="radiogroup"
+        ariaLabel="Mode tampilan"
         className={`grid grid-cols-3 gap-1 p-1 font-medium rounded-[1.25rem] ${
           isCompact
             ? 'bg-slate-200/70 dark:bg-slate-950 text-[11px]'
@@ -79,30 +82,28 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
           const Icon = opt.icon;
           const isActive = themeMode === opt.id;
           return (
-            <button
+            <SlidingTab
               key={opt.id}
-              type="button"
+              active={isActive}
+              ariaPressed={isActive}
               onClick={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 setThemeMode(opt.id, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
               }}
               title={isCompact ? undefined : opt.title}
-              className={`flex items-center justify-center transition-all rounded-[1rem] ${
+              highlightClassName={opt.highlightClass}
+              className={`flex items-center justify-center rounded-[1rem] ${
                 isCompact ? 'py-1 px-1.5 gap-1' : 'py-1 px-2 gap-1.5'
-              } ${
-                isActive
-                  ? isCompact
-                    ? opt.compactActiveClass
-                    : opt.activeClass
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
+              activeClassName={opt.activeTextClass}
+              inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               <Icon className={`${isCompact ? 'w-3 h-3' : 'w-3.5 h-3.5 shrink-0'} ${opt.iconClass}`} />
               <span>{opt.label}</span>
-            </button>
+            </SlidingTab>
           );
         })}
-      </div>
+      </SlidingTabsTrack>
     </div>
   );
 };

@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'motion/react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -43,6 +44,20 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
 
   const canStockIn = isFeatureEnabled(user, 'stock_in_out') || isFeatureEnabled(user, 'catalog_manage');
   const canStockOut = isFeatureEnabled(user, 'stock_in_out');
+
+  const reduced = useReducedMotion() ?? false;
+  const dragControls = useDragControls();
+  // < 640px sheet naik dari bawah; 640-767px tampil sebagai modal di tengah (muncul membesar)
+  const [isSheet, setIsSheet] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : true
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = () => setIsSheet(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const [scanPanelOpen, setScanPanelOpen] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -98,20 +113,53 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
     }
   }, [isOpen, stopCamera]);
 
-  if (!isOpen) return null;
+  const panelHidden = reduced ? { opacity: 0 } : isSheet ? { y: '100%' } : { opacity: 0, scale: 0.95, y: 12 };
+  const panelShown = { opacity: 1, scale: 1, y: 0 };
+  const panelTransition = reduced
+    ? { duration: 0 }
+    : isSheet
+      ? { type: 'spring' as const, stiffness: 380, damping: 36, mass: 0.9 }
+      : { duration: 0.2, ease: [0.32, 0.72, 0, 1] as const };
 
   return (
-    <div
+    <AnimatePresence>
+      {isOpen && (
+    <motion.div
+      key="mobile-input-sheet"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs no-print"
       role="dialog"
       aria-modal="true"
       aria-label="Menu Input dan Scan Cepat"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={reduced ? { duration: 0 } : { duration: 0.22 }}
     >
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-in slide-in-from-bottom-5 duration-200">
+      <motion.div
+        className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+        initial={panelHidden}
+        animate={panelShown}
+        exit={panelHidden}
+        transition={panelTransition}
+        // Tarik ke bawah lewat handle untuk menutup (hanya saat tampil sebagai sheet)
+        drag={isSheet && !reduced ? 'y' : false}
+        dragControls={dragControls}
+        dragListener={false}
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={{ top: 0, bottom: 0.6 }}
+        onDragEnd={(_, info) => {
+          if (info.offset.y > 100 || info.velocity.y > 500) onClose();
+        }}
+      >
         {/* Drag Handle */}
-        <div className="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-3 sm:hidden" />
+        <div
+          className="sm:hidden pt-3 pb-1 cursor-grab touch-none"
+          onPointerDown={(e) => dragControls.start(e)}
+        >
+          <div className="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto" />
+        </div>
 
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -258,7 +306,9 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

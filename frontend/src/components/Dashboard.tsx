@@ -389,7 +389,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         }
         title="Ringkasan Inventaris Lapangan"
         subtitle="Pantau arus barang masuk dan keluar, pemakaian tiket lapangan, serta barang yang paling sering dipakai."
-        tabs={
+        filters={
           <HeroSegmentedTrack ariaLabel="Rentang waktu ringkasan">
             {([7, 14, 30] as const).map((days) => (
               <HeroSegmentedButton

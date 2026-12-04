@@ -10,6 +10,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -294,42 +295,47 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
       ) : null}
 
       {/* Tab Navigation */}
-      <div className="px-5 pt-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 bg-white dark:bg-slate-900 shrink-0">
-        <button
+      <div className="px-5 pt-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+      <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Pengaturan WhatsApp" className="flex items-center gap-2 overflow-x-auto">
+        <SlidingTab
+          role="tab"
+          ariaSelected={activeTab === 'config'}
+          active={activeTab === 'config'}
           onClick={() => setActiveTab('config')}
-          className={`px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
-            activeTab === 'config'
-              ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400 font-bold'
-              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          className="px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
+          activeClassName="text-emerald-700 dark:text-emerald-400 font-bold"
+          inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
         >
           <Settings className="w-4 h-4" />
           <span>Pengaturan &amp; Jeda 15 Menit</span>
-        </button>
+        </SlidingTab>
 
-        <button
+        <SlidingTab
+          role="tab"
+          ariaSelected={activeTab === 'thresholds'}
+          active={activeTab === 'thresholds'}
           onClick={() => setActiveTab('thresholds')}
-          className={`px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
-            activeTab === 'thresholds'
-              ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400 font-bold'
-              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          className="px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
+          activeClassName="text-emerald-700 dark:text-emerald-400 font-bold"
+          inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
         >
           <ListFilter className="w-4 h-4" />
           <span>Ambang Berjenjang &amp; Daftar Pantauan</span>
-        </button>
+        </SlidingTab>
 
-        <button
+        <SlidingTab
+          role="tab"
+          ariaSelected={activeTab === 'logs'}
+          active={activeTab === 'logs'}
           onClick={() => setActiveTab('logs')}
-          className={`px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5 ${
-            activeTab === 'logs'
-              ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400 font-bold'
-              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          className="px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
+          activeClassName="text-emerald-700 dark:text-emerald-400 font-bold"
+          inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
         >
           <History className="w-4 h-4" />
           <span>Riwayat Pengiriman ({logs.length})</span>
-        </button>
+        </SlidingTab>
+      </SlidingTabsTrack>
       </div>
 
       {/* Tab Content */}

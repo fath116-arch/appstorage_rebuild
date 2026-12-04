@@ -297,6 +297,15 @@ label:has(+ div > :is(input, select).rounded-full) {
   mask-image: none;
 }
 
+/* Jalur tab/segmen: tetap bisa digeser, tetapi tanpa batang scrollbar */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
 /* Custom scrollbars for mobile & desktop */
 ::-webkit-scrollbar {
   width: 6px;

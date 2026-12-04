@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { CountUp } from './CountUp';
+import { SlidingTab, SlidingTabsTrack } from './SlidingTabs';
 
 /**
  * Kit komponen terpadu bergaya Dashboard referensi:
@@ -100,21 +101,29 @@ export const CardHeader: React.FC<{
   </div>
 );
 
-/** Jalur segmen pill di dalam Hero Card Terpadu */
+/** True bila filter pill duduk di baris tab PageHeroCard: ukurannya dibuat lebih slim agar sejajar dengan tab. */
+const HeroCompactContext = createContext(false);
+
+/** Jalur segmen pill di dalam Hero Card Terpadu. Highlight tab aktif satu dan bergeser (lihat SlidingTabs). */
 export const HeroSegmentedTrack: React.FC<{
   children: React.ReactNode;
   role?: string;
   ariaLabel?: string;
   className?: string;
-}> = ({ children, role, ariaLabel, className = '' }) => (
-  <div
-    role={role}
-    aria-label={ariaLabel}
-    className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-slate-900/60 p-1 rounded-full text-xs font-semibold border border-slate-200/70 dark:border-slate-700/50 ${className}`}
-  >
-    {children}
-  </div>
-);
+}> = ({ children, role, ariaLabel, className = '' }) => {
+  const compact = useContext(HeroCompactContext);
+  return (
+    <SlidingTabsTrack
+      role={role}
+      ariaLabel={ariaLabel}
+      className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-slate-900/60 rounded-full font-semibold border border-slate-200/70 dark:border-slate-700/50 ${
+        compact ? 'p-0.5 text-[11px]' : 'p-1 text-xs'
+      } ${className}`}
+    >
+      {children}
+    </SlidingTabsTrack>
+  );
+};
 
 /** Tombol tab/opsi di dalam HeroSegmentedTrack */
 export const HeroSegmentedButton: React.FC<{
@@ -123,69 +132,132 @@ export const HeroSegmentedButton: React.FC<{
   children: React.ReactNode;
   role?: string;
   ariaSelected?: boolean;
-}> = ({ active, onClick, children, role, ariaSelected }) => (
-  <button
-    type="button"
-    role={role}
-    aria-selected={ariaSelected}
-    onClick={onClick}
-    className={`min-h-[38px] sm:min-h-[36px] px-3.5 py-1.5 rounded-full transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
-      active
-        ? 'bg-slate-900 text-white dark:bg-emerald-600 shadow-sm'
-        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-    }`}
+}> = ({ active, onClick, children, role, ariaSelected }) => {
+  const compact = useContext(HeroCompactContext);
+  return (
+    <SlidingTab
+      active={active}
+      onClick={() => onClick()}
+      role={role}
+      ariaSelected={ariaSelected}
+      className={`rounded-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
+        compact ? 'min-h-[28px] px-3 py-1' : 'min-h-[38px] sm:min-h-[36px] px-3.5 py-1.5'
+      }`}
+      activeClassName="text-white"
+      inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+    >
+      {children}
+    </SlidingTab>
+  );
+};
+
+/** Jalur tab halaman (garis bawah). Dipakai lewat prop `tabs` di PageHeroCard. */
+export const HeroTabsTrack: React.FC<{
+  children: React.ReactNode;
+  ariaLabel?: string;
+}> = ({ children, ariaLabel }) => (
+  <SlidingTabsTrack
+    variant="underline"
+    role="tablist"
+    ariaLabel={ariaLabel}
+    className="flex items-center gap-1 sm:gap-2 overflow-x-auto overflow-y-hidden max-w-full"
   >
     {children}
-  </button>
+  </SlidingTabsTrack>
+);
+
+/** Satu tab halaman di dalam HeroTabsTrack. Garis bawah emerald meluncur ke tab aktif. */
+export const HeroTab: React.FC<{
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}> = ({ active, onClick, children }) => (
+  <SlidingTab
+    role="tab"
+    ariaSelected={active}
+    active={active}
+    onClick={() => onClick()}
+    className="min-h-[44px] px-3 sm:px-4 py-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+    activeClassName="text-slate-900 dark:text-white"
+    inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+  >
+    {children}
+  </SlidingTab>
 );
 
 /**
  * Hero Card Terpadu gaya Dashboard:
- * Satu kartu .glass di puncak halaman berisi eyebrow metadata bersih, judul display h1,
- * deskripsi ringkas, jalur sub-tab segmen, dan tombol aksi halaman.
+ * Bagian atas: eyebrow, judul display h1, deskripsi, dan tombol aksi halaman (kanan atas).
+ * Bagian bawah (opsional): jalur tab halaman bergaris bawah menempel di tepi kartu, posisinya
+ * sama di semua layar. `filters` (pill) duduk di ujung kanan baris tab; tanpa `tabs`, filter
+ * ikut ke area aksi.
  */
 export const PageHeroCard: React.FC<{
   eyebrow: React.ReactNode;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   tabs?: React.ReactNode;
+  filters?: React.ReactNode;
   actions?: React.ReactNode;
   animated?: boolean;
   className?: string;
-}> = ({ eyebrow, title, subtitle, tabs, actions, animated = false, className = '' }) => (
-  <div
-    {...(animated ? { 'data-anim-card': '' } : {})}
-    className={`no-print glass p-5 sm:p-7 transition-colors ${className}`}
-  >
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-          {eyebrow}
+}> = ({ eyebrow, title, subtitle, tabs, filters, actions, animated = false, className = '' }) => {
+  const hasBottomRow = Boolean(tabs);
+  const topRight = (
+    <>
+      {!hasBottomRow && filters}
+      {actions}
+    </>
+  );
+  const hasTopRight = Boolean(actions) || (!hasBottomRow && Boolean(filters));
+
+  return (
+    <div
+      {...(animated ? { 'data-anim-card': '' } : {})}
+      className={`no-print glass transition-colors ${className}`}
+    >
+      <div className={`px-5 sm:px-7 pt-5 sm:pt-7 ${hasBottomRow ? 'pb-4 sm:pb-5' : 'pb-5 sm:pb-7'}`}>
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+          <div className="min-w-0 lg:flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+              {eyebrow}
+            </div>
+            <h1 className="text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight mt-2 font-display">
+              {title}
+            </h1>
+            {subtitle && (
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl leading-relaxed">
+                {subtitle}
+              </p>
+            )}
+          </div>
+
+          {hasTopRight && (
+            <div className="flex items-center gap-2 flex-wrap lg:justify-end lg:max-w-[60%] shrink-0">
+              {topRight}
+            </div>
+          )}
         </div>
-        <h1 className="text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight mt-2 font-display">
-          {title}
-        </h1>
-        {subtitle && (
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl leading-relaxed">
-            {subtitle}
-          </p>
-        )}
       </div>
 
-      {(tabs || actions) && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0 flex-wrap">
-          {tabs}
-          {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
+      {hasBottomRow && (
+        <div className="border-t border-slate-200/70 dark:border-slate-700/50 px-5 sm:px-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-4 gap-y-1">
+          {filters && (
+            <HeroCompactContext.Provider value={true}>
+              <div className="order-first sm:order-last pt-3 sm:pt-0 shrink-0">{filters}</div>
+            </HeroCompactContext.Provider>
+          )}
+          <div className="min-w-0">{tabs}</div>
         </div>
       )}
     </div>
-  </div>
-);
+  );
+};
 
 /**
  * Kartu Bento KPI terstandar gaya Dashboard:
- * Kartu luar .glass p-5, tile dalam .ui-inset p-3.5 berisi IconCircle + angka CountUp tabular,
- * serta label atas + keterangan bawah. Mendukung mode interaktif (klik-filter) untuk Katalog.
+ * Versi slim (±92px): satu kartu .glass berisi IconCircle di kiri, label + angka CountUp tabular di
+ * kanannya, dan keterangan satu baris di bawah. Mendukung mode interaktif (klik-filter) untuk Katalog.
  */
 export const BentoKpiTile: React.FC<{
   label: React.ReactNode;
@@ -216,27 +288,31 @@ export const BentoKpiTile: React.FC<{
   active = false,
   animated = true,
 }) => {
-  const sharedClassName = `text-left w-full glass p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5 ${
+  const sharedClassName = `text-left w-full h-full glass px-4 py-3.5 flex flex-col justify-between gap-2 transition-all hover:-translate-y-0.5 ${
     onClick ? 'cursor-pointer' : ''
   } ${active ? ACTIVE_KPI_RING[iconTone] : ''}`;
 
   const body = (
     <>
-      <div className="flex items-start justify-between gap-2 w-full">
-        <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">{label}</div>
-        {badge}
-      </div>
-
-      <div className="ui-inset p-3.5 flex items-center gap-3 w-full">
+      <div className="flex items-center gap-3 w-full">
         <IconCircle tone={iconTone}>{icon}</IconCircle>
-        <div className={`min-w-0 text-3xl font-semibold font-display tabular-nums tracking-tight ${valueClass}`}>
-          <CountUp value={value} prefix={prefix} />
-          {suffix && <span className="text-base font-medium ml-1 opacity-75">{suffix}</span>}
-          {extra && <div className="text-[11px] font-medium tabular-nums opacity-80 mt-0.5 truncate">{extra}</div>}
+        <div className="min-w-0 flex-1">
+          {/* Baris label dikunci h-5; badge diberi -my-1 agar tinggi pill tidak mendorong angka ke bawah */}
+          <div className="flex items-center justify-between gap-2 h-5">
+            <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-none truncate">{label}</div>
+            {badge && <div className="shrink-0 -my-1">{badge}</div>}
+          </div>
+          <div className={`h-8 flex items-center text-2xl font-semibold font-display tabular-nums tracking-tight leading-none ${valueClass}`}>
+            <span>
+              <CountUp value={value} prefix={prefix} />
+              {suffix && <span className="text-sm font-medium ml-1 opacity-75">{suffix}</span>}
+              {extra && <span className="text-[11px] font-medium tabular-nums opacity-80 ml-2 align-middle">{extra}</span>}
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-snug w-full truncate">
+      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-4 h-4 w-full truncate">
         {caption}
       </div>
     </>
