@@ -4,6 +4,36 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## ✨ [Pembaruan Layered Shadow, Hierarki Tema Gelap & Kontras WCAG AA] - Elevasi Layer Slate Charcoal Lembut & Penurunan Saturasi Warna Utama - 2026-12-04
+- **1. Sistem *Layered Shadow* Bertingkat (`index.css`, seluruh kartu, navbar, dropdown, modal, & bottom sheet)**:
+  - Menambahkan sistem bayangan berlapis 4 tingkat (`.ui-shadow-1` s/d `.ui-shadow-4` dengan kombinasi *contact shadow*, *ambient diffusion*, dan *top rim highlight* di tema gelap) serta kelas permukaan konsisten (`.glass`, `.ui-card-interactive`, `.ui-surface-dropdown`, `.ui-surface-modal`, `.ui-surface-modal-sub`, `.ui-modal-backdrop`, `.ui-inset`).
+- **2. Hierarki Kecerahan Layer & Tema Gelap *Slate Charcoal* Lembut (`#181d26` → `#3a465c`)**:
+  - Menghilangkan latar belakang hitam pekat dan menggantinya dengan kanvas abu-abu slate kebiruan lembut (`#181d26` Layer 0) yang semakin tinggi posisi layernya semakin terang: kartu & navbar (`#212834` Layer 1), panel inset (`#252e3c` Layer 1.5), kartu interaktif/bottom bar (`#28303f` Layer 2), dropdown menu/search (`#2d3748` Layer 3), hingga modal/sheet & sub-kartu terangkat (`#323d50` → `#3a465c` Layer 4).
+- **3. Penurunan Saturasi Moderat & Kalibrasi Kontras Teks WCAG AA (`>= 4.5:1`)**:
+  - Menurunkan saturasi palet utama aplikasi (*sage-emerald* pada tema `@theme`) dan grafik dashboard secara moderat di mode terang maupun gelap agar tetap nyaman dipandang.
+  - Memperhalus warna teks putih murni dan menaikkan keterbacaan teks redup, label, placeholder, serta ikon sekunder (`>= 4.5:1` rasio kontras WCAG AA) di seluruh komponen aplikasi.
+
+---
+
+## ✨ [Pembaruan Validasi Formulir & Loading Screen] - Efek Bayangan Hijau/Goyang Merah Kolom Wajib & Durasi Splash Minimal 1,3 Detik - 2026-12-04
+- **1. Validasi Visual Terpadu pada Seluruh Kolom Wajib di Halaman & Modal (`index.css`, `formValidation.ts`, `App.tsx`, serta seluruh komponen `<form>`)**:
+  - Menambahkan penanda validasi global (`installGlobalFormValidation`, `shakeFormInvalidFields`, `triggerFieldShake`) yang memblokir tooltip bawaan browser dan mengaktifkan umpan balik visual seragam di seluruh formulir aplikasi (halaman utama, pengaturan, katalog, gudang, checklist tas, transaksi, maupun modal konfirmasi).
+  - Kolom wajib (`required` / `aria-required="true"` / validasi JS khusus) otomatis memunculkan batas emerald dan bayangan hijau (`[data-field-valid="true"]`) saat terisi valid, serta menjalankan animasi goyang horizontal (`ui-field-shake` 420 ms), batas merah, bayangan merah (`[data-field-invalid="true"]`), dan fokus otomatis ke kolom bermasalah pertama ketika dikirim dalam keadaan kosong atau salah.
+- **2. Sinkronisasi Durasi Minimal Layar Pembuka Pra-Login `1,3 Detik` (`index.html`, `main.tsx`, `AuthContext.tsx`)**:
+  - Menyelaraskan animasi teks shimmer (`sp-text-shimmer`) dan penantian sesi awal agar layar pembuka `#app-splash` tetap tampil minimal `1.300 ms` (`MIN_VISIBLE_MS = 1300`) hingga satu siklus kilau tuntas sempurna sebelum beralih ke layar login (`LoginScreen`), bahkan pada koneksi jaringan cepat.
+
+---
+
+## ✨ [Pembaruan UX Writing & Navigasi] - Penamaan Menu Bahasa Inggris (`Home`), Sub-Tab Konsisten, & Penyelarasan Teks Bahasa Indonesia - 2026-12-04
+- **1. Pengubahan Menu `Dashboard` Menjadi `Home` & Bahasa Inggris untuk Seluruh Navigasi (`Navbar.tsx`, `MobileBottomNav.tsx`, `Dashboard.tsx`, `SettingsHub.tsx`, `ThemeSelector.tsx`, `UserRoleSwitcher.tsx`)**:
+  - Mengganti menu utama **`Dashboard`** menjadi **`Home`** dengan ikon rumah (`Home`), serta menyelaraskan seluruh item navbar desktop, bar bawah mobile, dropdown menu utama/profil, pengalih tema, dan kartu Settings Hub ke label bahasa Inggris yang ringkas.
+  - Mengubah seluruh sub-tab di halaman dan modal menjadi bahasa Inggris (`Products`, `Categories`, `Storage Boxes`, `Manage & Settings`, `All Stock`, `New / Normal`, `Damaged`, `Bag Inspection`, `Phase 1: Departure Check`, `Phase 2: Return Check`, `Bag Templates`, `Inspection History`, `Stock Report`, `Activity Log`, `System Check`, `Database & Backup`, `Cloudflare Tunnel`, `User Management`, `Roles Matrix`, `Approval Requests`, `Ticket API Keys`, `Live Simulator`, `Activity Logs`, `API Docs`, `Roll List`, `Adjust Rolls`, `Meter FIFO`, `Full Roll`, dan modal administrasi lainnya).
+- **2. Penyelarasan UX Writing Bahasa Indonesia Menyeluruh (`docs/UX_WRITING.md`, seluruh halaman, modal, toast, dan empty state)**:
+  - Menyeragamkan istilah antarmuka sesuai `docs/UX_WRITING.md`: menghilangkan sisa jargon teknis pada layar operasional (*regex* → *pola* / *Pola ID*, *generate otomatis* → *dibuat otomatis*, *scan barcode* → *pindai barcode*), mengganti `Serial Number` → `Nomor Seri (SN)`, `Password` → `Kata Sandi`, `Link` → `Tautan`, `Backup` → `Cadangan`, `Input/Output Barang` → `Catat Barang Masuk/Keluar`, serta mengganti tombol konfirmasi generik `Ya, Hapus` dengan kata kerja spesifik objeknya.
+  - Melengkapi keadaan kosong (*empty state*) dengan konteks yang jelas dan langkah lanjutan yang dapat langsung dilakukan pengguna, serta memperbarui `docs/UX_WRITING.md`.
+
+---
+
 ## 🚀 [v1.4.0] - Penghapusan Total Tipe Varian, Dropdown 3 Kartu Kondisi & Layar Stok 3-Tab Produk, Satuan Roll vs Meter Kabel Konsisten, Konsolidasi Dropdown Utama, Skeleton Refresh Penuh & Nested Rounded Corners, serta Startup Database Bersih + Demo Mode - 2026-12-03
 - **0. Isolasi Layar Pembuka Pra-Login, Skeleton Shimmer Refresh Penuh, & *Concentric Nested Rounded Corners* (`index.html`, `main.tsx`, `AuthContext.tsx`, `InventoryContext.tsx`, `App.tsx`, `index.css`, `Skeleton.tsx`, & seluruh komponen UI)**:
   - Mengisolasi layar pembuka (`#app-splash`) **khusus saat buka web sebelum layar login muncul**; ketika sesi pengguna aktif (baik saat reload browser `F5` maupun menekan tombol **Refresh**), header tetap tampil dan area konten merender **`AppShellSkeleton` / `PageSkeleton` shimmer penuh**.

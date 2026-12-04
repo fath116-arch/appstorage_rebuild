@@ -11,154 +11,301 @@
   --radius-2xl: 1.5rem;
   --radius-3xl: 2rem;
   --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+
+  /* Warna utama aplikasi (sage-emerald dengan saturasi moderat & kalem) */
+  --color-emerald-50: #f1f7f4;
+  --color-emerald-100: #dcebe3;
+  --color-emerald-200: #bad7c8;
+  --color-emerald-300: #93c3ab;
+  --color-emerald-400: #6db092;
+  --color-emerald-500: #4c9475;
+  --color-emerald-600: #33795c;
+  --color-emerald-700: #286049;
+  --color-emerald-800: #204d3b;
+  --color-emerald-900: #193c2f;
+  --color-emerald-950: #153027;
 }
 
 /* Design Tokens for System-wide Theme Engine */
 :root {
   color-scheme: light;
 
-  /* Surface & Background Tokens */
-  --color-bg-page: #f8fafc;        /* slate-50 */
-  --color-surface-card: #ffffff;   /* pure white */
-  --color-surface-hover: #f1f5f9;  /* slate-100 */
-  --color-surface-active: #e2e8f0; /* slate-200 */
-  --color-surface-input: #ffffff;  /* input bg */
+  /* Surface & Background Tokens (Layer 0 -> Layer 4) */
+  --color-bg-page: #f4f6f9;
+  --color-surface-card: #ffffff;
+  --color-surface-inset: #f6f8fb;
+  --color-surface-elevated: #ffffff;
+  --color-surface-dropdown: #ffffff;
+  --color-surface-modal: #ffffff;
+  --color-surface-modal-elevated: #f8fafc;
+  --color-surface-toast: #ffffff;
+  --color-surface-hover: #f1f5f9;
+  --color-surface-active: #e2e8f0;
+  --color-surface-input: #ffffff;
 
-  /* Typography Tokens */
-  --color-text-main: #0f172a;      /* slate-900 */
-  --color-text-sub: #475569;       /* slate-600 */
-  --color-text-muted: #64748b;     /* slate-500 */
+  /* Typography Tokens (WCAG AA >= 4.5:1) */
+  --color-text-main: #0f172a;
+  --color-text-sub: #425064;
+  --color-text-muted: #586577;
   --color-text-inverse: #ffffff;
 
   /* Border Tokens */
-  --color-border-subtle: #f1f5f9;  /* slate-100 */
-  --color-border-default: #e2e8f0; /* slate-200 */
-  --color-border-strong: #cbd5e1;  /* slate-300 */
+  --color-border-subtle: #edf1f6;
+  --color-border-default: #dde4ee;
+  --color-border-strong: #c5d0de;
 
-  /* Primary Brand & Accent */
-  --color-brand-primary: #0f172a;  /* slate-900 */
+  /* Primary Brand & Accent (Moderated Saturation) */
+  --color-brand-primary: #0f172a;
   --color-brand-fg: #ffffff;
-  --color-accent-emerald: #10b981;
+  --color-accent-emerald: #4c9475;
 
   /* Semantic State Tokens */
-  --color-success-bg: #ecfdf5;     /* emerald-50 */
-  --color-success-fg: #047857;     /* emerald-700 */
-  --color-warning-bg: #fffbeb;     /* amber-50 (FIXED TYPO) */
-  --color-warning-fg: #b45309;     /* amber-700 */
-  --color-danger-bg: #fef2f2;      /* rose-50 */
-  --color-danger-fg: #be123c;      /* rose-700 */
+  --color-success-bg: #f1f7f4;
+  --color-success-fg: #286049;
+  --color-warning-bg: #fffbeb;
+  --color-warning-fg: #a14d08;
+  --color-danger-bg: #fef2f2;
+  --color-danger-fg: #b91c1c;
 
   /* Scrollbar Track & Thumb */
   --color-scrollbar-track: #f1f5f9;
   --color-scrollbar-thumb: #cbd5e1;
 
-  /* Card system: sudut luar 2rem (32px), sudut dalam konsentris (r_outer - padding) */
+  /* Concentric Card Radius & Layered Shadows */
   --radius-card: 2rem;
   --r-outer: var(--radius-card);
   --r-pad: 1.25rem;
   --radius-inner: max(0px, calc(var(--r-outer, 2rem) - var(--r-pad, 1.25rem)));
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -12px rgba(15, 23, 42, 0.12);
-  --color-surface-inset: #f8fafc;  /* tile di dalam kartu */
+
+  --shadow-layer-1:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 4px 12px -2px rgba(15, 23, 42, 0.06),
+    0 14px 32px -12px rgba(15, 23, 42, 0.11);
+  --shadow-layer-2:
+    0 2px 4px rgba(15, 23, 42, 0.05),
+    0 10px 22px -4px rgba(15, 23, 42, 0.09),
+    0 22px 44px -14px rgba(15, 23, 42, 0.14);
+  --shadow-layer-3:
+    0 2px 6px rgba(15, 23, 42, 0.06),
+    0 12px 28px -4px rgba(15, 23, 42, 0.12),
+    0 28px 56px -14px rgba(15, 23, 42, 0.17);
+  --shadow-layer-4:
+    0 4px 10px rgba(15, 23, 42, 0.07),
+    0 18px 38px -6px rgba(15, 23, 42, 0.14),
+    0 36px 72px -16px rgba(15, 23, 42, 0.22);
+  --shadow-card: var(--shadow-layer-1);
+
   --stripe-color: rgba(100, 116, 139, 0.16);
 
   /* Skeleton loading */
   --skeleton-base: #e2e8f0;
   --skeleton-shine: rgba(255, 255, 255, 0.75);
+
+  /* Chart colors (moderated saturation) */
+  --chart-inflow: #3e8567;
+  --chart-outflow: #4c8fb8;
+  --chart-axis: #586577;
 }
 
 .dark, [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Surface & Background Tokens (Slate-900 page bg, Slate-800 card surface) */
-  --color-bg-page: #0f172a;        /* slate-900 */
-  --color-surface-card: #1e293b;   /* slate-800 (DISTINCT FROM PAGE BG) */
-  --color-surface-hover: #334155;  /* slate-700 */
-  --color-surface-active: #475569; /* slate-600 */
-  --color-surface-input: #0f172a;  /* slate-900 */
+  /* Hierarki Permukaan Abu-Abu Slate Lembut (Tanpa Hitam Pekat; Semakin Tinggi = Semakin Terang) */
+  --color-bg-page: #181d26;              /* Layer 0: Kanvas utama */
+  --color-surface-card: #212834;         /* Layer 1: Navbar, Footer, Hero, Kartu Utama */
+  --color-surface-inset: #252e3c;        /* Layer 1.5: Tile/Area dalam kartu */
+  --color-surface-elevated: #28303f;     /* Layer 2: Kartu interaktif/hover, Track aktif, Bottom Bar */
+  --color-surface-dropdown: #2d3748;     /* Layer 3: Dropdown Menu & Quick Search */
+  --color-surface-modal: #323d50;        /* Layer 4: Modal & Bottom Sheet */
+  --color-surface-modal-elevated: #3a465c; /* Layer 4+: Panel/Kartu terangkat di dalam Modal */
+  --color-surface-toast: #384459;        /* Layer 4+: Toast & Tooltip Grafik */
+  --color-surface-hover: #323c4e;
+  --color-surface-active: #3c485d;
+  --color-surface-input: #27303f;
 
-  /* Typography Tokens (WCAG AA Compliant) */
-  --color-text-main: #f8fafc;      /* slate-50 */
-  --color-text-sub: #cbd5e1;       /* slate-300 */
-  --color-text-muted: #94a3b8;     /* slate-400 */
-  --color-text-inverse: #0f172a;
+  /* Teks Halus & WCAG AA Compliant (>= 4.5:1 di semua layer) */
+  --color-text-main: #e4e9f0;
+  --color-text-sub: #c7d1de;
+  --color-text-muted: #a7b4c6;
+  --color-text-inverse: #181d26;
 
-  /* Border Tokens */
-  --color-border-subtle: #1e293b;  /* slate-800 */
-  --color-border-default: #334155; /* slate-700 */
-  --color-border-strong: #475569;  /* slate-600 */
+  /* Border Tokens Halus */
+  --color-border-subtle: rgba(148, 163, 184, 0.14);
+  --color-border-default: rgba(148, 163, 184, 0.22);
+  --color-border-strong: rgba(148, 163, 184, 0.34);
 
-  /* Primary Brand & Accent */
-  --color-brand-primary: #10b981;  /* emerald-500 */
-  --color-brand-fg: #0f172a;
-  --color-accent-emerald: #34d399;
+  /* Kalibrasi Utilitas Slate & Semantik Khusus Mode Gelap */
+  --color-slate-950: #181d26;
+  --color-slate-900: #212834;
+  --color-slate-800: #28303f;
+  --color-slate-700: #354053;
+  --color-slate-600: #49566d;
+  --color-slate-400: #aab7c9;
+  --color-slate-300: #c7d1de;
+  --color-slate-200: #d8dfe8;
+  --color-slate-100: #e4e9f0;
+  --color-slate-50: #ecf0f5;
 
-  /* Semantic State Tokens (Dark Mode Muted Surfaces) */
-  --color-success-bg: rgba(6, 78, 59, 0.4);
-  --color-success-fg: #6ee7b7;
-  --color-warning-bg: rgba(120, 53, 15, 0.4);
-  --color-warning-fg: #fcd34d;     /* amber-300 (FIXED SAMAKAN AMBER-300) */
-  --color-danger-bg: rgba(136, 19, 55, 0.4);
-  --color-danger-fg: #fca5a5;
+  --color-emerald-400: #83c1a4;
+  --color-emerald-950: #1d352c;
+  --color-amber-300: #ebd08b;
+  --color-amber-400: #e3bc63;
+  --color-amber-950: #342b1d;
+  --color-rose-300: #f3aeb7;
+  --color-rose-400: #f29ca7;
+  --color-rose-950: #38242b;
+  --color-blue-400: #88b7f0;
+  --color-blue-950: #212f44;
+
+  /* Primary Brand & Accent (Moderated Saturation) */
+  --color-brand-primary: #4c9475;
+  --color-brand-fg: #181d26;
+  --color-accent-emerald: #83c1a4;
+
+  /* Semantic State Tokens */
+  --color-success-bg: rgba(51, 121, 92, 0.26);
+  --color-success-fg: #93c3ab;
+  --color-warning-bg: rgba(161, 98, 7, 0.24);
+  --color-warning-fg: #ebd08b;
+  --color-danger-bg: rgba(159, 18, 57, 0.24);
+  --color-danger-fg: #f3aeb7;
 
   /* Scrollbar Track & Thumb */
-  --color-scrollbar-track: #0f172a;
-  --color-scrollbar-thumb: #334155;
+  --color-scrollbar-track: #1d232e;
+  --color-scrollbar-thumb: #3b475c;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -14px rgba(0, 0, 0, 0.6);
-  --color-surface-inset: rgba(15, 23, 42, 0.6);
-  --stripe-color: rgba(148, 163, 184, 0.14);
+  /* Layered Shadows Mode Gelap (Ambient + Contact + Top Rim Highlight) */
+  --shadow-layer-1:
+    inset 0 1px 0 0 rgba(226, 232, 240, 0.06),
+    0 1px 2px rgba(9, 13, 21, 0.30),
+    0 6px 16px -4px rgba(9, 13, 21, 0.34),
+    0 18px 36px -12px rgba(9, 13, 21, 0.42);
+  --shadow-layer-2:
+    inset 0 1px 0 0 rgba(226, 232, 240, 0.08),
+    0 2px 4px rgba(9, 13, 21, 0.34),
+    0 12px 24px -6px rgba(9, 13, 21, 0.40),
+    0 24px 48px -14px rgba(9, 13, 21, 0.48);
+  --shadow-layer-3:
+    inset 0 1px 0 0 rgba(226, 232, 240, 0.10),
+    0 3px 8px rgba(7, 11, 18, 0.38),
+    0 16px 32px -6px rgba(7, 11, 18, 0.44),
+    0 30px 60px -14px rgba(7, 11, 18, 0.54);
+  --shadow-layer-4:
+    inset 0 1px 0 0 rgba(226, 232, 240, 0.12),
+    0 4px 10px rgba(7, 11, 18, 0.42),
+    0 20px 44px -8px rgba(7, 11, 18, 0.50),
+    0 38px 76px -16px rgba(7, 11, 18, 0.58);
+  --shadow-card: var(--shadow-layer-1);
 
-  --skeleton-base: #334155;
-  --skeleton-shine: rgba(148, 163, 184, 0.22);
+  --stripe-color: rgba(170, 183, 201, 0.14);
+
+  --skeleton-base: #2c3545;
+  --skeleton-shine: rgba(203, 213, 225, 0.16);
+
+  --chart-inflow: #70b394;
+  --chart-outflow: #76b1d6;
+  --chart-axis: #aab7c9;
 }
 
 @layer base {
   body {
     font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-tap-highlight-color: transparent;
-    background-color: #e2e8f0;
-    background-image: 
-      radial-gradient(at 0% 0%, #cbd5e1 0px, transparent 50%),
-      radial-gradient(at 100% 0%, #94a3b8 0px, transparent 50%),
-      radial-gradient(at 100% 100%, #64748b 0px, transparent 50%),
-      radial-gradient(at 0% 100%, rgba(16, 185, 129, 0.25) 0px, transparent 50%);
+    background-color: #e6ebf1;
+    background-image:
+      radial-gradient(at 0% 0%, #dce3ec 0px, transparent 52%),
+      radial-gradient(at 100% 0%, #cbd5e1 0px, transparent 50%),
+      radial-gradient(at 100% 100%, #b8c4d4 0px, transparent 52%),
+      radial-gradient(at 0% 100%, rgba(76, 148, 117, 0.16) 0px, transparent 50%);
     background-attachment: fixed;
     color: var(--color-text-main);
   }
 
   .dark body, [data-theme="dark"] body {
-    background-color: #020617;
-    background-image: 
-      radial-gradient(at 0% 0%, rgba(30, 41, 59, 0.75) 0px, transparent 50%),
-      radial-gradient(at 100% 0%, rgba(15, 23, 42, 0.85) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, rgba(2, 6, 23, 0.98) 0px, transparent 50%),
-      radial-gradient(at 0% 100%, rgba(16, 185, 129, 0.15) 0px, transparent 50%);
+    background-color: #181d26;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(44, 54, 71, 0.58) 0px, transparent 54%),
+      radial-gradient(at 100% 0%, rgba(34, 42, 56, 0.70) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(24, 29, 38, 0.92) 0px, transparent 55%),
+      radial-gradient(at 0% 100%, rgba(76, 148, 117, 0.11) 0px, transparent 50%);
     background-attachment: fixed;
   }
-  
+
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.025em;
   }
-  
+
   code, kbd, samp, pre, .font-mono {
     font-family: 'Space Mono', 'JetBrains Mono', monospace;
     font-variant-numeric: tabular-nums;
   }
 }
 
-/* Kartu utama: putih solid, sudut luar 2rem (32px), bayangan lembut */
+/* Pelembutan putih murni & peningkatan keterbacaan teks redup di mode gelap (WCAG AA >= 4.5:1) */
+:is(.dark, [data-theme="dark"]) .dark\:text-white {
+  color: #e6ebf2;
+}
+:is(.dark, [data-theme="dark"]) .dark\:text-slate-500 {
+  color: #a7b4c6;
+}
+:is(.dark, [data-theme="dark"]) .dark\:placeholder-slate-500::placeholder {
+  color: #9fb0c4;
+}
+
+/* Kartu utama (Layer 1): permukaan solid, sudut luar 2rem, layered shadow */
 .glass {
   --r-outer: var(--radius-card);
   --r-pad: 1.25rem;
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-layer-1);
 }
 
 .dark .glass, [data-theme="dark"] .glass {
-  border-color: rgba(51, 65, 85, 0.55);
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+/* Sistem kelas layered shadow dan elevasi hierarki permukaan */
+.ui-shadow-1 { box-shadow: var(--shadow-layer-1); }
+.ui-shadow-2 { box-shadow: var(--shadow-layer-2); }
+.ui-shadow-3 { box-shadow: var(--shadow-layer-3); }
+.ui-shadow-4 { box-shadow: var(--shadow-layer-4); }
+
+.ui-card-interactive {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+.ui-card-interactive:hover {
+  box-shadow: var(--shadow-layer-2);
+}
+:is(.dark, [data-theme="dark"]) .ui-card-interactive:hover {
+  background: var(--color-surface-elevated);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+/* Layer 3: Dropdown, Popover, Quick Search */
+.ui-surface-dropdown {
+  background: var(--color-surface-dropdown);
+  border-color: var(--color-border-default);
+  box-shadow: var(--shadow-layer-3);
+}
+
+/* Layer 4: Modal, Bottom Sheet, Dialog Konfirmasi */
+.ui-surface-modal {
+  background: var(--color-surface-modal);
+  border-color: var(--color-border-default);
+  box-shadow: var(--shadow-layer-4);
+}
+.ui-surface-modal-sub {
+  background: var(--color-surface-modal-elevated);
+  border-color: var(--color-border-subtle);
+}
+.ui-modal-backdrop {
+  background: rgba(15, 23, 42, 0.48);
+}
+:is(.dark, [data-theme="dark"]) .ui-modal-backdrop {
+  background: rgba(16, 21, 30, 0.62);
 }
 
 /* Header & footer menempel di tepi viewport */
@@ -220,11 +367,11 @@ label:has(+ div > :is(input, select).rounded-full) {
   padding-left: 1rem;
 }
 
-/* Checkbox & radio mengikuti warna aksen aplikasi (emerald) */
+/* Checkbox & radio mengikuti warna aksen aplikasi (sage-emerald) */
 @layer base {
   input[type='checkbox'],
   input[type='radio'] {
-    accent-color: #059669;
+    accent-color: #33795c;
   }
 }
 
@@ -257,6 +404,57 @@ label:has(+ div > :is(input, select).rounded-full) {
 .anim-busy [data-anim-item],
 .anim-busy [data-anim-seg] {
   transition: none !important;
+}
+
+/* ---------- Validasi Form Global (Hijau valid / Goyang + bayangan merah bila salah) ---------- */
+@keyframes ui-field-shake {
+  0%, 100% { transform: translateX(0); }
+  16% { transform: translateX(-6px); }
+  33% { transform: translateX(5px); }
+  50% { transform: translateX(-4px); }
+  67% { transform: translateX(3px); }
+  84% { transform: translateX(-2px); }
+}
+
+form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']) {
+  transition: border-color 180ms ease, box-shadow 200ms ease, background-color 180ms ease;
+}
+
+form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true'])[data-field-valid='true'] {
+  border-color: #4c9475;
+  box-shadow: 0 0 0 3px rgba(76, 148, 117, 0.22), 0 4px 14px -2px rgba(76, 148, 117, 0.24);
+}
+
+form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true'])[data-field-valid='true']:focus {
+  border-color: #33795c;
+  box-shadow: 0 0 0 3.5px rgba(76, 148, 117, 0.28), 0 6px 16px -2px rgba(51, 121, 92, 0.30);
+}
+
+:is(.dark, [data-theme='dark']) form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true'])[data-field-valid='true'] {
+  border-color: #83c1a4;
+  box-shadow: 0 0 0 3px rgba(131, 193, 164, 0.22), 0 4px 16px -2px rgba(112, 179, 148, 0.28);
+}
+
+form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):is([data-field-invalid='true'], [aria-invalid='true']),
+form[data-submitted='true'] :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):invalid {
+  border-color: #d85c6c;
+  box-shadow: 0 0 0 3px rgba(216, 92, 108, 0.24), 0 4px 14px -2px rgba(216, 92, 108, 0.28);
+}
+
+form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):is([data-field-invalid='true'], [aria-invalid='true']):focus,
+form[data-submitted='true'] :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):invalid:focus {
+  border-color: #c24153;
+  box-shadow: 0 0 0 3.5px rgba(216, 92, 108, 0.32), 0 6px 18px -2px rgba(216, 92, 108, 0.34);
+}
+
+:is(.dark, [data-theme='dark']) form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):is([data-field-invalid='true'], [aria-invalid='true']),
+:is(.dark, [data-theme='dark']) form[data-submitted='true'] :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):invalid {
+  border-color: #f29ca7;
+  box-shadow: 0 0 0 3px rgba(242, 156, 167, 0.24), 0 4px 16px -2px rgba(242, 156, 167, 0.32);
+}
+
+[data-field-shake='true'] {
+  animation: ui-field-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 /* Transisi tema: lingkaran melebar dari tombol (View Transitions API).
@@ -328,15 +526,15 @@ label:has(+ div > :is(input, select).rounded-full) {
 
 .dark .recharts-cartesian-grid-horizontal line,
 .dark .recharts-cartesian-grid-vertical line {
-  stroke: #334155 !important;
+  stroke: rgba(148, 163, 184, 0.16) !important;
 }
 
 .dark .recharts-default-tooltip {
-  background-color: #1e293b !important;
-  border-color: #334155 !important;
-  color: #f8fafc !important;
+  background-color: var(--color-surface-toast) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: var(--color-text-main) !important;
   border-radius: 0.75rem !important;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3) !important;
+  box-shadow: var(--shadow-layer-4) !important;
 }
 
 /* Comprehensive Focus & Border Elimination for All Recharts SVG & Containers */

@@ -29,6 +29,7 @@ import {
 } from '../../services/setupApi';
 import { useToast } from '../../context/ToastContext';
 import { useInventory } from '../../context/InventoryContext';
+import { shakeFormInvalidFields } from '../../utils/formValidation';
 
 interface SystemCheckPanelProps {
   settings: SystemMaskedSettings | null;
@@ -100,11 +101,12 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
     }
   };
 
-  const handleRunLoginDiagnostic = async (e: React.FormEvent) => {
+  const handleRunLoginDiagnostic = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const cleanUsername = testUsername.trim();
     if (!cleanUsername) {
       showToast('Isi username yang ingin diuji.', 'error');
+      shakeFormInvalidFields(e.currentTarget);
       return;
     }
     setIsTestingLogin(true);
@@ -167,7 +169,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
   return (
     <div className="space-y-6">
       {/* Live Diagnostics Trigger */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4">
+      <div className="glass p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
@@ -187,14 +189,14 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             type="button"
             onClick={() => onRunCheck(publicUrlInput.trim() || undefined)}
             disabled={isChecking}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors ui-shadow-1 shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
             <span>{isChecking ? 'Memeriksa Koneksi...' : 'Cek Semua Koneksi'}</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-slate-100 dark:border-slate-600/50 items-end">
           <div className="sm:col-span-8">
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               Uji Jangkauan URL Publik Cloudflare Tunnel (Opsional)
@@ -206,7 +208,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 value={publicUrlInput}
                 onChange={(e) => setPublicUrlInput(e.target.value)}
                 placeholder="https://stok.domainanda.com"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-full text-slate-900 dark:text-slate-100 font-mono"
+                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono"
               />
             </div>
           </div>
@@ -223,26 +225,26 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
         </div>
 
         {/* Diagnostics Table */}
-        <div className="border border-slate-200 dark:border-slate-800 rounded-[0.75rem] overflow-hidden">
+        <div className="border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] overflow-hidden">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+              <tr className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 <th className="py-2.5 px-4">Komponen Sistem</th>
                 <th className="py-2.5 px-4">Status</th>
                 <th className="py-2.5 px-4">Ringkasan &amp; Detail</th>
                 <th className="py-2.5 px-4 text-right">Perintah CLI</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
               {(report?.checks || []).map((item) => (
-                <tr key={item.key} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
+                <tr key={item.key} className="hover:bg-slate-50/70 dark:hover:bg-[#28303f]/60">
                   <td className="py-3 px-4 font-semibold text-slate-900 dark:text-slate-100 align-top">
                     {item.label}
                   </td>
                   <td className="py-3 px-4 align-top whitespace-nowrap">
                     {getStatusBadge(item.status)}
                     {item.latencyMs !== undefined && (
-                      <div className="text-[11px] font-mono tabular-nums text-slate-400 mt-0.5">
+                      <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
                         {item.latencyMs} ms
                       </div>
                     )}
@@ -263,18 +265,18 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopyCommand(item.cliCommand!)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 font-mono text-[11px] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[#2d3748] font-mono text-[11px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#3a465c]"
                         title="Salin perintah setup CLI"
                       >
                         {copiedCmd === item.cliCommand ? (
                           <Check className="w-3 h-3 text-emerald-500" />
                         ) : (
-                          <Copy className="w-3 h-3 text-slate-400" />
+                          <Copy className="w-3 h-3 text-slate-500 dark:text-slate-400" />
                         )}
                         <span>{item.cliCommand}</span>
                       </button>
                     ) : (
-                      <span className="text-[11px] text-slate-400 font-mono">—</span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">—</span>
                     )}
                   </td>
                 </tr>
@@ -292,7 +294,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
       </div>
 
       {/* Mode Data Demo (DEMO_MODE) Isolation Control */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4">
+      <div className="glass p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <Layers className="w-4 h-4 text-sky-600 dark:text-sky-400 mt-0.5 shrink-0" />
@@ -310,7 +312,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             type="button"
             onClick={handleToggleDemoMode}
             disabled={isTogglingDemo || isLoadingDemo}
-            className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors shrink-0 disabled:opacity-60 ${
+            className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors shrink-0 disabled:opacity-60 ui-shadow-1 ${
               (demoStatus?.enabled ?? settings?.app.demoMode ?? true)
                 ? 'bg-amber-600 hover:bg-amber-500 text-white'
                 : 'bg-emerald-600 hover:bg-emerald-500 text-white'
@@ -332,7 +334,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="p-3 rounded-[0.75rem] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <div className="p-3 rounded-[0.75rem] ui-inset">
             <div className="text-[11px] text-slate-500 dark:text-slate-400">Status DEMO_MODE</div>
             <div className="font-bold text-slate-900 dark:text-slate-100 mt-1">
               {(demoStatus?.enabled ?? settings?.app.demoMode ?? true)
@@ -340,7 +342,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 : 'Nonaktif (Data Demo Disembunyikan)'}
             </div>
           </div>
-          <div className="p-3 rounded-[0.75rem] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <div className="p-3 rounded-[0.75rem] ui-inset">
             <div className="text-[11px] text-slate-500 dark:text-slate-400">Jumlah Entitas Demo (is_demo=1)</div>
             <div className="font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
               {demoStatus ? `${demoStatus.counts.demo.total} baris` : isLoadingDemo ? 'Memuat...' : '—'}
@@ -351,7 +353,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
               </div>
             )}
           </div>
-          <div className="p-3 rounded-[0.75rem] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <div className="p-3 rounded-[0.75rem] ui-inset">
             <div className="text-[11px] text-slate-500 dark:text-slate-400">Data Asli Terlindungi (is_demo=0)</div>
             <div className="font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 mt-1">
               {demoStatus ? `${demoStatus.counts.real.total} baris` : isLoadingDemo ? 'Memuat...' : '—'}
@@ -362,7 +364,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-600/50 text-[11px] text-slate-500 dark:text-slate-400">
           <span>
             Kelola permanen via terminal: <code className="font-mono text-slate-700 dark:text-slate-200">npm run demo:seed</code> atau pratinjau hapus <code className="font-mono text-slate-700 dark:text-slate-200">npm run demo:clean -- --dry-run</code>.
           </span>
@@ -375,7 +377,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
       </div>
 
       {/* Account Login & Session Diagnostic */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4">
+      <div className="glass p-5 sm:p-6 space-y-4">
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
           <div>
@@ -395,10 +397,11 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             </label>
             <input
               type="text"
+              required
               value={testUsername}
               onChange={(e) => setTestUsername(e.target.value)}
               placeholder="developer"
-              className="w-full px-4 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-full text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 text-xs bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
           <div className="sm:col-span-5">
@@ -411,12 +414,12 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 value={testPassword}
                 onChange={(e) => setTestPassword(e.target.value)}
                 placeholder="Kosongkan untuk cek akun & struktur sesi saja"
-                className="w-full pl-3 pr-9 py-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-full text-slate-900 dark:text-slate-100"
+                className="w-full pl-3 pr-9 py-2 text-xs bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
               />
               <button
                 type="button"
                 onClick={() => setShowTestPassword((prev) => !prev)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 title={showTestPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
               >
                 {showTestPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -427,7 +430,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             <button
               type="submit"
               disabled={isTestingLogin}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors ui-shadow-1"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>{isTestingLogin ? 'Menguji...' : 'Uji Login & Sesi'}</span>
@@ -436,8 +439,8 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
         </form>
 
         {loginDiag && (
-          <div className="border border-slate-200 dark:border-slate-800 rounded-[0.75rem] overflow-hidden bg-slate-50/70 dark:bg-slate-950/60">
-            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-[0.75rem] overflow-hidden ui-inset">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-600/50 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
                 {loginDiag.overallSuccess ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -455,7 +458,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
               )}
             </div>
 
-            <div className="divide-y divide-slate-200/70 dark:divide-slate-800">
+            <div className="divide-y divide-slate-200/70 dark:divide-slate-600/40">
               {loginDiag.steps.map((step) => (
                 <div key={step.key} className="px-4 py-2.5 flex items-start gap-2.5 text-xs">
                   {step.passed ? (
@@ -481,7 +484,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
       </div>
 
       {/* CLI Command Reference */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4">
+      <div className="glass p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2.5">
           <Terminal className="w-4 h-4 text-slate-700 dark:text-slate-300" />
           <div>
@@ -494,24 +497,24 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
           </div>
         </div>
 
-        <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-[0.75rem] overflow-hidden">
+        <div className="divide-y divide-slate-100 dark:divide-slate-600/40 border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] overflow-hidden">
           {cliScripts.map((script) => (
             <div
               key={script.command}
-              className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white dark:bg-slate-900 hover:bg-slate-50/70 dark:hover:bg-slate-800/30"
+              className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white dark:bg-[var(--color-surface-inset)] hover:bg-slate-50/70 dark:hover:bg-[#2a3444]"
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <code className="font-mono text-xs font-bold text-slate-900 dark:text-emerald-400">
                     {script.command}
                   </code>
-                  <span className="text-[10px] font-mono uppercase text-slate-400 dark:text-slate-500">
+                  <span className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">
                     · {script.category}
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400">{script.summary}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">{script.summary}</p>
                 {script.flags && (
-                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-500 break-all">
+                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 break-all">
                     Contoh: {script.command} {script.flags}
                   </p>
                 )}
@@ -519,7 +522,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
               <button
                 type="button"
                 onClick={() => handleCopyCommand(script.command)}
-                className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
+                className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-100 dark:bg-[#2d3748] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#3a465c] shrink-0"
               >
                 {copiedCmd === script.command ? (
                   <Check className="w-3.5 h-3.5 text-emerald-500" />

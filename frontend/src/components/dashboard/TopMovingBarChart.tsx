@@ -58,7 +58,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
               <li key={`${item.sku}-${idx}`} className="space-y-1.5" title={`${item.fullName} (${item.sku})`}>
                 <div className="flex items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-5 h-5 rounded-full bg-slate-900/5 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 tabular-nums">
+                    <span className="w-5 h-5 rounded-full bg-slate-900/5 dark:bg-[#2d3748] text-[10px] font-bold text-slate-600 dark:text-slate-200 flex items-center justify-center shrink-0 tabular-nums">
                       {idx + 1}
                     </span>
                     <span className="font-semibold text-slate-900 dark:text-white truncate">{item.name}</span>
@@ -86,11 +86,11 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
 
       <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
         <span className="text-[11px]">
-          <span className="text-amber-500 font-bold">Kuning</span> = stok &le; min alert
+          <span className="text-amber-600 dark:text-amber-400 font-bold">Kuning</span> = stok &le; batas minimum
         </span>
         <button
           onClick={onViewReport}
-          className="px-3.5 py-1.5 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 font-semibold flex items-center gap-1.5 transition-opacity"
+          className="px-3.5 py-1.5 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 font-semibold flex items-center gap-1.5 transition-opacity ui-shadow-1"
         >
           <span>Laporan Lengkap</span>
           <ArrowRight className="w-3 h-3" />

@@ -22,7 +22,7 @@ const ICON_TONE: Record<Tone, string> = {
   amber: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
   blue: 'bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400',
   rose: 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400',
-  slate: 'bg-slate-900/5 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+  slate: 'bg-slate-900/5 text-slate-600 dark:bg-[#2e3748] dark:text-slate-200',
 };
 
 const BADGE_TONE: Record<Tone, string> = {
@@ -31,7 +31,7 @@ const BADGE_TONE: Record<Tone, string> = {
   amber: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
   blue: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
   rose: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
-  slate: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+  slate: 'bg-slate-100 text-slate-600 dark:bg-[#2e3748] dark:text-slate-200',
 };
 
 const SEG_TONE: Record<Tone, string> = {
@@ -116,7 +116,7 @@ export const HeroSegmentedTrack: React.FC<{
     <SlidingTabsTrack
       role={role}
       ariaLabel={ariaLabel}
-      className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-slate-900/60 rounded-full font-semibold border border-slate-200/70 dark:border-slate-700/50 ${
+      className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-[#28303f] rounded-full font-semibold border border-slate-200/70 dark:border-slate-600/40 ${
         compact ? 'p-0.5 text-[11px]' : 'p-1 text-xs'
       } ${className}`}
     >
@@ -289,7 +289,7 @@ export const BentoKpiTile: React.FC<{
   animated = true,
 }) => {
   const sharedClassName = `text-left w-full h-full glass px-4 py-3.5 flex flex-col justify-between gap-2 transition-all hover:-translate-y-0.5 ${
-    onClick ? 'cursor-pointer' : ''
+    onClick ? 'cursor-pointer ui-card-interactive' : ''
   } ${active ? ACTIVE_KPI_RING[iconTone] : ''}`;
 
   const body = (
@@ -364,7 +364,7 @@ export const SegmentBar: React.FC<{
           key={i}
           data-anim-seg={i < filled ? '' : undefined}
           className={`h-2.5 flex-1 rounded-full ${
-            i < filled ? SEG_TONE[tone] : 'ui-stripe bg-slate-100 dark:bg-slate-800'
+            i < filled ? SEG_TONE[tone] : 'ui-stripe bg-slate-100 dark:bg-[#2a3342]'
           }`}
         />
       ))}

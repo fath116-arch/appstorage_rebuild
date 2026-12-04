@@ -36,7 +36,7 @@ export const PWAInstallButton: React.FC = () => {
         {isInstallable && (
           <button
             onClick={install}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 shadow-sm transition-all animate-pulse"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 ui-shadow-1 transition-all animate-pulse"
             title="Pasang FieldOps IT di HP / PC sebagai Aplikasi PWA Native"
           >
             <Download className="w-3.5 h-3.5" />
@@ -48,7 +48,7 @@ export const PWAInstallButton: React.FC = () => {
         {isIOS && !isInstalled && (
           <button
             onClick={() => setShowIOSGuide(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#28303f] hover:bg-slate-200 dark:hover:bg-[#323c4e] border border-slate-200/70 dark:border-slate-600/50 ui-shadow-1 transition-colors"
           >
             <Smartphone className="w-3.5 h-3.5 text-blue-500" />
             <span className="hidden sm:inline">Install iOS</span>
@@ -58,8 +58,8 @@ export const PWAInstallButton: React.FC = () => {
 
       {/* iOS Modal Guide */}
       {showIOSGuide && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 max-w-sm w-full border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
+          <div className="ui-surface-modal rounded-3xl p-5 max-w-sm w-full border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                 <Smartphone className="w-4 h-4 text-blue-500" />
@@ -67,7 +67,7 @@ export const PWAInstallButton: React.FC = () => {
               </h3>
               <button 
                 onClick={() => setShowIOSGuide(false)}
-                className="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="p-1 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#3a465c]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -82,7 +82,7 @@ export const PWAInstallButton: React.FC = () => {
 
             <button
               onClick={() => setShowIOSGuide(false)}
-              className="w-full py-2 bg-slate-900 text-white dark:bg-slate-700 rounded-full text-xs font-bold"
+              className="w-full py-2 bg-slate-900 text-white dark:bg-[#3a465c] dark:hover:bg-[#44526b] rounded-full text-xs font-bold ui-shadow-1 transition-colors"
             >
               Mengerti
             </button>

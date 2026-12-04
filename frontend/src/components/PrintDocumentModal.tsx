@@ -64,24 +64,24 @@ export const PrintDocumentModal: React.FC<PrintDocumentModalProps> = ({
   const supervisorName = supervisorSigner.useCurrentUser ? (user?.name || supervisorSigner.name) : supervisorSigner.name;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-      <div className="bg-white rounded-3xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
+      <div className="ui-surface-modal rounded-3xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95">
         {/* Modal bar */}
-        <div className="no-print px-5 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-          <span className="font-bold text-xs text-slate-700">
+        <div className="no-print px-5 py-3 border-b border-slate-200 dark:border-slate-600/50 flex items-center justify-between bg-slate-50 dark:bg-[#2c3648]">
+          <span className="font-bold text-xs text-slate-700 dark:text-slate-200">
             Preview Dokumen Serah Terima Data Barang IT Lapangan
           </span>
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-full flex items-center gap-1.5 shadow-xs"
+              className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full flex items-center gap-1.5 ui-shadow-1"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Cetak Sekarang</span>
             </button>
             <button
               onClick={onClose}
-              className="p-1 text-slate-400 hover:text-slate-600 rounded-full"
+              className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#3a465c] rounded-full transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

@@ -10,7 +10,13 @@ Panduan ini menjaga agar semua teks di aplikasi terdengar satu suara. Gunakan sa
 - **Kalimat aktif dan pendek.** Satu pesan, satu gagasan. Hindari kalimat bertingkat.
 - **Bahasa sehari-hari yang baku.** Hindari istilah teknis (regex, payload, endpoint, sync, ledger, token internal) pada layar yang dipakai teknisi dan petugas gudang. Istilah teknis boleh muncul di layar admin dan developer.
 - **Tanda seru dipakai sangat jarang.** Pesan sukses cukup berakhir dengan titik.
-- **Tidak menyalahkan pengguna.** Tulis "Isi nama Varian Tipe" bukan "Anda salah mengisi".
+- **Tidak menyalahkan pengguna.** Tulis "Isi nama produk" bukan "Anda salah mengisi".
+
+## Konvensi bahasa menu dan keterangan
+
+- **Nama menu & sub-tab pakai bahasa Inggris.** Seluruh item navbar (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`), bar navigasi bawah mobile, menu dropdown, pengalih tema, kartu Settings Hub, serta semua sub-tab di halaman dan modal menggunakan istilah bahasa Inggris yang ringkas. Menu utama ringkasan menggunakan nama **`Home`** dengan ikon rumah.
+- **Keterangan & antarmuka pakai bahasa Indonesia.** Subjudul hero, deskripsi kartu, label formulir, placeholder, tombol CTA, dialog konfirmasi, pesan toast, pesan galat, dan keadaan kosong (*empty state*) tetap ditulis dalam bahasa Indonesia yang sopan dan konsisten.
+- Saat merujuk nama tab atau tombol navigasi di dalam keterangan bahasa Indonesia, sebut nama Inggris resminya (misal: `"Buka tab Bag Inspection"` atau `"Tambahkan melalui tab Manage & Settings"`).
 
 ## Istilah baku
 
@@ -25,7 +31,7 @@ Panduan ini menjaga agar semua teks di aplikasi terdengar satu suara. Gunakan sa
 | Cadangan | Backup |
 | Contoh: ... (pada placeholder) | Misal: ... |
 | Keranjang Keluar | Keranjang, Cart |
-| Permohonan / Pengajuan | Request (kecuali nama menu yang sudah baku) |
+| Home (menu ringkasan utama) | Dashboard |
 
 ## Pola per jenis teks
 

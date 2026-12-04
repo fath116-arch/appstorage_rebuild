@@ -75,7 +75,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
           <h3 className="font-bold text-slate-900 dark:text-white text-sm">
             Matriks Ambang Berjenjang: Produk &gt; Global
           </h3>
-          <p className="text-slate-500 text-xs">
+          <p className="text-slate-500 dark:text-slate-400 text-xs">
             Sistem otomatis memilih ambang yang paling spesifik. Item berkondisi Rusak tidak dihitung sebagai stok tersedia.
           </p>
         </div>
@@ -86,14 +86,14 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
             placeholder="Cari produk / kode..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="py-1.5 px-4 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-xs"
+            className="py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-slate-100"
           />
           <button
             onClick={() => setFilterWatchlistOnly(!filterWatchlistOnly)}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
               filterWatchlistOnly
-                ? 'bg-emerald-600 text-white border-emerald-600'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                ? 'bg-emerald-600 text-white border-emerald-600 ui-shadow-1'
+                : 'bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600/60'
             }`}
           >
             Daftar Pantauan Saja
@@ -102,9 +102,9 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
       </div>
 
       {/* Table of Resolved Thresholds */}
-      <div className="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-[0.75rem]">
+      <div className="overflow-x-auto border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem]">
         <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-semibold">
+          <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-700 dark:text-slate-300 font-semibold">
             <tr>
               <th className="py-2.5 px-3">Produk</th>
               <th className="py-2.5 px-3">Kategori</th>
@@ -116,21 +116,21 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
               {canEdit && <th className="py-2.5 px-3 text-right">Aksi</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
             {filteredThresholdItems.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-8 text-center text-slate-500">
+                <td colSpan={8} className="py-8 text-center text-slate-500 dark:text-slate-400">
                   Tidak ada produk yang cocok dengan filter pencarian.
                 </td>
               </tr>
             ) : (
               filteredThresholdItems.map(item => (
-                <tr key={item.produkId} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/50">
+                <tr key={item.produkId} className="hover:bg-slate-50/60 dark:hover:bg-[#28303f]/60">
                   <td className="py-2.5 px-3">
                     <span className="font-bold text-slate-900 dark:text-white block">
                       {item.produkNama}
                     </span>
-                    <span className="text-[11px] font-mono text-slate-500">
+                    <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                       {item.jenisNama ? `${item.jenisNama} · ` : ''}{item.kodeProduk}
                     </span>
                   </td>
@@ -164,7 +164,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                     <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
                       &le; {item.lowStockThreshold}
                     </span>
-                    <span className="text-[10px] text-slate-500 block italic">
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block italic">
                       {item.lowStockSource}
                     </span>
                   </td>
@@ -172,7 +172,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                     <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
                       &le; {item.earlyWarningThreshold}
                     </span>
-                    <span className="text-[10px] text-slate-500 block italic">
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block italic">
                       {item.earlyWarningSource}
                     </span>
                   </td>
@@ -182,7 +182,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                         Pantau Aktif
                       </span>
                     ) : (
-                      <span className="text-slate-400">-</span>
+                      <span className="text-slate-500 dark:text-slate-400">-</span>
                     )}
                   </td>
                   <td className="py-2.5 px-3 text-center">
@@ -203,7 +203,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => handleOpenEditThreshold(item)}
-                        className="px-3 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 rounded-full"
+                        className="px-3 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full"
                       >
                         Ubah Ambang
                       </button>
@@ -218,22 +218,22 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
 
       {/* Modal Edit Ambang Khusus */}
       {editingItem && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60">
-          <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-5 w-full max-w-md shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b pb-2">
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
+          <div className="ui-surface-modal rounded-3xl p-5 w-full max-w-md space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/70 pb-2">
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">
                 Atur Ambang Khusus: {editingItem.produkNama}
               </h4>
-              <button onClick={() => setEditingItem(null)} className="text-slate-400 hover:text-slate-600 rounded-full p-1">
+              <button onClick={() => setEditingItem(null)} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-full p-1">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-3">
-              <div className="p-2.5 rounded-[0.75rem] bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-xs">
+              <div className="p-2.5 rounded-[0.75rem] ui-surface-modal-sub text-xs">
                 <span className="text-slate-500 dark:text-slate-400">Target Ambang Produk:</span>{' '}
                 <strong className="text-slate-900 dark:text-white">{editingItem.produkNama}</strong>{' '}
-                <span className="font-mono text-slate-500">[{editingItem.kodeProduk}]</span>
+                <span className="font-mono text-slate-500 dark:text-slate-400">[{editingItem.kodeProduk}]</span>
               </div>
 
               <div>
@@ -246,7 +246,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                   placeholder="Kosongkan untuk memakai pengaturan global"
                   value={customLowStock}
                   onChange={e => setCustomLowStock(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-slate-900 border rounded-full"
+                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -260,7 +260,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                   placeholder="Kosongkan untuk memakai pengaturan global"
                   value={customEarlyWarning}
                   onChange={e => setCustomEarlyWarning(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-slate-900 border rounded-full"
+                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -277,18 +277,18 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
               </label>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t">
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-700/70">
               <button
                 type="button"
                 onClick={() => setEditingItem(null)}
-                className="px-4 py-1.5 bg-slate-100 dark:bg-slate-700 rounded-full text-slate-700 dark:text-slate-300"
+                className="px-4 py-1.5 bg-slate-100 dark:bg-[#3a465c] rounded-full text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#445169] transition-colors"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleSaveCustomThreshold}
-                className="px-4 py-1.5 font-bold text-white bg-slate-900 dark:bg-emerald-600 rounded-full"
+                className="px-4 py-1.5 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full ui-shadow-1 transition-colors"
               >
                 Simpan Ambang
               </button>

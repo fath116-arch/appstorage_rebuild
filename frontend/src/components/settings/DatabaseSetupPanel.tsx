@@ -94,11 +94,11 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
     <div className="space-y-6">
       <form
         onSubmit={handleSaveAndTest}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-5"
+        className="glass p-5 sm:p-6 space-y-5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-600/50 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200">
+            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-[#28303f] flex items-center justify-center text-slate-700 dark:text-slate-200">
               <Database className="w-5 h-5" />
             </div>
             <div>
@@ -115,7 +115,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
             <div className={settings?.database.runtimeActiveMariaDb ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-amber-600 dark:text-amber-400 font-semibold'}>
               {settings?.database.runtimeActiveMariaDb ? '● Pool MariaDB Aktif' : '● Mode Memori Lokal (Fallback)'}
             </div>
-            <div className="text-[11px] text-slate-400">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">
               CLI: npm run setup:db
             </div>
           </div>
@@ -132,7 +132,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
               onChange={(e) => setHost(e.target.value)}
               placeholder="localhost atau mariadb"
               required
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
 
@@ -146,7 +146,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
               onChange={(e) => setPort(e.target.value)}
               placeholder="3306"
               required
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono tabular-nums"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono tabular-nums"
             />
           </div>
 
@@ -160,7 +160,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
               onChange={(e) => setDbName(e.target.value)}
               placeholder="fieldops_inventory"
               required
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
 
@@ -174,41 +174,41 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
               onChange={(e) => setDbUser(e.target.value)}
               placeholder="fieldops_user"
               required
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
 
           <div>
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Password User (<code className="font-mono">DB_PASSWORD</code>)
+              Kata Sandi User (<code className="font-mono">DB_PASSWORD</code>)
             </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={settings?.database.password.hasValue ? `Tersimpan (${settings.database.password.masked})` : 'Masukkan password baru...'}
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              placeholder={settings?.database.password.hasValue ? `Tersimpan (${settings.database.password.masked})` : 'Masukkan kata sandi baru...'}
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
-            <span className="text-[11px] text-slate-400 mt-1 block">
-              Kosongkan untuk mempertahankan password tersimpan.
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+              Kosongkan untuk mempertahankan kata sandi tersimpan.
             </span>
           </div>
 
           <div className="sm:col-span-2">
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Password Root Docker (<code className="font-mono">DB_ROOT_PASSWORD</code>, Opsional)
+              Kata Sandi Root Docker (<code className="font-mono">DB_ROOT_PASSWORD</code>, Opsional)
             </label>
             <input
               type="password"
               value={rootPassword}
               onChange={(e) => setRootPassword(e.target.value)}
               placeholder={settings?.database.rootPassword.hasValue ? `Tersimpan (${settings.database.rootPassword.masked})` : 'Opsional untuk container MariaDB'}
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-600/50">
           <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
             <input
               type="checkbox"
@@ -222,7 +222,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
           <button
             type="submit"
             disabled={isSaving}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors ui-shadow-1"
           >
             {isSaving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             <span>{isSaving ? 'Menyimpan & Menguji...' : 'Simpan ke .env & Uji Koneksi'}</span>

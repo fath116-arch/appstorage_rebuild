@@ -56,7 +56,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
         value={mutationCount}
         iconTone="blue"
         icon={<Activity className="w-4 h-4" />}
-        caption={<>Total transaksi mutasi fisik ({timeRangeDays}d)</>}
+        caption={<>Total transaksi mutasi fisik ({timeRangeDays} hari)</>}
       />
 
       <BentoKpiTile

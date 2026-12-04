@@ -3,7 +3,7 @@
  * Shared by StockInputModal and StockInOutModal
  */
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { UserCheck, Clock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useInventory } from '../../context/InventoryContext';
@@ -33,6 +33,8 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
 }) => {
   const { user } = useAuth();
   const { actors } = useInventory();
+  const occurredInputRef = useRef<HTMLInputElement>(null);
+  const onBehalfReasonRef = useRef<HTMLInputElement>(null);
 
   const allowOnBehalf = canActOnBehalf(user?.role);
   const allowBackdateOverride = canOverrideOccurredAtLimit(user?.role);
@@ -59,6 +61,20 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
     onTimeValidationChange?.(timeError);
   }, [timeError, onTimeValidationChange]);
 
+  useEffect(() => {
+    occurredInputRef.current?.setCustomValidity(timeError || '');
+  }, [timeError]);
+
+  useEffect(() => {
+    const el = onBehalfReasonRef.current;
+    if (!el) return;
+    if (isOnBehalf && onBehalfReason.length > 0 && onBehalfReason.trim().length < 3) {
+      el.setCustomValidity('Alasan minimal 3 karakter.');
+    } else {
+      el.setCustomValidity('');
+    }
+  }, [isOnBehalf, onBehalfReason]);
+
   const actorOptions = React.useMemo(() => {
     const map = new Map<string, { id: string; name: string; role: string; username: string }>();
     if (user) {
@@ -76,7 +92,7 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
   }, [actors, user]);
 
   return (
-    <div className="p-3 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-3 text-xs">
+    <div className="p-3.5 rounded-2xl ui-surface-modal-sub space-y-3 text-xs">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Pelaku / Atas Nama */}
         <div>
@@ -86,11 +102,12 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
           </label>
           {allowOnBehalf ? (
             <select
+              required
               value={actorId}
               onChange={(e) => {
                 onActorIdChange(e.target.value);
               }}
-              className="w-full px-4 py-2 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100 font-medium"
+              className="w-full px-4 py-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-medium"
             >
               {actorOptions.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -104,7 +121,7 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
               readOnly
               disabled
               value={`${user?.name || '-'} (${user?.role || 'technician'})`}
-              className="w-full px-4 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-600 dark:text-slate-400 cursor-not-allowed"
+              className="w-full px-4 py-2 bg-slate-100 dark:bg-[#252e3c] border border-slate-200 dark:border-slate-600/50 rounded-full text-slate-600 dark:text-slate-300 cursor-not-allowed"
             />
           )}
           <span className="px-4 text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
@@ -119,13 +136,16 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
             <span>Waktu Kejadian (WIB) *</span>
           </label>
           <input
+            ref={occurredInputRef}
             type="datetime-local"
+            required
+            aria-invalid={Boolean(timeError)}
             value={occurredAtLocal}
             onChange={(e) => onOccurredAtLocalChange(e.target.value)}
-            className={`w-full px-4 py-2 bg-white dark:bg-slate-950 border rounded-full font-mono text-slate-900 dark:text-slate-100 ${
+            className={`w-full px-4 py-2 bg-white dark:bg-[#2a3445] border rounded-full font-mono text-slate-900 dark:text-slate-100 ${
               timeError
                 ? 'border-rose-500 focus:ring-rose-500'
-                : 'border-slate-200 dark:border-slate-700'
+                : 'border-slate-200 dark:border-slate-600/60'
             }`}
           />
           {timeError ? (
@@ -147,12 +167,14 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
             Alasan Mencatat Atas Nama Orang Lain * (Wajib min. 3 karakter)
           </label>
           <input
+            ref={onBehalfReasonRef}
             type="text"
             required
+            minLength={3}
             placeholder="Contoh: Teknisi sedang berada di lokasi pemasangan / serah terima gudang..."
             value={onBehalfReason}
             onChange={(e) => onBehalfReasonChange(e.target.value)}
-            className="w-full px-4 py-2 bg-white dark:bg-slate-950 border border-amber-300 dark:border-amber-800 rounded-full text-slate-900 dark:text-slate-100"
+            className="w-full px-4 py-2 bg-white dark:bg-[#2a3445] border border-amber-300 dark:border-amber-700 rounded-full text-slate-900 dark:text-slate-100"
           />
         </div>
       )}

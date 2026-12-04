@@ -31,6 +31,7 @@ import {
   HeroSegmentedTrack
 } from './common/CardKit';
 import { useStaggerIn } from '../hooks/useStaggerIn';
+import { triggerFieldShake } from '../utils/formValidation';
 
 export interface TransactionHistoryHandle {
   exportExcel: () => void;
@@ -125,7 +126,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
       case 'PURCHASE_ORDER':
         return 'Purchase Order (PO)';
       case 'TECHNICIAN_REQUEST':
-        return 'Request Teknisi';
+        return 'Permohonan Teknisi';
       case 'AUDIT_CORRECTION':
         return 'Koreksi Audit';
       case 'ROUTINE_MAINTENANCE':
@@ -149,11 +150,13 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
     setCorrectionOpen(true);
   };
 
-  const handleSubmitCorrection = async (e: React.FormEvent) => {
+  const handleSubmitCorrection = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selectedTx) return;
     if (correctionReason.trim().length < 5) {
       showToast('Tulis alasan koreksi minimal 5 karakter.', 'warning');
+      const reasonInput = e.currentTarget.querySelector<HTMLElement>('input[required]');
+      triggerFieldShake(reasonInput, { focus: true, markInvalid: true });
       return;
     }
 
@@ -279,7 +282,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
       <div data-anim-card className="glass overflow-hidden transition-colors">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium">
+            <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-medium">
               <tr>
                 <th className="py-3 px-4">Waktu Kejadian (WIB)</th>
                 <th className="py-3 px-4">Jenis Mutasi</th>
@@ -291,11 +294,13 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                 <th className="py-3 px-4 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
               {filteredTransactions.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-slate-500 dark:text-slate-400">
-                    Tidak ditemukan data transaksi yang sesuai filter.
+                    {searchQuery.trim() !== '' || typeFilter !== 'ALL'
+                      ? 'Belum ada catatan transaksi yang sesuai dengan filter. Ubah kata kunci atau pilih filter Semua.'
+                      : 'Belum ada transaksi mutasi tercatat. Catat barang masuk atau barang keluar untuk memulainya.'}
                   </td>
                 </tr>
               ) : (
@@ -306,13 +311,13 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   return (
                     <tr
                       key={tx.id_aktivitas}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-700/50 transition-colors cursor-pointer group"
+                      className="hover:bg-slate-50/80 dark:hover:bg-[#28303f]/60 transition-colors cursor-pointer group"
                       onClick={() => setSelectedTx(tx)}
                     >
                       <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap font-mono tabular-nums text-[11px]">
                         <div>{formatWibDateTime(tx.occurred_at || tx.waktu)}</div>
                         {tx.recorded_at && tx.occurred_at && tx.recorded_at !== tx.occurred_at && (
-                          <div className="text-[10px] text-slate-400 dark:text-slate-500">
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400">
                             Dicatat: {formatWibDateTime(tx.recorded_at)}
                           </div>
                         )}
@@ -356,7 +361,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                         <div className="font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-emerald-400 transition-colors truncate">
                           {tx.item_name || '-'}
                         </div>
-                        <div className="font-mono text-[11px] text-slate-400 dark:text-slate-500 truncate">
+                        <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate">
                           {tx.item_sku || '-'}
                         </div>
                       </td>
@@ -389,7 +394,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                         <div className="font-mono font-bold text-slate-900 dark:text-white">
                           {tx.reference_number || '-'}
                         </div>
-                        <div className="text-[11px] text-slate-400 dark:text-slate-500">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
                           {getReferenceLabel(tx)}
                         </div>
                       </td>
@@ -418,7 +423,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                       <td className="py-3 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={() => onPrintTransaction(tx)}
-                          className="px-2.5 py-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-full transition-colors inline-flex items-center gap-1 font-medium"
+                          className="px-2.5 py-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full transition-colors inline-flex items-center gap-1 font-medium"
                           title="Cetak Bukti Transaksi / Surat Jalan"
                         >
                           <Printer className="w-3 h-3" />
@@ -436,9 +441,9 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
 
       {/* Transaction Detail Modal */}
       {selectedTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg p-5 space-y-4 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
+          <div className="ui-surface-modal rounded-3xl w-full max-w-lg p-5 space-y-4 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-600/50">
               <div className="flex items-center gap-2">
                 {selectedTx.type === 'IN' ? (
                   <ArrowDownLeft className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
@@ -461,15 +466,15 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   setSelectedTx(null);
                   setCorrectionOpen(false);
                 }}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1"
               >
                 ✕
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-[0.75rem] border border-slate-100 dark:border-slate-700/60 space-y-1">
-                <div className="text-slate-400 dark:text-slate-500 font-medium">Data Barang:</div>
+              <div className="ui-surface-modal-sub p-3 rounded-[0.75rem] space-y-1">
+                <div className="text-slate-500 dark:text-slate-400 font-medium">Data Barang:</div>
                 <div className="font-bold text-slate-900 dark:text-white text-sm">{selectedTx.item_name}</div>
                 <div className="font-mono text-slate-500 dark:text-slate-400">{selectedTx.item_sku}</div>
                 <div className="pt-2 flex flex-wrap items-baseline gap-2">
@@ -494,7 +499,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
 
               <div className="grid grid-cols-2 gap-3 text-slate-600 dark:text-slate-300">
                 <div>
-                  <div className="text-slate-400 dark:text-slate-500 font-medium flex items-center gap-1">
+                  <div className="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
                     <Clock className="w-3 h-3" />
                     <span>Waktu Kejadian (WIB):</span>
                   </div>
@@ -503,19 +508,19 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400 dark:text-slate-500 font-medium">Waktu Dicatat (WIB):</div>
+                  <div className="text-slate-500 dark:text-slate-400 font-medium">Waktu Dicatat (WIB):</div>
                   <div className="font-mono text-slate-800 dark:text-slate-200 tabular-nums">
                     {formatWibDateTime(selectedTx.recorded_at || selectedTx.waktu)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400 dark:text-slate-500 font-medium">Pelaku (Actor):</div>
+                  <div className="text-slate-500 dark:text-slate-400 font-medium">Pelaku Transaksi:</div>
                   <div className="font-semibold text-slate-900 dark:text-white">
                     {selectedTx.actor_nama || selectedTx.performed_by}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-400 dark:text-slate-500 font-medium">Dicatat Oleh:</div>
+                  <div className="text-slate-500 dark:text-slate-400 font-medium">Dicatat Oleh:</div>
                   <div className="font-medium text-slate-800 dark:text-slate-200">
                     {selectedTx.recorded_by_nama || selectedTx.performed_by}
                   </div>
@@ -533,17 +538,17 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
               )}
 
               {selectedTx.correction_of_id && (
-                <div className="p-2.5 rounded-[0.75rem] bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 text-[11px] font-mono text-slate-700 dark:text-slate-300">
+                <div className="p-2.5 rounded-[0.75rem] bg-slate-100 dark:bg-[#252e3c] border border-slate-200 dark:border-slate-600/50 text-[11px] font-mono text-slate-700 dark:text-slate-300">
                   Entri Koreksi untuk Log Asli: <strong>{selectedTx.correction_of_id}</strong>
                 </div>
               )}
 
               {selectedTx.details && selectedTx.details.length > 0 && (
                 <div>
-                  <div className="text-slate-400 dark:text-slate-500 font-medium mb-1">
+                  <div className="text-slate-500 dark:text-slate-400 font-medium mb-1">
                     Rincian Item ({selectedTx.details.length}):
                   </div>
-                  <div className="max-h-36 overflow-y-auto bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] divide-y divide-slate-200/60 dark:divide-slate-800">
+                  <div className="max-h-36 overflow-y-auto ui-surface-modal-sub rounded-[0.75rem] divide-y divide-slate-200/60 dark:divide-slate-600/40">
                     {selectedTx.details.map((d) => (
                       <div key={d.id} className="p-2 flex items-center justify-between gap-2 text-[11px]">
                         <div className="truncate">
@@ -564,15 +569,15 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
               )}
 
               <div>
-                <div className="text-slate-400 dark:text-slate-500 font-medium">Tujuan / Lokasi:</div>
-                <div className="font-medium text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-900/60 p-2 rounded-[0.75rem] border border-slate-100 dark:border-slate-700/60 mt-1">
+                <div className="text-slate-500 dark:text-slate-400 font-medium">Tujuan / Lokasi:</div>
+                <div className="font-medium text-slate-800 dark:text-slate-200 ui-surface-modal-sub p-2 rounded-[0.75rem] mt-1">
                   {selectedTx.recipient_destination || selectedTx.box_tujuan || selectedTx.box_asal || '-'}
                 </div>
               </div>
 
               <div>
-                <div className="text-slate-400 dark:text-slate-500 font-medium">Catatan / Detail Pekerjaan:</div>
-                <div className="text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-[0.75rem] border border-slate-100 dark:border-slate-700/60 mt-1 leading-relaxed">
+                <div className="text-slate-500 dark:text-slate-400 font-medium">Catatan / Detail Pekerjaan:</div>
+                <div className="text-slate-700 dark:text-slate-300 ui-surface-modal-sub p-2.5 rounded-[0.75rem] mt-1 leading-relaxed">
                   {selectedTx.notes || 'Tidak ada catatan tambahan.'}
                 </div>
               </div>
@@ -585,10 +590,10 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                 >
                   <div className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                     <ShieldAlert className="w-4 h-4" />
-                    <span>Catat Entri Koreksi Audit (Non-Destruktif)</span>
+                    <span>Catat Entri Koreksi Audit</span>
                   </div>
                   <p className="text-[11px] text-amber-800 dark:text-amber-300">
-                    Log asli tetap permanen. Sistem menambahkan entri koreksi baru yang merujuk ke {selectedTx.id_aktivitas}.
+                    Catatan asli tetap permanen. Sistem menambahkan entri koreksi baru yang merujuk ke {selectedTx.id_aktivitas}.
                   </p>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -601,7 +606,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                       value={correctionReason}
                       onChange={(e) => setCorrectionReason(e.target.value)}
                       placeholder="Contoh: Salah input jam kejadian saat penarikan lapangan"
-                      className="w-full py-1.5 px-4 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-full text-xs text-slate-900 dark:text-white"
+                      className="w-full py-1.5 px-4 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
@@ -612,21 +617,21 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                       type="datetime-local"
                       value={correctionOccurredLocal}
                       onChange={(e) => setCorrectionOccurredLocal(e.target.value)}
-                      className="w-full py-1.5 px-4 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-full font-mono text-xs text-slate-900 dark:text-white"
+                      className="w-full py-1.5 px-4 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full font-mono text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div className="flex justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => setCorrectionOpen(false)}
-                      className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full"
+                      className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-[#3a465c] hover:bg-slate-50 dark:hover:bg-[#44526b] border border-slate-200 dark:border-slate-600/60 rounded-full"
                     >
                       Batal
                     </button>
                     <button
                       type="submit"
                       disabled={submittingCorrection}
-                      className="px-3 py-1.5 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:bg-slate-400 rounded-full"
+                      className="px-3 py-1.5 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 disabled:bg-slate-400 rounded-full ui-shadow-1"
                     >
                       {submittingCorrection ? 'Menyimpan...' : 'Simpan Koreksi Audit'}
                     </button>
@@ -635,14 +640,14 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
               )}
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-600/50 flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
                     onPrintTransaction(selectedTx);
                     setSelectedTx(null);
                   }}
-                  className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-full transition-colors flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#3a465c] hover:bg-slate-200 dark:hover:bg-[#44526b] rounded-full transition-colors flex items-center gap-1.5"
                 >
                   <Printer className="w-4 h-4" />
                   <span>Cetak Lembar Serah Terima</span>
@@ -663,7 +668,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   setSelectedTx(null);
                   setCorrectionOpen(false);
                 }}
-                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full"
+                className="px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full ui-shadow-1"
               >
                 Tutup
               </button>

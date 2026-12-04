@@ -63,7 +63,7 @@ export const PageSkeleton: React.FC = () => (
 
 /** Kerangka layar penuh saat sesi login sedang diperiksa */
 export const AppShellSkeleton: React.FC = () => (
-  <div className="min-h-[100dvh] w-full bg-slate-50 dark:bg-slate-950">
+  <div className="min-h-[100dvh] w-full bg-transparent">
     <div className="glass !rounded-t-none">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -87,13 +87,13 @@ export const AppShellSkeleton: React.FC = () => (
 /** Fallback untuk modal yang dimuat lazy: overlay + kartu kerangka */
 export const ModalSkeleton: React.FC = () => (
   <div
-    className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px]"
+    className="fixed inset-0 z-[60] flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-[2px]"
     role="status"
     aria-live="polite"
     aria-busy="true"
   >
     <span className="sr-only">Memuat...</span>
-    <div className="glass w-full max-w-lg p-6 space-y-4">
+    <div className="glass ui-surface-modal w-full max-w-lg p-6 space-y-4">
       <div className="flex items-center gap-3">
         <Skeleton className="w-10 h-10 !rounded-full" />
         <div className="flex-1 space-y-2">

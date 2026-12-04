@@ -39,7 +39,7 @@ export interface FeatureDefinition {
 export const FEATURE_CATALOG: FeatureDefinition[] = [
   {
     key: 'dashboard',
-    label: 'Dashboard Ringkasan',
+    label: 'Ringkasan Home',
     description: 'Statistik utama, grafik tren, dan status persediaan data barang.',
     category: 'Operasional & Katalog',
     defaultRoles: ['developer', 'admin', 'technician']
@@ -116,7 +116,7 @@ export const FEATURE_CATALOG: FeatureDefinition[] = [
   },
   {
     key: 'sn_patterns',
-    label: 'Kelola Pola Serial Number (SN)',
+    label: 'Kelola Pola Nomor Seri (SN)',
     description: 'Menambah, mengubah, atau menghapus aturan validasi dan normalisasi barcode SN.',
     category: 'Pengaturan & Sistem',
     defaultRoles: ['developer', 'admin']
@@ -151,8 +151,8 @@ export const FEATURE_CATALOG: FeatureDefinition[] = [
   },
   {
     key: 'setup_database',
-    label: 'Konfigurasi Database & Backup',
-    description: 'Mengatur koneksi MariaDB (.env), menguji koneksi, dan mengunduh backup JSON.',
+    label: 'Konfigurasi Database & Cadangan',
+    description: 'Mengatur koneksi MariaDB (.env), menguji koneksi, dan mengunduh cadangan JSON.',
     category: 'Pengaturan & Sistem',
     defaultRoles: ['developer']
   },

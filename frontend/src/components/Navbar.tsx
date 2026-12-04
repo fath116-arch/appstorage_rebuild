@@ -17,7 +17,7 @@ import {
   ChevronDown,
   RotateCcw,
   Download,
-  LayoutDashboard,
+  Home,
   Smartphone,
   ShieldCheck,
   FileSpreadsheet,
@@ -76,11 +76,11 @@ interface MainMenuItemConfig {
 }
 
 const PRIMARY_TABS: NavTabConfig[] = [
-  { id: 'dashboard', label: 'Dashboard', mobileLabel: 'Dashboard', icon: LayoutDashboard, showOnDesktop: true, showOnMobile: true },
-  { id: 'catalog', label: 'Katalog', mobileLabel: 'Katalog', icon: Package, showOnDesktop: true, showOnMobile: true },
-  { id: 'checklist', label: 'Checklist Tas', mobileLabel: 'Cek Tas', icon: ClipboardCheck, showOnDesktop: true, showOnMobile: true },
-  { id: 'reports-activity', label: 'Laporan & Aktifitas', mobileLabel: 'Laporan', icon: FileText, showOnDesktop: true, showOnMobile: true },
-  { id: 'settings', label: 'Setting', mobileLabel: 'Setting', icon: Settings, showOnDesktop: true, showOnMobile: false },
+  { id: 'dashboard', label: 'Home', mobileLabel: 'Home', icon: Home, showOnDesktop: true, showOnMobile: true },
+  { id: 'catalog', label: 'Catalog', mobileLabel: 'Catalog', icon: Package, showOnDesktop: true, showOnMobile: true },
+  { id: 'checklist', label: 'Bag Check', mobileLabel: 'Bag Check', icon: ClipboardCheck, showOnDesktop: true, showOnMobile: true },
+  { id: 'reports-activity', label: 'Reports & Activity', mobileLabel: 'Reports', icon: FileText, showOnDesktop: true, showOnMobile: true },
+  { id: 'settings', label: 'Settings', mobileLabel: 'Settings', icon: Settings, showOnDesktop: true, showOnMobile: false },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -268,13 +268,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleExportExcelQuick = () => {
     exportProductsToExcel(products);
-    showToast('File Excel katalog inventori (.xlsx) sedang diunduh!', 'success');
+    showToast('File Excel katalog inventaris (.xlsx) sedang diunduh.', 'success');
   };
 
   const handleRefresh = async () => {
     try {
       await refreshData({ showSkeleton: true });
-      showToast('Data inventori berhasil diperbarui.', 'success');
+      showToast('Data inventaris berhasil diperbarui.', 'success');
     } catch (e: unknown) {
       showToast('Data belum bisa diperbarui: ' + getErrorMessage(e), 'error');
     }
@@ -284,15 +284,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   const mainMenuItems: MainMenuItemConfig[] = [
     {
       id: 'dashboard',
-      label: 'Dashboard Utama',
-      icon: LayoutDashboard,
+      label: 'Home',
+      icon: Home,
       iconColorClass: 'text-slate-700 dark:text-slate-300',
       visible: canViewDashboard,
       tabId: 'dashboard',
     },
     {
       id: 'catalog',
-      label: 'Katalog Inventaris',
+      label: 'Inventory Catalog',
       icon: Package,
       iconColorClass: 'text-blue-600 dark:text-blue-400',
       visible: canViewCatalog,
@@ -301,7 +301,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
     {
       id: 'activity',
-      label: 'Log Aktifitas Masuk / Keluar',
+      label: 'Activity Log',
       icon: ArrowLeftRight,
       iconColorClass: 'text-emerald-600 dark:text-emerald-400',
       visible: canViewHistory,
@@ -310,7 +310,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
     {
       id: 'checklist',
-      label: 'Checklist Isi Tas Kerja',
+      label: 'Bag Checklist',
       icon: ClipboardCheck,
       iconColorClass: 'text-amber-600 dark:text-amber-400',
       visible: canChecklist,
@@ -318,7 +318,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
     {
       id: 'report',
-      label: 'Laporan Pergerakan Mingguan',
+      label: 'Weekly Report',
       icon: FileText,
       iconColorClass: 'text-indigo-600 dark:text-indigo-400',
       visible: canViewReports,
@@ -327,7 +327,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
     {
       id: 'label',
-      label: 'Cetak Label Batch A4',
+      label: 'Batch A4 Labels',
       icon: Printer,
       iconColorClass: 'text-indigo-600 dark:text-indigo-400',
       visible: canViewReports,
@@ -335,7 +335,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
     {
       id: 'excel',
-      label: 'Ekspor Katalog Excel (.xlsx)',
+      label: 'Export Excel (.xlsx)',
       icon: FileSpreadsheet,
       iconColorClass: 'text-emerald-600 dark:text-emerald-400',
       visible: canExportReports,
@@ -343,21 +343,21 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
     {
       id: 'mobile',
-      label: 'Akses HP & QR Code PWA',
+      label: 'Mobile Access & QR',
       icon: Smartphone,
       iconColorClass: 'text-teal-600 dark:text-teal-400',
       onAction: onOpenMobileAccess,
     },
     {
       id: 'download',
-      label: 'Download Source Code (.ZIP)',
+      label: 'Download Source (.ZIP)',
       icon: Download,
       iconColorClass: 'text-blue-600 dark:text-blue-400',
       onAction: onOpenDownload,
     },
     {
       id: 'settings',
-      label: 'Setting Sistem & Pengaturan',
+      label: 'System Settings',
       icon: Settings,
       iconColorClass: 'text-teal-600 dark:text-teal-400',
       visible: canAccessSettings,
@@ -368,21 +368,21 @@ export const Navbar: React.FC<NavbarProps> = ({
   const visibleMainMenuItems = mainMenuItems.filter(item => item.visible !== false);
 
   const renderQuickResultsDropdown = () => (
-    <div className="absolute left-0 right-0 sm:w-96 mt-2 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 z-50 overflow-hidden max-h-[65vh] overflow-y-auto">
-      <div className="px-3 py-2 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+    <div className="absolute left-0 right-0 sm:w-96 mt-2 ui-surface-dropdown rounded-3xl border z-50 overflow-hidden max-h-[65vh] overflow-y-auto">
+      <div className="px-3 py-2 bg-slate-50 dark:bg-[#354053]/80 border-b border-slate-100 dark:border-slate-600/40 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
         <span>Hasil cepat untuk &ldquo;<strong className="text-slate-800 dark:text-slate-200">{globalSearchQuery.trim()}</strong>&rdquo;</span>
         <span className="font-mono tabular-nums">{totalQuickMatches} item</span>
       </div>
 
       {totalQuickMatches === 0 ? (
         <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-          Tidak ada data cocok pada Katalog, Box, Riwayat, atau Laporan.
+          Tidak ada data yang cocok di Katalog, Box, Log Aktivitas, atau Laporan. Ubah kata kunci pencarian Anda.
         </div>
       ) : (
-        <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+        <div className="divide-y divide-slate-100 dark:divide-slate-600/40 text-xs">
           {quickResults.products.length > 0 && (
             <div className="p-2 space-y-1">
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <Package className="w-3 h-3 text-blue-500" />
                 <span>Katalog Produk</span>
               </div>
@@ -396,7 +396,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-[#374357] flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900 dark:text-white truncate">{p.nama}</div>
@@ -416,7 +416,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {quickResults.boxes.length > 0 && (
             <div className="p-2 space-y-1">
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <BoxIcon className="w-3 h-3 text-emerald-500" />
                 <span>Storage Box</span>
               </div>
@@ -430,7 +430,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-[#374357] flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-mono font-bold text-slate-900 dark:text-white truncate">{b.kode}</div>
@@ -448,9 +448,9 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {quickResults.transactions.length > 0 && (
             <div className="p-2 space-y-1">
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <ArrowLeftRight className="w-3 h-3 text-emerald-500" />
-                <span>Riwayat Masuk / Keluar</span>
+                <span>Log Aktivitas</span>
               </div>
               {quickResults.transactions.map((tx) => (
                 <button
@@ -461,7 +461,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-[#374357] flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900 dark:text-white truncate">
@@ -483,7 +483,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {quickResults.reports.length > 0 && (
             <div className="p-2 space-y-1">
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <FileText className="w-3 h-3 text-indigo-500" />
                 <span>Laporan Mingguan</span>
               </div>
@@ -496,7 +496,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-[#374357] flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900 dark:text-white truncate">{rep.name}</div>
@@ -545,17 +545,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                   FieldOps IT
                 </span>
 
-                <ChevronDown className={`w-4 h-4 text-slate-400 dark:text-slate-500 transition-transform duration-200 ${appMenuOpen ? 'rotate-180 text-slate-900 dark:text-white' : 'group-hover:text-slate-700 dark:group-hover:text-slate-300'}`} />
+                <ChevronDown className={`w-4 h-4 text-slate-500 dark:text-slate-400 transition-transform duration-200 ${appMenuOpen ? 'rotate-180 text-slate-900 dark:text-white' : 'group-hover:text-slate-700 dark:group-hover:text-slate-300'}`} />
               </button>
 
               {/* Master Dropdown Menu (Daftar Datar Tanpa Pengelompokan) */}
               {appMenuOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={closeAllDropdowns} />
-                  <div className="absolute left-0 mt-2 w-80 sm:w-88 bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 transition-colors">
+                  <div className="absolute left-0 mt-2 w-80 sm:w-88 ui-surface-dropdown rounded-3xl border z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 transition-colors">
 
                     {/* Header Banner inside Dropdown */}
-                    <div className="bg-slate-900 text-white p-3.5 flex items-center justify-between gap-2">
+                    <div className="bg-slate-900 dark:bg-[#374357] text-white p-3.5 flex items-center justify-between gap-2 border-b border-transparent dark:border-slate-600/40">
                       <div>
                         <div className="font-bold text-sm flex items-center gap-2 font-display">
                           <Package className="w-4 h-4 text-emerald-400" />
@@ -601,8 +601,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                             }}
                             className={`w-full text-left px-3 py-2.5 rounded-2xl text-xs flex items-center justify-between gap-2.5 transition-colors whitespace-nowrap ${
                               isActive
-                                ? 'bg-slate-900 text-white dark:bg-emerald-600 font-semibold'
-                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 font-medium'
+                                ? 'bg-slate-900 text-white dark:bg-emerald-600 ui-shadow-1 font-semibold'
+                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#374357] font-medium'
                             }`}
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
@@ -623,7 +623,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <ThemeSelector variant="default" />
 
                     {/* Sub Dropdown Footer Area */}
-                    <div className="bg-slate-50 dark:bg-slate-900 p-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
+                    <div className="bg-slate-50 dark:bg-[#354053]/70 p-3 border-t border-slate-200 dark:border-slate-600/40 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => { closeAllDropdowns(); onOpenGoLive(); }}
@@ -637,7 +637,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                       <button
                         onClick={() => { closeAllDropdowns(); handleRefresh(); }}
-                        className="text-[10px] text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 flex items-center gap-1"
+                        className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center gap-1"
                         title="Perbarui Data"
                       >
                         <RotateCcw className="w-3 h-3" />
@@ -653,7 +653,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Zone 2A: Global Search Bar (Desktop & Tablet md+) */}
             <div ref={searchContainerRef} className="hidden md:block relative flex-1 max-w-xs lg:max-w-sm">
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={globalSearchQuery}
@@ -662,9 +662,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setGlobalSearchQuery(e.target.value);
                     setSearchFocused(true);
                   }}
-                  placeholder="Cari produk, box, SN, transaksi..."
+                  placeholder="Cari produk, box, nomor seri (SN), transaksi..."
                   aria-label="Pencarian Global FieldOps IT"
-                  className="w-full pl-9 pr-8 py-1.5 text-xs bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 transition-colors"
+                  className="w-full pl-9 pr-8 py-1.5 text-xs bg-slate-100/90 dark:bg-[#28303f] border border-slate-200 dark:border-slate-600/50 rounded-full text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 focus:bg-white dark:focus:bg-[#2e3849] focus:outline-hidden focus:ring-2 focus:ring-emerald-500 transition-colors ui-shadow-1"
                 />
                 {globalSearchQuery && (
                   <button
@@ -686,7 +686,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Zone 2B: Quick Desktop Nav Links */}
             <nav className="hidden xl:flex items-center text-xs font-semibold shrink-0" aria-label="Halaman utama">
-              <SlidingTabsTrack className="flex items-center gap-0.5 p-1 rounded-full bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/50">
+              <SlidingTabsTrack className="flex items-center gap-0.5 p-1 rounded-full bg-slate-100/80 dark:bg-[#28303f] border border-slate-200/70 dark:border-slate-600/40 ui-shadow-1">
                 {PRIMARY_TABS.filter(tab => tab.showOnDesktop && isTabVisible(tab.id)).map((tab) => {
                   const Icon = tab.icon;
                   const isActive = activeTab === tab.id;
@@ -723,10 +723,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setSearchFocused(next);
                 }}
                 aria-label="Cari di aplikasi"
-                className={`md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full border transition-colors ${
+                className={`md:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full border transition-colors ui-shadow-1 ${
                   mobileSearchOpen || globalSearchQuery
                     ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
-                    : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                    : 'bg-slate-100 dark:bg-[#28303f] border-slate-200 dark:border-slate-600/50 text-slate-700 dark:text-slate-200'
                 }`}
               >
                 {mobileSearchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
@@ -744,7 +744,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       closeAllDropdowns();
                       setUserDropdownOpen(next);
                     }}
-                    className="flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 bg-slate-900/5 dark:bg-slate-800/80 hover:bg-slate-900/10 dark:hover:bg-slate-700/80 border border-slate-900/10 dark:border-slate-700/60 rounded-full transition-all whitespace-nowrap shrink-0 shadow-2xs"
+                    className="flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 bg-slate-900/5 dark:bg-[#28303f] hover:bg-slate-900/10 dark:hover:bg-[#323c4e] border border-slate-900/10 dark:border-slate-600/50 rounded-full transition-all whitespace-nowrap shrink-0 ui-shadow-1"
                   >
                     <div className="text-right hidden lg:block">
                       <div className="font-bold text-slate-900 dark:text-white text-xs truncate max-w-[90px]">
@@ -768,8 +768,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                         className="fixed inset-0 z-40"
                         onClick={closeAllDropdowns}
                       />
-                      <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-800 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-700 py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150 transition-colors">
-                        <div className="px-3 py-2 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                      <div className="absolute right-0 mt-2 w-72 ui-surface-dropdown rounded-3xl border py-2 z-50 animate-in fade-in slide-in-from-top-1 duration-150 transition-colors">
+                        <div className="px-3 py-2 border-b border-slate-200 dark:border-slate-600/40 flex items-center justify-between">
                           <div>
                             <p className="text-[11px] font-bold text-slate-900 dark:text-white">{user.name}</p>
                             <p className="text-[10px] text-slate-500 dark:text-slate-400">{user.department}</p>
@@ -780,10 +780,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                           </span>
                         </div>
 
-                        <div className="px-3 py-2 bg-slate-50 dark:bg-slate-900/60 text-[11px] border-b border-slate-200 dark:border-slate-700 space-y-1">
+                        <div className="px-3 py-2 bg-slate-50 dark:bg-[#354053]/70 text-[11px] border-b border-slate-200 dark:border-slate-600/40 space-y-1">
                           <div className="flex items-center justify-between">
                             <span className="text-slate-500 dark:text-slate-400 font-medium">Peran Server:</span>
-                            <span className="font-bold text-slate-900 dark:text-white font-mono text-[10px] bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 rounded">{getRoleDisplayLabel(user.role)}</span>
+                            <span className="font-bold text-slate-900 dark:text-white font-mono text-[10px] bg-slate-200/80 dark:bg-[#27303f] px-1.5 py-0.5 rounded">{getRoleDisplayLabel(user.role)}</span>
                           </div>
                           <div className="flex items-center justify-between">
                             <span className="text-slate-500 dark:text-slate-400 font-medium">Status Akun:</span>
@@ -806,13 +806,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                                 onOpenUserModal();
                               }
                             }}
-                            className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-2xl transition-colors font-medium text-slate-800 dark:text-slate-200"
+                            className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-[#374357] rounded-2xl transition-colors font-medium text-slate-800 dark:text-slate-200"
                           >
                             <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                            <span>{canManageUsers ? 'Kelola Akun (Setting)' : 'Matriks Wewenang Akun'}</span>
+                            <span>{canManageUsers ? 'Account Management' : 'Role Permissions'}</span>
                           </button>
 
-                          <div className="border-t border-slate-200 dark:border-slate-700 pt-1.5 mt-1">
+                          <div className="border-t border-slate-200 dark:border-slate-600/40 pt-1.5 mt-1">
                             <button
                               onClick={() => {
                                 closeAllDropdowns();
@@ -822,9 +822,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                             >
                               <div className="flex items-center gap-2">
                                 <LogOut className="w-3.5 h-3.5 text-rose-500" />
-                                <span>Keluar (Logout)</span>
+                                <span>Logout</span>
                               </div>
-                              <span className="text-[10px] text-rose-400 font-normal">Akhiri Sesi</span>
+                              <span className="text-[10px] text-rose-500 dark:text-rose-400 font-normal">Akhiri sesi</span>
                             </button>
                           </div>
                         </div>
@@ -841,7 +841,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {mobileSearchOpen && (
             <div className="md:hidden pb-3 pt-1 relative">
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   autoFocus
@@ -851,8 +851,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setGlobalSearchQuery(e.target.value);
                     setSearchFocused(true);
                   }}
-                  placeholder="Cari produk, box, SN, atau riwayat..."
-                  className="w-full pl-9 pr-9 py-2.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                  placeholder="Cari produk, box, nomor seri (SN), atau aktivitas..."
+                  className="w-full pl-9 pr-9 py-2.5 text-xs bg-white dark:bg-[#28303f] border border-slate-200 dark:border-slate-600/50 rounded-full text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-emerald-500 ui-shadow-1"
                 />
                 {globalSearchQuery && (
                   <button

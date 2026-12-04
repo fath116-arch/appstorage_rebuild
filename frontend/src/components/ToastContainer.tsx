@@ -21,20 +21,20 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto p-3 rounded-[0.75rem] shadow-lg border flex items-start gap-2.5 text-xs animate-in slide-in-from-bottom-5 duration-200 ${
+            className={`pointer-events-auto p-3.5 rounded-2xl ui-shadow-4 border flex items-start gap-2.5 text-xs animate-in slide-in-from-bottom-5 duration-200 ${
               isSuccess
-                ? 'bg-slate-900 text-white border-slate-800'
+                ? 'bg-slate-900 dark:bg-[#384459] text-white dark:text-slate-100 border-slate-700/70 dark:border-slate-500/40'
                 : isError
-                ? 'bg-red-950 text-white border-red-900'
-                : 'bg-white text-slate-900 border-slate-200'
+                ? 'bg-rose-900 dark:bg-[#492a33] text-white dark:text-rose-100 border-rose-800 dark:border-rose-400/35'
+                : 'bg-white dark:bg-[#384459] text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-500/40'
             }`}
           >
             {isSuccess ? (
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             ) : isError ? (
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
             ) : (
-              <Info className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
+              <Info className="w-4 h-4 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
             )}
 
             <div className="flex-1 font-medium leading-relaxed">
@@ -43,7 +43,12 @@ export const ToastContainer: React.FC = () => {
 
             <button
               onClick={() => removeToast(toast.id)}
-              className="text-white/60 hover:text-white p-0.5 -mr-1"
+              aria-label="Tutup notifikasi"
+              className={`p-0.5 -mr-1 rounded transition-colors ${
+                isSuccess || isError
+                  ? 'text-white/75 hover:text-white'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white'
+              }`}
             >
               <X className="w-3.5 h-3.5" />
             </button>

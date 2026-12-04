@@ -102,11 +102,11 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
     <div className="space-y-6">
       <form
         onSubmit={handleSave}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-5"
+        className="glass p-5 sm:p-6 space-y-5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-600/50 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200">
+            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-[#28303f] flex items-center justify-center text-slate-700 dark:text-slate-200">
               <Cloud className="w-5 h-5" />
             </div>
             <div>
@@ -123,7 +123,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
             <div className={activeInspection?.validFormat ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-amber-600 dark:text-amber-400 font-semibold'}>
               {activeInspection?.validFormat ? '● Token Valid' : '● Token Belum Diatur / Invalid'}
             </div>
-            <div className="text-[11px] text-slate-400">CLI: npm run setup:tunnel</div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">CLI: npm run setup:tunnel</div>
           </div>
         </div>
 
@@ -137,9 +137,9 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
               placeholder={settings?.tunnel.token.hasValue ? `Tersimpan (${settings.tunnel.token.masked})` : 'Tempel token eyJhIjo... dari Zero Trust'}
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
-            <span className="text-[11px] text-slate-400 mt-1 block">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
               Kosongkan jika hanya ingin mengubah atau menguji URL publik.
             </span>
           </div>
@@ -153,7 +153,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
               value={publicUrlInput}
               onChange={(e) => setPublicUrlInput(e.target.value)}
               placeholder="https://stok.domainanda.com"
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono"
+              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
             <label className="inline-flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 mt-1.5 cursor-pointer">
               <input
@@ -167,7 +167,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-600/50">
           <div>
             {settings?.tunnel.token.hasValue && (
               confirmClear ? (
@@ -179,12 +179,12 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
                     disabled={isSaving}
                     className="px-2.5 py-1 rounded bg-rose-600 text-white font-semibold hover:bg-rose-700"
                   >
-                    Ya, Hapus
+                    Hapus Token
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmClear(false)}
-                    className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                    className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-600/60 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200"
                   >
                     Batal
                   </button>
@@ -205,7 +205,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
           <button
             type="submit"
             disabled={isSaving}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors ui-shadow-1"
           >
             {isSaving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             <span>{isSaving ? 'Menyimpan...' : 'Simpan ke .env & Validasi'}</span>
@@ -213,7 +213,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
         </div>
 
         {(lastResult || activeInspection?.configured) && (
-          <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs space-y-2">
+          <div className="p-3.5 rounded-[0.75rem] ui-inset text-xs space-y-2">
             <div className="flex items-start gap-2">
               {activeInspection?.validFormat ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
@@ -239,7 +239,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-600/50 flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400">
               <Terminal className="w-3.5 h-3.5 shrink-0" />
               <span>
                 Sinkron Docker Container: <code className="font-mono text-slate-900 dark:text-slate-200">docker compose up -d --force-recreate cloudflared</code>

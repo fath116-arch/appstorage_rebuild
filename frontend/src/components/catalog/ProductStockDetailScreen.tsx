@@ -33,6 +33,7 @@ import {
 } from '../../services/stockApi';
 import { useInventory } from '../../context/InventoryContext';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 
 interface ProductStockDetailScreenProps {
@@ -237,12 +238,13 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
     }
   };
 
-  const handleSubmitMove = async (e: React.FormEvent) => {
+  const handleSubmitMove = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!moveTarget) return;
     const chosenBoxId = moveBoxId.trim();
     const chosenProdId = moveProdukId !== 'SAME' ? Number(moveProdukId) : undefined;
     if (!chosenBoxId && !chosenProdId) {
+      shakeFormInvalidFields(e.currentTarget, Array.from(e.currentTarget.querySelectorAll('select')));
       showToast('Pilih Storage Box tujuan atau Produk tujuan terlebih dahulu.', 'warning');
       return;
     }
@@ -329,19 +331,19 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
   const tabs: Array<{ id: ConditionGroupTab; label: string; count: number; accent: string }> = [
     {
       id: 'all',
-      label: 'Jumlah Total',
+      label: 'All Stock',
       count: counts.total,
       accent: 'text-slate-900 dark:text-white'
     },
     {
       id: 'normal',
-      label: 'Baru / Normal',
+      label: 'New / Good',
       count: counts.baru_normal,
       accent: 'text-emerald-700 dark:text-emerald-400'
     },
     {
       id: 'rusak',
-      label: 'Rusak',
+      label: 'Damaged',
       count: counts.rusak,
       accent: 'text-rose-700 dark:text-rose-400'
     }
@@ -358,10 +360,10 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full transition-colors whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Kembali ke Katalog</span>
+              <span>Kembali ke Catalog</span>
             </button>
             <span aria-hidden="true">/</span>
             <span className="truncate">{liveProduk.jenis_nama || 'Kategori'}</span>
@@ -376,7 +378,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               <button
                 type="button"
                 onClick={() => onEditProductAndIdRule(liveProduk)}
-                className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <Pencil className="w-3.5 h-3.5" />
                 <span>Atur ID &amp; Edit Produk</span>
@@ -401,7 +403,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Input Stok</span>
+                <span>Barang Masuk</span>
               </button>
             )}
 
@@ -409,7 +411,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               <button
                 type="button"
                 onClick={() => onOpenStockOut(liveProduk)}
-                className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 rounded-full transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-[#3a465c] hover:bg-slate-800 dark:hover:bg-[#44526b] rounded-full transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ui-shadow-1"
               >
                 <ArrowUpRight className="w-3.5 h-3.5" />
                 <span>Barang Keluar</span>
@@ -419,7 +421,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
         </div>
 
         {/* Product Title & Rule Config Strip (Zero-pill clean text) */}
-        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-600/50 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-1">
             <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
               {liveProduk.nama}
@@ -451,7 +453,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   </>
                 ) : (
                   <>
-                    <Unlock className="w-3.5 h-3.5 text-slate-400" />
+                    <Unlock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                     <span>ID Terbuka</span>
                   </>
                 )}
@@ -463,7 +465,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           </div>
 
           {liveProduk.mode_stok === 'roll_meter' && liveProduk.cable_summary && (
-            <div className="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[1rem] sm:rounded-[0.75rem] px-3.5 py-2.5 shrink-0">
+            <div className="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200 ui-inset rounded-[1rem] sm:rounded-[0.75rem] px-3.5 py-2.5 shrink-0">
               <div className="text-[11px] font-sans text-slate-500 dark:text-slate-400">
                 Ringkasan Roll Kabel
               </div>
@@ -482,7 +484,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
       {/* 3 Tabs + Controls + Data List */}
       <div className="glass overflow-hidden">
         {/* 3 Condition Tabs */}
-        <div className="border-b border-slate-200 dark:border-slate-800 px-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="border-b border-slate-200 dark:border-slate-600/50 px-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
           <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Kondisi stok" className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
             {tabs.map((tab) => {
               const isSelected = activeTab === tab.id;
@@ -498,7 +500,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                 >
                   <span>{tab.label}</span>
-                  <span className={`font-mono tabular-nums font-bold ${isSelected ? tab.accent : 'text-slate-400 dark:text-slate-500'}`}>
+                  <span className={`font-mono tabular-nums font-bold ${isSelected ? tab.accent : 'text-slate-500 dark:text-slate-400'}`}>
                     {tab.count}
                   </span>
                 </SlidingTab>
@@ -507,13 +509,13 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           </SlidingTabsTrack>
 
           <div className="text-[11px] text-slate-500 dark:text-slate-400 py-2">
-            Baru / Normal hanya kondisi <strong>Baru</strong> ({counts.baru}) &amp; <strong>Baik</strong> ({counts.baik})
-            {counts.perlu_perbaikan > 0 && ` · Perlu Perbaikan (${counts.perlu_perbaikan}) ada di Jumlah Total`}
+            New / Good hanya kondisi <strong>Baru</strong> ({counts.baru}) &amp; <strong>Baik</strong> ({counts.baik})
+            {counts.perlu_perbaikan > 0 && ` · Perlu Perbaikan (${counts.perlu_perbaikan}) ada di All Stock`}
           </div>
         </div>
 
         {/* Search & Status Filter Toolbar */}
-        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-slate-50/50 dark:bg-slate-950/50">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-600/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-slate-50/70 dark:bg-[#252e3c]/70">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
             {liveProduk.mode_stok !== 'jumlah' && (
               <>
@@ -524,7 +526,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
                     placeholder="Cari Kode ID, SN, atau Box..."
-                    className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
 
@@ -534,7 +536,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                     setStatusFilter(e.target.value as 'ALL' | 'aktif' | 'dipesan');
                     setPage(1);
                   }}
-                  className="px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-800 dark:text-slate-200 font-medium"
+                  className="px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-800 dark:text-slate-200 font-medium"
                 >
                   <option value="ALL">Semua Status</option>
                   <option value="aktif">Aktif Tersedia</option>
@@ -584,7 +586,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               type="button"
               onClick={loadItems}
               disabled={loading}
-              className="px-3 py-1.5 font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3 py-1.5 font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#2d3748] border border-slate-200 dark:border-slate-600/60 hover:bg-slate-100 dark:hover:bg-[#3a465c] rounded-full inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>Segarkan</span>
@@ -597,16 +599,17 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           {editingItem && (
             <form
               onSubmit={handleSaveCondition}
-              className="p-4 rounded-[1rem] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-end gap-3 text-xs"
+              className="p-4 rounded-[1rem] ui-inset flex flex-col sm:flex-row items-stretch sm:items-end gap-3 text-xs"
             >
               <div className="flex-1">
                 <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
                   Kondisi untuk {editingItem.kode_id}
                 </label>
                 <select
+                  required
                   value={editKondisi}
                   onChange={(e) => setEditKondisi(e.target.value as any)}
-                  className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-full font-semibold text-slate-900 dark:text-slate-100"
+                  className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full font-semibold text-slate-900 dark:text-slate-100"
                 >
                   {CONDITION_OPTIONS.map((k) => (
                     <option key={k} value={k}>
@@ -624,14 +627,14 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   value={editCatatanKondisi}
                   onChange={(e) => setEditCatatanKondisi(e.target.value)}
                   placeholder="Contoh: Port LAN 2 mati / baru masuk segel..."
-                  className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                  className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="px-3 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-full"
+                  className="px-3 py-1.5 bg-white dark:bg-[#2d3748] hover:bg-slate-100 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600/60 rounded-full"
                 >
                   Batal
                 </button>
@@ -673,7 +676,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   <select
                     value={moveBoxId}
                     onChange={(e) => setMoveBoxId(e.target.value)}
-                    className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     <option value="">-- Tetap di Box Asal --</option>
                     {boxesList.map((b) => (
@@ -691,7 +694,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   <select
                     value={moveProdukId}
                     onChange={(e) => setMoveProdukId(e.target.value)}
-                    className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     <option value="SAME">-- Tetap di Produk Saat Ini --</option>
                     {compatibleDestinationProducts.map((p) => (
@@ -711,11 +714,12 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                     </label>
                     <input
                       type="number"
+                      required
                       min={1}
                       max={moveTarget.maxQty || 1}
                       value={moveQty}
                       onChange={(e) => setMoveQty(e.target.value)}
-                      className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-full font-mono text-slate-900 dark:text-slate-100"
+                      className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-slate-100"
                     />
                   </div>
                 )}
@@ -729,7 +733,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                     value={moveNote}
                     onChange={(e) => setMoveNote(e.target.value)}
                     placeholder="Alasan pemindahan..."
-                    className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
@@ -738,7 +742,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 <button
                   type="button"
                   onClick={() => setMoveTarget(null)}
-                  className="px-3 py-1.5 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-full"
+                  className="px-3 py-1.5 bg-white dark:bg-[#2d3748] hover:bg-slate-100 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600/60 rounded-full"
                 >
                   Batal
                 </button>
@@ -757,7 +761,12 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const qtyToDelete = Math.max(1, parseInt(deleteSjQty, 10) || 1);
+                const parsedQty = parseInt(deleteSjQty, 10);
+                if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
+                  shakeFormInvalidFields(e.currentTarget, Array.from(e.currentTarget.querySelectorAll('input')));
+                  return;
+                }
+                const qtyToDelete = parsedQty;
                 const target = deleteSjTarget;
                 setDeleteSjTarget(null);
                 setDeleteTarget({
@@ -794,16 +803,17 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               <div className="flex items-center gap-2">
                 <input
                   type="number"
+                  required
                   min={1}
                   max={Math.max(1, deleteSjTarget.freeQty)}
                   value={deleteSjQty}
                   onChange={(e) => setDeleteSjQty(e.target.value)}
-                  className="w-24 px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 rounded-full font-mono text-slate-900 dark:text-slate-100"
+                  className="w-24 px-2.5 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-rose-300 dark:border-rose-700 rounded-full font-mono text-slate-900 dark:text-slate-100"
                 />
                 <button
                   type="button"
                   onClick={() => setDeleteSjTarget(null)}
-                  className="px-3 py-1.5 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-full"
+                  className="px-3 py-1.5 bg-white dark:bg-[#2d3748] hover:bg-slate-100 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600/60 rounded-full"
                 >
                   Batal
                 </button>
@@ -827,7 +837,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               <button
                 type="button"
                 onClick={loadItems}
-                className="px-3 py-1 font-semibold bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 rounded-full hover:bg-rose-100 dark:hover:bg-rose-900/40"
+                className="px-3 py-1 font-semibold bg-white dark:bg-[#2d3748] border border-rose-300 dark:border-rose-700 rounded-full hover:bg-rose-100 dark:hover:bg-rose-900/40"
               >
                 Coba Lagi
               </button>
@@ -843,15 +853,15 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           ) : liveProduk.mode_stok === 'jumlah' ? (
             /* Bulk Mode Table */
             stokJumlah.length === 0 ? (
-              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-[1rem]">
+              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-600/50 rounded-[1rem]">
                 {activeTab === 'rusak'
                   ? 'Mode stok jumlah tidak melacak item rusak satuan. Cek tab Baru / Normal atau Jumlah Total.'
                   : 'Belum ada stok jumlah tersimpan di Storage Box untuk produk ini.'}
               </div>
             ) : (
-              <div className="border border-slate-200 dark:border-slate-800 rounded-[1rem] overflow-hidden">
+              <div className="border border-slate-200 dark:border-slate-600/50 rounded-[1rem] overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold">
+                  <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
                     <tr>
                       <th className="py-2.5 px-3.5">Storage Box</th>
                       <th className="py-2.5 px-3.5 text-right">Stok Bebas</th>
@@ -860,12 +870,12 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                       {isActionAllowed && <th className="py-2.5 px-3.5 text-right">Aksi</th>}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
                     {stokJumlah.map((sj) => {
                       const reserved = Number(sj.reserved_qty || 0);
                       const free = Math.max(0, Number(sj.jumlah || 0) - reserved);
                       return (
-                        <tr key={sj.box_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <tr key={sj.box_id} className="hover:bg-slate-50 dark:hover:bg-[#28303f]/60">
                           <td className="py-2.5 px-3.5">
                             <div className="font-mono font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                               <BoxIcon className="w-3.5 h-3.5 text-emerald-500" />
@@ -905,7 +915,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                                       setMoveQty('1');
                                       setMoveNote('');
                                     }}
-                                    className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full inline-flex items-center gap-1"
+                                    className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full inline-flex items-center gap-1"
                                   >
                                     <ArrowRightLeft className="w-3 h-3" />
                                     <span>Pindah</span>
@@ -942,7 +952,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               </div>
             )
           ) : items.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-[1rem]">
+            <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-600/50 rounded-[1rem]">
               {activeTab === 'rusak'
                 ? 'Tidak ada item berkondisi Rusak pada produk ini.'
                 : activeTab === 'normal'
@@ -952,9 +962,9 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           ) : (
             /* Per-ID & Roll-Meter Table */
             <div className="space-y-3">
-              <div className="border border-slate-200 dark:border-slate-800 rounded-[1rem] overflow-x-auto">
+              <div className="border border-slate-200 dark:border-slate-600/50 rounded-[1rem] overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold">
+                  <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
                     <tr>
                       {isActionAllowed && (
                         <th className="py-2.5 px-3 w-8">
@@ -987,7 +997,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                       <th className="py-2.5 px-3 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
                     {items.map((it) => {
                       const strId = String(it.id);
                       const isChecked = selectedItemIds.includes(strId);
@@ -998,7 +1008,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                           className={
                             isChecked
                               ? 'bg-emerald-50/50 dark:bg-emerald-950/30'
-                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                              : 'hover:bg-slate-50 dark:hover:bg-[#28303f]/60'
                           }
                         >
                           {isActionAllowed && (
@@ -1056,7 +1066,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                               <span className="font-bold text-slate-900 dark:text-slate-100">
                                 {Number(it.length_remaining ?? 0).toLocaleString('id-ID')} m
                               </span>
-                              <span className="text-slate-400 ml-1">
+                              <span className="text-slate-500 dark:text-slate-400 ml-1">
                                 / {Number(it.length_initial ?? 0).toLocaleString('id-ID')} m
                               </span>
                             </td>
@@ -1090,7 +1100,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                                       setMoveProdukId('SAME');
                                       setMoveNote('');
                                     }}
-                                    className="p-1 text-slate-500 hover:text-emerald-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded transition-colors"
+                                    className="p-1 text-slate-500 hover:text-emerald-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#2d3748] rounded transition-colors"
                                     title={`Pindah ${it.kode_id}`}
                                   >
                                     <ArrowRightLeft className="w-3.5 h-3.5" />
@@ -1126,7 +1136,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                       type="button"
                       disabled={page <= 1}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 rounded-full disabled:opacity-40 inline-flex items-center gap-1"
+                      className="px-2.5 py-1 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 rounded-full disabled:opacity-40 inline-flex items-center gap-1"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Prev</span>
@@ -1135,7 +1145,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                       type="button"
                       disabled={page >= pagination.totalPages}
                       onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                      className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 rounded-full disabled:opacity-40 inline-flex items-center gap-1"
+                      className="px-2.5 py-1 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 rounded-full disabled:opacity-40 inline-flex items-center gap-1"
                     >
                       <span>Next</span>
                       <ChevronRight className="w-3.5 h-3.5" />

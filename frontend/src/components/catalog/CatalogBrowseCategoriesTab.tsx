@@ -184,7 +184,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               <button
                 type="button"
                 onClick={() => setGlobalSearchQuery('')}
-                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full"
+                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full"
               >
                 Reset Pencarian
               </button>
@@ -193,7 +193,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               <button
                 type="button"
                 onClick={() => setSelectedCategoryId(null)}
-                className="px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+                className="px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Kembali ke Semua Kategori</span>
@@ -217,7 +217,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
           />
 
           {filteredCategories.length === 0 ? (
-            <div className="p-12 text-center glass text-slate-500">
+            <div className="p-12 text-center glass text-slate-500 dark:text-slate-400">
               <Folder className="w-8 h-8 mx-auto mb-2 opacity-40" />
               <p className="text-sm">Kategori tidak ditemukan. Coba kata kunci lain.</p>
             </div>
@@ -225,7 +225,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
             <div className="glass overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
+                  <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
                     <tr>
                       <th className="py-2.5 px-3.5">Nama Kategori</th>
                       <th className="py-2.5 px-3.5">Prefix ID</th>
@@ -235,12 +235,12 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <th className="py-2.5 px-3.5 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
                     {catPagination.pagedItems.map((cat) => (
                       <tr
                         key={cat.id}
                         onClick={() => setSelectedCategoryId(cat.id)}
-                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer transition-colors"
+                        className="hover:bg-slate-50/80 dark:hover:bg-[#28303f]/60 cursor-pointer transition-colors"
                       >
                         <td className="py-2.5 px-3.5 font-bold text-slate-900 dark:text-white">
                           {cat.nama}
@@ -260,7 +260,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                             <button
                               type="button"
                               onClick={() => setSelectedCategoryId(cat.id)}
-                              className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full"
+                              className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 dark:bg-[#2d3748] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full"
                             >
                               Buka
                             </button>
@@ -283,7 +283,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               </div>
             </div>
           ) : catDisplay.displayMode === 'list' ? (
-            <div className="glass divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+            <div className="glass divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
               {catPagination.pagedItems.map((cat) => (
                 <div
                   key={cat.id}
@@ -296,7 +296,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       setSelectedCategoryId(cat.id);
                     }
                   }}
-                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 cursor-pointer transition-colors"
+                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/80 dark:hover:bg-[#28303f]/60 cursor-pointer transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -325,7 +325,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                     <button
                       type="button"
                       onClick={() => setSelectedCategoryId(cat.id)}
-                      className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full flex items-center gap-1"
+                      className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full flex items-center gap-1"
                     >
                       <span>Jelajah</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -348,18 +348,18 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       setSelectedCategoryId(cat.id);
                     }
                   }}
-                  className="p-4 rounded-3xl text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 transition-all flex flex-col justify-between group cursor-pointer"
+                  className="glass ui-card-interactive p-4 text-left hover:border-slate-400 dark:hover:border-slate-500 flex flex-col justify-between group cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-[1rem] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 group-hover:bg-slate-200 dark:group-hover:bg-slate-700 transition-colors">
+                      <div className="w-9 h-9 rounded-[1rem] bg-slate-100 dark:bg-[#2d3748] text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 group-hover:bg-slate-200 dark:group-hover:bg-[#3a465c] transition-colors">
                         <Folder className="w-4 h-4 text-emerald-500" />
                       </div>
                       <div className="min-w-0">
                         <h4 className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
                           {cat.nama}
                         </h4>
-                        <span className="text-[11px] text-slate-500 font-mono">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                           Prefix: {cat.prefix_id_bawaan || '-'}
                         </span>
                       </div>
@@ -380,11 +380,11 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
-                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                      <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-600/50 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                       <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
                         {cat.productCount}
@@ -418,7 +418,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass p-4 sm:p-5">
             <div>
-              <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
                 <span>Kategori</span>
                 <span aria-hidden="true">/</span>
                 <span className="text-slate-900 dark:text-white font-semibold">{activeCategory?.nama}</span>
@@ -426,7 +426,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Folder className="w-4 h-4 text-emerald-500" />
                 <span>{activeCategory?.nama}</span>
-                <span className="text-xs font-normal text-slate-500 font-mono tabular-nums">
+                <span className="text-xs font-normal text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                   ({activeCategoryProducts.length} Produk)
                 </span>
               </h3>
@@ -434,7 +434,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
 
             <div className="flex items-center gap-3 flex-wrap">
               <div className="text-right">
-                <span className="text-xs text-slate-500 block">Total Stok Tersedia:</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 block">Total Stok Tersedia:</span>
                 <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white">
                   {activeCategory?.totalStock} unit/roll
                 </span>
@@ -444,7 +444,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                 <button
                   type="button"
                   onClick={() => onOpenManageCategoryMembers(activeCategory)}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Sliders className="w-3.5 h-3.5" />
                   <span>Atur Produk Kategori</span>
@@ -476,14 +476,15 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
           />
 
           {activeCategoryProducts.length === 0 ? (
-            <div className="p-8 text-center glass text-slate-500 text-xs">
-              Tidak ada produk di kategori ini.
+            <div className="p-8 text-center glass text-slate-500 dark:text-slate-400 text-xs space-y-1">
+              <p className="font-semibold text-slate-700 dark:text-slate-200">Belum ada produk di kategori ini.</p>
+              <p>Pindahkan produk ke kategori ini atau tambahkan produk baru melalui tab Manage &amp; Settings.</p>
             </div>
           ) : prodDisplay.displayMode === 'table' ? (
             <div className="glass overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
+                  <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
                     <tr>
                       <th className="py-2.5 px-3.5">Produk</th>
                       <th className="py-2.5 px-3.5">Mode &amp; Kondisi</th>
@@ -491,15 +492,15 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <th className="py-2.5 px-3.5 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
                     {prodPagination.pagedItems.map((prod) => {
                       const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
                       const isOut = avail <= 0;
                       return (
-                        <tr key={prod.id} className="align-top hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <tr key={prod.id} className="align-top hover:bg-slate-50/70 dark:hover:bg-[#28303f]/60">
                           <td className="py-2.5 px-3.5">
                             <div className="font-bold text-slate-900 dark:text-white">{prod.nama}</div>
-                            <div className="text-[11px] text-slate-500">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
                               {prod.kategori_barang || 'Barang Habis Pakai'}
                               {prod.prefix_id ? ` · Prefix ${prod.prefix_id}` : ''}
                             </div>
@@ -517,7 +518,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                               <button
                                 type="button"
                                 onClick={() => onOpenProductDetail(prod, 'all')}
-                                className="px-2.5 py-1 text-[11px] bg-slate-100 dark:bg-slate-800 rounded text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+                                className="px-2.5 py-1 text-[11px] bg-slate-100 dark:bg-[#2d3748] rounded text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#3a465c]"
                               >
                                 Rincian
                               </button>
@@ -535,7 +536,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                                 <button
                                   type="button"
                                   onClick={() => onMoveProduct(prod)}
-                                  className="p-1 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded"
+                                  className="p-1 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded"
                                   title="Pindah Kategori"
                                 >
                                   <ArrowRightLeft className="w-3.5 h-3.5" />
@@ -551,7 +552,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               </div>
             </div>
           ) : prodDisplay.displayMode === 'list' ? (
-            <div className="glass divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+            <div className="glass divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
               {prodPagination.pagedItems.map((prod) => {
                 const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
                 const isOut = avail <= 0;
@@ -560,7 +561,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-bold text-sm text-slate-900 dark:text-white">{prod.nama}</span>
-                        <span className="text-slate-500">· {prod.kategori_barang || 'Barang Habis Pakai'}</span>
+                        <span className="text-slate-500 dark:text-slate-400">· {prod.kategori_barang || 'Barang Habis Pakai'}</span>
                         <span>· {renderStockSummary(prod)}</span>
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
@@ -572,7 +573,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <button
                         type="button"
                         onClick={() => onOpenProductDetail(prod, 'all')}
-                        className="px-2.5 py-1 text-[11px] bg-slate-100 dark:bg-slate-800 rounded text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
+                        className="px-2.5 py-1 text-[11px] bg-slate-100 dark:bg-[#2d3748] rounded text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#3a465c]"
                       >
                         Rincian
                       </button>
@@ -590,7 +591,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                         <button
                           type="button"
                           onClick={() => onMoveProduct(prod)}
-                          className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded flex items-center gap-1"
+                          className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded flex items-center gap-1"
                         >
                           <ArrowRightLeft className="w-3 h-3" />
                           <span>Pindah</span>
@@ -611,7 +612,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                 return (
                   <div
                     key={prod.id}
-                    className="glass p-4 space-y-3"
+                    className="glass ui-card-interactive p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -638,7 +639,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <button
                         type="button"
                         onClick={() => onOpenProductDetail(prod, 'all')}
-                        className="p-2 rounded-[1rem] border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-slate-400 dark:hover:border-slate-600 text-left transition-colors"
+                        className="p-2 rounded-[1rem] ui-inset ui-card-interactive hover:border-slate-400 dark:hover:border-slate-500 text-left"
                       >
                         <div className="text-[10px] text-slate-500 dark:text-slate-400">Total</div>
                         <div className="font-mono tabular-nums font-bold text-slate-900 dark:text-white">
@@ -648,7 +649,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <button
                         type="button"
                         onClick={() => onOpenProductDetail(prod, 'normal')}
-                        className="p-2 rounded-[1rem] border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-emerald-500 text-left transition-colors"
+                        className="p-2 rounded-[1rem] ui-inset ui-card-interactive hover:border-emerald-500 text-left"
                       >
                         <div className="text-[10px] text-slate-500 dark:text-slate-400">Baru / Normal</div>
                         <div className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
@@ -658,7 +659,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <button
                         type="button"
                         onClick={() => onOpenProductDetail(prod, 'rusak')}
-                        className="p-2 rounded-[1rem] border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-rose-500 text-left transition-colors"
+                        className="p-2 rounded-[1rem] ui-inset ui-card-interactive hover:border-rose-500 text-left"
                       >
                         <div className="text-[10px] text-slate-500 dark:text-slate-400">Rusak</div>
                         <div className="font-mono tabular-nums font-bold text-rose-700 dark:text-rose-400">
@@ -667,7 +668,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       </button>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-600/50 flex items-center justify-between gap-2 text-xs">
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                         {prod.sebaran_box && prod.sebaran_box.length > 0
                           ? `Box: ${prod.sebaran_box.map((b) => `${b.box_kode} (${b.jumlah})`).join(', ')}`
@@ -678,7 +679,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                           <button
                             type="button"
                             onClick={() => onMoveProduct(prod)}
-                            className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full"
+                            className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full"
                             title="Pindah Kategori"
                           >
                             Pindah
@@ -691,7 +692,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                             disabled={isOut}
                             className={`px-2.5 py-1 text-[11px] font-bold rounded-full transition-colors flex items-center gap-1 ${
                               isOut
-                                ? 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'
+                                ? 'bg-slate-200 dark:bg-[#2d3748] text-slate-500 dark:text-slate-400 cursor-not-allowed'
                                 : 'bg-emerald-600 hover:bg-emerald-500 text-white'
                             }`}
                           >

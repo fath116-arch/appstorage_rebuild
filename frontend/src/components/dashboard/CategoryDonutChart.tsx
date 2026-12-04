@@ -31,7 +31,7 @@ const CustomPieTooltip = ({ active, payload }: any) => {
     const entry = payload[0];
     const cat = entry.payload;
     return (
-      <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-xl border border-slate-700 text-xs pointer-events-none select-none z-50 max-w-[210px]">
+      <div className="bg-slate-900 dark:bg-[var(--color-surface-toast)] text-white dark:text-slate-100 p-2.5 sm:p-3 rounded-xl ui-shadow-4 border border-slate-700/80 dark:border-slate-500/40 text-xs pointer-events-none select-none z-50 max-w-[210px]">
         <div className="flex items-center gap-2 mb-1.5">
           <span
             className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-white/30"
@@ -39,8 +39,8 @@ const CustomPieTooltip = ({ active, payload }: any) => {
           />
           <span className="font-bold text-slate-100 text-[11px] truncate">{cat.name}</span>
         </div>
-        <div className="flex items-center justify-between gap-3 text-[11px] pt-1.5 border-t border-slate-800">
-          <span className="text-slate-400">Total Stok Fisik:</span>
+        <div className="flex items-center justify-between gap-3 text-[11px] pt-1.5 border-t border-slate-700 dark:border-slate-600/40">
+          <span className="text-slate-300">Total Stok Fisik:</span>
           <span className="font-mono font-bold text-emerald-400 tabular-nums">
             {cat.value} item
           </span>
@@ -109,7 +109,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
           {categoryData.map(cat => (
             <div
               key={cat.code}
-              className="ui-inset flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300 px-3 py-2"
+              className="ui-inset ui-card-interactive flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300 px-3 py-2"
             >
               <div className="flex items-center gap-2 truncate">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }}></span>

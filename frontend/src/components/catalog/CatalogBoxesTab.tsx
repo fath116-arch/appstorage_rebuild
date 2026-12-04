@@ -60,13 +60,13 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
         <CardHeader
           eyebrow="Lokasi Penyimpanan Gudang"
           title="Pusat Penyimpanan Storage Box"
-          subtitle="Setiap box menampung berbagai produk ber-ID maupun stok jumlah non-SN. Buka isi box untuk memindahkan barang atau kelola massal di tab Kelola & Pengaturan."
+          subtitle="Setiap box menampung berbagai produk ber-ID maupun stok jumlah non-SN. Buka isi box untuk memindahkan barang atau kelola massal di tab Manage & Settings."
           right={
             canManageCatalog ? (
               <button
                 type="button"
                 onClick={onOpenCreateBox}
-                className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full transition-colors flex items-center gap-1.5 shadow-xs whitespace-nowrap"
+                className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full transition-colors flex items-center gap-1.5 ui-shadow-1 whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>Tambah Box Baru</span>
@@ -76,7 +76,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
         />
 
         {boxSearch.trim() !== '' && (
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-600/50 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             <span>
               Filter global aktif: <strong className="text-slate-800 dark:text-slate-200">{boxSearch}</strong>
             </span>
@@ -105,26 +105,26 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
       )}
 
       {loading ? (
-        <div className="glass p-12 text-center text-slate-500">
+        <div className="glass p-12 text-center text-slate-500 dark:text-slate-400">
           <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-500" />
           <span>Memuat data Storage Box...</span>
         </div>
       ) : filteredBoxes.length === 0 ? (
         <div className="glass p-12 text-center">
-          <BoxIcon className="w-10 h-10 text-slate-400 mx-auto mb-3" />
+          <BoxIcon className="w-10 h-10 text-slate-500 dark:text-slate-400 mx-auto mb-3" />
           <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
             {boxesList.length === 0 ? 'Belum ada Storage Box' : 'Storage Box tidak ditemukan'}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {boxesList.length === 0
-              ? 'Buat kode box pertama Anda (misal: BOX-01, RAK-A) untuk mulai menempatkan barang.'
+              ? 'Buat kode box pertama Anda (contoh: BOX-01, RAK-A) untuk mulai menempatkan barang.'
               : 'Sesuaikan kata kunci pencarian kode box atau keterangan lokasi.'}
           </p>
           {boxesList.length === 0 && canManageCatalog && (
             <button
               type="button"
               onClick={onOpenCreateBox}
-              className="mt-3 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-full inline-flex items-center gap-1.5"
+              className="mt-3 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full ui-shadow-1 inline-flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Buat Box Pertama</span>
@@ -132,10 +132,10 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           )}
         </div>
       ) : boxDisplay.displayMode === 'table' ? (
-        <div className="glass shadow-xs overflow-hidden">
+        <div className="glass overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
+              <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
                 <tr>
                   <th className="py-2.5 px-3.5">Kode Box</th>
                   <th className="py-2.5 px-3.5">Keterangan Lokasi</th>
@@ -143,9 +143,9 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                   <th className="py-2.5 px-3.5 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
                 {boxPagination.pagedItems.map((box: any) => (
-                  <tr key={box.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                  <tr key={box.id} className="hover:bg-slate-50/80 dark:hover:bg-[#28303f]/60 transition-colors">
                     <td className="py-2.5 px-3.5 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
                       {box.kode}
                     </td>
@@ -184,11 +184,11 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           </div>
         </div>
       ) : boxDisplay.displayMode === 'list' ? (
-        <div className="glass shadow-xs divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+        <div className="glass divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
           {boxPagination.pagedItems.map((box: any) => (
             <div
               key={box.id}
-              className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+              className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50/70 dark:hover:bg-[#28303f]/60"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -229,7 +229,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           {boxPagination.pagedItems.map((box: any) => (
             <div
               key={box.id}
-              className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 p-4 shadow-xs transition-all flex flex-col justify-between space-y-3 group"
+              className="glass ui-card-interactive hover:border-emerald-500/50 p-4 flex flex-col justify-between space-y-3 group"
             >
               <div>
                 <div className="flex items-center justify-between">
@@ -249,7 +249,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                 </p>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-600/50 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onSelectBox(box.id)}

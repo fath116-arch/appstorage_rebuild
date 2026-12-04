@@ -163,14 +163,14 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
   const innerCard = (
     <div className={embedded
-      ? 'bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full overflow-hidden'
-      : 'bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in-95'
+      ? 'glass rounded-3xl border border-slate-200 w-full overflow-hidden'
+      : 'ui-surface-modal rounded-3xl border border-slate-200 w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in-95'
     }>
 
       {/* Header */}
-      <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
+      <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-600/50 flex items-center justify-between bg-slate-50 dark:bg-[#2c3648]">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[0.75rem] bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/50 flex items-center justify-center p-1 shadow-xs overflow-hidden shrink-0">
+          <div className="w-10 h-10 rounded-[0.75rem] bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/50 flex items-center justify-center p-1 ui-shadow-1 overflow-hidden shrink-0">
             <img src="/logo.webp" alt="FieldOps IT Logo" className="w-full h-full object-contain" />
           </div>
           <div>
@@ -192,7 +192,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         {!embedded && (
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-full hover:bg-slate-100 dark:hover:bg-[#3a465c] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -201,7 +201,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
       {/* Inline Confirmation / Reset Password Banner */}
       {pendingAction && (
-        <div className="mx-5 mt-4 p-3.5 rounded-[0.75rem] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs space-y-2">
+        <div className="mx-5 mt-4 p-3.5 rounded-[0.75rem] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/50 text-xs space-y-2">
           <div className="font-semibold text-amber-900 dark:text-amber-200">
             {pendingAction.type === 'reject' && `Konfirmasi tolak pendaftaran akun "@${pendingAction.username}"?`}
             {pendingAction.type === 'delete' && `Konfirmasi hapus permanen akun "@${pendingAction.username}"? Tindakan ini tidak dapat dibatalkan.`}
@@ -213,21 +213,21 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               value={resetPasswordValue}
               onChange={(e) => setResetPasswordValue(e.target.value)}
               placeholder="Kata sandi baru..."
-              className="w-full max-w-sm px-4 py-1.5 rounded-full border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+              className="w-full max-w-sm px-4 py-1.5 rounded-full border border-amber-300 dark:border-amber-600/70 bg-white dark:bg-[#2a3445] text-slate-900 dark:text-white"
             />
           )}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleConfirmPendingAction}
-              className="px-3 py-1.5 rounded-full bg-slate-900 dark:bg-emerald-600 text-white font-semibold hover:bg-slate-800"
+              className="px-3 py-1.5 rounded-full bg-slate-900 dark:bg-emerald-600 text-white font-semibold hover:bg-slate-800 ui-shadow-1"
             >
               Konfirmasi
             </button>
             <button
               type="button"
               onClick={() => { setPendingAction(null); setResetPasswordValue(''); }}
-              className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium"
+              className="px-3 py-1.5 rounded-full bg-white dark:bg-[#3a465c] border border-slate-200 dark:border-slate-600/60 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-100 dark:hover:bg-[#44526b]"
             >
               Batal
             </button>
@@ -249,9 +249,9 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
         {/* Current Active Session Info */}
         {user && (
-          <div className="p-4 bg-slate-50 dark:bg-slate-900/40 border-b border-slate-100 dark:border-slate-700/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="p-4 bg-slate-50 dark:bg-[#252e3c] border-b border-slate-100 dark:border-slate-600/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className={`w-10 h-10 rounded-[0.75rem] flex items-center justify-center font-extrabold text-sm shrink-0 shadow-sm text-white ${
+              <div className={`w-10 h-10 rounded-[0.75rem] flex items-center justify-center font-extrabold text-sm shrink-0 ui-shadow-1 text-white ${
                 normalizeRole(user.role) === 'developer' ? 'bg-cyan-600' : normalizeRole(user.role) === 'admin' ? 'bg-emerald-600' : 'bg-blue-600'
               }`}>
                 {normalizeRole(user.role) === 'developer' ? <Code2 className="w-5 h-5" /> : user.name.charAt(0)}
@@ -259,7 +259,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-slate-900 dark:text-white text-sm">{user.name}</span>
-                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full font-semibold bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 text-slate-700 dark:text-slate-200">
                     @{user.username}
                   </span>
                   <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${
@@ -272,7 +272,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                     {getRoleDisplayLabel(user.role)}
                   </span>
                 </div>
-                <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 flex items-center gap-3">
+                <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 flex items-center gap-3">
                   <span>Divisi: <strong>{user.department}</strong></span>
                   <span>Status: <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{user.status}</strong></span>
                 </div>
@@ -284,17 +284,17 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                 onClose();
                 logout();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950/60 hover:bg-rose-200 rounded-full transition-colors shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950/60 hover:bg-rose-200 dark:hover:bg-rose-900/60 rounded-full transition-colors shrink-0 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Logout Sesi</span>
+              <span>Logout</span>
             </button>
           </div>
         )}
 
         {/* Tab Navigation */}
-        <div className="px-6 pt-3 border-b border-slate-100 dark:border-slate-700/60 bg-white dark:bg-slate-800">
-          <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Manajemen pengguna" className="flex items-center gap-2 overflow-x-auto">
+        <div className="px-6 pt-3 border-b border-slate-100 dark:border-slate-600/50 bg-white dark:bg-[#2c3648]">
+          <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="User management tabs" className="flex items-center gap-2 overflow-x-auto">
             <SlidingTab
               role="tab"
               ariaSelected={activeTab === 'matrix'}
@@ -302,11 +302,11 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               onClick={() => setActiveTab('matrix')}
               className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
               activeClassName="text-emerald-600 dark:text-emerald-400"
-              inactiveClassName="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+              inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
               highlightClassName="bg-emerald-500"
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>Matriks Hak Akses</span>
+              <span>Role Matrix</span>
             </SlidingTab>
 
             {hasAdminAccess && (
@@ -318,11 +318,11 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                   onClick={() => setActiveTab('approvals')}
                   className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
                   activeClassName="text-emerald-600 dark:text-emerald-400"
-                  inactiveClassName="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                   highlightClassName="bg-emerald-500"
                 >
                   <Clock className="w-4 h-4 text-amber-500" />
-                  <span>Persetujuan Akun</span>
+                  <span>Approvals</span>
                   {pendingUsers.length > 0 && (
                     <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
                       {pendingUsers.length}
@@ -337,11 +337,11 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                   onClick={() => setActiveTab('users')}
                   className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
                   activeClassName="text-emerald-600 dark:text-emerald-400"
-                  inactiveClassName="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                   highlightClassName="bg-emerald-500"
                 >
                   <Users className="w-4 h-4" />
-                  <span>Daftar Pengguna ({usersList.length})</span>
+                  <span>Users ({usersList.length})</span>
                 </SlidingTab>
 
                 <SlidingTab
@@ -351,11 +351,11 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                   onClick={() => setActiveTab('add')}
                   className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
                   activeClassName="text-emerald-600 dark:text-emerald-400"
-                  inactiveClassName="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                   highlightClassName="bg-emerald-500"
                 >
                   <UserPlus className="w-4 h-4" />
-                  <span>+ Buat Akun Server</span>
+                  <span>Create User</span>
                 </SlidingTab>
 
                 <SlidingTab
@@ -365,11 +365,11 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                   onClick={() => setActiveTab('logs')}
                   className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
                   activeClassName="text-emerald-600 dark:text-emerald-400"
-                  inactiveClassName="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                  inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                   highlightClassName="bg-emerald-500"
                 >
                   <Activity className="w-4 h-4" />
-                  <span>Log Aktivitas User</span>
+                  <span>User Logs</span>
                 </SlidingTab>
               </>
             )}
@@ -424,10 +424,10 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         </div>
 
         {!embedded && (
-          <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-end text-xs text-slate-500">
+          <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-600/50 bg-slate-50 dark:bg-[#2c3648] flex items-center justify-end text-xs text-slate-500 dark:text-slate-400">
             <button
               onClick={onClose}
-              className="px-4 py-1.5 rounded-full bg-slate-900 text-white dark:bg-slate-700 hover:bg-slate-800 transition-colors font-medium cursor-pointer"
+              className="px-4 py-1.5 rounded-full bg-slate-900 text-white dark:bg-[#3a465c] dark:hover:bg-[#44526b] hover:bg-slate-800 transition-colors font-medium ui-shadow-1 cursor-pointer"
             >
               Tutup
             </button>
@@ -441,7 +441,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
       {innerCard}
     </div>
   );

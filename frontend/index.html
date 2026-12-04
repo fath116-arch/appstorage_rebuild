@@ -9,7 +9,7 @@
     <meta property="og:description" content="Aplikasi manajemen inventori teknisi IT lapangan dengan pelacakan stok real-time, laporan mingguan, role pengguna, dan integrasi API auto-deduct tiket eksternal." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#181d26" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -52,59 +52,71 @@
       #app-splash {
         position: fixed; inset: 0; z-index: 9999;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
-        background: #f8fafc; color: #0f172a;
+        background: #f4f6f9; color: #0f172a;
         font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
         transition: opacity .45s ease, visibility .45s ease;
       }
-      html.dark #app-splash { background: #020617; color: #f8fafc; }
+      html.dark #app-splash { background: #181d26; color: #e4e9f0; }
       html[data-skip-splash="1"] #app-splash { display: none !important; }
       #app-splash.is-hiding { opacity: 0; visibility: hidden; pointer-events: none; }
       #app-splash .sp-logo-wrap { position: relative; width: 88px; height: 88px; }
       #app-splash .sp-logo {
         position: relative; width: 88px; height: 88px; border-radius: 9999px;
-        background: #fff; border: 1px solid #e2e8f0; padding: 14px; box-sizing: border-box;
-        box-shadow: 0 10px 30px -12px rgba(15, 23, 42, .22);
+        background: #ffffff; border: 1px solid #dde4ee; padding: 14px; box-sizing: border-box;
+        box-shadow:
+          0 1px 2px rgba(15, 23, 42, 0.06),
+          0 8px 20px -4px rgba(15, 23, 42, 0.12),
+          0 20px 40px -12px rgba(15, 23, 42, 0.18);
         display: flex; align-items: center; justify-content: center;
       }
-      html.dark #app-splash .sp-logo { border-color: #334155; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .6); }
+      html.dark #app-splash .sp-logo {
+        background: #28303f;
+        border-color: rgba(148, 163, 184, 0.24);
+        box-shadow:
+          inset 0 1px 0 0 rgba(226, 232, 240, 0.12),
+          0 2px 4px rgba(9, 13, 21, 0.34),
+          0 12px 26px -6px rgba(9, 13, 21, 0.42),
+          0 26px 52px -14px rgba(9, 13, 21, 0.50);
+      }
       #app-splash .sp-logo img { width: 100%; height: 100%; object-fit: contain; }
       #app-splash .sp-text { text-align: center; }
       #app-splash .sp-title {
         font-size: 22px; font-weight: 700; letter-spacing: -.02em;
-        background-image: linear-gradient(110deg, #0f172a 0%, #0f172a 38%, #10b981 50%, #0f172a 62%, #0f172a 100%);
+        background-image: linear-gradient(110deg, #0f172a 0%, #0f172a 38%, #4c9475 50%, #0f172a 62%, #0f172a 100%);
         background-size: 260% 100%;
         background-position: 150% 0;
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
         -webkit-text-fill-color: transparent;
-        animation: sp-text-shimmer 2.2s ease-in-out infinite;
+        animation: sp-text-shimmer 1.3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
       }
       html.dark #app-splash .sp-title {
-        background-image: linear-gradient(110deg, #cbd5e1 0%, #cbd5e1 38%, #ffffff 48%, #6ee7b7 54%, #cbd5e1 62%, #cbd5e1 100%);
+        background-image: linear-gradient(110deg, #c7d1de 0%, #c7d1de 38%, #e6ebf2 48%, #93c3ab 54%, #c7d1de 62%, #c7d1de 100%);
       }
       #app-splash .sp-sub {
         margin-top: 4px; font-size: 12px; font-weight: 500;
-        background-image: linear-gradient(110deg, #64748b 0%, #64748b 38%, #059669 50%, #64748b 62%, #64748b 100%);
+        background-image: linear-gradient(110deg, #586577 0%, #586577 38%, #33795c 50%, #586577 62%, #586577 100%);
         background-size: 260% 100%;
         background-position: 150% 0;
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
         -webkit-text-fill-color: transparent;
-        animation: sp-text-shimmer 2.2s .18s ease-in-out infinite;
+        animation: sp-text-shimmer 1.3s .08s cubic-bezier(0.4, 0, 0.2, 1) infinite;
       }
       html.dark #app-splash .sp-sub {
-        background-image: linear-gradient(110deg, #94a3b8 0%, #94a3b8 38%, #f8fafc 49%, #34d399 55%, #94a3b8 62%, #94a3b8 100%);
+        background-image: linear-gradient(110deg, #a7b4c6 0%, #a7b4c6 38%, #e4e9f0 49%, #83c1a4 55%, #a7b4c6 62%, #a7b4c6 100%);
       }
       #app-splash .sp-slow {
-        display: none; font-size: 12px; color: #64748b; text-align: center; max-width: 280px; line-height: 1.5;
+        display: none; font-size: 12px; color: #586577; text-align: center; max-width: 280px; line-height: 1.5;
       }
-      #app-splash .sp-slow a { color: #059669; font-weight: 600; text-decoration: underline; }
-      html.dark #app-splash .sp-slow { color: #94a3b8; }
+      #app-splash .sp-slow a { color: #33795c; font-weight: 600; text-decoration: underline; }
+      html.dark #app-splash .sp-slow { color: #a7b4c6; }
+      html.dark #app-splash .sp-slow a { color: #83c1a4; }
       @keyframes sp-text-shimmer {
         0% { background-position: 150% 0; }
-        100% { background-position: -150% 0; }
+        88%, 100% { background-position: -150% 0; }
       }
       @media (prefers-reduced-motion: reduce) {
         #app-splash *, #app-splash { animation: none !important; transition-duration: .01ms !important; }
@@ -112,13 +124,13 @@
           background: none !important; color: #0f172a !important; -webkit-text-fill-color: #0f172a !important;
         }
         html.dark #app-splash .sp-title {
-          color: #f8fafc !important; -webkit-text-fill-color: #f8fafc !important;
+          color: #e4e9f0 !important; -webkit-text-fill-color: #e4e9f0 !important;
         }
         #app-splash .sp-sub {
-          background: none !important; color: #64748b !important; -webkit-text-fill-color: #64748b !important;
+          background: none !important; color: #586577 !important; -webkit-text-fill-color: #586577 !important;
         }
         html.dark #app-splash .sp-sub {
-          color: #94a3b8 !important; -webkit-text-fill-color: #94a3b8 !important;
+          color: #a7b4c6 !important; -webkit-text-fill-color: #a7b4c6 !important;
         }
       }
     </style>

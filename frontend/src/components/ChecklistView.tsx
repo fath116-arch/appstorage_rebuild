@@ -37,6 +37,7 @@ import {
   StatusPill
 } from './common/CardKit';
 import { useStaggerIn } from '../hooks/useStaggerIn';
+import { shakeFormInvalidFields, triggerFieldShake } from '../utils/formValidation';
 
 export type ItemStatus = 'LENGKAP' | 'KETINGGALAN' | 'RUSAK';
 
@@ -84,7 +85,7 @@ const DEFAULT_FIELD_TOOLS: Omit<FieldToolCheckItem, 'departureStatus' | 'returnS
   { id: 'tool-6', toolName: 'Kabel Console Cisco/Mikrotik (USB to RJ45)', category: 'Kabel Konfigurasi' },
   { id: 'tool-7', toolName: 'Multimeter Digital Sanwa CD800a', category: 'Alat Listrik' },
   { id: 'tool-8', toolName: 'Obeng Set Presisi & Tang Potong ESD', category: 'Perkakas Tangan' },
-  { id: 'tool-9', toolName: 'Patch Cord FO SC-LC Duplex 3m (Backup Test)', category: 'Aksesori Test' },
+  { id: 'tool-9', toolName: 'Patch Cord FO SC-LC Duplex 3m (Cadangan Uji)', category: 'Aksesori Uji' },
   { id: 'tool-10', toolName: 'Helm Keselamatan K3 & Rompi K3 Lapangan', category: 'APD & Safety' }
 ];
 
@@ -289,10 +290,12 @@ export const ChecklistView: React.FC = () => {
     setPickKodeId('');
   };
 
-  const handleSaveBag = async (e: React.FormEvent) => {
+  const handleSaveBag = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (bagName.trim().length < 2) {
       showToast('Isi nama tas, minimal 2 karakter.', 'warning');
+      const nameInput = e.currentTarget.querySelector<HTMLElement>('input[required]');
+      triggerFieldShake(nameInput, { focus: true, markInvalid: true });
       return;
     }
     if (bagDraftItems.length === 0) {
@@ -350,9 +353,12 @@ export const ChecklistView: React.FC = () => {
     }
   };
 
-  const handleConfirmAddCustomTool = (e: React.FormEvent) => {
+  const handleConfirmAddCustomTool = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!customToolName.trim()) return;
+    if (!customToolName.trim()) {
+      shakeFormInvalidFields(e.currentTarget);
+      return;
+    }
     const newTool: FieldToolCheckItem = {
       id: `custom_${Date.now()}`,
       toolName: customToolName.trim(),
@@ -507,13 +513,13 @@ export const ChecklistView: React.FC = () => {
         title="Checklist & Pengecekan Isi Tas Kerja"
         subtitle="Periksa kelengkapan isi tas sebelum berangkat maupun sesudah pulang tugas lapangan, serta atur daftar alat standar per tas kerja."
         tabs={
-          <HeroTabsTrack ariaLabel="Tampilan Checklist Tas">
+          <HeroTabsTrack ariaLabel="Bag Check views">
             <HeroTab
               active={activeView === 'INSPECTION'}
               onClick={() => setActiveView('INSPECTION')}
             >
               <CheckSquare className="w-3.5 h-3.5" />
-              <span>Cek Isi Tas</span>
+              <span>Bag Inspection</span>
             </HeroTab>
 
             <HeroTab
@@ -521,7 +527,7 @@ export const ChecklistView: React.FC = () => {
               onClick={() => setActiveView('BAGS')}
             >
               <Package className="w-3.5 h-3.5" />
-              <span>Daftar Tas ({bags.length})</span>
+              <span>Tool Bags ({bags.length})</span>
             </HeroTab>
 
             <HeroTab
@@ -529,7 +535,7 @@ export const ChecklistView: React.FC = () => {
               onClick={() => setActiveView('HISTORY')}
             >
               <History className="w-3.5 h-3.5" />
-              <span>Riwayat ({historyLogs.length})</span>
+              <span>History ({historyLogs.length})</span>
             </HeroTab>
           </HeroTabsTrack>
         }
@@ -540,7 +546,7 @@ export const ChecklistView: React.FC = () => {
               setActiveView('BAGS');
               openCreateBagForm();
             }}
-            className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap shrink-0"
+            className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 ui-shadow-1 active:scale-95 whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Buat Tas Baru</span>
@@ -612,7 +618,7 @@ export const ChecklistView: React.FC = () => {
           <CardHeader
             eyebrow="Template Peralatan Lapangan"
             title="Daftar Template Tas Kerja Lapangan"
-            subtitle="Kelompokkan daftar alat per tas (misal: Tas FO 1, Tas Maintenance) untuk mempermudah pengecekan isi tas sebelum dan sesudah tugas."
+            subtitle="Kelompokkan daftar alat per tas (contoh: Tas FO 1, Tas Maintenance) untuk mempermudah pengecekan isi tas sebelum dan sesudah tugas."
             right={
               !bagFormOpen ? (
                 <button
@@ -639,7 +645,7 @@ export const ChecklistView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setBagFormOpen(false)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -653,10 +659,11 @@ export const ChecklistView: React.FC = () => {
                   <input
                     type="text"
                     required
+                    minLength={2}
                     placeholder="Contoh: Tas FO 1 - Splicing"
                     value={bagName}
                     onChange={e => setBagName(e.target.value)}
-                    className="w-full px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                  className="w-full px-4 py-2 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
@@ -668,12 +675,12 @@ export const ChecklistView: React.FC = () => {
                     placeholder="Contoh: Rak Alat Tim Cluster Utara"
                     value={bagNotes}
                     onChange={e => setBagNotes(e.target.value)}
-                    className="w-full px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-2 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
 
-              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <div className="p-3 rounded-[0.75rem] bg-white dark:bg-[#2c3648] border border-slate-200 dark:border-slate-600/50 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-slate-800 dark:text-slate-200">
                     Tambah Alat dari Katalog ke Tas
@@ -694,7 +701,7 @@ export const ChecklistView: React.FC = () => {
                   placeholder="Cari nama produk atau kode alat..."
                   value={catalogSearch}
                   onChange={e => setCatalogSearch(e.target.value)}
-                  className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                  className="w-full px-4 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 />
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
@@ -705,7 +712,7 @@ export const ChecklistView: React.FC = () => {
                     <select
                       value={pickProdukId}
                       onChange={e => setPickProdukId(e.target.value ? Number(e.target.value) : '')}
-                      className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                      className="w-full px-4 py-2 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                     >
                       {catalogProductOptions.length === 0 ? (
                         <option value="">Item tidak ditemukan</option>
@@ -734,7 +741,7 @@ export const ChecklistView: React.FC = () => {
                             step={isCablePick ? '0.01' : 1}
                             value={pickQty}
                             onChange={e => setPickQty(e.target.value)}
-                            className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full font-mono text-slate-900 dark:text-slate-100 tabular-nums"
+                            className="w-full px-4 py-2 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-slate-100 tabular-nums"
                           />
                         </>
                       );
@@ -751,7 +758,7 @@ export const ChecklistView: React.FC = () => {
                         placeholder="Kosongkan atau isi SN"
                         value={pickKodeId}
                         onChange={e => setPickKodeId(e.target.value)}
-                        className="w-full px-4 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full font-mono text-slate-900 dark:text-slate-100"
+                        className="w-full px-4 py-2 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-slate-100"
                       />
                     </div>
                     <button
@@ -770,11 +777,11 @@ export const ChecklistView: React.FC = () => {
                   Isi Alat dalam Tas ({bagDraftItems.length} jenis):
                 </div>
                 {bagDraftItems.length === 0 ? (
-                  <div className="p-3 rounded-[0.25rem] border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 text-center">
+                  <div className="p-3 rounded-[0.75rem] border border-dashed border-slate-300 dark:border-slate-600/50 text-slate-500 dark:text-slate-400 text-center">
                     Belum ada alat ditambahkan ke tas ini.
                   </div>
                 ) : (
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-[0.25rem] bg-white dark:bg-slate-900">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-600/40 border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] bg-white dark:bg-[#2c3648]">
                     {bagDraftItems.map((it, idx) => (
                       <div key={`${it.produk_id}-${it.kode_id || idx}`} className="px-3 py-2 flex items-center justify-between gap-2">
                         <div className="min-w-0">
@@ -800,18 +807,18 @@ export const ChecklistView: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-600/50">
                 <button
                   type="button"
                   onClick={() => setBagFormOpen(false)}
-                  className="px-4 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold"
+                  className="px-4 py-2 rounded-full bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 font-semibold"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={savingBag}
-                  className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold disabled:opacity-50"
+                  className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold disabled:opacity-50 ui-shadow-1"
                 >
                   {savingBag ? 'Menyimpan...' : editingBagId ? 'Simpan Perubahan Tas' : 'Simpan Tas Baru'}
                 </button>
@@ -821,7 +828,7 @@ export const ChecklistView: React.FC = () => {
 
           {bags.length === 0 && !bagFormOpen ? (
             <div className="ui-inset p-10 text-center !border-dashed space-y-2">
-              <Briefcase className="w-8 h-8 text-slate-400 mx-auto" />
+              <Briefcase className="w-8 h-8 text-slate-500 dark:text-slate-400 mx-auto" />
               <p className="font-bold text-slate-700 dark:text-slate-200">
                 Belum ada Tas Kerja Lapangan yang dibuat
               </p>
@@ -868,7 +875,7 @@ export const ChecklistView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openEditBagForm(bag)}
-                        className="px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold flex items-center gap-1"
+                        className="px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2d3748] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#3a465c] font-semibold flex items-center gap-1"
                       >
                         <Pencil className="w-3 h-3" />
                         <span>Ubah</span>
@@ -881,12 +888,12 @@ export const ChecklistView: React.FC = () => {
                             onClick={() => handleConfirmDeleteBag(bag.id)}
                             className="px-2.5 py-1.5 rounded-full bg-rose-600 text-white font-bold disabled:opacity-50"
                           >
-                            {deletingBag ? '...' : 'Ya, Hapus'}
+                            {deletingBag ? 'Menghapus...' : 'Hapus Tas'}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteBagId(null)}
-                            className="px-2 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                            className="px-2 py-1.5 rounded-full bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200"
                           >
                             Batal
                           </button>
@@ -895,7 +902,7 @@ export const ChecklistView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteBagId(bag.id)}
-                          className="p-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                          className="p-1.5 rounded-full border border-slate-200 dark:border-slate-600/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                           title="Hapus Tas"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -904,11 +911,11 @@ export const ChecklistView: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+                  <div className="pt-2 border-t border-slate-200/70 dark:border-slate-600/50 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
                     {bag.items.map((it, idx) => (
                       <div
                         key={`${bag.id}-it-${idx}`}
-                        className="px-2.5 py-1.5 rounded-[0.25rem] bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2"
+                        className="px-2.5 py-1.5 rounded-[0.5rem] bg-white dark:bg-[#2c3648] border border-slate-200/70 dark:border-slate-600/50 flex items-center justify-between gap-2"
                       >
                         <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
                           {it.nama_produk}
@@ -938,7 +945,7 @@ export const ChecklistView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveView('INSPECTION')}
-                className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
+                className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-[#2d3748] text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#3a465c] whitespace-nowrap"
               >
                 + Buka Pengecekan Baru
               </button>
@@ -946,9 +953,12 @@ export const ChecklistView: React.FC = () => {
           />
 
           {historyLogs.length === 0 ? (
-            <div className="ui-inset p-8 text-center !border-dashed">
-              <Briefcase className="w-8 h-8 text-slate-400 dark:text-slate-500 mx-auto mb-2" />
-              <p className="font-semibold text-slate-600 dark:text-slate-300">Belum ada riwayat pengecekan tas</p>
+            <div className="ui-inset p-8 text-center !border-dashed space-y-1">
+              <Briefcase className="w-8 h-8 text-slate-500 dark:text-slate-400 mx-auto mb-2" />
+              <p className="font-semibold text-slate-700 dark:text-slate-200">Belum ada riwayat pengecekan tas</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Catat pemeriksaan dari tab Bag Inspection agar jejak kesiapan tiap tas kerja tersimpan di sini.
+              </p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -974,29 +984,29 @@ export const ChecklistView: React.FC = () => {
                     </StatusPill>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-600 dark:text-slate-400 pt-2 border-t border-slate-200/60 dark:border-slate-800">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-600 dark:text-slate-300 pt-2 border-t border-slate-200/60 dark:border-slate-600/50">
                     <div>
-                      <span className="text-slate-400 dark:text-slate-500 block">Pemeriksa:</span>
+                      <span className="text-slate-500 dark:text-slate-400 block">Pemeriksa:</span>
                       <strong className="text-slate-800 dark:text-slate-200">{log.technicianName}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 dark:text-slate-500 block">Waktu Berangkat:</span>
-                      <span className="font-mono dark:text-slate-300 tabular-nums">{log.departureTime}</span>
+                      <span className="text-slate-500 dark:text-slate-400 block">Waktu Berangkat:</span>
+                      <span className="font-mono dark:text-slate-200 tabular-nums">{log.departureTime}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 dark:text-slate-500 block">Keberangkatan:</span>
-                      <span className={`tabular-nums font-bold ${log.departureMissingCount > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                      <span className="text-slate-500 dark:text-slate-400 block">Keberangkatan:</span>
+                      <span className={`tabular-nums font-bold ${log.departureMissingCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                         {log.departureCompleteCount}/{log.totalTools} Lengkap
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-400 dark:text-slate-500 block">Kepulangan:</span>
+                      <span className="text-slate-500 dark:text-slate-400 block">Kepulangan:</span>
                       {log.returnTime ? (
-                        <span className={`tabular-nums font-bold ${log.returnMissingCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                        <span className={`tabular-nums font-bold ${log.returnMissingCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                           {log.returnCompleteCount}/{log.totalTools} Lengkap
                         </span>
                       ) : (
-                        <span className="text-slate-400 italic">Belum diverifikasi</span>
+                        <span className="text-slate-500 dark:text-slate-400 italic">Belum diverifikasi</span>
                       )}
                     </div>
                   </div>
@@ -1024,7 +1034,7 @@ export const ChecklistView: React.FC = () => {
               <select
                 value={selectedBagId}
                 onChange={e => handleSelectInspectionBag(e.target.value)}
-                className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full font-semibold text-slate-900 dark:text-slate-100"
+                className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full font-semibold text-slate-900 dark:text-slate-100"
               >
                 {bags.map(b => (
                   <option key={b.id} value={b.id}>
@@ -1044,7 +1054,7 @@ export const ChecklistView: React.FC = () => {
                 value={inspectorNote}
                 onChange={e => setInspectorNote(e.target.value)}
                 placeholder="Contoh: Tim Shift Pagi - Area Utara"
-                className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full font-medium text-slate-900 dark:text-white text-xs outline-hidden"
+                className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full font-medium text-slate-900 dark:text-white text-xs outline-hidden"
               />
             </div>
 
@@ -1055,7 +1065,7 @@ export const ChecklistView: React.FC = () => {
                   setActiveView('BAGS');
                   openCreateBagForm();
                 }}
-                className="w-full px-3 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold flex items-center justify-center gap-1 whitespace-nowrap"
+                className="w-full px-3 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2c3648] hover:bg-slate-100 dark:hover:bg-[#354053] text-slate-700 dark:text-slate-200 font-semibold flex items-center justify-center gap-1 whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Buat Tas</span>
@@ -1065,33 +1075,33 @@ export const ChecklistView: React.FC = () => {
 
           {/* Phase Selector */}
           <SlidingTabsTrack
-            ariaLabel="Fase pengecekan"
-            className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-950 rounded-full border border-slate-200 dark:border-slate-800"
+            ariaLabel="Inspection phase"
+            className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-[#28303f] rounded-full border border-slate-200 dark:border-slate-700/80"
           >
             <SlidingTab
               active={inspectionPhase === 'KEBERANGKATAN'}
               ariaPressed={inspectionPhase === 'KEBERANGKATAN'}
               onClick={() => setInspectionPhase('KEBERANGKATAN')}
-              highlightClassName="bg-slate-900 dark:bg-slate-800 shadow-xs"
+              highlightClassName="bg-slate-900 dark:bg-[#354053] ui-shadow-1"
               className="py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-2"
               activeClassName="text-white"
-              inactiveClassName="text-slate-600 dark:text-slate-400"
+              inactiveClassName="text-slate-600 dark:text-slate-300"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Fase 1: Cek Sebelum Berangkat</span>
+              <span>Phase 1: Departure Check</span>
             </SlidingTab>
 
             <SlidingTab
               active={inspectionPhase === 'KEPULANGAN'}
               ariaPressed={inspectionPhase === 'KEPULANGAN'}
               onClick={() => setInspectionPhase('KEPULANGAN')}
-              highlightClassName="bg-emerald-800 shadow-xs"
+              highlightClassName="bg-emerald-700 dark:bg-emerald-600 ui-shadow-1"
               className="py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-2"
               activeClassName="text-white"
-              inactiveClassName="text-slate-600 dark:text-slate-400"
+              inactiveClassName="text-slate-600 dark:text-slate-300"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-              <span>Fase 2: Cek Kelengkapan Pulang</span>
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-200" />
+              <span>Phase 2: Return Check</span>
             </SlidingTab>
           </SlidingTabsTrack>
 
@@ -1113,7 +1123,7 @@ export const ChecklistView: React.FC = () => {
                 <div>
                   <div className="font-bold text-xs">
                     {departureMissingCount === 0 && departureDamagedCount === 0
-                      ? 'Semua Isi Tas Kerja Siap & Lengkap!'
+                      ? 'Semua Isi Tas Kerja Siap & Lengkap.'
                       : `Perhatian: ${departureMissingCount} alat ketinggalan, ${departureDamagedCount} rusak.`}
                   </div>
                   <div className="text-[11px] opacity-80 mt-0.5 tabular-nums">
@@ -1125,7 +1135,7 @@ export const ChecklistView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsAddingCustomTool(v => !v)}
-                className="px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-700 dark:text-slate-200 flex items-center gap-1 shrink-0"
+                className="px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-[#2d3748] hover:bg-slate-50 dark:hover:bg-[#3a465c] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-700 dark:text-slate-200 flex items-center gap-1 shrink-0"
               >
                 <Plus className="w-3 h-3" />
                 <span>Tambah Item Cek</span>
@@ -1148,8 +1158,8 @@ export const ChecklistView: React.FC = () => {
                 <div>
                   <div className="font-bold text-xs">
                     {returnMissingCount === 0 && returnDamagedCount === 0
-                      ? 'Semua Alat Kembali Utuh ke Tas!'
-                      : `Peringatan: ${returnMissingCount} alat tertinggal, ${returnDamagedCount} rusak!`}
+                      ? 'Semua Alat Kembali Utuh ke Tas.'
+                      : `Peringatan: ${returnMissingCount} alat tertinggal, ${returnDamagedCount} rusak.`}
                   </div>
                   <div className="text-[11px] opacity-80 mt-0.5 tabular-nums">
                     {returnLengkapCount} dari {toolsChecklist.length} isi tas terverifikasi lengkap.
@@ -1163,14 +1173,15 @@ export const ChecklistView: React.FC = () => {
             <form onSubmit={handleConfirmAddCustomTool} className="ui-inset flex items-center gap-2 p-2.5">
               <input
                 type="text"
+                required
                 value={customToolName}
                 onChange={e => setCustomToolName(e.target.value)}
                 placeholder="Nama alat/perlengkapan tambahan yang ikut dicek..."
-                className="flex-1 py-1.5 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-xs text-slate-900 dark:text-white"
+                className="flex-1 py-1.5 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-white"
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-full"
+                className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-full ui-shadow-1"
               >
                 Tambahkan
               </button>
@@ -1224,7 +1235,7 @@ export const ChecklistView: React.FC = () => {
                                 : st === 'KETINGGALAN'
                                 ? 'bg-rose-600 text-white shadow-2xs'
                                 : 'bg-amber-600 text-white shadow-2xs'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                              : 'bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200'
                           }`}
                         >
                           {st === 'LENGKAP' && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -1241,13 +1252,13 @@ export const ChecklistView: React.FC = () => {
           </div>
 
           {/* Submit Footer Bar */}
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-end gap-2">
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-600/50 flex flex-wrap items-center justify-end gap-2">
             {inspectionPhase === 'KEBERANGKATAN' ? (
               <button
                 type="button"
                 disabled={submitting}
                 onClick={handleSaveDepartureInspection}
-                className="px-5 py-2.5 text-xs font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:bg-slate-400 rounded-full flex items-center gap-1.5 shadow-sm"
+                className="px-5 py-2.5 text-xs font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:bg-slate-400 rounded-full flex items-center gap-1.5 ui-shadow-1"
               >
                 <Send className="w-4 h-4" />
                 <span>{submitting ? 'Menyimpan...' : 'Simpan Pengecekan Keberangkatan'}</span>
@@ -1257,7 +1268,7 @@ export const ChecklistView: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={handleSaveReturnInspection}
-                className="px-5 py-2.5 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 rounded-full flex items-center gap-1.5 shadow-sm"
+                className="px-5 py-2.5 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 rounded-full flex items-center gap-1.5 ui-shadow-1"
               >
                 <ShieldCheck className="w-4 h-4 text-white" />
                 <span>{submitting ? 'Menyimpan...' : 'Simpan & Selesaikan Verifikasi Kepulangan'}</span>

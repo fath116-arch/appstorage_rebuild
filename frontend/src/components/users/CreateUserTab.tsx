@@ -7,6 +7,7 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { getRoleDisplayLabel } from '../../utils/permissions';
+import { shakeFormInvalidFields } from '../../utils/formValidation';
 
 export type CreatableRole = 'developer' | 'admin' | 'technician';
 
@@ -27,12 +28,13 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formMsg, setFormMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
 
-  const handleCreateUser = async (e: React.FormEvent) => {
+  const handleCreateUser = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormMsg(null);
 
     if (!newUsername.trim() || !newPassword.trim()) {
       setFormMsg({ type: 'error', text: 'Username dan kata sandi wajib diisi.' });
+      shakeFormInvalidFields(e.currentTarget);
       return;
     }
 
@@ -101,7 +103,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
           value={newUsername}
           onChange={(e) => setNewUsername(e.target.value)}
           placeholder="Contoh: budi"
-          className="w-full px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full px-4 py-2 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
@@ -114,7 +116,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Contoh: Budi Santoso"
-          className="w-full px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full px-4 py-2 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
@@ -127,7 +129,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
           value={newEmail}
           onChange={(e) => setNewEmail(e.target.value)}
           placeholder="Contoh: nama@perusahaan.com"
-          className="w-full px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full px-4 py-2 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
@@ -138,7 +140,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
         <select
           value={newRole}
           onChange={(e) => setNewRole(e.target.value as CreatableRole)}
-          className="w-full px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full px-4 py-2 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         >
           {isDeveloper && (
             <option value="developer">Developer (Sistem Engineering, Atur Fitur Akun &amp; Gateway WA)</option>
@@ -158,14 +160,14 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           placeholder="Masukkan kata sandi"
-          className="w-full px-4 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          className="w-full px-4 py-2 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+        className="w-full py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer ui-shadow-1"
       >
         {isSubmitting ? 'Menyimpan...' : 'Simpan & Aktifkan Pengguna Sekarang'}
       </button>

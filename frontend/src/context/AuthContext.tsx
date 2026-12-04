@@ -79,6 +79,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       })
       .finally(() => {
         if (isMounted) setIsLoading(false);
+        (window as Window & { __FIELDOPS_AUTH_READY?: boolean }).__FIELDOPS_AUTH_READY = true;
+        window.dispatchEvent(new Event('fieldops:auth-ready'));
       });
 
     return () => { isMounted = false; };

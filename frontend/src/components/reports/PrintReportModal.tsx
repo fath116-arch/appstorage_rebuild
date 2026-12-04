@@ -70,11 +70,11 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   const printTimestamp = formatWibDateTime(new Date(), false);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl overflow-hidden my-auto animate-in fade-in zoom-in-95">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 ui-modal-backdrop backdrop-blur-xs overflow-y-auto">
+      <div className="ui-surface-modal rounded-3xl border border-slate-200 w-full max-w-4xl overflow-hidden my-auto animate-in fade-in zoom-in-95">
         
         {/* On-screen control bar (Hidden on Print) */}
-        <div className="no-print px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/80">
+        <div className="no-print px-5 py-3.5 border-b border-slate-200 dark:border-slate-600/50 flex items-center justify-between bg-slate-50 dark:bg-[#2c3648]">
           <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200">
             <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span className="font-bold text-xs sm:text-sm">
@@ -85,14 +85,14 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full flex items-center gap-1.5 shadow-sm transition-colors"
+              className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full flex items-center gap-1.5 ui-shadow-1 transition-colors"
             >
               <Printer className="w-4 h-4" />
               <span>Cetak Laporan (A4)</span>
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-full hover:bg-slate-200 dark:hover:bg-[#3a465c] transition-colors"
             >
               <X className="w-5 h-5" />
             </button>

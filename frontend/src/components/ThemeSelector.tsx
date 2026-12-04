@@ -17,17 +17,17 @@ const THEME_OPTIONS = [
     id: 'light' as const,
     highlightClass: 'bg-white shadow-xs',
     activeTextClass: 'text-slate-900 font-bold',
-    label: 'Terang',
-    title: 'Mode Terang (Light Mode)',
+    label: 'Light',
+    title: 'Mode Terang',
     icon: Sun,
     iconClass: 'text-amber-500'
   },
   {
     id: 'dark' as const,
-    highlightClass: 'bg-slate-900 shadow-xs',
+    highlightClass: 'bg-slate-900 dark:bg-emerald-600 ui-shadow-1',
     activeTextClass: 'text-white font-bold',
-    label: 'Gelap',
-    title: 'Mode Gelap (Dark Mode)',
+    label: 'Dark',
+    title: 'Mode Gelap',
     icon: Moon,
     iconClass: 'text-indigo-400'
   },
@@ -35,8 +35,8 @@ const THEME_OPTIONS = [
     id: 'system' as const,
     highlightClass: 'bg-white shadow-xs',
     activeTextClass: 'text-slate-900 font-bold',
-    label: 'Sistem',
-    title: 'Ikuti Sistem Perangkat (System)',
+    label: 'System',
+    title: 'Ikuti Sistem Perangkat',
     icon: Monitor,
     iconClass: 'text-blue-500'
   }
@@ -50,8 +50,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
     <div
       className={
         isCompact
-          ? 'px-3 py-2 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700'
-          : 'px-3 py-2 bg-slate-50/80 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-700'
+          ? 'px-3 py-2 bg-slate-50 dark:bg-[#354053]/65 border-b border-slate-200 dark:border-slate-600/40'
+          : 'px-3 py-2 bg-slate-50/80 dark:bg-[#354053]/75 border-t border-slate-200 dark:border-slate-600/40'
       }
     >
       <div
@@ -59,9 +59,9 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
           isCompact ? 'mb-1' : 'mb-1.5'
         }`}
       >
-        <span>{isCompact ? 'Tema Tampilan' : 'Pilih Mode Tampilan (Theme)'}</span>
+        <span>{isCompact ? 'Tema Tampilan' : 'Pilih Tema Tampilan'}</span>
         <span
-          className={`font-mono text-[9px] text-slate-500 dark:text-slate-400 bg-slate-200 dark:bg-slate-700 rounded capitalize ${
+          className={`font-mono text-[9px] text-slate-500 dark:text-slate-300 bg-slate-200 dark:bg-[#27303f] rounded capitalize ${
             isCompact ? 'px-1' : 'px-1.5 py-0.2 font-semibold'
           }`}
         >
@@ -74,8 +74,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
         ariaLabel="Mode tampilan"
         className={`grid grid-cols-3 gap-1 p-1 font-medium rounded-[1.25rem] ${
           isCompact
-            ? 'bg-slate-200/70 dark:bg-slate-950 text-[11px]'
-            : 'bg-slate-200/80 dark:bg-slate-950 text-xs'
+            ? 'bg-slate-200/70 dark:bg-[#27303f] text-[11px]'
+            : 'bg-slate-200/80 dark:bg-[#27303f] text-xs'
         }`}
       >
         {THEME_OPTIONS.map((opt) => {

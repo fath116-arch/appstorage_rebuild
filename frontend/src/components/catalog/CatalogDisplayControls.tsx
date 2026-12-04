@@ -156,7 +156,7 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
       className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
         compact
           ? 'py-2 px-1'
-          : 'bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 shadow-xs'
+          : 'glass px-3.5 py-2.5'
       }`}
     >
       <div className="flex flex-wrap items-center gap-2.5">
@@ -164,8 +164,8 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
           <SlidingTabsTrack
             role="group"
             ariaLabel="Mode Tampilan Data"
-            highlightClassName="bg-white dark:bg-slate-900 shadow-xs"
-            className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-full"
+            highlightClassName="bg-white dark:bg-[#354053] ui-shadow-1"
+            className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#28303f] rounded-full"
           >
             {modeOptions.map((opt) => {
               const active = displayMode === opt.id;
@@ -176,7 +176,7 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
                   ariaPressed={active}
                   onClick={() => onChangeDisplayMode(opt.id)}
                   className="px-2.5 py-1.5 rounded-full font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                  activeClassName="text-slate-900 dark:text-white font-semibold"
+                  activeClassName="text-slate-900 dark:text-slate-100 font-semibold"
                   inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 >
                   {opt.icon}
@@ -204,7 +204,7 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
           id={`batch-${itemLabel}`}
           value={batchSize}
           onChange={(e) => onChangeBatchSize(Number(e.target.value) as CatalogBatchSize)}
-          className="px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100 tabular-nums font-semibold focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+          className="px-2.5 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100 tabular-nums font-semibold focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
         >
           {CATALOG_BATCH_OPTIONS.map((opt) => (
             <option key={opt} value={opt}>
@@ -263,8 +263,8 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
     <div
       className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
         compact
-          ? 'pt-2.5 border-t border-slate-100 dark:border-slate-800'
-          : 'bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 shadow-xs'
+          ? 'pt-2.5 border-t border-slate-100 dark:border-slate-700/60'
+          : 'glass px-3.5 py-2.5'
       }`}
     >
       <div className="text-slate-500 dark:text-slate-400 tabular-nums">
@@ -278,7 +278,7 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
             type="button"
             disabled={currentPage <= 1}
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-            className="px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#2c3648] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#354053] disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 whitespace-nowrap"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             <span>Sebelumnya</span>
@@ -286,7 +286,7 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
 
           {pageNumbers.map((p, idx) =>
             p === 'ellipsis' ? (
-              <span key={`el-${idx}`} className="px-1.5 text-slate-400 select-none">
+              <span key={`el-${idx}`} className="px-1.5 text-slate-500 dark:text-slate-400 select-none">
                 …
               </span>
             ) : (
@@ -296,8 +296,8 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
                 onClick={() => onPageChange(p)}
                 className={`min-w-[32px] px-2 py-1.5 rounded-full tabular-nums font-semibold transition-colors whitespace-nowrap ${
                   p === currentPage
-                    ? 'bg-slate-900 dark:bg-emerald-600 text-white shadow-xs'
-                    : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+                    ? 'bg-slate-900 dark:bg-emerald-600 text-white ui-shadow-1'
+                    : 'bg-white dark:bg-[#2c3648] border border-slate-200 dark:border-slate-600/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#354053]'
                 }`}
               >
                 {p}
@@ -309,7 +309,7 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
             type="button"
             disabled={currentPage >= totalPages}
             onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-            className="px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#2c3648] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#354053] disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 whitespace-nowrap"
           >
             <span>Berikutnya</span>
             <ChevronRight className="w-3.5 h-3.5" />

@@ -66,17 +66,17 @@ export function MobileBottomNav<TId extends string>({
       style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
       aria-label="Navigasi Bawah Smartphone"
     >
-      <div className="relative h-16 drop-shadow-[0_12px_20px_rgba(15,23,42,0.18)] dark:drop-shadow-[0_12px_20px_rgba(0,0,0,0.55)]">
+      <div className="relative h-16 drop-shadow-[0_4px_10px_rgba(15,23,42,0.10)] drop-shadow-[0_14px_26px_rgba(15,23,42,0.16)] dark:drop-shadow-[0_6px_14px_rgba(7,11,18,0.42)] dark:drop-shadow-[0_18px_36px_rgba(7,11,18,0.52)]">
         {/* Latar bar dengan lekukan (notch) di belakang tab aktif */}
         <motion.div
-          className="ui-notch-bg absolute inset-0 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+          className="ui-notch-bg absolute inset-0 rounded-3xl bg-white dark:bg-[#28303f] border border-slate-200/80 dark:border-slate-600/45"
           data-notch={hasActive ? 'on' : 'off'}
           style={{ '--nx': left } as MotionStyle}
         />
 
         {/* Lingkaran ikon aktif yang naik ke atas notch */}
         <motion.div
-          className="absolute top-0 -mt-[22px] w-12 h-12 rounded-full flex items-center justify-center text-white bg-slate-900 dark:bg-emerald-600 shadow-lg"
+          className="absolute top-0 -mt-[22px] w-12 h-12 rounded-full flex items-center justify-center text-white bg-slate-900 dark:bg-emerald-600 ui-shadow-3"
           style={{ left, x: '-50%' }}
           initial={false}
           animate={{ scale: hasActive ? 1 : 0.4, opacity: hasActive ? 1 : 0 }}
@@ -114,7 +114,7 @@ export function MobileBottomNav<TId extends string>({
                   title={item.ariaLabel}
                   className="flex-1 flex items-center justify-center"
                 >
-                  <span className="w-11 h-11 rounded-full bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center shadow-md active:scale-95 transition-transform">
+                  <span className="w-11 h-11 rounded-full bg-emerald-600 dark:bg-emerald-500 text-white flex items-center justify-center ui-shadow-2 active:scale-95 transition-transform">
                     <Icon className="w-5 h-5" />
                   </span>
                 </button>
@@ -142,7 +142,7 @@ export function MobileBottomNav<TId extends string>({
                     isActive ? 'opacity-0 -translate-y-3 scale-75' : 'opacity-100 translate-y-0 scale-100'
                   }`}
                 >
-                  <Icon className="w-[22px] h-[22px] text-slate-400 dark:text-slate-500" />
+                  <Icon className="w-[22px] h-[22px] text-slate-500 dark:text-slate-400" />
                   {String(item.id) === 'catalog' && lowOrOutCount > 0 && !isActive && (
                     <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-amber-500"></span>
                   )}

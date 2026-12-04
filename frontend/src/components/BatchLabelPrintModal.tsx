@@ -191,7 +191,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
   const cubeSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" style="width:9.5mm"><path d="M12 2.500 20.500 7v10L12 21.500 3.500 17V7z"/><path d="M3.500 7 12 11.500 20.500 7M12 11.500v10"/></svg>`;
 
   return (
-    <div className="batch-label-modal-portal fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
+    <div className="batch-label-modal-portal fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 ui-modal-backdrop backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
       <style>{`
         @media print {
           @page { size: A4 portrait; margin: 0; }
@@ -296,12 +296,12 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
         }
       `}</style>
 
-      <div className="batch-label-modal-box relative w-full max-w-6xl max-h-[92vh] flex flex-col bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden text-slate-100">
+      <div className="batch-label-modal-box relative w-full max-w-6xl max-h-[92vh] flex flex-col bg-[#2f3848] border border-slate-600/60 rounded-3xl ui-shadow-4 overflow-hidden text-slate-100">
         
         {/* Header Modal */}
-        <div className="no-print flex items-center justify-between p-4 border-b border-slate-800 bg-slate-900/90">
+        <div className="no-print flex items-center justify-between p-4 border-b border-slate-600/50 bg-[#2c3648]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[1rem] bg-emerald-600 text-white flex items-center justify-center font-bold shadow-md">
+            <div className="w-10 h-10 rounded-[1rem] bg-emerald-600 text-white flex items-center justify-center font-bold ui-shadow-1">
               <Printer className="w-5 h-5" />
             </div>
             <div>
@@ -309,11 +309,11 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                 <h2 className="text-base sm:text-lg font-extrabold text-white font-display">
                   Cetak Label Batch A4 Presisi
                 </h2>
-                <span className="font-mono text-[10px] font-bold text-emerald-400 bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                <span className="font-mono text-[10px] font-bold text-emerald-300 bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 rounded-full">
                   190 × 89 mm
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-300 mt-0.5">
                 Layout 2 tabel 5×3 per label, SVG QR tajam, &amp; titik potong celah 195 × 94 mm.
               </p>
             </div>
@@ -323,14 +323,14 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
             <button
               onClick={handlePrint}
               disabled={pages.length === 0}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:hover:bg-emerald-600 text-white font-bold rounded-full text-xs flex items-center gap-2 transition-colors shadow-md cursor-pointer"
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:hover:bg-emerald-600 text-white font-bold rounded-full text-xs flex items-center gap-2 transition-colors ui-shadow-1 cursor-pointer"
             >
               <Printer className="w-4 h-4" />
               <span>Cetak Sekarang (Ctrl+P)</span>
             </button>
             <button
               onClick={onClose}
-              className="p-2 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              className="p-2 rounded-full text-slate-300 hover:text-white hover:bg-[#3a465c] transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -341,7 +341,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
         <div className="batch-label-content-body flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-0">
           
           {/* Controls Sidebar (no-print) */}
-          <div className="no-print lg:col-span-4 p-5 border-r border-slate-800 bg-slate-900/70 space-y-5 text-xs overflow-y-auto">
+          <div className="no-print lg:col-span-4 p-5 border-r border-slate-600/50 bg-[#252e3c] space-y-5 text-xs overflow-y-auto">
             
             {/* Catalog Selector */}
             <div className="space-y-2">
@@ -359,7 +359,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
               </div>
 
               {loading ? (
-                <div className="p-4 text-center text-slate-500">Memuat katalog...</div>
+                <div className="p-4 text-center text-slate-300">Memuat katalog...</div>
               ) : (
                 <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
                   {data.map(item => {
@@ -376,18 +376,18 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                         className={`flex items-center justify-between p-2.5 rounded-[0.75rem] border cursor-pointer transition-colors ${
                           isChecked
                             ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300 font-semibold'
-                            : 'bg-slate-800/50 border-slate-700/60 text-slate-400 hover:bg-slate-800'
+                            : 'bg-[#2a3445] border-slate-600/60 text-slate-300 hover:bg-[#3a465c]'
                         }`}
                       >
                         <div className="flex items-center gap-2">
                           {isChecked ? (
                             <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
                           ) : (
-                            <Square className="w-4 h-4 text-slate-500 shrink-0" />
+                            <Square className="w-4 h-4 text-slate-400 shrink-0" />
                           )}
                           <span className="truncate">{item.nama}</span>
                         </div>
-                        <span className="font-mono text-[10px] text-slate-400 bg-slate-800 px-2 py-0.5 rounded-full border border-slate-700">
+                        <span className="font-mono text-[10px] text-slate-300 bg-[#3a465c] px-2 py-0.5 rounded-full border border-slate-600/60">
                           {item.p.length} produk
                         </span>
                       </div>
@@ -410,8 +410,8 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                     onClick={() => setPerSheet(num)}
                     className={`py-2 text-center font-bold rounded-[0.75rem] border transition-all ${
                       perSheet === num
-                        ? 'bg-emerald-600 border-emerald-500 text-white shadow-sm'
-                        : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-750'
+                        ? 'bg-emerald-600 border-emerald-500 text-white ui-shadow-1'
+                        : 'bg-[#2a3445] border-slate-600/60 text-slate-300 hover:bg-[#3a465c]'
                     }`}
                   >
                     {num} Label
@@ -428,20 +428,20 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
               <select
                 value={startSlot}
                 onChange={e => setStartSlot(Number(e.target.value))}
-                className="w-full bg-slate-800 border border-slate-700 text-slate-200 rounded-full px-3 py-2 font-medium focus:outline-none focus:border-emerald-500"
+                className="w-full bg-[#2a3445] border border-slate-600/60 text-slate-200 rounded-full px-3 py-2 font-medium focus:outline-none focus:border-emerald-500"
               >
                 <option value={1}>Slot 1 (Atas)</option>
                 <option value={2}>Slot 2 (Tengah)</option>
                 <option value={3}>Slot 3 (Bawah)</option>
               </select>
-              <p className="text-[10px] text-slate-400">
+              <p className="text-[10px] text-slate-300">
                 Gunakan untuk mencetak ulang di kertas A4 stiker yang sudah terpakai sebagian.
               </p>
             </div>
 
             {/* Cut lines toggle */}
-            <div className="flex items-center justify-between p-3 rounded-[0.75rem] border border-slate-800 bg-slate-800/40">
-              <span className="font-medium text-slate-300">Tampilkan Titik Potong Celah</span>
+            <div className="flex items-center justify-between p-3 rounded-[0.75rem] border border-slate-600/60 bg-[#2a3445]">
+              <span className="font-medium text-slate-200">Tampilkan Titik Potong Celah</span>
               <input
                 type="checkbox"
                 checked={showDots}
@@ -459,17 +459,17 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                 type="text"
                 value={baseUrl}
                 onChange={e => setBaseUrl(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 text-slate-200 rounded-full px-3 py-2 font-mono text-[11px] focus:outline-none focus:border-emerald-500"
+                className="w-full bg-[#2a3445] border border-slate-600/60 text-slate-200 rounded-full px-3 py-2 font-mono text-[11px] focus:outline-none focus:border-emerald-500"
               />
             </div>
 
             {/* Summary */}
-            <div className="p-3.5 rounded-[0.75rem] border border-emerald-500/30 bg-emerald-950/20 text-emerald-300 space-y-1">
+            <div className="p-3.5 rounded-[0.75rem] border border-emerald-500/30 bg-emerald-950/30 text-emerald-300 space-y-1">
               <div className="font-bold flex items-center justify-between">
                 <span>Total Label Dihasilkan:</span>
                 <span className="font-mono text-sm">{labelCards.length} Kartu</span>
               </div>
-              <div className="text-[11px] text-emerald-400/80 flex items-center justify-between">
+              <div className="text-[11px] text-emerald-300/90 flex items-center justify-between">
                 <span>Total Lembar Kertas A4:</span>
                 <span className="font-mono text-sm font-bold">{pages.length} Lembar</span>
               </div>
@@ -478,10 +478,10 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
           </div>
 
           {/* Print Preview Area */}
-          <div className="batch-label-preview-container lg:col-span-8 p-4 bg-slate-950 flex flex-col items-center justify-start overflow-auto min-h-[500px]">
+          <div className="batch-label-preview-container lg:col-span-8 p-4 bg-[#1f2633] flex flex-col items-center justify-start overflow-auto min-h-[500px]">
             {pages.length === 0 ? (
-              <div className="my-auto text-center space-y-3 p-8 text-slate-500">
-                <Grid className="w-12 h-12 mx-auto text-slate-600" />
+              <div className="my-auto text-center space-y-3 p-8 text-slate-300">
+                <Grid className="w-12 h-12 mx-auto text-slate-400" />
                 <p className="text-sm font-medium">Pilih minimal 1 katalog di panel sebelah kiri untuk melihat pratinjau cetak.</p>
               </div>
             ) : (
@@ -634,11 +634,11 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="no-print px-5 py-3 border-t border-slate-800 bg-slate-900 flex justify-between items-center text-xs text-slate-400">
+        <div className="no-print px-5 py-3 border-t border-slate-600/50 bg-[#2c3648] flex justify-between items-center text-xs text-slate-300">
           <span>Skala Cetak: 100% (A4 Portrait) · Celah antar titik potong: 195 × 94 mm</span>
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-full bg-slate-800 text-slate-200 font-semibold hover:bg-slate-700 transition-colors"
+            className="px-4 py-2 rounded-full bg-[#3a465c] text-slate-200 font-semibold hover:bg-[#44526b] transition-colors"
           >
             Tutup
           </button>

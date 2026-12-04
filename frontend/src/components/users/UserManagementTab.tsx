@@ -174,7 +174,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
             const customOverridesCount = Object.keys(parseFeaturePermissions(u.feature_permissions)).length;
 
             return (
-              <div key={u.id} className="p-3.5 bg-white dark:bg-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div key={u.id} className="p-3.5 bg-white dark:bg-[var(--color-surface-inset)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <strong className="text-slate-900 dark:text-white font-semibold">{u.name}</strong>
@@ -288,10 +288,10 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
 
       {/* Developer-only Per-Account Feature Slider Modal */}
       {editingUser && draftState && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
+          <div className="ui-surface-modal rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
             {/* Modal Header */}
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900/80">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-600/40 flex items-center justify-between bg-slate-50 dark:bg-[#2c3648]/90">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-[0.75rem] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                   <Sliders className="w-5 h-5" />
@@ -328,7 +328,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">
                     {group.category}
                   </div>
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-[0.75rem] overflow-hidden bg-white dark:bg-slate-900">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-600/40 rounded-[0.75rem] overflow-hidden ui-surface-modal-sub">
                     {group.items.map((item) => {
                       const isChecked = Boolean(draftState[item.key]);
                       return (
@@ -354,7 +354,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                             />
                             <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-600"></div>
                             <span className={`ml-2.5 font-mono text-[11px] font-bold w-8 ${
-                              isChecked ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'
+                              isChecked ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
                             }`}>
                               {isChecked ? 'ON' : 'OFF'}
                             </span>
@@ -368,12 +368,12 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-600/40 bg-slate-50 dark:bg-[#2c3648]/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={handleResetToRoleDefaults}
                 disabled={isSavingFeatures}
-                className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#3a465c] hover:bg-slate-100 dark:hover:bg-[#445169] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset ke Bawaan Peran</span>
@@ -384,7 +384,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                   type="button"
                   onClick={closeFeatureModal}
                   disabled={isSavingFeatures}
-                  className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-100 dark:hover:bg-[#3a465c] cursor-pointer"
                 >
                   Batal
                 </button>
@@ -392,7 +392,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                   type="button"
                   onClick={handleSaveFeatures}
                   disabled={isSavingFeatures}
-                  className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
+                  className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer ui-shadow-1"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{isSavingFeatures ? 'Menyimpan...' : 'Simpan Pengaturan Fitur'}</span>

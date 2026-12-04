@@ -78,10 +78,10 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
     return (
       <div className="glass p-8 text-center">
         <h2 className="text-base font-bold text-slate-900 dark:text-white font-display">
-          Akses Laporan &amp; Aktifitas Terbatas
+          Akses Laporan &amp; Aktivitas Terbatas
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Akun Anda belum memiliki izin melihat Laporan maupun Log Aktifitas Barang.
+          Akun Anda belum memiliki izin melihat Laporan maupun Log Aktivitas Barang.
         </p>
       </div>
     );
@@ -104,29 +104,29 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
             </>
           ) : (
             <>
-              <span>Mutasi Data Barang</span>
+              <span>Mutasi Barang</span>
               <span aria-hidden="true">·</span>
-              <span>Log Permanen (Append-Only Ledger)</span>
+              <span>Log Permanen</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono text-slate-600 dark:text-slate-300">Waktu WIB (Asia/Jakarta)</span>
             </>
           )
         }
-        title={isReportTab ? 'Laporan Stok Mingguan Teknisi IT' : 'Log Aktifitas Barang Masuk & Keluar'}
+        title={isReportTab ? 'Laporan Stok Mingguan Teknisi IT' : 'Log Aktivitas Barang Masuk & Keluar'}
         subtitle={
           isReportTab
-            ? 'Ringkasan pergerakan stok awal, penerimaan, pengeluaran lapangan, dan status varian dari sumber katalog tunggal.'
-            : 'Catatan mutasi terpusat lengkap dengan identitas pelaku (actor), pencatat (recorded-by), dan koreksi audit non-destruktif.'
+            ? 'Ringkasan pergerakan stok awal, barang masuk, barang keluar lapangan, dan status produk dari satu sumber katalog.'
+            : 'Catatan mutasi terpusat lengkap dengan identitas pelaku, pencatat, dan koreksi audit yang aman.'
         }
         tabs={
-          <HeroTabsTrack ariaLabel="Sub-menu Laporan dan Aktifitas">
+          <HeroTabsTrack ariaLabel="Sub-menu Reports & Activity">
             {canViewReports && (
               <HeroTab
                 active={reportsSubTab === 'report'}
                 onClick={() => setReportsSubTab('report')}
               >
                 <FileText className="w-3.5 h-3.5" />
-                <span>Laporan</span>
+                <span>Weekly Report</span>
               </HeroTab>
             )}
 
@@ -136,7 +136,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                 onClick={() => setReportsSubTab('activity')}
               >
                 <ArrowLeftRight className="w-3.5 h-3.5" />
-                <span>Log Aktifitas</span>
+                <span>Activity Log</span>
               </HeroTab>
             )}
           </HeroTabsTrack>
@@ -172,8 +172,8 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                 type="button"
                 onClick={() => reportRef.current?.refresh()}
                 disabled={reportMeta.loadingReport}
-                className="min-h-[40px] w-10 h-10 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center justify-center shrink-0"
-                title="Muat ulang laporan & verifikasi jam server"
+                className="min-h-[40px] w-10 h-10 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full transition-colors flex items-center justify-center shrink-0"
+                title="Muat ulang laporan dan periksa jam server"
               >
                 <RefreshCw className={`w-4 h-4 ${reportMeta.loadingReport ? 'animate-spin' : ''}`} />
               </button>
@@ -184,22 +184,22 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                 className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Export Excel</span>
+                <span>Ekspor Excel</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => reportRef.current?.exportCsv()}
-                className="min-h-[40px] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                <span>CSV</span>
+                <span>Ekspor CSV</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => reportRef.current?.openPrint()}
-                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 ui-shadow-1 active:scale-95 whitespace-nowrap shrink-0"
               >
                 <Printer className="w-4 h-4" />
                 <span>Cetak Laporan</span>
@@ -210,8 +210,8 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
               <button
                 type="button"
                 onClick={() => historyRef.current?.exportExcel()}
-                className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                title="Unduh Lembar Audit Mutasi (.xlsx)"
+                className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                title="Unduh lembar audit mutasi (.xlsx)"
               >
                 <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                 <span>Ekspor Excel</span>
@@ -225,16 +225,16 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                     className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
                   >
                     <ArrowDownLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                    <span>+ Input Masuk</span>
+                    <span>+ Barang Masuk</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={onOpenStockOut}
-                    className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap shrink-0"
+                    className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 ui-shadow-1 active:scale-95 whitespace-nowrap shrink-0"
                   >
                     <ArrowUpRight className="w-4 h-4" />
-                    <span>- Output Keluar</span>
+                    <span>- Barang Keluar</span>
                   </button>
                 </>
               )}

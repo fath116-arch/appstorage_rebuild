@@ -390,7 +390,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         />
 
         <BentoKpiTile
-          label="Varian Stok Menipis"
+          label="Produk Stok Menipis"
           value={criticalItems.length}
           valueClass="text-amber-600 dark:text-amber-400"
           iconTone="amber"
@@ -400,7 +400,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         />
 
         <BentoKpiTile
-          label="Varian Kosong / Habis"
+          label="Produk Kosong / Habis"
           value={outOfStockItems.length}
           valueClass="text-rose-600 dark:text-rose-400"
           iconTone="rose"
@@ -428,19 +428,19 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-[11px]">
           <div className="ui-inset p-3.5">
-            <div className="text-slate-400 dark:text-slate-500 font-sans">Waktu Server (UTC Penyimpanan):</div>
+            <div className="text-slate-500 dark:text-slate-400 font-sans">Waktu Server (UTC Penyimpanan):</div>
             <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
               {clockInfo?.serverUtcIso || new Date().toISOString()}
             </div>
           </div>
           <div className="ui-inset p-3.5">
-            <div className="text-slate-400 dark:text-slate-500 font-sans">Waktu Server (WIB Tampilan):</div>
+            <div className="text-slate-500 dark:text-slate-400 font-sans">Waktu Server (WIB Tampilan):</div>
             <div className="font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 tabular-nums">
               {clockInfo?.serverWibFormatted || formatWibDateTime(new Date())}
             </div>
           </div>
           <div className="ui-inset p-3.5">
-            <div className="text-slate-400 dark:text-slate-500 font-sans">Browser Lokal ({browserTz}) -&gt; WIB:</div>
+            <div className="text-slate-500 dark:text-slate-400 font-sans">Browser Lokal ({browserTz}) -&gt; WIB:</div>
             <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
               {formatWibDateTime(new Date())}
             </div>
@@ -453,9 +453,9 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         <div data-anim-card className="glass p-5 sm:p-6 space-y-4">
           <CardHeader
             eyebrow="Permintaan Tertinggi"
-            title={`5 Varian Paling Banyak Keluar (${periodLabel})`}
-            subtitle="Peringkat varian dengan volume keluar tertinggi oleh teknisi."
-            right={<span className="text-xs text-slate-400 dark:text-slate-500 font-mono">High Demand</span>}
+            title={`5 Produk Paling Banyak Keluar (${periodLabel})`}
+            subtitle="Peringkat produk dengan volume keluar tertinggi oleh teknisi."
+            right={<span className="text-xs text-slate-500 dark:text-slate-400 font-mono">High Demand</span>}
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -465,7 +465,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                 className="ui-inset p-3.5 text-xs flex flex-col justify-between gap-2"
               >
                 <div>
-                  <div className="flex items-center justify-between text-slate-400 dark:text-slate-500 mb-1">
+                  <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
                     <span className="font-mono text-[11px] font-bold">#0{idx + 1}</span>
                     <span className="text-[10px] uppercase font-mono">{top.categoryName.split(' ')[0]}</span>
                   </div>
@@ -474,13 +474,13 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                   </div>
                 </div>
                 <div>
-                  <div className="flex items-baseline justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
+                  <div className="flex items-baseline justify-between pt-2 border-t border-slate-200/60 dark:border-slate-600/50">
                     <span className="text-slate-500 dark:text-slate-400 text-[11px]">Keluar:</span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
                       {top.totalOut} {top.unit}
                     </span>
                   </div>
-                  <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 text-right font-mono tabular-nums">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 text-right font-mono tabular-nums">
                     Sisa: {top.endStock} {top.unit}
                   </div>
                 </div>
@@ -520,7 +520,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium">
+            <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 font-medium">
               <tr>
                 <th className="py-3 px-4">SKU / Kode</th>
                 <th className="py-3 px-4">Produk</th>
@@ -533,13 +533,13 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                 <th className="py-3 px-4 text-right">Rekomendasi Restock</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
               {filteredWeeklyStats.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-10 text-center text-slate-500 dark:text-slate-400">
                     {globalSearchQuery.trim() !== ''
-                      ? `Tidak ada varian cocok dengan pencarian "${globalSearchQuery}".`
-                      : 'Belum ada produk atau varian aktif pada katalog.'}
+                      ? `Tidak ada produk yang cocok dengan pencarian "${globalSearchQuery}". Ubah kata kunci atau reset filter.`
+                      : 'Belum ada produk aktif pada katalog. Tambahkan produk di menu Catalog.'}
                   </td>
                 </tr>
               ) : (
@@ -549,13 +549,13 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                   const suggestedOrder = isOutOfStock || isLowStock ? Math.max(item.lowThreshold * 2 - item.endStock, 5) : 0;
 
                   return (
-                    <tr key={item.rowKey} className="hover:bg-slate-50/80 dark:hover:bg-slate-700/50 transition-colors">
+                    <tr key={item.rowKey} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/35 transition-colors">
                       <td className="py-3 px-4 font-mono font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
                         {item.sku}
                       </td>
                       <td className="py-3 px-4 max-w-xs font-medium text-slate-900 dark:text-slate-100">
                         <div className="truncate" title={item.name}>{item.name}</div>
-                        <div className="text-[10px] text-slate-400 dark:text-slate-500 font-normal truncate">
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal truncate">
                           Box: {item.location}
                           {item.reservedStock > 0 ? ` · Dipesan: ${item.reservedStock}` : ''}
                         </div>
@@ -584,7 +584,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                         >
                           {item.endStock}
                         </span>
-                        <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal ml-1">
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-normal ml-1">
                           {item.unit}
                         </span>
                       </td>
@@ -607,7 +607,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                             Pesan +{suggestedOrder} {item.unit}
                           </span>
                         ) : (
-                          <span className="text-slate-400 dark:text-slate-500 text-[11px]">Tercukupi</span>
+                          <span className="text-slate-500 dark:text-slate-400 text-[11px]">Tercukupi</span>
                         )}
                       </td>
                     </tr>
@@ -619,11 +619,11 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         </div>
 
         {/* Printable & On-Screen Formal Approval Block */}
-        <div className="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+        <div className="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-700/60 bg-slate-50/70 dark:bg-[#252e3c]/70 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-700/60 text-xs text-slate-500 dark:text-slate-400">
             <div className="font-mono space-y-0.5">
               <div className="font-bold text-slate-700 dark:text-slate-200">
-                Lembar Pengesahan Auditing Inventori IT · {approvalConfig.companyName}
+                Lembar Pengesahan Audit Inventaris IT · {approvalConfig.companyName}
               </div>
               <div className="text-[11px]">
                 Waktu Laporan: {formatWibDateTime(new Date())}
@@ -633,7 +633,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
             <button
               type="button"
               onClick={() => setIsEditingApproval((v) => !v)}
-              className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1.5 self-start sm:self-center shrink-0"
+              className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#2c3648] hover:bg-slate-100 dark:hover:bg-[#354053] text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1.5 self-start sm:self-center shrink-0"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>{isEditingApproval ? 'Tutup Pengaturan Pengesahan' : 'Sesuaikan Kop & Penandatangan'}</span>
@@ -645,10 +645,10 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white">
-                    Kustomisasi Kop Surat &amp; Penandatangan (Aktif di Pratinjau &amp; Cetak Production)
+                    Kustomisasi Kop Surat &amp; Penandatangan (Aktif di Pratinjau &amp; Cetak Resmi)
                   </h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Perubahan langsung terlihat pada pratinjau &amp; dokumen cetak. {canSaveApprovalConfig ? 'Klik Simpan Permanen agar tersimpan untuk seluruh sesi.' : 'Anda dapat menyesuaikan sementara sebelum mencetak laporan.'}
+                    Perubahan langsung terlihat pada pratinjau dan dokumen cetak. {canSaveApprovalConfig ? 'Klik Simpan Permanen agar tersimpan untuk seluruh sesi.' : 'Anda dapat menyesuaikan sementara sebelum mencetak laporan.'}
                   </p>
                 </div>
                 {canSaveApprovalConfig && (
@@ -656,7 +656,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                     type="button"
                     disabled={savingApprovalConfig}
                     onClick={handleSaveApprovalConfig}
-                    className="px-3.5 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                    className="px-3.5 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white ui-shadow-1 font-bold flex items-center gap-1.5 shrink-0 disabled:opacity-50"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>{savingApprovalConfig ? 'Menyimpan...' : 'Simpan Permanen'}</span>
@@ -673,7 +673,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                     type="text"
                     value={approvalConfig.companyName}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, companyName: e.target.value }))}
-                    className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
@@ -684,7 +684,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                     type="text"
                     value={approvalConfig.divisionName}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, divisionName: e.target.value }))}
-                    className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
@@ -695,18 +695,18 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                     type="text"
                     value={approvalConfig.companyAddress}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, companyAddress: e.target.value }))}
-                    className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-700">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-600/50">
                 {approvalConfig.signers.map((signer, idx) => {
                   const slotIdx = idx as 0 | 1 | 2;
                   return (
                     <div
                       key={idx}
-                      className="p-3 rounded-[0.5rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 space-y-2"
+                      className="p-3 rounded-[0.5rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648] space-y-2"
                     >
                       <div className="font-mono text-[11px] font-bold text-slate-600 dark:text-slate-300">
                         Penandatangan {idx + 1}
@@ -719,7 +719,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                           type="text"
                           value={signer.roleLabel}
                           onChange={(e) => handleSignerChange(slotIdx, { roleLabel: e.target.value })}
-                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                         />
                       </div>
                       <div>
@@ -732,7 +732,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                           disabled={signer.useCurrentUser}
                           onChange={(e) => handleSignerChange(slotIdx, { name: e.target.value })}
                           placeholder={signer.useCurrentUser ? (user?.name || 'Mengikuti akun login') : 'Nama lengkap...'}
-                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100 disabled:opacity-60"
+                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100 disabled:opacity-60"
                         />
                       </div>
                       <div>
@@ -743,7 +743,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                           type="text"
                           value={signer.title}
                           onChange={(e) => handleSignerChange(slotIdx, { title: e.target.value })}
-                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                         />
                       </div>
                       <label className="flex items-center gap-2 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
@@ -776,7 +776,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                     {idx + 1}. {signer.roleLabel}:
                   </p>
                   <div className="h-16 flex items-center justify-center">
-                    <span className="text-slate-300 dark:text-slate-600 font-mono text-[11px] font-bold tracking-widest">
+                    <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px] font-bold tracking-widest">
                       ( Tanda Tangan )
                     </span>
                   </div>

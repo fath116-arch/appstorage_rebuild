@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, lazy, Suspense } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
+import { installGlobalFormValidation } from './utils/formValidation';
 import { InventoryProvider, useInventory } from './context/InventoryContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -93,7 +94,7 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="min-h-[100dvh] w-full overflow-x-hidden flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <div className="min-h-[100dvh] w-full overflow-x-hidden flex flex-col bg-transparent text-slate-900 dark:text-slate-100 transition-colors duration-200">
       <Navbar
         onOpenUserModal={() => setIsUserRoleOpen(true)}
         onOpenDownload={() => setIsDownloadOpen(true)}
@@ -148,7 +149,7 @@ const AppContent: React.FC = () => {
         )}
       </main>
 
-      <footer className="no-print border-t border-slate-200/60 dark:border-slate-800/80 glass py-4 pb-28 md:pb-6 mt-12 text-xs text-slate-600 dark:text-slate-400">
+      <footer className="no-print border-t border-slate-200/60 dark:border-slate-700/40 glass py-4 pb-28 md:pb-6 mt-12 text-xs text-slate-600 dark:text-slate-400">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded-md bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/50 flex items-center justify-center p-0.5 shrink-0">
@@ -261,6 +262,10 @@ const AppContent: React.FC = () => {
 };
 
 export default function App() {
+  useEffect(() => {
+    return installGlobalFormValidation();
+  }, []);
+
   return (
     <ThemeProvider>
       <ToastProvider>

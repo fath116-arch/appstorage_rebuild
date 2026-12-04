@@ -14,6 +14,7 @@ import { isFeatureEnabled } from '../utils/permissions';
 import { apiFetch, requestJson } from '../services/httpClient';
 import { stockApi } from '../services/stockApi';
 import { getErrorMessage } from '../utils/errorUtils';
+import { shakeFormInvalidFields } from '../utils/formValidation';
 import { formatWibDate, formatWibDateTime, getCurrentWibYear, parseDateSafe } from '../utils/timezone';
 import { APP_VERSION } from '../constants/version';
 import {
@@ -464,9 +465,13 @@ export const TicketIntegrationHub: React.FC = () => {
     [integrationLogs, logPage, logBatchSize]
   );
 
-  const handleCreateApiKey = async (e: React.FormEvent) => {
+  const handleCreateApiKey = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!canManageKeys || !newKeyName.trim()) return;
+    if (!canManageKeys) return;
+    if (!newKeyName.trim()) {
+      shakeFormInvalidFields(e.currentTarget);
+      return;
+    }
     const allowedActions: string[] = [];
     if (newKeyPermConsume) allowedActions.push('tickets.consume');
     if (newKeyPermRefund) allowedActions.push('tickets.refund');
@@ -477,12 +482,14 @@ export const TicketIntegrationHub: React.FC = () => {
     }
 
     if (newKeyExpiryPreset === 'custom' && !newKeyCustomExpiryDate.trim()) {
+      shakeFormInvalidFields(e.currentTarget);
       showToast('Pilih tanggal kedaluwarsa terlebih dahulu.', 'warning');
       return;
     }
 
     const parsedRate = Math.floor(Number(newKeyRateLimit));
     if (!Number.isFinite(parsedRate) || parsedRate < 1 || parsedRate > 5000) {
+      shakeFormInvalidFields(e.currentTarget);
       showToast('Batas permintaan harus antara 1 dan 5.000 per menit.', 'warning');
       return;
     }
@@ -798,7 +805,7 @@ export const TicketIntegrationHub: React.FC = () => {
     }
   };
 
-  const handleRunSimulation = async (e: React.FormEvent) => {
+  const handleRunSimulation = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (simSelectedItems.length === 0) {
       showToast('Pilih minimal 1 produk data barang yang digunakan untuk tiket ini.', 'warning');
@@ -831,6 +838,7 @@ export const TicketIntegrationHub: React.FC = () => {
     });
 
     if (mappedItems.some((m) => !m.sku)) {
+      shakeFormInvalidFields(e.currentTarget);
       showToast('Isi SKU atau nomor seri (SN) di setiap baris barang.', 'warning');
       return;
     }
@@ -1049,14 +1057,14 @@ $data = json_decode($response, true);
           </>
         }
         title="Koneksi Sistem Tiket Eksternal & API Gateway"
-        subtitle="Sambungkan aplikasi ke helpdesk atau web eksternal untuk membaca stok beserta Serial Number opsional, memotong stok per Storage Box secara idempoten, serta mengembalikan stok saat tiket dibatalkan."
+        subtitle="Sambungkan aplikasi ke helpdesk atau web eksternal untuk membaca stok beserta Nomor seri (SN) opsional, memotong stok per Storage Box secara aman, serta mengembalikan stok saat tiket dibatalkan."
         tabs={
-          <HeroTabsTrack ariaLabel="Menu integrasi tiket">
+          <HeroTabsTrack ariaLabel="Ticket integration menu">
             {([
-              { id: 'simulator', label: 'Simulasi Langsung' },
+              { id: 'simulator', label: 'Simulator' },
               { id: 'keys', label: `API Keys (${apiKeys.length})` },
-              { id: 'docs', label: 'Dokumentasi API' },
-              { id: 'logs', label: `Log Aktivitas (${logsTotal})` },
+              { id: 'docs', label: 'API Docs' },
+              { id: 'logs', label: `Activity Logs (${logsTotal})` },
             ] as const).map(tab => (
               <HeroTab
                 key={tab.id}
@@ -1074,8 +1082,8 @@ $data = json_decode($response, true);
       {/* TAB 1: SIMULATOR */}
       {integrationTab === 'simulator' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 glass p-5 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="lg:col-span-7 glass p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/60 pb-3">
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                   {simMode === 'consume'
@@ -1084,15 +1092,15 @@ $data = json_decode($response, true);
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   {simMode === 'consume'
-                    ? 'Memanggil engine pemotongan stok server (POST /api/tickets/simulate) dengan idempotensi ticketId.'
-                    : 'Memanggil engine pengembalian stok server (POST /api/tickets/simulate-refund) ke ledger MASUK.'}
+                    ? 'Memanggil mesin pemotongan stok server (POST /api/tickets/simulate) dengan idempotensi ticketId.'
+                    : 'Memanggil mesin pengembalian stok server (POST /api/tickets/simulate-refund) ke log Barang Masuk.'}
                 </p>
               </div>
 
               <SlidingTabsTrack
-                ariaLabel="Mode simulasi"
-                highlightClassName="bg-white dark:bg-slate-800 shadow-xs"
-                className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-full text-xs shrink-0 self-start sm:self-auto"
+                ariaLabel="Simulator mode"
+                highlightClassName="bg-white dark:bg-[#354053] ui-shadow-1"
+                className="flex items-center gap-1 bg-slate-100 dark:bg-[#28303f] p-1 rounded-full text-xs shrink-0 self-start sm:self-auto"
               >
                 <SlidingTab
                   active={simMode === 'consume'}
@@ -1102,7 +1110,7 @@ $data = json_decode($response, true);
                   activeClassName="text-slate-900 dark:text-slate-100 font-semibold"
                   inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 >
-                  Potong Stok
+                  Deduct Stock
                 </SlidingTab>
                 <SlidingTab
                   active={simMode === 'refund'}
@@ -1112,7 +1120,7 @@ $data = json_decode($response, true);
                   activeClassName="text-slate-900 dark:text-slate-100 font-semibold"
                   inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 >
-                  Kembalikan Stok
+                  Refund Stock
                 </SlidingTab>
               </SlidingTabsTrack>
             </div>
@@ -1124,9 +1132,10 @@ $data = json_decode($response, true);
                     Sistem Tiket Sumber
                   </label>
                   <select
+                    required
                     value={selectedSystem}
                     onChange={e => setSelectedSystem(e.target.value)}
-                    className="w-full py-2 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full py-2 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     <option value="Jira Service Management">Jira Service Management</option>
                     <option value="Zendesk IT Support">Zendesk Helpdesk</option>
@@ -1156,7 +1165,7 @@ $data = json_decode($response, true);
                     value={simTicketId}
                     onChange={e => setSimTicketId(e.target.value)}
                     required
-                    className="w-full py-2 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full font-mono text-slate-900 dark:text-slate-100 font-medium"
+                    className="w-full py-2 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono text-slate-900 dark:text-slate-100 font-medium"
                   />
                 </div>
               </div>
@@ -1176,7 +1185,7 @@ $data = json_decode($response, true);
                       : setSimRefundReason(e.target.value)
                   }
                   required
-                  className="w-full py-2 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                  className="w-full py-2 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -1188,7 +1197,7 @@ $data = json_decode($response, true);
                   type="text"
                   value={simTechnician}
                   onChange={e => setSimTechnician(e.target.value)}
-                  className="w-full py-2 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                  className="w-full py-2 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -1202,16 +1211,16 @@ $data = json_decode($response, true);
                   <button
                     type="button"
                     onClick={handleAddItemToSim}
-                    className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-2.5 py-1 rounded whitespace-nowrap"
+                    className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] px-2.5 py-1 rounded whitespace-nowrap"
                   >
                     <Plus className="w-3 h-3" />
                     <span>Tambah Barang</span>
                   </button>
                 </div>
 
-                <div className="space-y-2 max-h-64 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800">
+                <div className="space-y-2 max-h-64 overflow-y-auto p-2 ui-inset rounded-[0.75rem]">
                   {produkOptions.length === 0 ? (
-                    <div className="p-3 text-center text-slate-400">Belum ada produk di katalog.</div>
+                    <div className="p-3 text-center text-slate-500 dark:text-slate-400">Belum ada produk di katalog.</div>
                   ) : (
                     simSelectedItems.map((selected, idx) => {
                       const currentObj = produkOptions.find(p => p.sku === selected.sku);
@@ -1228,22 +1237,24 @@ $data = json_decode($response, true);
                       return (
                         <div
                           key={idx}
-                          className="bg-white dark:bg-slate-900 p-2.5 rounded-[0.25rem] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2"
+                          className="bg-white dark:bg-[#2c3648] p-2.5 rounded-[0.25rem] border border-slate-200 dark:border-slate-600/50 ui-shadow-1 space-y-2"
                         >
                           <div className="flex items-center gap-2">
                             {selected.useCustomSku ? (
                               <input
                                 type="text"
+                                required
                                 value={selected.customSku}
                                 onChange={e => handleUpdateSimItem(idx, 'customSku', e.target.value)}
                                 placeholder="Ketik nomor seri (SN) atau SKU..."
-                                className="flex-1 min-w-0 py-1 px-2 text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
+                                className="flex-1 min-w-0 py-1 px-2 text-xs font-mono bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded text-slate-900 dark:text-slate-100"
                               />
                             ) : (
                               <select
+                                required
                                 value={selected.sku}
                                 onChange={e => handleUpdateSimItem(idx, 'sku', e.target.value)}
-                                className="flex-1 min-w-0 py-1 px-2 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
+                                className="flex-1 min-w-0 py-1 px-2 text-xs bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded text-slate-900 dark:text-slate-100"
                               >
                                 {produkOptions.map(p => (
                                   <option key={p.produkId} value={p.sku}>
@@ -1255,11 +1266,12 @@ $data = json_decode($response, true);
 
                             <input
                               type="number"
+                              required={!isQtyLocked}
                               min={isCableProduct ? 0.01 : 1}
                               step={isCableProduct ? '0.01' : 1}
                               max={isQtyLocked ? 1 : undefined}
                               readOnly={isQtyLocked}
-                              title={isQtyLocked ? 'Unit ber-Serial Number wajib quantity = 1' : undefined}
+                              title={isQtyLocked ? 'Unit ber-Nomor Seri (SN) wajib berjumlah = 1' : undefined}
                               value={isQtyLocked ? 1 : selected.quantity}
                               onChange={e =>
                                 handleUpdateSimItem(
@@ -1270,14 +1282,14 @@ $data = json_decode($response, true);
                                     : (parseInt(e.target.value, 10) || 1)
                                 )
                               }
-                              className={`w-16 py-1 px-2 text-xs font-mono tabular-nums font-bold border border-slate-200 dark:border-slate-700 rounded ${
+                              className={`w-16 py-1 px-2 text-xs font-mono tabular-nums font-bold border border-slate-200 dark:border-slate-600/70 rounded ${
                                 isQtyLocked
-                                  ? 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
-                                  : 'bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100'
+                                  ? 'bg-slate-100 dark:bg-[#2c3648] text-slate-500 dark:text-slate-400 cursor-not-allowed'
+                                  : 'bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100'
                               }`}
                             />
 
-                            <span className="text-[11px] text-slate-400 dark:text-slate-500 w-10 text-left shrink-0">
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 w-10 text-left shrink-0">
                               {isCableProduct ? 'meter' : (currentObj?.unit || 'unit')}
                             </span>
 
@@ -1286,7 +1298,7 @@ $data = json_decode($response, true);
                                 type="button"
                                 onClick={() => handleRemoveItemFromSim(idx)}
                                 aria-label="Hapus baris simulasi"
-                                className="p-1 text-slate-400 hover:text-rose-600 rounded"
+                                className="p-1 text-slate-500 dark:text-slate-400 hover:text-rose-600 rounded"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1294,7 +1306,7 @@ $data = json_decode($response, true);
                           </div>
 
                           {!selected.useCustomSku && isCableProduct && (
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950 px-2.5 py-1.5 rounded border border-slate-200/70 dark:border-slate-800">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 ui-inset px-2.5 py-1.5 rounded">
                               {simMode === 'consume'
                                 ? `Mode Roll Meter (FIFO): pemotongan otomatis dimulai dari roll terbuka terkecil lalu roll utuh terlama.${currentObj?.cableSummary ? ` (${currentObj.cableSummary.roll_utuh} utuh · ${currentObj.cableSummary.roll_terbuka} terbuka · ${currentObj.cableSummary.total_meter} m)` : ''}`
                                 : 'Mode Refund Roll Meter: meter otomatis dikembalikan ke roll asal dari transaksi tiket terkait (HABIS → TERBUKA → UTUH).'}
@@ -1306,11 +1318,11 @@ $data = json_decode($response, true);
                               <select
                                 value={selected.serialCode}
                                 onChange={e => handleUpdateSimItem(idx, 'serialCode', e.target.value)}
-                                className="flex-1 min-w-0 py-1 px-2 text-[11px] font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-900 dark:text-slate-100"
+                                className="flex-1 min-w-0 py-1 px-2 text-[11px] font-mono bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded text-slate-900 dark:text-slate-100"
                               >
                                 <option value="">
                                   {snState?.loading
-                                    ? 'Memuat daftar Serial Number aktif...'
+                                    ? 'Memuat daftar Nomor Seri (SN) aktif...'
                                     : activeSerials.length > 0
                                       ? `Pilih SN fisik (${activeSerials.length} aktif) atau uji SERIAL_REQUIRED`
                                       : 'Tidak ada SN aktif tersedia (kirim SKU produk untuk uji error)'}
@@ -1335,7 +1347,7 @@ $data = json_decode($response, true);
                               <select
                                 value={selected.boxKode}
                                 onChange={e => handleUpdateSimItem(idx, 'boxKode', e.target.value)}
-                                className="flex-1 min-w-[170px] py-1 px-2 text-[11px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-200"
+                                className="flex-1 min-w-[170px] py-1 px-2 text-[11px] bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded text-slate-700 dark:text-slate-200"
                               >
                                 <option value="">
                                   {simMode === 'consume'
@@ -1364,7 +1376,7 @@ $data = json_decode($response, true);
                                 onChange={e =>
                                   handleUpdateSimItem(idx, 'condition', e.target.value as ItemCondition)
                                 }
-                                className="py-1 px-2 text-[11px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded text-slate-700 dark:text-slate-200"
+                                className="py-1 px-2 text-[11px] bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded text-slate-700 dark:text-slate-200"
                               >
                                 <option value="Baru">Kondisi: Baru</option>
                                 <option value="Baik">Kondisi: Baik</option>
@@ -1393,7 +1405,7 @@ $data = json_decode($response, true);
               <button
                 type="submit"
                 disabled={produkOptions.length === 0 || simSubmitting}
-                className={`w-full py-2.5 px-4 text-xs font-semibold text-white rounded-full transition-colors flex items-center justify-center gap-2 shadow-xs whitespace-nowrap disabled:bg-slate-400 dark:disabled:bg-slate-700 ${
+                className={`w-full py-2.5 px-4 text-xs font-semibold text-white rounded-full transition-colors flex items-center justify-center gap-2 ui-shadow-1 whitespace-nowrap disabled:bg-slate-400 dark:disabled:bg-slate-700 ${
                   simMode === 'consume'
                     ? 'bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500'
                     : 'bg-amber-700 hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500'
@@ -1412,8 +1424,8 @@ $data = json_decode($response, true);
           </div>
 
           <div className="lg:col-span-5 space-y-4">
-            <div className="bg-slate-950 text-slate-100 rounded-3xl p-5 shadow-xs border border-slate-800 space-y-3">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div className="bg-[#212834] dark:bg-[#252e3c] text-slate-100 rounded-3xl p-5 ui-shadow-1 border border-slate-700/60 space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-2.5">
                 <div className="flex items-center gap-2">
                   <Terminal className="w-4 h-4 text-emerald-400" />
                   <span className="font-mono text-xs font-semibold text-slate-200">
@@ -1457,7 +1469,7 @@ $data = json_decode($response, true);
                   >
                     {lastSimResponse.message}
                   </div>
-                  <pre className="p-3 bg-slate-900 rounded-[0.75rem] text-[11px] font-mono text-emerald-400 overflow-x-auto max-h-64 leading-tight border border-slate-800">
+                  <pre className="p-3 bg-[#1b222d] dark:bg-[#2c3648] rounded-[0.75rem] text-[11px] font-mono text-emerald-400 overflow-x-auto max-h-64 leading-tight border border-slate-700/60">
                     {JSON.stringify(lastSimResponse.payload, null, 2)}
                   </pre>
 
@@ -1466,7 +1478,7 @@ $data = json_decode($response, true);
                       type="button"
                       disabled={simSubmitting}
                       onClick={handleTestIdempotentReplay}
-                      className="w-full py-2 px-3 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      className="w-full py-2 px-3 rounded-full bg-slate-700/80 hover:bg-slate-600/80 text-slate-100 border border-slate-600/70 text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${simSubmitting ? 'animate-spin' : ''}`} />
                       <span>Kirim Ulang Ticket ID Sama (Uji Retry Idempoten)</span>
@@ -1474,10 +1486,10 @@ $data = json_decode($response, true);
                   )}
                 </div>
               ) : (
-                <div className="py-12 text-center text-slate-400 text-xs space-y-2">
-                  <Server className="w-8 h-8 mx-auto text-slate-600 mb-2" />
+                <div className="py-12 text-center text-slate-300 text-xs space-y-2">
+                  <Server className="w-8 h-8 mx-auto text-slate-400 mb-2" />
                   <p className="font-medium">Menunggu Permintaan Tiket</p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-300">
                     Kirim simulasi potong stok atau refund untuk melihat respons JSON aktual dari server.
                   </p>
                 </div>
@@ -1489,8 +1501,8 @@ $data = json_decode($response, true);
 
       {/* TAB 2: API KEYS */}
       {integrationTab === 'keys' && (
-        <div className="glass p-5 shadow-xs space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="glass p-5 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/60 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Manajemen Kunci Akses (API Keys)
@@ -1505,7 +1517,7 @@ $data = json_decode($response, true);
                   type="button"
                   onClick={fetchApiKeys}
                   disabled={keysLoading}
-                  className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${keysLoading ? 'animate-spin' : ''}`} />
                   <span>Muat Ulang</span>
@@ -1513,7 +1525,7 @@ $data = json_decode($response, true);
                 <button
                   type="button"
                   onClick={() => setIsAddingKey(true)}
-                  className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full ui-shadow-1 flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Buat API Key Baru</span>
@@ -1541,13 +1553,13 @@ $data = json_decode($response, true);
                 Demi keamanan, server hanya menyimpan hash SHA-256 dan tidak dapat menampilkan kembali token asli setelah jendela ini ditutup.
               </p>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-                <code className="flex-1 px-3 py-2 rounded-[0.25rem] bg-white dark:bg-slate-950 border border-emerald-300 dark:border-emerald-800 font-mono text-xs text-slate-900 dark:text-emerald-300 break-all">
+                <code className="flex-1 px-3 py-2 rounded-[0.25rem] bg-white dark:bg-[#252e3c] border border-emerald-300 dark:border-emerald-800 font-mono text-xs text-slate-900 dark:text-emerald-300 break-all">
                   {newlyCreatedKey}
                 </code>
                 <button
                   type="button"
                   onClick={() => handleCopyKey(newlyCreatedKey, 'new-created')}
-                  className="px-3.5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="px-3.5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold ui-shadow-1 flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   {copiedKeyId === 'new-created' ? (
                     <>
@@ -1568,7 +1580,7 @@ $data = json_decode($response, true);
           {isAddingKey && (
             <form
               onSubmit={handleCreateApiKey}
-              className="p-4 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-4 text-xs"
+              className="p-4 ui-inset rounded-[0.75rem] space-y-4 text-xs"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -1581,7 +1593,7 @@ $data = json_decode($response, true);
                     placeholder="Contoh: Zendesk Production Webhook"
                     value={newKeyName}
                     onChange={e => setNewKeyName(e.target.value)}
-                    className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
@@ -1589,9 +1601,10 @@ $data = json_decode($response, true);
                     Target Sistem
                   </label>
                   <select
+                    required
                     value={newKeySystem}
                     onChange={e => setNewKeySystem(e.target.value)}
-                    className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     <option value="Jira Service Management">Jira Service Management</option>
                     <option value="Zendesk IT Helpdesk">Zendesk IT Helpdesk</option>
@@ -1608,9 +1621,10 @@ $data = json_decode($response, true);
                     Masa Berlaku Token
                   </label>
                   <select
+                    required
                     value={newKeyExpiryPreset}
                     onChange={e => setNewKeyExpiryPreset(e.target.value as ExpiryPreset)}
-                    className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     <option value="never">Tanpa Batas Waktu</option>
                     <option value="30d">30 Hari dari Sekarang</option>
@@ -1631,7 +1645,7 @@ $data = json_decode($response, true);
                       required
                       value={newKeyCustomExpiryDate}
                       onChange={e => setNewKeyCustomExpiryDate(e.target.value)}
-                      className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
+                      className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
                     />
                   </div>
                 )}
@@ -1647,7 +1661,7 @@ $data = json_decode($response, true);
                     required
                     value={newKeyRateLimit}
                     onChange={e => setNewKeyRateLimit(Math.max(1, parseInt(e.target.value, 10) || 60))}
-                    className="w-full py-2 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
+                    className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
@@ -1697,14 +1711,14 @@ $data = json_decode($response, true);
                 <button
                   type="button"
                   onClick={() => setIsAddingKey(false)}
-                  className="px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-700 dark:text-slate-200 whitespace-nowrap"
+                  className="px-3 py-1.5 bg-white dark:bg-[#2c3648] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-700 dark:text-slate-200 whitespace-nowrap"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={creatingKey}
-                  className="px-4 py-1.5 text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 rounded-full font-semibold whitespace-nowrap"
+                  className="px-4 py-1.5 text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 rounded-full ui-shadow-1 font-semibold whitespace-nowrap"
                 >
                   {creatingKey ? 'Membuat...' : 'Buat Kunci Sekarang'}
                 </button>
@@ -1714,7 +1728,7 @@ $data = json_decode($response, true);
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-medium">
+              <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 font-medium">
                 <tr>
                   <th className="py-3 px-4">Nama Token &amp; Sistem</th>
                   <th className="py-3 px-4">Token &amp; Hak Akses</th>
@@ -1724,10 +1738,10 @@ $data = json_decode($response, true);
                   <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
                 {apiKeys.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-400">
+                    <td colSpan={6} className="py-8 text-center text-slate-500 dark:text-slate-400">
                       Belum ada API Key aktif di server.
                     </td>
                   </tr>
@@ -1738,13 +1752,13 @@ $data = json_decode($response, true);
                     const expired = isKeyExpired(key.expiresAt);
                     return (
                       <React.Fragment key={key.id}>
-                        <tr className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <tr className="hover:bg-slate-50/70 dark:hover:bg-[#28303f]/60">
                           <td className="py-3 px-4">
                             <div className="font-semibold text-slate-900 dark:text-slate-100">{key.name}</div>
                             <div className="text-[11px] text-slate-500 dark:text-slate-400">{key.system}</div>
                           </td>
                           <td className="py-3 px-4">
-                            <div className="font-mono text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-950 px-2 py-0.5 rounded text-[11px] inline-block">
+                            <div className="font-mono text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-[#252e3c] px-2 py-0.5 rounded text-[11px] inline-block">
                               {key.key.slice(0, 14)}••••••••
                             </div>
                             <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">
@@ -1780,7 +1794,7 @@ $data = json_decode($response, true);
                                   ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
                                   : key.isActive
                                     ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
-                                    : 'bg-slate-100 dark:bg-slate-950 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:text-slate-900 dark:hover:text-slate-200'
+                                    : 'bg-slate-100 dark:bg-[#252e3c] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-600/70 hover:text-slate-900 dark:hover:text-slate-200'
                               }`}
                             >
                               {togglingKeyId === key.id
@@ -1806,7 +1820,7 @@ $data = json_decode($response, true);
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteKeyId(null)}
-                                  className="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] whitespace-nowrap"
+                                  className="px-2 py-1 rounded border border-slate-200 dark:border-slate-600/70 text-slate-600 dark:text-slate-300 text-[11px] whitespace-nowrap"
                                 >
                                   Batal
                                 </button>
@@ -1818,7 +1832,7 @@ $data = json_decode($response, true);
                                   disabled={!canManageKeys}
                                   onClick={() => openEditKeyConfig(key)}
                                   title="Atur masa berlaku & rate limit"
-                                  className="p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 rounded transition-colors"
+                                  className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 rounded transition-colors"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
                                 </button>
@@ -1827,7 +1841,7 @@ $data = json_decode($response, true);
                                   disabled={!canManageKeys}
                                   onClick={() => setConfirmDeleteKeyId(key.id)}
                                   title="Hapus permanen API Key"
-                                  className="p-1.5 text-slate-400 hover:text-rose-600 rounded transition-colors"
+                                  className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-600 rounded transition-colors"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -1837,7 +1851,7 @@ $data = json_decode($response, true);
                         </tr>
 
                         {isEditing && (
-                          <tr className="bg-slate-50/80 dark:bg-slate-950/70">
+                          <tr className="bg-slate-50/80 dark:bg-[#252e3c]">
                             <td colSpan={6} className="px-4 py-3">
                               <div className="flex flex-wrap items-end gap-3 text-xs">
                                 <div>
@@ -1852,7 +1866,7 @@ $data = json_decode($response, true);
                                     onChange={e =>
                                       setEditRateLimit(Math.max(1, parseInt(e.target.value, 10) || 60))
                                     }
-                                    className="w-32 py-1.5 px-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
+                                    className="w-32 py-1.5 px-2.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
                                   />
                                 </div>
                                 <div>
@@ -1862,7 +1876,7 @@ $data = json_decode($response, true);
                                   <select
                                     value={editExpiryPreset}
                                     onChange={e => setEditExpiryPreset(e.target.value as ExpiryPreset)}
-                                    className="py-1.5 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                                    className="py-1.5 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                                   >
                                     <option value="never">Tanpa Batas Waktu</option>
                                     <option value="30d">+30 Hari</option>
@@ -1881,7 +1895,7 @@ $data = json_decode($response, true);
                                       type="date"
                                       value={editCustomDate}
                                       onChange={e => setEditCustomDate(e.target.value)}
-                                      className="py-1.5 px-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
+                                      className="py-1.5 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
                                     />
                                   </div>
                                 )}
@@ -1889,7 +1903,7 @@ $data = json_decode($response, true);
                                   <button
                                     type="button"
                                     onClick={() => setEditingKeyId(null)}
-                                    className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 whitespace-nowrap"
+                                    className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#2c3648] text-slate-700 dark:text-slate-200 whitespace-nowrap"
                                   >
                                     Batal
                                   </button>
@@ -1897,7 +1911,7 @@ $data = json_decode($response, true);
                                     type="button"
                                     disabled={savingKeyEdit}
                                     onClick={() => handleSaveKeyConfig(key)}
-                                    className="px-3.5 py-1.5 rounded-full bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white font-semibold whitespace-nowrap disabled:opacity-50"
+                                    className="px-3.5 py-1.5 rounded-full bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white ui-shadow-1 font-semibold whitespace-nowrap disabled:opacity-50"
                                   >
                                     {savingKeyEdit ? 'Menyimpan...' : 'Simpan Pengaturan'}
                                   </button>
@@ -1918,8 +1932,8 @@ $data = json_decode($response, true);
 
       {/* TAB 3: DOCS */}
       {integrationTab === 'docs' && (
-        <div className="glass p-5 shadow-xs space-y-6 text-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+        <div className="glass p-5 space-y-6 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/60 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Dokumentasi REST API &amp; Integrasi Web Eksternal
@@ -1935,7 +1949,7 @@ $data = json_decode($response, true);
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="p-4 ui-inset rounded-[0.75rem] space-y-2">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 font-mono font-bold text-white bg-emerald-600 rounded text-[11px]">
                   GET
@@ -1954,7 +1968,7 @@ $data = json_decode($response, true);
               </div>
             </div>
 
-            <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="p-4 ui-inset rounded-[0.75rem] space-y-2">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 font-mono font-bold text-white bg-blue-600 rounded text-[11px]">
                   POST
@@ -1973,7 +1987,7 @@ $data = json_decode($response, true);
               </div>
             </div>
 
-            <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="p-4 ui-inset rounded-[0.75rem] space-y-2">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 font-mono font-bold text-white bg-amber-600 rounded text-[11px]">
                   POST
@@ -1993,7 +2007,7 @@ $data = json_decode($response, true);
             </div>
           </div>
 
-          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div className="p-3 ui-inset rounded-[0.75rem] space-y-2.5">
             <div className="font-bold text-slate-900 dark:text-slate-100 text-sm">
               Endpoint Khusus Pemakaian Kabel Roll &amp; Meter (<code className="font-mono">/api/integrasi/ticket/*</code>)
             </div>
@@ -2001,7 +2015,7 @@ $data = json_decode($response, true);
               Selain rute umum <code className="font-mono">/api/tickets/*</code>, aplikasi tiket kabel dapat langsung memakai rute khusus berikut menggunakan API Key yang sama:
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
-              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-[#2c3648] border border-slate-200 dark:border-slate-600/50 space-y-1">
                 <div className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
                   GET /api/integrasi/ticket/jenis-kabel
                 </div>
@@ -2009,7 +2023,7 @@ $data = json_decode($response, true);
                   Daftar jenis kabel aktif (<code className="font-mono">total_meter</code>, <code className="font-mono">roll_utuh</code>, <code className="font-mono">roll_terbuka</code>, <code className="font-mono">open_rolls</code>). Scope: <code className="font-mono">inventory.read</code>.
                 </div>
               </div>
-              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-[#2c3648] border border-slate-200 dark:border-slate-600/50 space-y-1">
                 <div className="font-mono font-bold text-blue-700 dark:text-blue-400">
                   POST /api/integrasi/ticket/pemakaian-kabel
                 </div>
@@ -2017,7 +2031,7 @@ $data = json_decode($response, true);
                   Body <code className="font-mono">{'{ ticket_id, jenis_kabel, meter, user }'}</code>. Meter sama → <code className="font-mono">200 idempotent</code>; meter berbeda → rollback &amp; potong ulang (<code className="font-mono">updated: true</code>).
                 </div>
               </div>
-              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-[#2c3648] border border-slate-200 dark:border-slate-600/50 space-y-1">
                 <div className="font-mono font-bold text-rose-700 dark:text-rose-400">
                   DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id
                 </div>
@@ -2028,7 +2042,7 @@ $data = json_decode($response, true);
             </div>
           </div>
 
-          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="p-3 ui-inset rounded-[0.75rem] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 flex-wrap">
                 {([
@@ -2044,7 +2058,7 @@ $data = json_decode($response, true);
                     className={`px-2.5 py-1 rounded text-[11px] font-mono whitespace-nowrap ${
                       activeCodeLang === lang.id
                         ? 'bg-slate-900 dark:bg-emerald-600 text-white font-bold'
-                        : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                        : 'bg-slate-200 dark:bg-[#2c3648] text-slate-700 dark:text-slate-300'
                     }`}
                   >
                     {lang.label}
@@ -2054,28 +2068,28 @@ $data = json_decode($response, true);
               <button
                 type="button"
                 onClick={handleCopyDocsSnippet}
-                className="px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-medium flex items-center gap-1.5 whitespace-nowrap"
+                className="px-2.5 py-1 rounded bg-white dark:bg-[#2c3648] border border-slate-200 dark:border-slate-600/70 text-slate-700 dark:text-slate-200 text-[11px] font-medium flex items-center gap-1.5 whitespace-nowrap"
               >
                 {copiedSnippet ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedSnippet ? 'Tersalin' : 'Salin Contoh Kode'}</span>
               </button>
             </div>
 
-            <pre className="p-3.5 bg-slate-950 text-slate-100 rounded-[0.25rem] font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-800">
+            <pre className="p-3.5 bg-[#212834] dark:bg-[#2c3648] text-slate-100 rounded-[0.25rem] font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-700/60">
               {docsCodeSnippet}
             </pre>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-800 rounded-[0.75rem] overflow-hidden">
-              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
+            <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-700/60 rounded-[0.75rem] overflow-hidden">
+              <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300">
                 <tr>
                   <th className="py-2.5 px-3">Kode HTTP &amp; Error</th>
                   <th className="py-2.5 px-3">Arti</th>
                   <th className="py-2.5 px-3">Penanganan di Aplikasi Eksternal</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50 text-slate-700 dark:text-slate-300">
                 <tr>
                   <td className="py-2 px-3 font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
                     200 OK
@@ -2136,8 +2150,8 @@ $data = json_decode($response, true);
 
       {/* TAB 4: LOG AKTIVITAS INTEGRASI PERSISTEN */}
       {integrationTab === 'logs' && (
-        <div className="glass overflow-hidden shadow-xs">
-          <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
+        <div className="glass overflow-hidden">
+          <div className="p-4 border-b border-slate-200 dark:border-slate-700/60 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -2151,7 +2165,7 @@ $data = json_decode($response, true);
                 type="button"
                 onClick={fetchIntegrationLogs}
                 disabled={logsLoading}
-                className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap"
+                className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${logsLoading ? 'animate-spin' : ''}`} />
                 <span>Muat Ulang Log</span>
@@ -2160,7 +2174,7 @@ $data = json_decode($response, true);
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
               <div className="md:col-span-5 relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={logSearch}
@@ -2169,7 +2183,7 @@ $data = json_decode($response, true);
                     setLogPage(1);
                   }}
                   placeholder="Cari no. tiket, API Key, AKT-..., SKU, box, keterangan..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -2180,7 +2194,7 @@ $data = json_decode($response, true);
                     setLogSourceFilter(e.target.value as typeof logSourceFilter);
                     setLogPage(1);
                   }}
-                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                 >
                   <option value="ALL">Semua Sumber</option>
                   <option value="WEBHOOK">Webhook Eksternal</option>
@@ -2196,7 +2210,7 @@ $data = json_decode($response, true);
                     setLogStatusFilter(e.target.value as typeof logStatusFilter);
                     setLogPage(1);
                   }}
-                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                 >
                   <option value="all">Semua Status</option>
                   <option value="success">Sukses (2xx)</option>
@@ -2211,7 +2225,7 @@ $data = json_decode($response, true);
                     setLogBatchSize(Number(e.target.value) as CatalogBatchSize);
                     setLogPage(1);
                   }}
-                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
+                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
                 >
                   {CATALOG_BATCH_OPTIONS.map(opt => (
                     <option key={opt} value={opt}>
@@ -2232,7 +2246,7 @@ $data = json_decode($response, true);
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-medium">
+              <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 font-medium">
                 <tr>
                   <th className="py-3 px-4">Waktu (WIB)</th>
                   <th className="py-3 px-4">Sumber &amp; Event</th>
@@ -2243,16 +2257,16 @@ $data = json_decode($response, true);
                   <th className="py-3 px-4">Keterangan</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
                 {logsLoading && integrationLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                    <td colSpan={7} className="py-8 text-center text-slate-500 dark:text-slate-400">
                       Memuat log aktivitas integrasi...
                     </td>
                   </tr>
                 ) : pagedLogs.pagedItems.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                    <td colSpan={7} className="py-8 text-center text-slate-500 dark:text-slate-400">
                       Belum ada aktivitas integrasi tiket yang cocok dengan filter saat ini.
                     </td>
                   </tr>
@@ -2261,7 +2275,7 @@ $data = json_decode($response, true);
                     const isSuccess = log.httpStatus < 400;
                     const isRateLimit = log.httpStatus === 429;
                     return (
-                      <tr key={log.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 align-top">
+                      <tr key={log.id} className="hover:bg-slate-50/80 dark:hover:bg-[#28303f]/60 align-top">
                         <td className="py-3 px-4 text-slate-500 dark:text-slate-400 font-mono tabular-nums text-[11px] whitespace-nowrap">
                           {formatWibDateTime(log.createdAt)}
                         </td>
@@ -2286,7 +2300,7 @@ $data = json_decode($response, true);
                               )}
                             </>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-slate-500 dark:text-slate-400">—</span>
                           )}
                           {log.activityId && (
                             <div className="font-mono text-[10px] text-emerald-700 dark:text-emerald-400 mt-0.5">
@@ -2314,13 +2328,13 @@ $data = json_decode($response, true);
                                     <span className="text-slate-500 dark:text-slate-400 font-mono"> [{ir.boxKode}]</span>
                                   )}
                                   {ir.remainingQty !== undefined && (
-                                    <span className="text-slate-400 font-mono"> (Sisa: {ir.remainingQty})</span>
+                                    <span className="text-slate-500 dark:text-slate-400 font-mono"> (Sisa: {ir.remainingQty})</span>
                                   )}
                                 </div>
                               ))}
                             </div>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-slate-500 dark:text-slate-400">—</span>
                           )}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">

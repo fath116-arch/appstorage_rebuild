@@ -247,12 +247,12 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
   const cardContent = (
     <div className={embedded
-      ? 'bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full flex flex-col overflow-hidden'
-      : 'bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95'
+      ? 'glass w-full flex flex-col overflow-hidden'
+      : 'ui-surface-modal rounded-3xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95'
     }>
 
       {/* Modal Header */}
-      <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/80 shrink-0">
+      <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-600/50 flex items-center justify-between bg-slate-50 dark:bg-[#2c3648] shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded-[0.75rem]">
             <BellRing className="w-5 h-5" />
@@ -270,7 +270,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
         {!embedded && (
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-full hover:bg-slate-200 dark:hover:bg-[#3a465c] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -279,14 +279,14 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
       {/* Role Banners */}
       {!canEdit ? (
-        <div className="px-5 py-2.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2 shrink-0">
+        <div className="px-5 py-2.5 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-700/50 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2 shrink-0">
           <Lock className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <span>
             Peran Anda saat ini (<strong className="font-semibold">{getRoleDisplayLabel(user?.role)}</strong>) hanya diizinkan untuk melihat riwayat log WhatsApp (Read-Only). Pengaturan dikelola oleh Admin &amp; Developer.
           </span>
         </div>
       ) : !canManageCredentials ? (
-        <div className="px-5 py-2 bg-blue-50 dark:bg-blue-950/40 border-b border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 text-[11px] flex items-center gap-2 shrink-0">
+        <div className="px-5 py-2 bg-blue-50 dark:bg-blue-950/50 border-b border-blue-200 dark:border-blue-700/50 text-blue-800 dark:text-blue-300 text-[11px] flex items-center gap-2 shrink-0">
           <Lock className="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
           <span>
             Anda dapat mengatur 4 slot penerima WhatsApp, jam aktif, ambang stok, &amp; daftar pantauan. Pengaturan Gateway &amp; Token API WA dikelola khusus oleh peran <strong>Developer</strong>.
@@ -295,8 +295,8 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
       ) : null}
 
       {/* Tab Navigation */}
-      <div className="px-5 pt-3 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
-      <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Pengaturan WhatsApp" className="flex items-center gap-2 overflow-x-auto">
+      <div className="px-5 pt-3 border-b border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2a3445]/60 shrink-0">
+      <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="WhatsApp configuration tabs" className="flex items-center gap-2 overflow-x-auto">
         <SlidingTab
           role="tab"
           ariaSelected={activeTab === 'config'}
@@ -307,7 +307,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
           inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
         >
           <Settings className="w-4 h-4" />
-          <span>Pengaturan &amp; Jeda 15 Menit</span>
+          <span>Settings &amp; Cooldown</span>
         </SlidingTab>
 
         <SlidingTab
@@ -320,7 +320,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
           inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
         >
           <ListFilter className="w-4 h-4" />
-          <span>Ambang Berjenjang &amp; Daftar Pantauan</span>
+          <span>Thresholds &amp; Watchlist</span>
         </SlidingTab>
 
         <SlidingTab
@@ -333,7 +333,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
           inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
         >
           <History className="w-4 h-4" />
-          <span>Riwayat Pengiriman ({logs.length})</span>
+          <span>Delivery Logs ({logs.length})</span>
         </SlidingTab>
       </SlidingTabsTrack>
       </div>
@@ -374,12 +374,12 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
       </div>
 
       {!embedded && (
-        <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex justify-between items-center text-xs text-slate-500 shrink-0">
+        <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-600/50 bg-slate-50 dark:bg-[#2c3648] flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 shrink-0">
           <span>FieldOps IT WhatsApp Alert Integration</span>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-full hover:bg-slate-100"
+            className="px-4 py-1.5 font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#3a465c] border border-slate-200 dark:border-slate-600/60 rounded-full hover:bg-slate-100 dark:hover:bg-[#44526b] transition-colors"
           >
             Tutup
           </button>
@@ -393,7 +393,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 ui-modal-backdrop backdrop-blur-xs">
       {cardContent}
     </div>
   );
