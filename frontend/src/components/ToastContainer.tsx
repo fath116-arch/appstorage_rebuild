@@ -21,7 +21,7 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto p-3 rounded-lg shadow-lg border flex items-start gap-2.5 text-xs animate-in slide-in-from-bottom-5 duration-200 ${
+            className={`pointer-events-auto p-3 rounded-[0.75rem] shadow-lg border flex items-start gap-2.5 text-xs animate-in slide-in-from-bottom-5 duration-200 ${
               isSuccess
                 ? 'bg-slate-900 text-white border-slate-800'
                 : isError

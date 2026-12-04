@@ -178,11 +178,11 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 max-w-5xl w-full p-6 shadow-2xl space-y-5 max-h-[92vh] flex flex-col">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-5xl w-full p-5 shadow-2xl space-y-5 max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-800 pb-3.5 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-lg">
+            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-[0.75rem]">
               <FileSpreadsheet className="w-6 h-6" />
             </div>
             <div>
@@ -207,10 +207,10 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
           {/* Step 1: Unduh Template */}
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="p-3.5 rounded-[0.75rem] bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-emerald-600 text-white font-mono text-[11px] font-bold">
+                <span className="inline-flex items-center justify-center w-5 h-5 rounded-[0.25rem] bg-emerald-600 text-white font-mono text-[11px] font-bold">
                   1
                 </span>
                 <span>Unduh Template Resmi Terlebih Dahulu</span>
@@ -232,16 +232,16 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
           </div>
 
           {/* Step 2: Pilih Sumber & Mode Konflik */}
-          <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-3.5 rounded-[0.75rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-slate-900 dark:bg-emerald-600 text-white font-mono text-[11px] font-bold">
+                <span className="inline-flex items-center justify-center w-5 h-5 rounded-[0.25rem] bg-slate-900 dark:bg-emerald-600 text-white font-mono text-[11px] font-bold">
                   2
                 </span>
                 <span>Pilih Sumber Data &amp; Aturan Data Ganda</span>
               </div>
 
-              <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1 gap-1 self-start sm:self-auto">
+              <div className="inline-flex rounded-full bg-slate-100 dark:bg-slate-800 p-1 gap-1 self-start sm:self-auto">
                 <button
                   type="button"
                   onClick={() => {
@@ -278,7 +278,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
             </div>
 
             {sourceType === 'file' ? (
-              <div className="p-4 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-3 rounded-[0.25rem] border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="font-semibold text-slate-800 dark:text-slate-200">
                     {selectedFile ? selectedFile.name : 'Pilih file Excel (.xlsx) atau CSV (.csv)'}
@@ -377,7 +377,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
           </div>
 
           {errorMsg && (
-            <div className="p-3.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 flex items-start gap-2 font-medium">
+            <div className="p-3.5 rounded-[0.75rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 flex items-start gap-2 font-medium">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
@@ -387,33 +387,33 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
           {previewData && (
             <div className="space-y-3">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                <div className="p-3 rounded-[0.75rem] bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
                   <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Baris</span>
                   <span className="text-base font-bold text-slate-900 dark:text-white font-mono tabular-nums">{previewData.totalRows}</span>
                 </div>
-                <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                <div className="p-3 rounded-[0.75rem] bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
                   <span className="text-[10px] uppercase font-bold text-emerald-700 dark:text-emerald-400 block">Item Baru</span>
                   <span className="text-base font-bold text-emerald-800 dark:text-emerald-300 font-mono tabular-nums">{previewData.newCatalogItems}</span>
                 </div>
-                <div className="p-3 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800">
+                <div className="p-3 rounded-[0.75rem] bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800">
                   <span className="text-[10px] uppercase font-bold text-sky-700 dark:text-sky-400 block">Tambah Stok</span>
                   <span className="text-base font-bold text-sky-800 dark:text-sky-300 font-mono tabular-nums">{previewData.existingCatalogItems}</span>
                 </div>
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                <div className="p-3 rounded-[0.75rem] bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
                   <span className="text-[10px] uppercase font-bold text-slate-500 block">Valid Siap</span>
                   <span className="text-base font-bold text-slate-900 dark:text-white font-mono tabular-nums">{previewData.validRows}</span>
                 </div>
-                <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
+                <div className="p-3 rounded-[0.75rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
                   <span className="text-[10px] uppercase font-bold text-rose-700 dark:text-rose-400 block">Error Baris</span>
                   <span className="text-base font-bold text-rose-700 dark:text-rose-300 font-mono tabular-nums">{previewData.errorRows}</span>
                 </div>
-                <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+                <div className="p-3 rounded-[0.75rem] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
                   <span className="text-[10px] uppercase font-bold text-amber-700 dark:text-amber-400 block">Total Unit Stok</span>
                   <span className="text-base font-bold text-amber-800 dark:text-amber-300 font-mono tabular-nums">+{previewData.totalStockToAdd}</span>
                 </div>
               </div>
 
-              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-[0.75rem] overflow-hidden">
                 <div className="overflow-x-auto max-h-72 overflow-y-auto">
                   <table className="w-full text-left border-collapse">
                     <thead className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold uppercase sticky top-0 z-10">

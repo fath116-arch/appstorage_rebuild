@@ -102,11 +102,11 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
     <div className="space-y-6">
       <form
         onSubmit={handleSave}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-5"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-5"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200">
+            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200">
               <Cloud className="w-5 h-5" />
             </div>
             <div>
@@ -213,7 +213,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
         </div>
 
         {(lastResult || activeInspection?.configured) && (
-          <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs space-y-2">
+          <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs space-y-2">
             <div className="flex items-start gap-2">
               {activeInspection?.validFormat ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />

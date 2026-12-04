@@ -386,10 +386,10 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto transition-colors">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-5 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto transition-colors">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-lg">
+            <div className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-[0.75rem]">
               <QrCode className="w-5 h-5" />
             </div>
             <div>
@@ -470,7 +470,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
             {/* Banner Aturan ID Produk */}
             {currentProduct && (
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-bold text-slate-800 dark:text-slate-200 block">
                     Aturan ID Produk: <code className="text-emerald-600 dark:text-emerald-400">{currentProduct.sumber_id || 'otomatis'}</code>
@@ -491,7 +491,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setInputMode('cable_roll')}
-                      className="px-2.5 py-1 rounded text-[10px] font-bold bg-emerald-600 text-white"
+                      className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600 text-white"
                     >
                       Input Roll Kabel
                     </button>
@@ -501,7 +501,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                         type="button"
                         onClick={() => setInputMode('single_scan')}
                         disabled={currentProduct.sumber_id === 'tanpa_id'}
-                        className={`px-2 py-1 rounded text-[10px] font-bold ${
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
                           inputMode === 'single_scan'
                             ? 'bg-emerald-600 text-white'
                             : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
@@ -514,7 +514,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                         type="button"
                         onClick={() => setInputMode('bulk_auto')}
                         disabled={currentProduct.sumber_id !== 'otomatis'}
-                        className={`px-2 py-1 rounded text-[10px] font-bold ${
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
                           inputMode === 'bulk_auto'
                             ? 'bg-emerald-600 text-white'
                             : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
@@ -527,7 +527,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                         type="button"
                         onClick={() => setInputMode('quantity')}
                         disabled={currentProduct.sumber_id !== 'tanpa_id'}
-                        className={`px-2 py-1 rounded text-[10px] font-bold ${
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
                           inputMode === 'quantity'
                             ? 'bg-emerald-600 text-white'
                             : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
@@ -544,13 +544,13 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
             {/* Mode 1: Scan Beruntun / Manual ID */}
             {inputMode === 'single_scan' && (
               <div className="space-y-3">
-                <div className="p-4 bg-slate-900 text-white rounded-2xl space-y-3 border border-slate-800">
+                <div className="p-3 bg-slate-900 text-white rounded-[0.75rem] space-y-3 border border-slate-800">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold flex items-center gap-1.5 text-xs text-emerald-400">
                       <QrCode className="w-4 h-4" /> Pemindai Barcode / QR Label
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
-                      <label className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg cursor-pointer transition-all flex items-center gap-1.5 shrink-0">
+                      <label className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full cursor-pointer transition-all flex items-center gap-1.5 shrink-0">
                         <Upload className="w-4 h-4" />
                         <span>{isPhotoScanning ? 'Membaca Foto...' : 'Scan dari Foto / Galeri'}</span>
                         <input
@@ -586,17 +586,17 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   </div>
 
                   {cameraErrorNotice && (
-                    <div className="px-4 py-3 rounded-2xl bg-rose-950/90 border border-rose-700 text-rose-200 text-[11px] flex items-start gap-2">
+                    <div className="px-3 py-2.5 rounded-[0.25rem] bg-rose-950/90 border border-rose-700 text-rose-200 text-[11px] flex items-start gap-2">
                       <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                       <div className="flex-1">{cameraErrorNotice}</div>
                     </div>
                   )}
 
                   {isCameraActive && (
-                    <div className="relative aspect-video bg-black rounded-lg overflow-hidden border border-slate-700">
+                    <div className="relative aspect-video bg-black rounded-[0.25rem] overflow-hidden border border-slate-700">
                       <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
                       <div className="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
-                        <div className="w-full max-w-[280px] sm:max-w-xs h-24 sm:h-28 border-2 border-emerald-400 rounded-xl relative overflow-hidden bg-emerald-950/10">
+                        <div className="w-full max-w-[280px] sm:max-w-xs h-24 sm:h-28 border-2 border-emerald-400 rounded-[0.25rem] relative overflow-hidden bg-emerald-950/10">
                           <div className="w-full h-0.5 bg-emerald-400 absolute top-1/2 -translate-y-1/2" />
                         </div>
                       </div>
@@ -634,7 +634,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                 </div>
 
                 {scannedList.length > 0 && (
-                  <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
+                  <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
                         Antrean Input ({scannedList.length} unit)
@@ -652,7 +652,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                       {scannedList.map((sn, idx) => (
                         <span
                           key={idx}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[11px] font-bold text-slate-800 dark:text-slate-200"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[11px] font-bold text-slate-800 dark:text-slate-200"
                         >
                           {sn}
                           <button
@@ -672,7 +672,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
             {/* Mode 2: Bulk Auto N Units */}
             {inputMode === 'bulk_auto' && (
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 space-y-2">
                 <label className="block font-bold text-slate-800 dark:text-slate-200">
                   Jumlah Unit Otomatis Dihasilkan (N Unit)
                 </label>
@@ -694,7 +694,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
             {/* Mode 3: Quantity Non-SN */}
             {inputMode === 'quantity' && (
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 space-y-2">
                 <label className="block font-bold text-slate-800 dark:text-slate-200">
                   Jumlah Unit Masuk (Stok Jumlah)
                 </label>
@@ -713,7 +713,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
             {/* Mode 4: Cable Roll-Meter */}
             {inputMode === 'cable_roll' && (
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
@@ -755,12 +755,12 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                       placeholder="Kosongkan untuk generate otomatis dari prefix, atau ketik SN roll (contoh ROLL-001, ROLL-002)"
                       value={customRollCodes}
                       onChange={(e) => setCustomRollCodes(e.target.value)}
-                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-slate-100 font-mono"
+                      className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[0.25rem] text-slate-900 dark:text-slate-100 font-mono"
                     />
                   </div>
                 )}
 
-                <div className="px-4 py-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between gap-2 text-[11px]">
+                <div className="px-3 py-2.5 rounded-[0.25rem] bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-between gap-2 text-[11px]">
                   <span className="text-slate-700 dark:text-slate-300 font-medium">
                     Estimasi Stok Kabel Masuk
                   </span>

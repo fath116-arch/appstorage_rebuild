@@ -537,11 +537,11 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl overflow-hidden max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-900 text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <div className="w-8 h-8 rounded-[0.75rem] bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
               <ArrowUpRight className="w-5 h-5" />
             </div>
             <div>
@@ -560,16 +560,16 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs overflow-y-auto">
+        <form onSubmit={handleSubmit} className="p-4 space-y-4 text-xs overflow-y-auto">
           {/* Primary Search + Scan Module */}
-          <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+          <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-[1rem] border border-slate-200 dark:border-slate-700 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <QrCode className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Cari Item Tersedia atau Scan SN</span>
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
-                <label className="px-2.5 py-1.5 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-md flex items-center gap-1.5 cursor-pointer">
+                <label className="px-2.5 py-1.5 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{isPhotoScanning ? 'Membaca Foto...' : 'Scan Foto'}</span>
                   <input
@@ -605,7 +605,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             </div>
 
             {isCameraActive && (
-              <div className="relative aspect-video bg-black rounded-lg overflow-hidden border border-slate-700">
+              <div className="relative aspect-video bg-black rounded-[0.25rem] overflow-hidden border border-slate-700">
                 <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
               </div>
             )}
@@ -629,7 +629,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
             {scanFeedback && (
               <div
-                className={`p-2.5 rounded-lg border text-xs flex items-center justify-between gap-2 ${
+                className={`p-2.5 rounded-[0.25rem] border text-xs flex items-center justify-between gap-2 ${
                   scanFeedback.type === 'success'
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
                     : scanFeedback.type === 'error'
@@ -645,7 +645,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             )}
 
             {/* Search results table */}
-            <div className="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950 max-h-44 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+            <div className="border border-slate-200 dark:border-slate-700 rounded-[0.25rem] bg-white dark:bg-slate-950 max-h-44 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
               {searching ? (
                 <div className="p-4 text-center text-slate-500">Mencari item di katalog...</div>
               ) : searchResults.length === 0 ? (
@@ -726,7 +726,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
           {/* Non-SN / TANPA_ID Alternative Selector */}
           {quantityProducts.length > 0 && (
-            <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40 space-y-2.5">
+            <div className="p-3 rounded-[1rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40 space-y-2.5">
               <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <Package className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                 <span>Tambah Item Tanpa SN (Mode Stok Jumlah)</span>
@@ -794,7 +794,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
           {/* Cable Roll-Meter Selector (Roll Utuh vs Meter FIFO) */}
           {cableProducts.length > 0 && (
-            <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40 space-y-2.5">
+            <div className="p-3 rounded-[1rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/40 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                   <Ruler className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -831,11 +831,11 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
                 <div>
                   <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Cara Pengeluaran</label>
-                  <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <div className="grid grid-cols-2 gap-1 p-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                     <button
                       type="button"
                       onClick={() => setCableOutMode('meter_fifo')}
-                      className={`py-1 px-2 rounded text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                      className={`py-1 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
                         cableOutMode === 'meter_fifo'
                           ? 'bg-slate-900 dark:bg-emerald-600 text-white'
                           : 'text-slate-600 dark:text-slate-300'
@@ -846,7 +846,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setCableOutMode('roll_utuh')}
-                      className={`py-1 px-2 rounded text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                      className={`py-1 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap transition-colors ${
                         cableOutMode === 'roll_utuh'
                           ? 'bg-slate-900 dark:bg-emerald-600 text-white'
                           : 'text-slate-600 dark:text-slate-300'
@@ -907,7 +907,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                   {cableOutMode === 'meter_fifo' &&
                     (parseFloat(cableMeters) || 0) >
                       (selectedCableProduct.cable_summary?.total_meter ?? Number(selectedCableProduct.total_stok || 0)) && (
-                      <div className="px-3.5 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                      <div className="px-3.5 py-2.5 rounded-[0.25rem] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                         <span>
                           Panjang melebihi sisa stok saat ini. Transaksi tetap dicatat sebagai defisit (<code className="font-mono">stok_minus = true</code>) &amp; memicu alert koreksi admin.
@@ -920,7 +920,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
           )}
 
           {/* Keranjang Keluar */}
-          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-2">
+          <div className="p-3 rounded-[1rem] border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 tabular-nums">
                 <ShoppingCart className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -942,7 +942,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 Belum ada item di Keranjang Keluar. Pilih item dari pencarian di atas.
               </div>
             ) : (
-              <div className="divide-y divide-slate-200 dark:divide-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-950">
+              <div className="divide-y divide-slate-200 dark:divide-slate-700 border border-slate-200 dark:border-slate-700 rounded-[0.25rem] bg-white dark:bg-slate-950">
                 {cart.map((entry) => (
                   <div key={entry.key} className="p-2.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -960,7 +960,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setCart((prev) => prev.filter((c) => c.key !== entry.key))}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded"
+                      className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-full"
                       title="Hapus dari keranjang"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -1022,7 +1022,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Alasan pengeluaran barang atau detail perbaikan..."
-              className="w-full py-2 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-white"
+              className="w-full py-2 px-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[1rem] text-slate-900 dark:text-white"
             />
           </div>
 

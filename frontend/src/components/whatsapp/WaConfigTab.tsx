@@ -132,7 +132,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
   return (
     <form onSubmit={onSaveConfig} className="space-y-5">
       {/* Saklar Master & Cooldown Strip */}
-      <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 space-y-4">
+      <div className="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-bold text-slate-900 dark:text-white text-sm">
@@ -211,7 +211,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
       </div>
 
       {/* Tiga Jenis Pesan Otomatis */}
-      <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+      <div className="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 space-y-3">
         <h3 className="font-bold text-slate-900 dark:text-white text-sm">
           Kejadian Alert yang Dikirim (Otomatis dari Data Stok)
         </h3>
@@ -220,13 +220,13 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-          <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
+          <label className="flex items-start gap-2.5 p-2.5 rounded-[0.25rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
             <input
               type="checkbox"
               checked={config.alertOnOutOfStock}
               onChange={e => setConfig(prev => ({ ...prev, alertOnOutOfStock: e.target.checked }))}
               disabled={!canEdit}
-              className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              className="mt-0.5 rounded-[0.25rem] border-slate-300 text-emerald-600 focus:ring-emerald-500"
             />
             <div>
               <span className="font-bold text-slate-900 dark:text-white block">🚨 Stok Habis</span>
@@ -234,13 +234,13 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             </div>
           </label>
 
-          <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
+          <label className="flex items-start gap-2.5 p-2.5 rounded-[0.25rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
             <input
               type="checkbox"
               checked={config.alertOnLowStock}
               onChange={e => setConfig(prev => ({ ...prev, alertOnLowStock: e.target.checked }))}
               disabled={!canEdit}
-              className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              className="mt-0.5 rounded-[0.25rem] border-slate-300 text-emerald-600 focus:ring-emerald-500"
             />
             <div>
               <span className="font-bold text-slate-900 dark:text-white block">⚠️ Stok Menipis</span>
@@ -248,13 +248,13 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             </div>
           </label>
 
-          <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
+          <label className="flex items-start gap-2.5 p-2.5 rounded-[0.25rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer">
             <input
               type="checkbox"
               checked={config.alertOnEarlyWarning}
               onChange={e => setConfig(prev => ({ ...prev, alertOnEarlyWarning: e.target.checked }))}
               disabled={!canEdit}
-              className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              className="mt-0.5 rounded-[0.25rem] border-slate-300 text-emerald-600 focus:ring-emerald-500"
             />
             <div>
               <span className="font-bold text-slate-900 dark:text-white block">ℹ️ Peringatan Dini</span>
@@ -302,7 +302,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
       </div>
 
       {/* 4 Slot Penerima WhatsApp dengan Saklar ON/OFF Individual */}
-      <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
+      <div className="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 className="font-bold text-slate-900 dark:text-white text-sm">
@@ -324,7 +324,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             return (
               <div
                 key={slot.slot}
-                className={`p-3 rounded-lg border transition-colors bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center gap-2.5 ${
+                className={`p-3 rounded-[0.25rem] border transition-colors bg-white dark:bg-slate-900 flex flex-col sm:flex-row sm:items-center gap-2.5 ${
                   isSlotOn
                     ? 'border-emerald-200 dark:border-emerald-800/80'
                     : 'border-slate-200 dark:border-slate-700/80 opacity-85'
@@ -388,10 +388,10 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
 
       {/* Developer-Only Dual WhatsApp Gateways (Gateway 1 & Gateway 2 + Mode) */}
       {canManageCredentials && (
-        <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 space-y-4">
+        <div className="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <div className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5">
+              <div className="p-1.5 rounded-[0.25rem] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5">
                 <ServerCog className="w-4 h-4" />
               </div>
               <div>
@@ -431,7 +431,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               return (
                 <div
                   key={gwId}
-                  className={`p-3.5 rounded-xl border bg-white dark:bg-slate-900 space-y-3 transition-colors ${
+                  className={`p-3 rounded-[0.25rem] border bg-white dark:bg-slate-900 space-y-3 transition-colors ${
                     gw.enabled
                       ? 'border-emerald-200 dark:border-emerald-800/80'
                       : 'border-slate-200 dark:border-slate-700/80 opacity-85'

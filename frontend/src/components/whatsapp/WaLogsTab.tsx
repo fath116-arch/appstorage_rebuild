@@ -25,14 +25,14 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
         </div>
         <button
           onClick={onRefreshLogs}
-          className="px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded flex items-center gap-1"
+          className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center gap-1"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Segarkan Log</span>
         </button>
       </div>
 
-      <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+      <div className="border border-slate-200 dark:border-slate-700 rounded-[0.75rem] overflow-hidden">
         <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-300">
             <tr>

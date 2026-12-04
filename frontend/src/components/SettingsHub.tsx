@@ -172,8 +172,8 @@ export const SettingsHub: React.FC = () => {
 
   if (!canAccessSettings) {
     return (
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center space-y-3">
-        <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 text-center space-y-3">
+        <div className="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
           <Lock className="w-6 h-6" />
         </div>
         <h2 className="text-base font-bold text-slate-900 dark:text-white">
@@ -192,7 +192,7 @@ export const SettingsHub: React.FC = () => {
   if (activeSettingsSection) {
     if (!activeCard) {
       return (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-4">
           <button
             type="button"
             onClick={() => setActiveSettingsSection(null)}
@@ -211,7 +211,7 @@ export const SettingsHub: React.FC = () => {
     return (
       <div className="space-y-4">
         {/* Top Workspace Navigation Bar with Back Button */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -310,7 +310,7 @@ export const SettingsHub: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-lg font-bold text-slate-900 dark:text-white font-display">
             Pengaturan Sistem &amp; Operasional
@@ -355,7 +355,7 @@ export const SettingsHub: React.FC = () => {
                       : 'check'
                   )
                 }
-                className="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl p-3.5 transition-colors space-y-1"
+                className="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-3xl p-4 transition-colors space-y-1"
               >
                 <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
                   <span>{chk.label}</span>
@@ -390,11 +390,11 @@ export const SettingsHub: React.FC = () => {
               key={card.id}
               type="button"
               onClick={() => setActiveSettingsSection(card.id)}
-              className="group text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-emerald-600/70 rounded-xl p-5 flex flex-col justify-between gap-4 transition-colors"
+              className="group text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-emerald-600/70 rounded-3xl p-5 flex flex-col justify-between gap-4 transition-colors"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center group-hover:bg-slate-900 group-hover:text-white dark:group-hover:bg-emerald-600 transition-colors">
+                  <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center group-hover:bg-slate-900 group-hover:text-white dark:group-hover:bg-emerald-600 transition-colors">
                     <Icon className="w-5 h-5" />
                   </div>
                   <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">

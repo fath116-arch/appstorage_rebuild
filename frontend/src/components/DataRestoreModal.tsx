@@ -72,14 +72,14 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
 
   const innerContent = (
     <div className={embedded
-      ? 'w-full flex flex-col bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 overflow-hidden text-slate-800 dark:text-slate-200'
-      : 'relative w-full max-w-2xl flex flex-col glass rounded-2xl shadow-2xl border border-slate-200/60 dark:border-slate-800/80 overflow-hidden text-slate-800 dark:text-slate-200'
+      ? 'w-full flex flex-col bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden text-slate-800 dark:text-slate-200'
+      : 'relative w-full max-w-2xl flex flex-col glass rounded-3xl shadow-2xl border border-slate-200/60 dark:border-slate-800/80 overflow-hidden text-slate-800 dark:text-slate-200'
     }>
         
         {/* Header */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-200/60 dark:border-slate-800/80 bg-white/50 dark:bg-slate-900/50">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
+            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-900 dark:bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
               <RotateCcw className="w-5 h-5" />
             </div>
             <div>
@@ -108,9 +108,9 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
         </div>
 
         {/* Body Content */}
-        <div className="p-5 sm:p-6 space-y-5">
+        <div className="p-5 space-y-5">
           {!isAuthorized ? (
-            <div className="p-6 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-300 space-y-3 text-center flex flex-col items-center">
+            <div className="p-5 rounded-[0.75rem] bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-300 space-y-3 text-center flex flex-col items-center">
               <div className="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400">
                 <ShieldAlert className="w-6 h-6" />
               </div>
@@ -124,9 +124,9 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
           ) : (
             <>
               {/* Option 1: Download Server Backup */}
-              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-3">
+              <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-[0.25rem] bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
                     <Download className="w-5 h-5" />
                   </div>
                   <div>
@@ -140,7 +140,7 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
                 <button
                   onClick={handleDownloadBackup}
                   disabled={isLoading}
-                  className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold rounded-xl text-xs flex items-center justify-center gap-2 transition-colors shadow-xs"
+                  className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold rounded-full text-xs flex items-center justify-center gap-2 transition-colors shadow-xs"
                 >
                   <Download className="w-4 h-4" />
                   <span>{isLoading ? 'Menyiapkan File...' : 'Unduh File Backup Terkini'}</span>
@@ -148,7 +148,7 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
               </div>
 
               {/* Option 2: Isolated Data Notice */}
-              <div className="p-4 rounded-xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/20 text-xs text-blue-900 dark:text-blue-300 space-y-2">
+              <div className="p-3.5 rounded-[0.75rem] border border-blue-200 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/20 text-xs text-blue-900 dark:text-blue-300 space-y-2">
                 <div className="flex items-center gap-2 font-bold">
                   <Server className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                   <span>Aturan Pemulihan Server &amp; Hashing PBKDF2</span>
@@ -165,7 +165,7 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
           <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-900 text-white dark:bg-slate-700 text-xs font-semibold hover:bg-slate-800 transition-colors"
+              className="px-4 py-2 rounded-full bg-slate-900 text-white dark:bg-slate-700 text-xs font-semibold hover:bg-slate-800 transition-colors"
             >
               Tutup
             </button>

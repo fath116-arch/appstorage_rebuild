@@ -109,7 +109,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
           {categoryData.map(cat => (
             <div
               key={cat.code}
-              className="ui-inset flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300 px-3 py-2 !rounded-full"
+              className="ui-inset flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300 px-3 py-2"
             >
               <div className="flex items-center gap-2 truncate">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }}></span>

@@ -162,14 +162,14 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
   const innerCard = (
     <div className={embedded
-      ? 'bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 w-full overflow-hidden'
-      : 'bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in-95'
+      ? 'bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full overflow-hidden'
+      : 'bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in-95'
     }>
 
       {/* Header */}
       <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/50 flex items-center justify-center p-1 shadow-xs overflow-hidden shrink-0">
+          <div className="w-10 h-10 rounded-[0.75rem] bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/50 flex items-center justify-center p-1 shadow-xs overflow-hidden shrink-0">
             <img src="/logo.webp" alt="FieldOps IT Logo" className="w-full h-full object-contain" />
           </div>
           <div>
@@ -177,7 +177,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               <h3 className="font-bold text-slate-900 dark:text-white text-base font-display">
                 Manajemen Akun, Peran &amp; Persetujuan
               </h3>
-              <span className="text-[10px] font-mono font-bold bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 px-2 py-0.5 rounded border border-cyan-300 dark:border-cyan-800">
+              <span className="text-[10px] font-mono font-bold bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 px-2.5 py-0.5 rounded-full border border-cyan-300 dark:border-cyan-800">
                 Server RBAC
               </span>
             </div>
@@ -200,7 +200,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
       {/* Inline Confirmation / Reset Password Banner */}
       {pendingAction && (
-        <div className="mx-6 mt-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs space-y-2">
+        <div className="mx-5 mt-4 p-3.5 rounded-[0.75rem] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs space-y-2">
           <div className="font-semibold text-amber-900 dark:text-amber-200">
             {pendingAction.type === 'reject' && `Konfirmasi tolak pendaftaran akun "@${pendingAction.username}"?`}
             {pendingAction.type === 'delete' && `Konfirmasi hapus permanen akun "@${pendingAction.username}"? Tindakan ini tidak dapat dibatalkan.`}
@@ -236,7 +236,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
       {/* Action Notice */}
       {actionNotice && (
-        <div className={`mx-6 mt-4 p-3 rounded-lg text-xs flex items-center gap-2 ${
+        <div className={`mx-5 mt-4 p-3 rounded-[0.75rem] text-xs flex items-center gap-2 ${
           actionNotice.type === 'error'
             ? 'bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400'
             : 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
@@ -250,7 +250,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         {user && (
           <div className="p-4 bg-slate-50 dark:bg-slate-900/40 border-b border-slate-100 dark:border-slate-700/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-sm shrink-0 shadow-sm text-white ${
+              <div className={`w-10 h-10 rounded-[0.75rem] flex items-center justify-center font-extrabold text-sm shrink-0 shadow-sm text-white ${
                 normalizeRole(user.role) === 'developer' ? 'bg-cyan-600' : normalizeRole(user.role) === 'admin' ? 'bg-emerald-600' : 'bg-blue-600'
               }`}>
                 {normalizeRole(user.role) === 'developer' ? <Code2 className="w-5 h-5" /> : user.name.charAt(0)}
@@ -258,10 +258,10 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-slate-900 dark:text-white text-sm">{user.name}</span>
-                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-md font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
                     @{user.username}
                   </span>
-                  <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${
+                  <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${
                     normalizeRole(user.role) === 'developer'
                       ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border-cyan-300 dark:border-cyan-800'
                       : normalizeRole(user.role) === 'admin'
@@ -364,7 +364,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className={embedded ? 'p-6 space-y-6' : 'p-6 max-h-[58vh] overflow-y-auto space-y-6'}>
+        <div className={embedded ? 'p-5 space-y-6' : 'p-5 max-h-[58vh] overflow-y-auto space-y-6'}>
           {activeTab === 'matrix' && (
             <RoleMatrixTab currentUserRole={user?.role} />
           )}

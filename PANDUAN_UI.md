@@ -12,7 +12,7 @@ Agar proses desain ulang aman dan terstruktur, pisahkan dengan tegas dua aspek b
 
 | Aspek yang **Bebas Dirombak** Secara Visual (UI/Layout) | Kontrak Fungsional yang **Wajib Utuh** (Tidak Boleh Hilang) |
 | :--- | :--- |
-| Kerangka navigasi desktop (*Topbar dengan Search Global* atau *Left Collapsible Sidebar + Breadcrumb Topbar*), gaya kartu/tabel, spasi, transisi mikro ($\le 200\text{ ms}$), dan hierarki visual. | **5 Menu Utama** (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting`), **Menu Tools Harian**, **Search Bar Global di Header**, **Menu Tengah `Input` Mobile**, dan **8 Kartu Setting** yang terpetakan ke **`19 FeatureKey`**. |
+| Kerangka navigasi desktop (*Topbar dengan Search Global* atau *Left Collapsible Sidebar + Breadcrumb Topbar*), gaya kartu/tabel, spasi, transisi mikro ($\le 200\text{ ms}$), dan hierarki visual. | **5 Menu Utama** (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting`), **Alat Harian di Dropdown Utama** (`Cetak Label A4`, `Ekspor Excel`, `Akses HP & QR`, `Download ZIP`), **Search Bar Global di Header**, **Menu Tengah `Input` Mobile**, dan **8 Kartu Setting** yang terpetakan ke **`19 FeatureKey`**. |
 | Pembaruan komponen form, drawer, tabel responsif, dan ikonografi fungsional. | Seluruh **alur Kabel Roll (`roll_meter`)**: input multi-roll, potong FIFO cm-presisi, koreksi **1 atau 2+ roll simultan**, panel defisit Dashboard, & pesan WA detail roll. |
 | Pengaturan palet netral terang/gelap dan tipografi display/isi. | **Konfirmasi Keamanan Bertingkat (Tier 0–3)** (`approve`, `delete`, target + re-auth sandi 15 menit), angka **`tabular-nums`**, zona waktu **`WIB`**, ekspor **CWE-1236**, dan isolasi **cetak A4 (`210×296 mm`)**. |
 
@@ -31,12 +31,12 @@ Agar proses desain ulang aman dan terstruktur, pisahkan dengan tegas dua aspek b
    - **Sidebar Kiri (`240px–264px`)**: Logo & nama aplikasi, 5 menu utama (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting`) + indikator jumlah peringatan stok, serta pintasan `Tools` (*Akses HP & QR*, *Ekspor Excel*, *Cetak Label A4*).
    - **Topbar Tipis (1 Baris)**: *Breadcrumb* lokasi aktif (contoh: `Katalog / Produk & Varian`), **Search Bar Global + dropdown hasil cepat lintas menu**, maksimal 1–2 tombol aksi primer di kanan (`whitespace-nowrap shrink-0`), pemilih tema (*Terang / Gelap / Sistem*), serta menu profil akun.
 2. **Opsi B — Single-Row Top Navbar + Global Search Header *(Pola Eksisting v1.3.5)*:**
-   - **Zona Kiri**: Logo + Tombol Dropdown Induk 4 kelompok lipat (*Dashboard*, *Stok & Tas*, *Laporan & Setting*, *Alat & Ekspor*, *Akun & Sesi*).
-   - **Zona Tengah**: 5 tautan menu utama satu baris (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting` — Teknisi melihat 4 menu karena `Setting` disembunyikan) + **Search Bar Global** (*inline* di desktop `md+`, tombol toggle ekspansi di mobile `< md`) yang memfilter tab aktif secara langsung sekaligus menampilkan dropdown hasil cepat lintas menu (*Produk/Varian*, *Storage Box*, *Log Aktifitas Masuk/Keluar*, *Laporan Mingguan*).
-   - **Zona Kanan**: Tombol pasang PWA (bila tersedia), dropdown `Tools`, pemilih tema, dan profil pengguna (**tanpa** badge lokasi kantor ataupun badge database di header maupun footer).
+   - **Zona Kiri**: Logo + Tombol Dropdown Utama berisi daftar datar berurutan dari yang paling sering hingga paling jarang diakses (*Dashboard*, *Katalog*, *Log Aktifitas*, *Checklist Tas*, *Laporan*, *Cetak Label A4*, *Ekspor Excel*, *Akses HP & QR Code*, *Download Source Code*, *Setting*).
+   - **Zona Tengah**: 5 tautan menu utama satu baris (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting` — Teknisi melihat 4 menu karena `Setting` disembunyikan) + **Search Bar Global** (*inline* di desktop `md+`, tombol toggle ekspansi di mobile `< md`) yang memfilter tab aktif secara langsung sekaligus menampilkan dropdown hasil cepat lintas menu (*Produk*, *Storage Box*, *Log Aktifitas Masuk/Keluar*, *Laporan Mingguan*).
+   - **Zona Kanan**: Tombol pasang PWA (bila tersedia) dan dropdown Profil Pengguna khusus akun/tema/keluar (**tanpa** dropdown `Tools` terpisah maupun badge lokasi/database).
 3. **Navigasi Mobile PWA (`< 768px`, Wajib di Kedua Opsi)**:
    - Bilah navigasi bawah tetap (*Bottom Navigation Bar*) menampilkan **5 tombol seimbang** dengan **`Input`** (*Input & Scan*) tepat di **tengah**: **`Dashboard`** · **`Katalog`** · **[`Input`]** · **`Cek Tas`** · **`Laporan`**.
-   - Menu **`Setting`** pada mobile dipindahkan dari bottom bar ke **Dropdown Menu di Header** (*Master Dropdown Aplikasi* di logo kiri atas & *User Profile Dropdown* di kanan atas) agar slot tengah bottom bar fokus untuk tombol cepat **Input & Scan** (`MobileInputScanSheet` — opsi *Input Barang Masuk + Scan SN*, *Catat Barang Keluar + Scan*, dan *Scan Barcode/QR Cari Barang & Box* untuk semua peran).
+   - Menu **`Setting`** pada mobile dipindahkan dari bottom bar ke **Dropdown Utama di Header** (logo kiri atas) agar slot tengah bottom bar fokus untuk tombol cepat **Input & Scan** (`MobileInputScanSheet` — opsi *Input Barang Masuk + Scan SN*, *Catat Barang Keluar + Scan*, dan *Scan Barcode/QR Cari Barang & Box* untuk semua peran).
    - Tinggi total elemen fixed/sticky (header + bottom bar) dijaga **$\le 15\%$ tinggi viewport mobile**, dengan ukuran target sentuh minimal **`44×44 px`**, `padding-bottom` memadai pada `<main>`, dan **bebas dari footer database/kantor**.
 
 ### B. Sistem Warna, Tema Gelap/Terang, Tipografi, & Disiplin Visual
@@ -91,7 +91,7 @@ Setiap aksi berisiko di UI wajib memanggil modal konfirmasi sesuai tingkatan ser
                                         ▼
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │       SHELL NAVIGASI GLOBAL (TOPBAR + SEARCH GLOBAL + MOBILE BOTTOM BAR)     │
-│ [1. Brand & Menu Lipat] ─ [2. 5 Tab Utama] ─ [3. Search Global] ─ [4. Tools] │
+│ [1. Logo & Dropdown Utama] ─ [2. Search & 5 Tab] ─ [3. PWA & Profil Akun]    │
 └────┬────────────┬──────────────┬────────────────────────┬────────────────────┘
      │            │              │                        │
      ▼            ▼              ▼                        ▼
@@ -125,20 +125,21 @@ Mobile Bottom Bar (< md): [Dashboard] [Katalog] [ INPUT (Tengah) ] [Cek Tas] [La
    - **Perilaku Dual-Mode**:
      1. **Filter Langsung Tab Aktif**: Saat pengguna berada di **Katalog** (subtab *Produk*, *Jelajah Kategori*, *Storage Box*, maupun *Kelola* Kartu 01 & 03) atau **Laporan & Aktifitas** (baik Tab **Laporan** maupun Tab **Log Aktifitas**), ketikan di header langsung menyaring tabel/kartu aktif (disertai banner penanda pencarian aktif + tombol `Reset`).
      2. **Dropdown Hasil Cepat Lintas Menu**: Menampilkan hingga 4 grup hasil cepat secara real-time (**Produk & Varian**, **Storage Box**, **Riwayat Masuk / Keluar**, dan **Laporan Mingguan**) — klik hasil otomatis berpindah ke tab & sub-tab/box terkait!
-2. **Dropdown Menu Merek (Kiri Atas)** — berisi kelompok lipat (*collapsible*):
-   - **Dashboard Utama**: Pintasan ke tab `Dashboard`.
-   - **Kelompok Stok & Tas**: `Katalog Inventaris` (+ lencana jumlah alert), `Checklist Isi Tas Kerja`.
-   - **Kelompok Laporan & Setting**: `Laporan Pergerakan Mingguan` *(Tab Laporan)*, `Log Aktifitas Masuk / Keluar` *(Tab Log Aktifitas)*, `Setting Sistem & Pengaturan` *(akses utama Setting pada mode Mobile)*.
-   - **Kelompok Alat & Ekspor**: `Akses HP & QR Code PWA`, `Ekspor Katalog Excel (.xlsx)`, `Cetak Label Batch A4`, `Download Source Code (.ZIP)`.
-   - **Akun & Keamanan Sesi**: Kartu ringkas info akun + tombol `Kelola Akun (Setting)` / `Matriks Hak Akses` + tombol `Keluar (Logout Sesi)`.
-    - **Footer Dropdown**: Pemilih Tema (`Terang`/`Gelap`/`Sistem`), lencana versi aktif (`v1.3.5` -> membuka Modal Status Go-Live), dan tombol `Refresh` sinkronisasi server.
-3. **Menu `Tools` (Kanan Atas — Operasional Harian untuk Semua Peran Terotorisasi)**:
-   - `Akses HP & QR Code`: Membuka Modal QR Code URL lokal/Cloudflare Tunnel untuk akses PWA HP.
-   - `Ekspor Katalog Excel (.xlsx)`: Mengunduh seluruh data barang ke Excel tersanitasi CWE-1236 (izin `reports_export`).
-   - `Cetak Label Batch A4`: Membuka Modal pemilihan label produk/box untuk dicetak pada kertas A4 presisi (`reports_view`).
-4. **Menu Profil Akun (Kanan Atas)**:
-   - Ringkasan nama, departemen, status akun, pemilih tema ringkas, pintasan ke `Setting Sistem & Pengaturan` (bila berizin), `Kelola Akun` / `Matriks Wewenang Akun`, `Ekspor Katalog Excel`, `Download ZIP Project`, dan `Keluar (Logout)` (**tanpa** keterangan database/server di bawah menu).
-5. **Footer Global**:
+2. **Dropdown Utama (Kiri Atas)** — daftar datar satu tingkat tanpa pengelompokan, diurutkan dari yang paling sering hingga paling jarang diakses (sesuai `FeatureKey` peran):
+   1. `Dashboard Utama`
+   2. `Katalog Inventaris` (+ lencana jumlah peringatan stok)
+   3. `Log Aktifitas Masuk / Keluar` *(Tab Log Aktifitas)*
+   4. `Checklist Isi Tas Kerja`
+   5. `Laporan Pergerakan Mingguan` *(Tab Laporan)*
+   6. `Cetak Label Batch A4` (`reports_view`)
+   7. `Ekspor Katalog Excel (.xlsx)` (sanitasi CWE-1236, `reports_export`)
+   8. `Akses HP & QR Code PWA`
+   9. `Download Source Code (.ZIP)`
+   10. `Setting Sistem & Pengaturan` *(akses utama Setting pada mode Mobile & Tablet)*
+   - **Bagian Bawah Dropdown**: Pemilih Tema (`Terang`/`Gelap`/`Sistem`), lencana versi aktif (membuka Modal Status Go-Live), dan tombol `Refresh` sinkronisasi server.
+3. **Dropdown Profil Akun (Kanan Atas)** *(khusus akun & sesi)*:
+   - Ringkasan nama, departemen, peran server, status akun, pemilih tema ringkas, tombol `Kelola Akun (Setting)` / `Matriks Wewenang Akun`, dan `Keluar (Logout)` (**tanpa** menu Tools terpisah maupun keterangan database/server).
+4. **Footer Global**:
    - Identitas **FieldOps IT**, lencana versi `v1.3.5`, tautan `Download Source Code (.ZIP)`, dan zona waktu `WIB (Asia/Jakarta)` (**tanpa** penanda database MariaDB atau label kantor).
 
 ---
@@ -256,7 +257,7 @@ Halaman ini menyatukan pelaporan stok periodik dan log aktivitas keluar/masuk ba
   - **Panel Jam Server (`/api/reports/debug-clock`)**: Memverifikasi sinkronisasi jam server UTC vs tampilan `WIB`.
   - **Panel Editor Kop & Lembar Pengesahan (`Admin` & `Developer`)**: Mengubah Nama Perusahaan, Divisi, Alamat, serta 3 penandatangan (*Dibuat Oleh*, *Diperiksa Oleh*, *Disetujui Oleh*, termasuk saklar *Gunakan nama akun login*) dan menyimpan permanen ke `REPORT_APPROVAL_CONFIG`.
   - **Tabel Rekap Pergerakan Barang**: SKU, Nama Barang, Kategori, Lokasi Box, Stok Awal, Total Masuk, Total Keluar, Stok Akhir, Status (`AMAN`/`MENIPIS`/`HABIS`), seluruh angka memakai `tabular-nums`.
-  - **Tombol Aksi**: `Export Excel (.xlsx)` (ExcelJS dengan sanitasi formula **CWE-1236**), `CSV`, dan `Cetak Laporan` (*PrintReportModal* A4; serta `Cetak Label Batch A4` via menu Tools).
+  - **Tombol Aksi**: `Export Excel (.xlsx)` (ExcelJS dengan sanitasi formula **CWE-1236**), `CSV`, dan `Cetak Laporan` (*PrintReportModal* A4; serta `Cetak Label Batch A4` via Dropdown Utama).
 
 #### Subtab 4.2 — `Log Aktifitas` (`TransactionHistory` — Log Barang Masuk & Keluar)
 - **Feature Key**: `history_view` (lihat), `stock_in_out` (input/output), `history_correct` (koreksi audit).
@@ -279,7 +280,7 @@ Halaman ini menyatukan pelaporan stok periodik dan log aktivitas keluar/masuk ba
 ---
 
 ### 5. Menu Utama: `Setting` (`SettingsHub` — 8 Kartu Inline Penuh)
-*(Pada layar Desktop `xl:` tampil di top navbar; pada layar Mobile `< md` diakses melalui Master Dropdown Menu maupun User Profile Dropdown di header karena slot bottom bar digantikan oleh tombol tengah `Input`.)*
+*(Pada layar Desktop `xl:` tampil di top navbar; pada layar Mobile `< md` diakses melalui Dropdown Utama di logo kiri atas karena slot bottom bar digantikan oleh tombol tengah `Input`.)*
 Halaman Setting tampil sebagai **grid 8 kartu ringkas** di level atas, dan saat diklik membuka **panel kerja penuh inline** dengan bilah navigasi `← Kembali ke Setting / Nama Kartu` (bukan modal bertumpuk):
 
 | No | Nama Kartu Setting | Feature Key & Peran Bawaan | Subtab / Panel & Tombol Aksi Utama |
@@ -327,7 +328,7 @@ Halaman Setting tampil sebagai **grid 8 kartu ringkas** di level atas, dan saat 
 Jika dokumen ini dipakai untuk proyek redesign antarmuka website di masa mendatang, pastikan seluruh poin berikut lulus verifikasi sebelum rilis:
 
 1. **Integritas Shell, Search Global, & Responsivitas**:
-   - [ ] Desktop menampilkan 5 menu utama (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting` untuk Admin/Developer; 4 menu untuk Teknisi) + Search Global + Tools + Profil tanpa scroll horizontal di lebar `1440px`.
+   - [ ] Desktop menampilkan 5 menu utama (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting` untuk Admin/Developer; 4 menu untuk Teknisi) + Search Global + Dropdown Utama + Profil tanpa scroll horizontal di lebar `1440px`.
    - [ ] Navbar bawah mobile (`< md`) menampilkan 5 tombol seimbang (`Dashboard`, `Katalog`, **`Input`** di tengah, `Cek Tas`, `Laporan`), sedangkan `Setting` tetap dapat diakses dari dropdown menu header.
    - [ ] Search Bar Global hanya ada satu di header dan menyaring langsung **Katalog**, Tab **Laporan**, serta Tab **Log Aktifitas** sekaligus menampilkan dropdown hasil cepat lintas menu.
    - [ ] Header & footer desktop/mobile bersih dari penanda database (`MariaDB`) ataupun penanda kantor (`Kantor Pusat ISP`); detail DB hanya ada di **Setting → Database MariaDB & Backup**.

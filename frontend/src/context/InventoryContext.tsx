@@ -58,7 +58,8 @@ interface InventoryContextType {
   bags: ToolBagRecord[];
   lowOrOutCount: number;
   isLoading: boolean;
-  refreshData: (options?: { silent?: boolean }) => Promise<void>;
+  isRefreshingPage: boolean;
+  refreshData: (options?: { silent?: boolean; showSkeleton?: boolean }) => Promise<void>;
   purgeExpiredTrash: () => Promise<void>;
   toasts: ToastMessage[];
   showToast: (message: string, type?: ToastType) => void;
@@ -103,6 +104,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [trashItems, setTrashItems] = useState<TrashEntry[]>([]);
   const [bags, setBags] = useState<ToolBagRecord[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isRefreshingPage, setIsRefreshingPage] = useState<boolean>(false);
 
   const isRefreshingRef = useRef(false);
   const lastSyncedAtRef = useRef<number>(0);
@@ -110,13 +112,17 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const VERSION = APP_VERSION;
 
-  const refreshData = useCallback(async (options?: { silent?: boolean }) => {
+  const refreshData = useCallback(async (options?: { silent?: boolean; showSkeleton?: boolean }) => {
     const silent = Boolean(options?.silent);
+    const showSkeleton = !silent && Boolean(options?.showSkeleton);
     if (silent && isRefreshingRef.current) return;
 
     isRefreshingRef.current = true;
     if (!silent) {
       setIsLoading(true);
+    }
+    if (showSkeleton) {
+      setIsRefreshingPage(true);
     }
     try {
       const canSeeActors = isWarehouseManager(user?.role);
@@ -158,12 +164,15 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!silent) {
         setIsLoading(false);
       }
+      if (showSkeleton) {
+        setIsRefreshingPage(false);
+      }
     }
   }, [showToast, user?.role]);
 
   useEffect(() => {
     if (isAuthenticated) {
-      refreshData();
+      refreshData({ showSkeleton: true });
     } else {
       setProducts([]);
       setJenisList([]);
@@ -256,6 +265,7 @@ export const InventoryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         bags,
         lowOrOutCount,
         isLoading,
+        isRefreshingPage,
         refreshData,
         purgeExpiredTrash,
         toasts,

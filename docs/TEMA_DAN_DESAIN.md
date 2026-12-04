@@ -8,29 +8,33 @@ Dokumen ini memuat spesifikasi sistem desain, token warna CSS di `frontend/src/i
 
 Bagian ini menggantikan butir lama yang bertentangan (mis. `.glass` sebagai *frosted glass*, logo `rounded-xl`, dan GSAP). Palet warna (slate/emerald/amber) dan tata letak halaman **tidak berubah**.
 
-### A. Sistem Kartu & Bentuk
-- **Kartu utama** memakai kelas `.glass` yang kini berupa **kartu putih solid** (`--color-surface-card`) bersudut `--radius-card` (1.75rem) dengan bayangan lembut `--shadow-card`; tanpa blur. Header hanya membulat di sudut bawah (`header.glass`).
-- **Tile di dalam kartu**: `.ui-inset` (`--color-surface-inset`, sudut `--radius-inner` 1.25rem). Area kosong pada bar progres memakai `.ui-stripe` (arsiran diagonal).
-- **Skala radius global** (`@theme` di `index.css`): `md 0.625rem`, `lg 0.875rem`, `xl 1.125rem`, `2xl 1.5rem`, `3xl 2rem` sehingga seluruh `rounded-*` ikut lebih membulat.
-- **Pill**: tab navigasi, tombol aksi, badge status, kolom input/select satu baris (`rounded-full`, padding horizontal `px-4`). Textarea memakai `rounded-2xl`. Modal memakai sudut `1.75rem`.
+### A. Sistem Kartu, Bentuk, & Aturan *Nested Rounded Corners*
+- **Kartu utama** memakai kelas `.glass` yang kini berupa **kartu putih solid** (`--color-surface-card`) bersudut **`--radius-card: 2rem` (`32px`)** dengan bayangan lembut `--shadow-card`; tanpa blur. Header hanya membulat di sudut bawah (`header.glass`).
+- **Aturan *Concentric Nested Rounded Corners* (`r_inner = max(0px, r_outer - padding)`)**:
+  - Token CSS di `index.css` menghitung sudut dalam otomatis melalui `--r-outer`, `--r-pad`, dan `--radius-inner: max(0px, calc(var(--r-outer, 2rem) - var(--r-pad, 1.25rem)))`.
+  - Kelas `.glass` dan `.ui-concentric` otomatis menyelaraskan `--r-pad` mengikuti utilitas padding Tailwind (`p-2`, `p-2.5`, `p-3`, `p-3.5`, `p-4`, `p-5`, `p-6`, `sm:p-5`, `lg:p-6`, dll.).
+  - **Tile & kerangka di dalam kartu**: `.ui-inset` (`--color-surface-inset`) dan `.ui-skeleton-nested` mewarisi `--radius-inner` dari kartu pembungkusnya. Area kosong pada bar progres memakai `.ui-stripe` (arsiran diagonal).
+  - **Modal, Sheet & Dropdown (`rounded-3xl` / `32px`)**: seluruh cangkang modal, bottom sheet, dropdown utama, dropdown pencarian cepat, dan dropdown profil memakai `rounded-3xl` (`2rem`) dengan container/kartu dalam, sub-panel, kotak peringatan, dan skeleton yang diturunkan proporsional sesuai padding pembungkusnya (mis. `p-2` → `1.5rem`, `p-4` → `1rem`, `p-5` → `0.75rem`, `p-6` → `0.5rem`, sub-elemen lapis ke-2 → `0.25rem`).
+- **Skala radius global** (`@theme` di `index.css`): `md 0.625rem`, `lg 0.875rem`, `xl 1.125rem`, `2xl 1.5rem`, `3xl 2rem`.
+- **Pill**: tab navigasi, tombol aksi, badge status, kolom input/select satu baris, serta segmen filter memakai `rounded-full` (dengan `px-4` pada input/select). Textarea di dalam modal/form mengikuti sudut konsentris wadahnya (`rounded-[0.75rem]` / `rounded-[0.5rem]` / `rounded-[0.25rem]`).
 - **Label di atas kolom pill** digeser `padding-left: 1rem` lewat aturan CSS `label:has(+ ... .rounded-full)` agar sejajar dengan teks di dalam kolom.
 - **Checkbox & radio** memakai `accent-color` emerald.
 
 ### B. Komponen Bersama
-- `components/common/CardKit.tsx`: `CardHeader` (label kecil di atas judul), `IconCircle`, `StatusPill`, `SegmentBar` (bar bersegmen).
+- `components/common/CardKit.tsx`: `PageHeroCard` (hero banner terpadu 4 layar utama), `HeroSegmentedTrack` & `HeroSegmentedButton`, `BentoKpiTile` (kartu ringkasan bento konsentris), `CardHeader` (label kecil di atas judul), `IconCircle`, `StatusPill`, `SegmentBar` (bar bersegmen konsentris).
 - `components/common/CountUp.tsx`: angka berhitung (Motion).
-- `components/common/Skeleton.tsx`: `Skeleton` (shimmer), `PageSkeleton`, `AppShellSkeleton`, `ModalSkeleton`.
+- `components/common/Skeleton.tsx`: `Skeleton` (shimmer), `PageSkeleton` (kerangka halaman penuh konsentris), `AppShellSkeleton` (verifikasi sesi pasca-muat ulang), `ModalSkeleton`.
 - `components/common/PageEnter.tsx`: fade + naik tipis saat halaman baru muncul.
 - `components/MobileBottomNav.tsx`: bar navigasi bawah mobile *floating* dengan notch.
 - `hooks/useStaggerIn.ts` dan `utils/pageTransition.ts`.
 
 ### C. Animasi (pustaka `motion`, tanpa GSAP)
-- **Muncul bertahap**: kartu Dashboard, kartu ringkasan Katalog, serta baris/kartu produk (`animate` + `stagger` dari `motion`). Elemen ditandai atribut `data-anim-card`, `data-anim-item`, `data-anim-seg`; kelas `anim-busy` mematikan transisi CSS sementara animasi berjalan.
+- **Muncul bertahap**: kartu Dashboard, ringkasan Katalog, Checklist Tas, dan Laporan & Aktifitas (`animate` + `stagger` dari `motion`). Elemen ditandai atribut `data-anim-card`, `data-anim-item`, `data-anim-seg`; kelas `anim-busy` mematikan transisi CSS sementara animasi berjalan.
 - **Angka KPI** berhitung naik dari nilai sebelumnya.
 - **Transisi tema** dan **pindah halaman**: lingkaran melebar dari tombol yang diklik memakai *View Transitions API* (fallback langsung ganti bila tidak didukung).
 - **Bar navigasi mobile**: satu spring (`useSpring`) menggerakkan lekukan bar dan lingkaran ikon aktif; nama menu hanya tampil pada tab aktif. Slot tengah adalah tombol aksi **Input & Scan**.
-- **Skeleton shimmer** dan **layar pembuka** (di `index.html`, tampil sebelum React dimuat) tetap CSS murni.
-- **Kurangi gerakan**: seluruh animasi dimatikan untuk pengguna dengan `prefers-reduced-motion: reduce`; hanya spinner kecil yang tetap berputar.
+- **Skeleton shimmer** dan **layar pembuka berteks shimmer** (`sp-text-shimmer` pada judul & subjudul di `index.html`, logo statis bersih sebelum React dimuat) tetap CSS murni.
+- **Kurangi gerakan**: seluruh animasi dan kilau teks dimatikan untuk pengguna dengan `prefers-reduced-motion: reduce`; hanya spinner kecil aksi proses yang tetap berputar.
 
 ### D. Daftar Komponen & Animasi
 Daftar lengkap komponen UI dan animasinya (dibagi Desktop/Mobile dan per layar) ada di [`UI_ANIMASI.md`](./UI_ANIMASI.md).
@@ -91,7 +95,7 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
 - **Breakpoints, Global Search, & Navbar Mobile (`v1.3.5`)**:
   - `sm` (640px), `md` (768px), `lg` (1024px), `xl` (1280px).
   - Desktop menampilkan **5 menu utama** (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting` — 4 menu untuk Teknisi) plus **satu Search Bar Global** di header (menggantikan kotak pencarian lokal pada Katalog, Tab Laporan, dan Tab Log Aktifitas).
-  - Mobile (`< 768px`) memindahkan menu **`Setting`** ke dropdown header (*Master Dropdown* & *User Profile Dropdown*) dan menampilkan **bottom navigation bar 5 slot seimbang** dengan tombol cepat **`Input`** tepat di tengah (`Dashboard` · `Katalog` · **`Input`** · `Cek Tas` · `Laporan`), dilengkapi pembungkus tabel `overflow-x-auto`.
+  - Mobile (`< 768px`) memindahkan menu **`Setting`** ke **Dropdown Utama** di logo kiri atas header (sedangkan *User Profile Dropdown* di kanan atas difokuskan khusus untuk akun & sesi) dan menampilkan **bottom navigation bar 5 slot seimbang** dengan tombol cepat **`Input`** tepat di tengah (`Dashboard` · `Katalog` · **`Input`** · `Cek Tas` · `Laporan`), dilengkapi pembungkus tabel `overflow-x-auto`.
 - **Isolasi Cetak A4 (`@media print` & `.print-sheet`)**:
   - Aturan `@page { size: A4 portrait; margin: 0; }` otomatis memaksa warna cetak terang (putih/hitam) dan menyembunyikan navbar, footer, serta kontrol interaktif (`.no-print { display: none !important; }`).
   - Lembar cetak label QR Batch (`BatchLabelPrintModal.tsx`) menggunakan `.print-sheet` berdimensi presisi **`210mm × 296mm`** (`overflow: hidden`) dengan kartu label `190 × 89 mm` agar cetak 1–3 label selalu tepat dalam 1 halaman A4.

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useImperativeHandle, forwardRef } from 'react';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -16,13 +16,11 @@ import {
   WeeklyReportResponse
 } from '../services/activityApi';
 import {
-  Download,
-  Printer,
   TrendingDown,
   TrendingUp,
-  FileSpreadsheet,
+  AlertTriangle,
+  XCircle,
   Clock,
-  RefreshCw,
   SlidersHorizontal,
   Save
 } from 'lucide-react';
@@ -38,6 +36,9 @@ import {
   parseDateSafe
 } from '../utils/timezone';
 import { PrintReportModal } from './reports/PrintReportModal';
+import { Skeleton } from './common/Skeleton';
+import { BentoKpiTile, CardHeader, StatusPill } from './common/CardKit';
+import { useStaggerIn } from '../hooks/useStaggerIn';
 
 interface WeeklyRow {
   rowKey: string;
@@ -55,12 +56,26 @@ interface WeeklyRow {
   lowThreshold: number;
 }
 
-export const WeeklyReport: React.FC = () => {
+export interface WeeklyReportHandle {
+  refresh: () => void;
+  exportExcel: () => void;
+  exportCsv: () => void;
+  openPrint: () => void;
+}
+
+interface WeeklyReportProps {
+  selectedWeek: 'current' | 'previous' | 'all';
+  onMetaChange?: (meta: { periodLabel: string; loadingReport: boolean }) => void;
+}
+
+export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
+  selectedWeek,
+  onMetaChange
+}, ref) => {
   const { user } = useAuth();
   const { products, transactions, globalSearchQuery, setGlobalSearchQuery, showToast } = useInventory();
 
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
-  const [selectedWeek, setSelectedWeek] = useState<'current' | 'previous' | 'all'>('current');
   const [reportData, setReportData] = useState<WeeklyReportResponse | null>(null);
   const [clockInfo, setClockInfo] = useState<DebugClockResponse | null>(null);
   const [loadingReport, setLoadingReport] = useState(false);
@@ -159,6 +174,10 @@ export const WeeklyReport: React.FC = () => {
   }, [selectedWeek]);
 
   const periodLabel = reportData?.reportPeriod?.label || fallbackRange.label;
+
+  useEffect(() => {
+    onMetaChange?.({ periodLabel, loadingReport });
+  }, [periodLabel, loadingReport, onMetaChange]);
 
   const weekTransactions: CanonicalTransactionView[] = useMemo(() => {
     if (reportData?.transactions) return reportData.transactions;
@@ -305,6 +324,13 @@ export const WeeklyReport: React.FC = () => {
     );
   };
 
+  useImperativeHandle(ref, () => ({
+    refresh: () => void loadReportAndClock(selectedWeek),
+    exportExcel: handleExportExcel,
+    exportCsv: handleExportCSV,
+    openPrint: () => setIsPrintModalOpen(true),
+  }));
+
   const browserTz = useMemo(() => {
     try {
       return Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown';
@@ -313,167 +339,107 @@ export const WeeklyReport: React.FC = () => {
     }
   }, []);
 
-  return (
-    <div className="space-y-6">
-      {/* Top Banner and Actions */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium flex-wrap">
-              <span>Laporan Berkala</span>
-              <span aria-hidden="true">·</span>
-              <span>Batas Pekan Senin–Minggu (WIB)</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono text-slate-600 dark:text-slate-300">{periodLabel}</span>
+  const rootRef = useRef<HTMLDivElement>(null);
+  useStaggerIn(rootRef, '[data-anim-card]', [selectedWeek, loadingReport]);
+
+  if (loadingReport) {
+    return (
+      <div className="space-y-5" role="status" aria-live="polite" aria-busy="true">
+        <span className="sr-only">Memuat laporan mingguan...</span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="glass p-5 flex flex-col justify-between gap-4">
+              <Skeleton className="h-3 w-24 !rounded-full" />
+              <div className="ui-inset p-3.5 flex items-center gap-3">
+                <Skeleton className="w-10 h-10 !rounded-full shrink-0" />
+                <Skeleton className="h-7 w-20 ui-skeleton-nested" />
+              </div>
+              <Skeleton className="h-2.5 w-32 !rounded-full" />
             </div>
-            <h1 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-white tracking-tight mt-1">
-              Laporan Stok Mingguan Teknisi IT
-            </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl">
-              Ringkasan pergerakan stok awal, penerimaan, pengeluaran lapangan, dan status varian dari sumber katalog tunggal.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
-            <div className="flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-lg text-xs font-medium">
-              <button
-                onClick={() => setSelectedWeek('current')}
-                className={`px-3 py-1.5 rounded-full transition-colors ${
-                  selectedWeek === 'current'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Pekan Ini
-              </button>
-              <button
-                onClick={() => setSelectedWeek('previous')}
-                className={`px-3 py-1.5 rounded-full transition-colors ${
-                  selectedWeek === 'previous'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Pekan Lalu
-              </button>
-              <button
-                onClick={() => setSelectedWeek('all')}
-                className={`px-3 py-1.5 rounded-full transition-colors ${
-                  selectedWeek === 'all'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Semua
-              </button>
-            </div>
-
-            <button
-              onClick={() => loadReportAndClock(selectedWeek)}
-              disabled={loadingReport}
-              className="p-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors"
-              title="Muat ulang laporan & verifikasi jam server"
-            >
-              <RefreshCw className={`w-4 h-4 ${loadingReport ? 'animate-spin' : ''}`} />
-            </button>
-
-            <button
-              onClick={handleExportExcel}
-              className="px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-2xs"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Export Excel (.xlsx)</span>
-            </button>
-
-            <button
-              onClick={handleExportCSV}
-              className="px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-              <span>CSV</span>
-            </button>
-
-            <button
-              onClick={() => setIsPrintModalOpen(true)}
-              className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs"
-            >
-              <Printer className="w-4 h-4" />
-              <span>Cetak Laporan</span>
-            </button>
-          </div>
+          ))}
         </div>
-
-        {/* Weekly KPI Matrix */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5 pt-4 border-t border-slate-100 dark:border-slate-700 text-xs">
-          <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-100 dark:border-slate-700">
-            <div className="text-slate-500 dark:text-slate-400 font-medium">Barang Keluar (Periode)</div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
-              {totalOutflow}
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
-              <TrendingDown className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
-              <span>{reportData?.summary?.totalOutTxCount ?? weekTransactions.filter(t => t.type === 'OUT').length} transaksi keluar</span>
-            </div>
-          </div>
-
-          <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-100 dark:border-slate-700">
-            <div className="text-slate-500 dark:text-slate-400 font-medium">Barang Masuk (Periode)</div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 mt-0.5">
-              +{totalInflow}
-            </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
-              <TrendingUp className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>{reportData?.summary?.totalInTxCount ?? weekTransactions.filter(t => t.type === 'IN').length} transaksi masuk</span>
-            </div>
-          </div>
-
-          <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-100 dark:border-slate-700">
-            <div className="text-slate-500 dark:text-slate-400 font-medium">Varian Stok Menipis</div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400 mt-0.5">
-              {criticalItems.length}
-            </div>
-            <div className="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5">
-              Perlu pengajuan restock
-            </div>
-          </div>
-
-          <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-100 dark:border-slate-700">
-            <div className="text-slate-500 dark:text-slate-400 font-medium">Varian Kosong / Habis</div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-red-700 dark:text-red-400 mt-0.5">
-              {outOfStockItems.length}
-            </div>
-            <div className="text-[11px] text-red-600 dark:text-red-400 mt-0.5">
-              Prioritas restock mendesak
-            </div>
-          </div>
+        <div className="glass p-5 sm:p-6 space-y-3">
+          <Skeleton className="h-5 w-48 !rounded-full" />
+          <Skeleton className="h-48 w-full ui-skeleton-nested" />
         </div>
       </div>
+    );
+  }
 
-      {/* Temporary Server Clock Verification Panel (UTC vs WIB vs Browser) */}
-      <div className="bg-slate-50 dark:bg-slate-900/70 rounded-xl border border-slate-200 dark:border-slate-700 p-4 text-xs">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
-            <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <span>Verifikasi Jam Server &amp; Zona Waktu Laporan ({APP_TIMEZONE})</span>
-          </div>
-          <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-            TZ Env Server: {clockInfo?.processTzEnv || '-'}
-          </span>
-        </div>
+  return (
+    <div ref={rootRef} className="space-y-5">
+      {/* 4 Bento KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <BentoKpiTile
+          label="Barang Keluar (Periode)"
+          value={totalOutflow}
+          prefix="-"
+          iconTone="dark"
+          icon={<TrendingDown className="w-4 h-4" />}
+          caption={`${reportData?.summary?.totalOutTxCount ?? weekTransactions.filter(t => t.type === 'OUT').length} transaksi keluar`}
+        />
+
+        <BentoKpiTile
+          label="Barang Masuk (Periode)"
+          value={totalInflow}
+          prefix="+"
+          valueClass="text-emerald-600 dark:text-emerald-400"
+          iconTone="emerald"
+          icon={<TrendingUp className="w-4 h-4" />}
+          caption={`${reportData?.summary?.totalInTxCount ?? weekTransactions.filter(t => t.type === 'IN').length} transaksi masuk`}
+        />
+
+        <BentoKpiTile
+          label="Varian Stok Menipis"
+          value={criticalItems.length}
+          valueClass="text-amber-600 dark:text-amber-400"
+          iconTone="amber"
+          icon={<AlertTriangle className="w-4 h-4" />}
+          badge={criticalItems.length > 0 ? <StatusPill tone="amber">Restock</StatusPill> : undefined}
+          caption="Perlu pengajuan restock"
+        />
+
+        <BentoKpiTile
+          label="Varian Kosong / Habis"
+          value={outOfStockItems.length}
+          valueClass="text-rose-600 dark:text-rose-400"
+          iconTone="rose"
+          icon={<XCircle className="w-4 h-4" />}
+          badge={outOfStockItems.length > 0 ? <StatusPill tone="rose">Mendesak</StatusPill> : undefined}
+          caption="Prioritas restock mendesak"
+        />
+      </div>
+
+      {/* Server Clock Verification Panel (UTC vs WIB vs Browser) */}
+      <div data-anim-card className="glass p-5 sm:p-6 space-y-4 text-xs">
+        <CardHeader
+          eyebrow="Sinkronisasi Zona Waktu"
+          title={
+            <span className="inline-flex items-center gap-2">
+              <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <span>Verifikasi Jam Server &amp; Zona Waktu Laporan ({APP_TIMEZONE})</span>
+            </span>
+          }
+          right={
+            <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              TZ Env Server: {clockInfo?.processTzEnv || '-'}
+            </span>
+          }
+        />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-[11px]">
-          <div className="p-2.5 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="ui-inset p-3.5">
             <div className="text-slate-400 dark:text-slate-500 font-sans">Waktu Server (UTC Penyimpanan):</div>
             <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
               {clockInfo?.serverUtcIso || new Date().toISOString()}
             </div>
           </div>
-          <div className="p-2.5 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="ui-inset p-3.5">
             <div className="text-slate-400 dark:text-slate-500 font-sans">Waktu Server (WIB Tampilan):</div>
             <div className="font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 tabular-nums">
               {clockInfo?.serverWibFormatted || formatWibDateTime(new Date())}
             </div>
           </div>
-          <div className="p-2.5 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="ui-inset p-3.5">
             <div className="text-slate-400 dark:text-slate-500 font-sans">Browser Lokal ({browserTz}) -&gt; WIB:</div>
             <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
               {formatWibDateTime(new Date())}
@@ -484,40 +450,39 @@ export const WeeklyReport: React.FC = () => {
 
       {/* Top Consumed Items Panel */}
       {topConsumedItems.length > 0 && (
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                5 Varian Paling Banyak Keluar ({periodLabel})
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Peringkat varian dengan volume keluar tertinggi oleh teknisi.
-              </p>
-            </div>
-            <span className="text-xs text-slate-400 dark:text-slate-500 font-mono">High Demand</span>
-          </div>
+        <div data-anim-card className="glass p-5 sm:p-6 space-y-4">
+          <CardHeader
+            eyebrow="Permintaan Tertinggi"
+            title={`5 Varian Paling Banyak Keluar (${periodLabel})`}
+            subtitle="Peringkat varian dengan volume keluar tertinggi oleh teknisi."
+            right={<span className="text-xs text-slate-400 dark:text-slate-500 font-mono">High Demand</span>}
+          />
 
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-3 pt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {topConsumedItems.map((top, idx) => (
               <div
                 key={top.rowKey}
-                className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-200/80 dark:border-slate-700/80 text-xs"
+                className="ui-inset p-3.5 text-xs flex flex-col justify-between gap-2"
               >
-                <div className="flex items-center justify-between text-slate-400 dark:text-slate-500 mb-1">
-                  <span className="font-mono text-[11px] font-bold">#0{idx + 1}</span>
-                  <span className="text-[10px] uppercase font-mono">{top.categoryName.split(' ')[0]}</span>
+                <div>
+                  <div className="flex items-center justify-between text-slate-400 dark:text-slate-500 mb-1">
+                    <span className="font-mono text-[11px] font-bold">#0{idx + 1}</span>
+                    <span className="text-[10px] uppercase font-mono">{top.categoryName.split(' ')[0]}</span>
+                  </div>
+                  <div className="font-semibold text-slate-900 dark:text-slate-100 truncate" title={top.name}>
+                    {top.name}
+                  </div>
                 </div>
-                <div className="font-semibold text-slate-900 dark:text-slate-100 truncate" title={top.name}>
-                  {top.name}
-                </div>
-                <div className="mt-2 flex items-baseline justify-between pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
-                  <span className="text-slate-500 dark:text-slate-400 text-[11px]">Keluar:</span>
-                  <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
-                    {top.totalOut} {top.unit}
-                  </span>
-                </div>
-                <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 text-right font-mono tabular-nums">
-                  Sisa: {top.endStock} {top.unit}
+                <div>
+                  <div className="flex items-baseline justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
+                    <span className="text-slate-500 dark:text-slate-400 text-[11px]">Keluar:</span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                      {top.totalOut} {top.unit}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 text-right font-mono tabular-nums">
+                    Sisa: {top.endStock} {top.unit}
+                  </div>
                 </div>
               </div>
             ))}
@@ -526,32 +491,31 @@ export const WeeklyReport: React.FC = () => {
       )}
 
       {/* Comprehensive Movement Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-xs">
-        <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Matriks Pergerakan Stok Produk Mingguan
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Komparasi estimasi stok awal vs mutasi masuk/keluar vs stok fisik tersedia akhir.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {globalSearchQuery.trim() !== '' && (
-              <button
-                type="button"
-                onClick={() => setGlobalSearchQuery('')}
-                className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
-              >
-                Reset filter &ldquo;{globalSearchQuery}&rdquo;
-              </button>
-            )}
-            <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-              {globalSearchQuery.trim() !== ''
-                ? `${filteredWeeklyStats.length} dari ${itemWeeklyStats.length} produk`
-                : `Total ${itemWeeklyStats.length} produk aktif`}
-            </span>
-          </div>
+      <div data-anim-card className="glass overflow-hidden">
+        <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-700">
+          <CardHeader
+            eyebrow="Rekapitulasi Pergerakan"
+            title="Matriks Pergerakan Stok Produk Mingguan"
+            subtitle="Komparasi estimasi stok awal vs mutasi masuk/keluar vs stok fisik tersedia akhir."
+            right={
+              <div className="flex items-center gap-2 flex-wrap">
+                {globalSearchQuery.trim() !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => setGlobalSearchQuery('')}
+                    className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
+                  >
+                    Reset filter &ldquo;{globalSearchQuery}&rdquo;
+                  </button>
+                )}
+                <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                  {globalSearchQuery.trim() !== ''
+                    ? `${filteredWeeklyStats.length} dari ${itemWeeklyStats.length} produk`
+                    : `Total ${itemWeeklyStats.length} produk aktif`}
+                </span>
+              </div>
+            }
+          />
         </div>
 
         <div className="overflow-x-auto">
@@ -655,7 +619,7 @@ export const WeeklyReport: React.FC = () => {
         </div>
 
         {/* Printable & On-Screen Formal Approval Block */}
-        <div className="p-6 border-t border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 space-y-5">
+        <div className="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
             <div className="font-mono space-y-0.5">
               <div className="font-bold text-slate-700 dark:text-slate-200">
@@ -669,7 +633,7 @@ export const WeeklyReport: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsEditingApproval((v) => !v)}
-              className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1.5 self-start sm:self-center shrink-0"
+              className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1.5 self-start sm:self-center shrink-0"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>{isEditingApproval ? 'Tutup Pengaturan Pengesahan' : 'Sesuaikan Kop & Penandatangan'}</span>
@@ -677,7 +641,7 @@ export const WeeklyReport: React.FC = () => {
           </div>
 
           {isEditingApproval && (
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-4 text-xs">
+            <div className="ui-inset p-4 space-y-4 text-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white">
@@ -709,7 +673,7 @@ export const WeeklyReport: React.FC = () => {
                     type="text"
                     value={approvalConfig.companyName}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, companyName: e.target.value }))}
-                    className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
@@ -720,7 +684,7 @@ export const WeeklyReport: React.FC = () => {
                     type="text"
                     value={approvalConfig.divisionName}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, divisionName: e.target.value }))}
-                    className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
@@ -731,7 +695,7 @@ export const WeeklyReport: React.FC = () => {
                     type="text"
                     value={approvalConfig.companyAddress}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, companyAddress: e.target.value }))}
-                    className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                    className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
@@ -742,7 +706,7 @@ export const WeeklyReport: React.FC = () => {
                   return (
                     <div
                       key={idx}
-                      className="p-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-2"
+                      className="p-3 rounded-[0.5rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 space-y-2"
                     >
                       <div className="font-mono text-[11px] font-bold text-slate-600 dark:text-slate-300">
                         Penandatangan {idx + 1}
@@ -755,7 +719,7 @@ export const WeeklyReport: React.FC = () => {
                           type="text"
                           value={signer.roleLabel}
                           onChange={(e) => handleSignerChange(slotIdx, { roleLabel: e.target.value })}
-                          className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                         />
                       </div>
                       <div>
@@ -768,7 +732,7 @@ export const WeeklyReport: React.FC = () => {
                           disabled={signer.useCurrentUser}
                           onChange={(e) => handleSignerChange(slotIdx, { name: e.target.value })}
                           placeholder={signer.useCurrentUser ? (user?.name || 'Mengikuti akun login') : 'Nama lengkap...'}
-                          className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100 disabled:opacity-60"
+                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100 disabled:opacity-60"
                         />
                       </div>
                       <div>
@@ -779,7 +743,7 @@ export const WeeklyReport: React.FC = () => {
                           type="text"
                           value={signer.title}
                           onChange={(e) => handleSignerChange(slotIdx, { title: e.target.value })}
-                          className="w-full px-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
+                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-full text-slate-900 dark:text-slate-100"
                         />
                       </div>
                       <label className="flex items-center gap-2 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
@@ -798,7 +762,7 @@ export const WeeklyReport: React.FC = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 text-center text-xs text-slate-700 dark:text-slate-300">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center text-xs text-slate-700 dark:text-slate-300">
             {approvalConfig.signers.map((signer, idx) => {
               const resolvedName = signer.useCurrentUser
                 ? (user?.name || signer.name)
@@ -806,7 +770,7 @@ export const WeeklyReport: React.FC = () => {
               return (
                 <div
                   key={idx}
-                  className="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs"
+                  className="ui-inset p-4"
                 >
                   <p className="font-semibold text-slate-800 dark:text-slate-200">
                     {idx + 1}. {signer.roleLabel}:
@@ -850,4 +814,6 @@ export const WeeklyReport: React.FC = () => {
       />
     </div>
   );
-};
+});
+
+WeeklyReport.displayName = 'WeeklyReport';

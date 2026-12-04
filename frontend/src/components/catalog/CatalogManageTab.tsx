@@ -321,7 +321,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       <section className="glass p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start gap-2.5">
-            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
+            <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
               <Tag className="w-4 h-4" />
             </div>
             <div>
@@ -339,7 +339,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
             {globalSearchQuery.trim() !== '' && (
-              <div className="flex items-center justify-between gap-2 px-3 py-2 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-lg text-emerald-800 dark:text-emerald-300 flex-1">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-[0.75rem] text-emerald-800 dark:text-emerald-300 flex-1">
                 <span>
                   Pencarian aktif: <strong className="font-semibold">&ldquo;{globalSearchQuery}&rdquo;</strong>
                 </span>
@@ -445,7 +445,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             Tidak ada produk yang cocok dengan filter.
           </div>
         ) : prodDisplay.displayMode === 'table' ? (
-          <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
+          <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-[0.75rem]">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
                 <tr>
@@ -537,7 +537,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               return (
                 <div
                   key={prod.id}
-                  className={`p-3.5 rounded-lg border text-xs space-y-2.5 transition-colors ${
+                  className={`p-3.5 rounded-[0.75rem] border text-xs space-y-2.5 transition-colors ${
                     isProdChecked
                       ? 'border-emerald-500/70 bg-emerald-50/30 dark:bg-emerald-950/20'
                       : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40'
@@ -693,7 +693,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       <section className="glass p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start gap-2.5">
-            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
+            <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
               <Folder className="w-4 h-4" />
             </div>
             <div>
@@ -761,11 +761,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             </div>
 
             {categories.length === 0 ? (
-              <div className="p-6 text-center text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-lg">
+              <div className="p-6 text-center text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-[0.75rem]">
                 Belum ada kategori.
               </div>
             ) : catDisplay.displayMode === 'table' ? (
-              <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
+              <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-[0.75rem]">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
                     <tr>
@@ -852,7 +852,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         setActiveMemberCategoryId(cat.id);
                         setSelectedToAssignProdIds([]);
                       }}
-                      className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                      className={`p-3 rounded-[0.75rem] border cursor-pointer transition-colors ${
                         isFocused
                           ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40'
                           : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
@@ -903,7 +903,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 })}
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-[0.75rem] overflow-hidden">
                 {catPagination.pagedItems.map((cat) => {
                   const isCatSelected = selectedCategoryIds.includes(cat.id);
                   const isFocused = activeMemberCategory?.id === cat.id;
@@ -1002,11 +1002,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     Produk yang saat ini ada di kategori ini:
                   </div>
                   {productsInsideActiveCategory.length === 0 ? (
-                    <div className="p-4 rounded-lg border border-dashed border-slate-200 dark:border-slate-800 text-center text-slate-400">
+                    <div className="p-4 rounded-[0.75rem] border border-dashed border-slate-200 dark:border-slate-800 text-center text-slate-400">
                       Kategori &quot;{activeMemberCategory.nama}&quot; belum memiliki produk. Pilih produk di bawah untuk memasukkannya.
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg max-h-48 overflow-y-auto">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-[0.75rem] max-h-48 overflow-y-auto">
                       {productsInsideActiveCategory.map((p) => (
                         <div key={p.id} className="px-3 py-2 flex items-center justify-between gap-2">
                           <div className="min-w-0">
@@ -1071,7 +1071,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       Tidak ada produk lain yang tersedia untuk dipindahkan.
                     </div>
                   ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg max-h-56 overflow-y-auto">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-[0.75rem] max-h-56 overflow-y-auto">
                       {productsOutsideActiveCategory.map((p) => {
                         const isPicked = selectedToAssignProdIds.includes(p.id);
                         return (
@@ -1125,7 +1125,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       <section className="glass p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start gap-2.5">
-            <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
+            <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
               <BoxIcon className="w-4 h-4" />
             </div>
             <div>
@@ -1191,7 +1191,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             {boxesList.length === 0 ? 'Belum ada Storage Box terdaftar.' : 'Tidak ada box yang cocok dengan pencarian.'}
           </div>
         ) : boxDisplay.displayMode === 'table' ? (
-          <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg">
+          <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-[0.75rem]">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
                 <tr>
@@ -1262,7 +1262,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               return (
                 <div
                   key={box.id}
-                  className={`p-3.5 rounded-lg border flex flex-col justify-between gap-2.5 ${
+                  className={`p-3.5 rounded-[0.75rem] border flex flex-col justify-between gap-2.5 ${
                     isSelected
                       ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30'
                       : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/40'
@@ -1388,7 +1388,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* ===================================================================== */}
       <section className="glass p-5 space-y-4">
         <div className="flex items-start gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
-          <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
+          <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shrink-0">
             <Settings className="w-4 h-4" />
           </div>
           <div>

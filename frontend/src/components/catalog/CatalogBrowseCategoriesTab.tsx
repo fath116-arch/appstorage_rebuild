@@ -348,11 +348,11 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       setSelectedCategoryId(cat.id);
                     }
                   }}
-                  className="p-4 rounded-xl text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 transition-all flex flex-col justify-between group cursor-pointer"
+                  className="p-4 rounded-3xl text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600 transition-all flex flex-col justify-between group cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 group-hover:bg-slate-200 dark:group-hover:bg-slate-700 transition-colors">
+                      <div className="w-9 h-9 rounded-[1rem] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 group-hover:bg-slate-200 dark:group-hover:bg-slate-700 transition-colors">
                         <Folder className="w-4 h-4 text-emerald-500" />
                       </div>
                       <div className="min-w-0">
@@ -416,7 +416,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass p-4 sm:p-5">
             <div>
               <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
                 <span>Kategori</span>
@@ -638,7 +638,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <button
                         type="button"
                         onClick={() => onOpenProductDetail(prod, 'all')}
-                        className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-slate-400 dark:hover:border-slate-600 text-left transition-colors"
+                        className="p-2 rounded-[1rem] border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-slate-400 dark:hover:border-slate-600 text-left transition-colors"
                       >
                         <div className="text-[10px] text-slate-500 dark:text-slate-400">Total</div>
                         <div className="font-mono tabular-nums font-bold text-slate-900 dark:text-white">
@@ -648,7 +648,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <button
                         type="button"
                         onClick={() => onOpenProductDetail(prod, 'normal')}
-                        className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-emerald-500 text-left transition-colors"
+                        className="p-2 rounded-[1rem] border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-emerald-500 text-left transition-colors"
                       >
                         <div className="text-[10px] text-slate-500 dark:text-slate-400">Baru / Normal</div>
                         <div className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
@@ -658,7 +658,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       <button
                         type="button"
                         onClick={() => onOpenProductDetail(prod, 'rusak')}
-                        className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-rose-500 text-left transition-colors"
+                        className="p-2 rounded-[1rem] border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-rose-500 text-left transition-colors"
                       >
                         <div className="text-[10px] text-slate-500 dark:text-slate-400">Rusak</div>
                         <div className="font-mono tabular-nums font-bold text-rose-700 dark:text-rose-400">

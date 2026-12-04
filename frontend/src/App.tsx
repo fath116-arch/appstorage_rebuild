@@ -34,7 +34,7 @@ const BatchLabelPrintModal = lazy(() => import('./components/BatchLabelPrintModa
 const TabLoadingFallback: React.FC = () => <PageSkeleton />;
 
 const AppContent: React.FC = () => {
-  const { activeTab, setActiveTab, openSettingsSection, refreshData, VERSION } = useInventory();
+  const { activeTab, setActiveTab, openSettingsSection, refreshData, isRefreshingPage, VERSION } = useInventory();
   const { isAuthenticated, isLoading } = useAuth();
 
   const [isStockInputOpen, setIsStockInputOpen] = useState(false);
@@ -104,44 +104,48 @@ const AppContent: React.FC = () => {
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 md:pb-6">
-        <PageEnter key={activeTab}>
-        {activeTab === 'dashboard' && (
-          <Dashboard
-            onOpenStockIn={() => handleOpenStockIn()}
-            onOpenStockOut={() => handleOpenStockOut()}
-          />
-        )}
+        {isRefreshingPage ? (
+          <PageSkeleton />
+        ) : (
+          <PageEnter key={activeTab}>
+            {activeTab === 'dashboard' && (
+              <Dashboard
+                onOpenStockIn={() => handleOpenStockIn()}
+                onOpenStockOut={() => handleOpenStockOut()}
+              />
+            )}
 
-        {activeTab === 'catalog' && (
-          <InventoryCatalog
-            onOpenStockIn={() => handleOpenStockIn()}
-            onOpenStockOut={(it) => handleOpenStockOut(it)}
-            onOpenRestore={() => openSettingsSection('database')}
-          />
-        )}
+            {activeTab === 'catalog' && (
+              <InventoryCatalog
+                onOpenStockIn={() => handleOpenStockIn()}
+                onOpenStockOut={(it) => handleOpenStockOut(it)}
+                onOpenRestore={() => openSettingsSection('database')}
+              />
+            )}
 
-        {activeTab === 'checklist' && (
-          <Suspense fallback={<TabLoadingFallback />}>
-            <ChecklistView />
-          </Suspense>
-        )}
+            {activeTab === 'checklist' && (
+              <Suspense fallback={<TabLoadingFallback />}>
+                <ChecklistView />
+              </Suspense>
+            )}
 
-        {activeTab === 'reports-activity' && (
-          <Suspense fallback={<TabLoadingFallback />}>
-            <ReportsAndActivityView
-              onOpenStockIn={() => handleOpenStockIn()}
-              onOpenStockOut={() => handleOpenStockOut()}
-              onPrintTransaction={handlePrintTransaction}
-            />
-          </Suspense>
-        )}
+            {activeTab === 'reports-activity' && (
+              <Suspense fallback={<TabLoadingFallback />}>
+                <ReportsAndActivityView
+                  onOpenStockIn={() => handleOpenStockIn()}
+                  onOpenStockOut={() => handleOpenStockOut()}
+                  onPrintTransaction={handlePrintTransaction}
+                />
+              </Suspense>
+            )}
 
-        {activeTab === 'settings' && (
-          <Suspense fallback={<TabLoadingFallback />}>
-            <SettingsHub />
-          </Suspense>
+            {activeTab === 'settings' && (
+              <Suspense fallback={<TabLoadingFallback />}>
+                <SettingsHub />
+              </Suspense>
+            )}
+          </PageEnter>
         )}
-        </PageEnter>
       </main>
 
       <footer className="no-print border-t border-slate-200/60 dark:border-slate-800/80 glass py-4 pb-28 md:pb-6 mt-12 text-xs text-slate-600 dark:text-slate-400">

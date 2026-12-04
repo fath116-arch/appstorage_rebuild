@@ -13,6 +13,7 @@ import {
   paginateBatch,
   useCatalogDisplayState
 } from './CatalogDisplayControls';
+import { CardHeader } from '../common/CardKit';
 
 interface CatalogBoxesTabProps {
   boxesList: any[];
@@ -55,20 +56,13 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="glass p-4 shadow-xs space-y-3">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <BoxIcon className="w-4 h-4 text-emerald-500" />
-              <span>Pusat Penyimpanan Storage Box</span>
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Setiap box menampung berbagai produk ber-ID maupun stok jumlah non-SN. Buka isi box untuk memindahkan barang atau kelola massal di tab Kelola &amp; Pengaturan.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {canManageCatalog && (
+      <div className="glass p-5 sm:p-6 space-y-3">
+        <CardHeader
+          eyebrow="Lokasi Penyimpanan Gudang"
+          title="Pusat Penyimpanan Storage Box"
+          subtitle="Setiap box menampung berbagai produk ber-ID maupun stok jumlah non-SN. Buka isi box untuk memindahkan barang atau kelola massal di tab Kelola & Pengaturan."
+          right={
+            canManageCatalog ? (
               <button
                 type="button"
                 onClick={onOpenCreateBox}
@@ -77,9 +71,9 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                 <Plus className="w-4 h-4" />
                 <span>Tambah Box Baru</span>
               </button>
-            )}
-          </div>
-        </div>
+            ) : undefined
+          }
+        />
 
         {boxSearch.trim() !== '' && (
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
@@ -235,11 +229,11 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           {boxPagination.pagedItems.map((box: any) => (
             <div
               key={box.id}
-              className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 p-4 shadow-xs transition-all flex flex-col justify-between space-y-3 group"
+              className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 p-4 shadow-xs transition-all flex flex-col justify-between space-y-3 group"
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-lg">
+                  <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-[1rem]">
                     <BoxIcon className="w-5 h-5" />
                   </div>
                   <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">

@@ -46,7 +46,7 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
       </div>
 
       {pendingUsers.length === 0 ? (
-        <div className="p-10 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-700 space-y-2">
+        <div className="p-10 text-center rounded-[0.75rem] border border-dashed border-slate-200 dark:border-slate-700 space-y-2">
           <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
           <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
             Tidak ada permohonan akun yang menunggu persetujuan.
@@ -63,15 +63,15 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
             return (
               <div
                 key={u.id}
-                className="p-4 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/30 dark:bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                className="p-4 rounded-[0.75rem] border border-amber-200 dark:border-amber-900/60 bg-amber-50/30 dark:bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
               >
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <strong className="text-slate-900 dark:text-white font-semibold">{u.name}</strong>
-                    <span className="font-mono text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[11px]">
+                    <span className="font-mono text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 text-[11px]">
                       @{u.username}
                     </span>
-                    <span className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] ${
+                    <span className={`px-2.5 py-0.5 rounded-full font-bold uppercase text-[10px] ${
                       normRole === 'developer'
                         ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300'
                         : normRole === 'admin'
@@ -80,7 +80,7 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
                     }`}>
                       Peran: {getRoleDisplayLabel(u.role)}
                     </span>
-                    <span className="bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200 font-bold px-2 py-0.5 rounded text-[10px]">
+                    <span className="bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200 font-bold px-2.5 py-0.5 rounded-full text-[10px]">
                       Menunggu Persetujuan
                     </span>
                   </div>

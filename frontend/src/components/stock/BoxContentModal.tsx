@@ -308,11 +308,11 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto transition-colors">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto transition-colors">
         {/* Modal Header */}
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-lg">
+            <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-[0.75rem]">
               <BoxIcon className="w-6 h-6" />
             </div>
             <div>
@@ -372,7 +372,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
               );
               return (
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                  <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
                     <div>
                       <span className="font-medium text-slate-600 dark:text-slate-300 block">Item Fisik Ber-ID:</span>
                       {activeCableRolls.length > 0 && (
@@ -383,7 +383,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     </div>
                     <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_items} unit</span>
                   </div>
-                  <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                  <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 flex items-center justify-between">
                     <span className="font-medium text-slate-600 dark:text-slate-300">Stok Jumlah (Non-SN):</span>
                     <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_stok_jumlah} unit</span>
                   </div>
@@ -393,7 +393,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
             {/* Bulk Selection Toolbar for Physical Items */}
             {canMove && data.raw_items.length > 0 && (
-              <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-2.5 rounded-[0.75rem] bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -480,7 +480,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
             {/* Bulk Selection Toolbar for Non-SN (stok_jumlah) */}
             {canManageCatalog && data.raw_stok_jumlah.length > 0 && (
-              <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-2.5 rounded-[0.75rem] bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -519,7 +519,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
             {/* List Grouped Contents by Produk */}
             {Object.keys(data.contents).length === 0 ? (
-              <div className="p-8 text-center border border-dashed border-slate-200 dark:border-slate-800 rounded-lg text-slate-400">
+              <div className="p-8 text-center border border-dashed border-slate-200 dark:border-slate-800 rounded-[0.75rem] text-slate-400">
                 Box ini saat ini masih kosong.
               </div>
             ) : (
@@ -557,7 +557,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     : null;
 
                   return (
-                    <div key={produkNama} className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden bg-slate-50/50 dark:bg-slate-950/40">
+                    <div key={produkNama} className="border border-slate-200 dark:border-slate-800 rounded-[0.75rem] overflow-hidden bg-slate-50/50 dark:bg-slate-950/40">
                       <div className="bg-slate-100 dark:bg-slate-800/80 px-3.5 py-2 font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2">
                           <Tag className="w-3.5 h-3.5 text-emerald-500" />
@@ -583,7 +583,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                         </span>
                       </div>
 
-                      <div className="p-3 space-y-2">
+                      <div className="p-2.5 space-y-2">
                         {/* Items List */}
                         {contentObj.items.length > 0 && (
                           <div className="flex flex-wrap gap-1.5">
@@ -602,7 +602,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                               return (
                                 <div
                                   key={it.id}
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] font-mono ${
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[0.25rem] border text-[11px] font-mono ${
                                     isChecked
                                       ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500'
                                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700'
@@ -618,7 +618,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                         );
                                       }}
                                       aria-label={`Pilih item ${it.kode_id}`}
-                                      className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
+                                      className="h-3.5 w-3.5 rounded-[0.25rem] border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
                                     />
                                   )}
                                   <span className="font-bold text-slate-900 dark:text-white">{it.kode_id}</span>
@@ -630,7 +630,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setEditingConditionItem(it)}
-                                    className={`text-[9px] px-1.5 py-0.5 rounded font-sans font-semibold border ${badgeColor} hover:opacity-80 transition-opacity`}
+                                    className={`text-[9px] px-1.5 py-0.5 rounded-full font-sans font-semibold border ${badgeColor} hover:opacity-80 transition-opacity`}
                                     title={it.catatan_kondisi ? `Kondisi: ${kondisi} (${it.catatan_kondisi}) - Klik untuk ubah` : `Kondisi: ${kondisi} - Klik untuk ubah`}
                                   >
                                     {kondisi}
@@ -687,7 +687,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
                         {/* Stok Jumlah Row (Non-SN) */}
                         {contentObj.stokJumlah > 0 && rawSj && (
-                          <div className={`flex flex-wrap items-center justify-between gap-2 p-2.5 rounded border text-[11px] ${
+                          <div className={`flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-[0.25rem] border text-[11px] ${
                             isSjChecked
                               ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500'
                               : 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-100 dark:border-emerald-900/40'
@@ -705,7 +705,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                     );
                                   }}
                                   aria-label={`Pilih stok non-SN ${produkNama}`}
-                                  className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
+                                  className="h-3.5 w-3.5 rounded-[0.25rem] border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
                                 />
                               )}
                               <span className="font-medium text-emerald-900 dark:text-emerald-300">
@@ -729,7 +729,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                     jumlahAvailable: sjFree
                                   })}
                                   disabled={sjFree <= 0}
-                                  className="px-2 py-1 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 hover:bg-emerald-200 rounded transition-colors flex items-center gap-1 disabled:opacity-50"
+                                  className="px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 hover:bg-emerald-200 rounded-full transition-colors flex items-center gap-1 disabled:opacity-50"
                                 >
                                   <ArrowRightLeft className="w-3 h-3" />
                                   <span>Pindah Box / Produk</span>
@@ -747,7 +747,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                     reservedQty: sjReserved,
                                     freeQty: sjFree
                                   })}
-                                  className="px-2 py-1 text-[10px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 rounded transition-colors flex items-center gap-1"
+                                  className="px-2.5 py-1 text-[10px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 rounded-full transition-colors flex items-center gap-1"
                                 >
                                   <Trash2 className="w-3 h-3" />
                                   <span>Hapus Stok</span>
@@ -765,7 +765,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
             {/* Modal Sub-Dialog Pindah Box / Produk */}
             {movingTarget && (
-              <form onSubmit={handleExecuteMove} className="p-4 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg space-y-3">
+              <form onSubmit={handleExecuteMove} className="p-4 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-[0.75rem] space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-emerald-900 dark:text-emerald-200 text-xs flex items-center gap-1.5">
                     <ArrowRightLeft className="w-4 h-4" />
@@ -862,7 +862,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
             {/* Modal Sub-Dialog Hapus Sebagian/Semua Stok Jumlah Non-SN */}
             {deletingStokTarget && (
-              <form onSubmit={handleConfirmSingleStokDelete} className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg space-y-3">
+              <form onSubmit={handleConfirmSingleStokDelete} className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-[0.75rem] space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-rose-900 dark:text-rose-200 text-xs flex items-center gap-1.5">
                     <Trash2 className="w-4 h-4" />
@@ -909,7 +909,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
             {/* Modal Sub-Dialog Ubah Kondisi Item */}
             {editingConditionItem && (
-              <form onSubmit={handleExecuteUpdateCondition} className="p-4 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg space-y-3">
+              <form onSubmit={handleExecuteUpdateCondition} className="p-4 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[0.75rem] space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                     <Tag className="w-4 h-4 text-emerald-500" />

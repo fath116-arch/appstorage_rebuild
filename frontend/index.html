@@ -41,6 +41,9 @@
             document.documentElement.setAttribute('data-theme', 'light');
             document.documentElement.style.colorScheme = 'light';
           }
+          if (localStorage.getItem('fieldops_has_session') === '1') {
+            document.documentElement.setAttribute('data-skip-splash', '1');
+          }
         } catch (e) {}
       })();
     </script>
@@ -54,45 +57,76 @@
         transition: opacity .45s ease, visibility .45s ease;
       }
       html.dark #app-splash { background: #020617; color: #f8fafc; }
+      html[data-skip-splash="1"] #app-splash { display: none !important; }
       #app-splash.is-hiding { opacity: 0; visibility: hidden; pointer-events: none; }
       #app-splash .sp-logo-wrap { position: relative; width: 88px; height: 88px; }
-      #app-splash .sp-spin {
-        position: absolute; inset: -12px; border-radius: 9999px; box-sizing: border-box;
-        border: 3px solid rgba(16, 185, 129, .16); border-top-color: #10b981;
-        animation: sp-spin 1s linear infinite;
-      }
       #app-splash .sp-logo {
         position: relative; width: 88px; height: 88px; border-radius: 9999px;
         background: #fff; border: 1px solid #e2e8f0; padding: 14px; box-sizing: border-box;
-        box-shadow: 0 10px 30px -12px rgba(15, 23, 42, .25);
+        box-shadow: 0 10px 30px -12px rgba(15, 23, 42, .22);
         display: flex; align-items: center; justify-content: center;
-        animation: sp-pop .6s cubic-bezier(.22, 1, .36, 1) both;
       }
       html.dark #app-splash .sp-logo { border-color: #334155; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .6); }
       #app-splash .sp-logo img { width: 100%; height: 100%; object-fit: contain; }
-      #app-splash .sp-text { text-align: center; animation: sp-rise .6s .15s cubic-bezier(.22, 1, .36, 1) both; }
-      #app-splash .sp-title { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
-      #app-splash .sp-sub { margin-top: 4px; font-size: 12px; color: #64748b; }
-      html.dark #app-splash .sp-sub { color: #94a3b8; }
+      #app-splash .sp-text { text-align: center; }
+      #app-splash .sp-title {
+        font-size: 22px; font-weight: 700; letter-spacing: -.02em;
+        background-image: linear-gradient(110deg, #0f172a 0%, #0f172a 38%, #10b981 50%, #0f172a 62%, #0f172a 100%);
+        background-size: 260% 100%;
+        background-position: 150% 0;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+        animation: sp-text-shimmer 2.2s ease-in-out infinite;
+      }
+      html.dark #app-splash .sp-title {
+        background-image: linear-gradient(110deg, #cbd5e1 0%, #cbd5e1 38%, #ffffff 48%, #6ee7b7 54%, #cbd5e1 62%, #cbd5e1 100%);
+      }
+      #app-splash .sp-sub {
+        margin-top: 4px; font-size: 12px; font-weight: 500;
+        background-image: linear-gradient(110deg, #64748b 0%, #64748b 38%, #059669 50%, #64748b 62%, #64748b 100%);
+        background-size: 260% 100%;
+        background-position: 150% 0;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+        animation: sp-text-shimmer 2.2s .18s ease-in-out infinite;
+      }
+      html.dark #app-splash .sp-sub {
+        background-image: linear-gradient(110deg, #94a3b8 0%, #94a3b8 38%, #f8fafc 49%, #34d399 55%, #94a3b8 62%, #94a3b8 100%);
+      }
       #app-splash .sp-slow {
         display: none; font-size: 12px; color: #64748b; text-align: center; max-width: 280px; line-height: 1.5;
       }
       #app-splash .sp-slow a { color: #059669; font-weight: 600; text-decoration: underline; }
       html.dark #app-splash .sp-slow { color: #94a3b8; }
-      @keyframes sp-spin { to { transform: rotate(360deg); } }
-      @keyframes sp-pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: scale(1); } }
-      @keyframes sp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @keyframes sp-text-shimmer {
+        0% { background-position: 150% 0; }
+        100% { background-position: -150% 0; }
+      }
       @media (prefers-reduced-motion: reduce) {
-        #app-splash *:not(.sp-spin), #app-splash { animation: none !important; transition-duration: .01ms !important; }
-        #app-splash .sp-spin { animation-duration: 2s; }
+        #app-splash *, #app-splash { animation: none !important; transition-duration: .01ms !important; }
+        #app-splash .sp-title {
+          background: none !important; color: #0f172a !important; -webkit-text-fill-color: #0f172a !important;
+        }
+        html.dark #app-splash .sp-title {
+          color: #f8fafc !important; -webkit-text-fill-color: #f8fafc !important;
+        }
+        #app-splash .sp-sub {
+          background: none !important; color: #64748b !important; -webkit-text-fill-color: #64748b !important;
+        }
+        html.dark #app-splash .sp-sub {
+          color: #94a3b8 !important; -webkit-text-fill-color: #94a3b8 !important;
+        }
       }
     </style>
   </head>
   <body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-[100dvh] w-full overflow-x-hidden selection:bg-slate-900 selection:text-white">
     <div id="app-splash" role="status" aria-live="polite" aria-label="Memuat FieldOps IT">
       <div class="sp-logo-wrap">
-        <span class="sp-spin"></span>
-        <div class="sp-logo"><img src="/logo.webp" alt="" /></div>
+        <div class="sp-logo"><img src="/logo.webp" alt="FieldOps IT" /></div>
       </div>
       <div class="sp-text">
         <div class="sp-title">FieldOps IT</div>

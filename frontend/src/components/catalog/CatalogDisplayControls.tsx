@@ -155,7 +155,7 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
       className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
         compact
           ? 'py-2 px-1'
-          : 'bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 shadow-xs'
+          : 'bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 shadow-xs'
       }`}
     >
       <div className="flex flex-wrap items-center gap-2.5">
@@ -264,7 +264,7 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
       className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
         compact
           ? 'pt-2.5 border-t border-slate-100 dark:border-slate-800'
-          : 'bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 shadow-xs'
+          : 'bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 shadow-xs'
       }`}
     >
       <div className="text-slate-500 dark:text-slate-400 tabular-nums">

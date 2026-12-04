@@ -106,8 +106,8 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
   const innerCard = (
     <div 
       className={embedded
-        ? 'bg-white dark:bg-slate-900 rounded-xl w-full border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col transition-colors'
-        : 'bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-2xl w-full border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150 transition-colors'
+        ? 'bg-white dark:bg-slate-900 rounded-3xl w-full border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col transition-colors'
+        : 'bg-white dark:bg-slate-800 rounded-3xl shadow-2xl max-w-2xl w-full border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150 transition-colors'
       }
       role={embedded ? undefined : 'dialog'}
       aria-modal={embedded ? undefined : 'true'}
@@ -116,7 +116,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
       {/* Modal Header */}
       <div className="bg-gradient-to-r from-emerald-600 to-teal-700 dark:from-emerald-800 dark:to-teal-900 px-6 py-4 text-white flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-white backdrop-blur-xs">
+          <div className="w-10 h-10 rounded-[0.75rem] bg-white/15 flex items-center justify-center text-white backdrop-blur-xs">
             <Smartphone className="w-5 h-5 text-emerald-100" />
           </div>
           <div>
@@ -124,7 +124,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
               <h2 id="mobile-modal-title" className="text-lg font-bold">
                 Buka &amp; Uji di HP Pengguna
               </h2>
-              <span className="text-[10px] uppercase font-mono font-bold tracking-wider px-2 py-0.5 rounded bg-emerald-500/30 text-emerald-100 border border-emerald-400/30">
+              <span className="text-[10px] uppercase font-mono font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/30 text-emerald-100 border border-emerald-400/30">
                 PWA Ready
               </span>
             </div>
@@ -136,7 +136,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
         {!embedded && (
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition"
             aria-label="Tutup Modal"
           >
             <X className="w-5 h-5" />
@@ -145,25 +145,25 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
       </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto space-y-6">
+        <div className="p-5 overflow-y-auto space-y-6">
           {/* Top Section: QR Code & Direct Link */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             {/* Left: QR Code Box */}
             <div className="md:col-span-5 flex flex-col items-center">
-              <div className="p-3 bg-white rounded-2xl border-2 border-slate-200 dark:border-slate-700 shadow-md relative group">
+              <div className="p-3 bg-white rounded-[0.75rem] border-2 border-slate-200 dark:border-slate-700 shadow-md relative group">
                 {qrDataUrl ? (
                   <img 
                     src={qrDataUrl} 
                     alt="QR Code Akses HP" 
-                    className="w-48 h-48 rounded-lg object-contain"
+                    className="w-48 h-48 rounded-[0.25rem] object-contain"
                   />
                 ) : (
                   <div className="w-48 h-48 flex items-center justify-center bg-slate-50 dark:bg-slate-900 text-slate-400 dark:text-slate-500 text-xs font-mono">
                     Memuat QR...
                   </div>
                 )}
-                <div className="absolute inset-0 bg-emerald-600/10 opacity-0 group-hover:opacity-100 transition rounded-xl pointer-events-none flex items-center justify-center">
-                  <span className="bg-slate-900/80 text-white text-[11px] px-2 py-1 rounded shadow">
+                <div className="absolute inset-0 bg-emerald-600/10 opacity-0 group-hover:opacity-100 transition rounded-[0.75rem] pointer-events-none flex items-center justify-center">
+                  <span className="bg-slate-900/80 text-white text-[11px] px-2.5 py-1 rounded-full shadow">
                     Scan via Kamera HP
                   </span>
                 </div>
@@ -184,7 +184,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedUrlType('cloud')}
-                    className={`px-3 py-2 rounded-lg border text-left flex items-start gap-2 transition ${
+                    className={`px-3 py-2 rounded-[0.75rem] border text-left flex items-start gap-2 transition ${
                       selectedUrlType === 'cloud'
                         ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300 font-semibold ring-1 ring-emerald-600 dark:ring-emerald-500'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -200,7 +200,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSelectedUrlType('current')}
-                    className={`px-3 py-2 rounded-lg border text-left flex items-start gap-2 transition ${
+                    className={`px-3 py-2 rounded-[0.75rem] border text-left flex items-start gap-2 transition ${
                       selectedUrlType === 'current'
                         ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300 font-semibold ring-1 ring-emerald-600 dark:ring-emerald-500'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -220,7 +220,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                 <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">
                   Link Akses Browser HP:
                 </label>
-                <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg p-2 font-mono text-xs text-slate-800 dark:text-slate-200 break-all select-all">
+                <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[0.75rem] p-2 font-mono text-xs text-slate-800 dark:text-slate-200 break-all select-all">
                   <span className="truncate">{activeTargetUrl}</span>
                 </div>
               </div>
@@ -250,7 +250,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                   href={activeTargetUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs transition"
+                  className="inline-flex items-center justify-center p-2 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs transition"
                   title="Buka di tab baru"
                 >
                   <ExternalLink className="w-4 h-4" />
@@ -268,7 +268,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                 <Sparkles className="w-4 h-4 text-amber-500" />
                 Cara Memasang di Layar Utama HP (Terasa Seperti Aplikasi Native)
               </h3>
-              <div className="flex items-center bg-slate-100 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium">
+              <div className="flex items-center bg-slate-100 dark:bg-slate-900 p-0.5 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-medium">
                 <button
                   onClick={() => setMobileOsTab('android')}
                   className={`px-2.5 py-1 rounded-full transition ${
@@ -293,7 +293,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
             </div>
 
             {mobileOsTab === 'android' ? (
-              <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl p-4 text-xs space-y-2 text-slate-700 dark:text-slate-300">
+              <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] p-4 text-xs space-y-2 text-slate-700 dark:text-slate-300">
                 <div className="flex items-start gap-2.5">
                   <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold flex items-center justify-center shrink-0 text-[11px]">
                     1
@@ -320,7 +320,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl p-4 text-xs space-y-2 text-slate-700 dark:text-slate-300">
+              <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] p-4 text-xs space-y-2 text-slate-700 dark:text-slate-300">
                 <div className="flex items-start gap-2.5">
                   <span className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 font-bold flex items-center justify-center shrink-0 text-[11px]">
                     1
@@ -350,7 +350,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
           </div>
 
           {/* Test Scenarios Checklist for Mobile Field Techs */}
-          <div className="bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/80 rounded-xl p-4">
+          <div className="bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/80 rounded-[0.75rem] p-4">
             <h4 className="text-xs font-bold text-emerald-950 dark:text-emerald-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               Rekomendasi Skenario Uji di HP Teknisi:

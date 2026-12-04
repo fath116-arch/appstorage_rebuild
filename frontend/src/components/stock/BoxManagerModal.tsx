@@ -84,10 +84,10 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 max-w-lg w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto transition-colors">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto transition-colors">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-lg">
+            <div className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-[0.75rem]">
               <BoxIcon className="w-5 h-5" />
             </div>
             <div>
@@ -129,7 +129,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
 
         {/* Form Tambah Box */}
         {isAdding && (
-          <form onSubmit={handleCreateBox} className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3 text-xs animate-in fade-in">
+          <form onSubmit={handleCreateBox} className="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 space-y-3 text-xs animate-in fade-in">
             <span className="font-bold text-slate-800 dark:text-slate-200 block">
               Buat Lokasi Box Baru:
             </span>
@@ -182,7 +182,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             <span>Memuat lokasi Storage Box...</span>
           </div>
         ) : filteredBoxes.length === 0 ? (
-          <div className="p-6 text-center text-slate-400 text-xs border border-dashed rounded-lg">
+          <div className="p-6 text-center text-slate-400 text-xs border border-dashed rounded-[0.75rem]">
             Tidak ada lokasi box ditemukan.
           </div>
         ) : (
@@ -190,10 +190,10 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             {filteredBoxes.map(b => (
               <div
                 key={b.id}
-                className="p-3 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg flex items-center justify-between hover:border-emerald-500 transition-colors"
+                className="p-2.5 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] flex items-center justify-between hover:border-emerald-500 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-slate-100 dark:bg-slate-700 font-mono font-bold text-slate-800 dark:text-slate-200 rounded-md">
+                  <div className="p-2 bg-slate-100 dark:bg-slate-700 font-mono font-bold text-slate-800 dark:text-slate-200 rounded-[0.25rem]">
                     {b.kode}
                   </div>
                   <div>

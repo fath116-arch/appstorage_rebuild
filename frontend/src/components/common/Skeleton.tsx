@@ -28,14 +28,14 @@ export const PageSkeleton: React.FC = () => (
     <div className="space-y-5">
       <SkeletonCard>
         <Skeleton className="h-3 w-40 !rounded-full" />
-        <Skeleton className="h-7 w-2/3 mt-3" />
+        <Skeleton className="h-7 w-2/3 mt-3 ui-skeleton-nested" />
         <Skeleton className="h-3 w-1/2 mt-3 !rounded-full" />
       </SkeletonCard>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <SkeletonCard key={i} className="space-y-4">
             <Skeleton className="h-3 w-24 !rounded-full" />
-            <Skeleton className="h-16 w-full !rounded-[1.25rem]" />
+            <Skeleton className="h-16 w-full ui-skeleton-nested" />
             <Skeleton className="h-3 w-32 !rounded-full" />
           </SkeletonCard>
         ))}
@@ -43,12 +43,12 @@ export const PageSkeleton: React.FC = () => (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <SkeletonCard className="lg:col-span-7">
           <Skeleton className="h-3 w-24 !rounded-full" />
-          <Skeleton className="h-6 w-1/2 mt-3" />
-          <Skeleton className="h-60 w-full mt-5 !rounded-[1.25rem]" />
+          <Skeleton className="h-6 w-1/2 mt-3 ui-skeleton-nested" />
+          <Skeleton className="h-60 w-full mt-5 ui-skeleton-nested" />
         </SkeletonCard>
         <SkeletonCard className="lg:col-span-5 space-y-4">
           <Skeleton className="h-3 w-24 !rounded-full" />
-          <Skeleton className="h-6 w-2/3" />
+          <Skeleton className="h-6 w-2/3 ui-skeleton-nested" />
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="space-y-2">
               <Skeleton className="h-3 w-1/2 !rounded-full" />
@@ -97,13 +97,13 @@ export const ModalSkeleton: React.FC = () => (
       <div className="flex items-center gap-3">
         <Skeleton className="w-10 h-10 !rounded-full" />
         <div className="flex-1 space-y-2">
-          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="h-4 w-1/2 !rounded-full" />
           <Skeleton className="h-3 w-3/4 !rounded-full" />
         </div>
       </div>
       <Skeleton className="h-10 w-full !rounded-full" />
       <Skeleton className="h-10 w-full !rounded-full" />
-      <Skeleton className="h-24 w-full !rounded-[1.25rem]" />
+      <Skeleton className="h-24 w-full ui-skeleton-nested" />
       <div className="flex justify-end gap-2">
         <Skeleton className="h-9 w-24 !rounded-full" />
         <Skeleton className="h-9 w-28 !rounded-full" />

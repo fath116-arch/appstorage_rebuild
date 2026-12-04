@@ -22,6 +22,20 @@ function sanitizeUser(u: UserProfile): UserProfile {
   return { ...u, role: normalizeRole(u.role) };
 }
 
+function syncSessionFlag(authenticated: boolean) {
+  try {
+    if (authenticated) {
+      localStorage.setItem('fieldops_has_session', '1');
+      document.documentElement.setAttribute('data-skip-splash', '1');
+    } else {
+      localStorage.removeItem('fieldops_has_session');
+      document.documentElement.removeAttribute('data-skip-splash');
+    }
+  } catch {
+    // Abaikan bila penyimpanan lokal tidak tersedia
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -30,11 +44,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await api.getMe();
       if (res.success && res.user) {
+        syncSessionFlag(true);
         setUser(sanitizeUser(res.user));
       } else {
+        syncSessionFlag(false);
         setUser(null);
       }
     } catch {
+      syncSessionFlag(false);
       setUser(null);
     }
   }, []);
@@ -46,14 +63,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .then(res => {
         if (isMounted) {
           if (res.success && res.user) {
+            syncSessionFlag(true);
             setUser(sanitizeUser(res.user));
           } else {
+            syncSessionFlag(false);
             setUser(null);
           }
         }
       })
       .catch(() => {
-        if (isMounted) setUser(null);
+        if (isMounted) {
+          syncSessionFlag(false);
+          setUser(null);
+        }
       })
       .finally(() => {
         if (isMounted) setIsLoading(false);
@@ -66,6 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await api.login(username, passwordAttempt);
       if (res.success && res.user) {
+        syncSessionFlag(true);
         setUser(sanitizeUser(res.user));
         return { success: true };
       }
@@ -79,6 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await api.logout();
     } finally {
+      syncSessionFlag(false);
       setUser(null);
     }
   };

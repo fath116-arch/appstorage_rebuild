@@ -24,7 +24,7 @@ export const PWAInstallButton: React.FC = () => {
         {/* Offline Cache Ready Badge */}
         {!isOnline && (
           <span 
-            className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30"
             title="Aplikasi berjalan offline dengan cache lokal Service Worker"
           >
             <WifiOff className="w-3.5 h-3.5" />
@@ -59,7 +59,7 @@ export const PWAInstallButton: React.FC = () => {
       {/* iOS Modal Guide */}
       {showIOSGuide && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-800 rounded-[1.75rem] p-5 max-w-sm w-full border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
+          <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 max-w-sm w-full border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                 <Smartphone className="w-4 h-4 text-blue-500" />
@@ -67,7 +67,7 @@ export const PWAInstallButton: React.FC = () => {
               </h3>
               <button 
                 onClick={() => setShowIOSGuide(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -82,7 +82,7 @@ export const PWAInstallButton: React.FC = () => {
 
             <button
               onClick={() => setShowIOSGuide(false)}
-              className="w-full py-2 bg-slate-900 text-white dark:bg-slate-700 rounded-xl text-xs font-bold"
+              className="w-full py-2 bg-slate-900 text-white dark:bg-slate-700 rounded-full text-xs font-bold"
             >
               Mengerti
             </button>

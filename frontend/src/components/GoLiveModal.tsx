@@ -77,11 +77,11 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-800 rounded-[1.75rem] shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 transition-colors">
+      <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 transition-colors">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-900 text-white">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-[0.75rem] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center">
               <Rocket className="w-5 h-5" />
             </div>
             <div>
@@ -89,7 +89,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                 <h2 className="text-base font-bold">
                   Panduan Peluncuran, Akses Jarak Jauh & Keamanan v{APP_VERSION}
                 </h2>
-                <span className="font-mono text-[10px] font-bold bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 px-2 py-0.5 rounded">
+                <span className="font-mono text-[10px] font-bold bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 px-2 py-0.5 rounded-full">
                   v{APP_VERSION}
                 </span>
               </div>
@@ -170,16 +170,16 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 space-y-4 max-h-[72vh] overflow-y-auto text-xs">
+        <div className="p-5 space-y-4 max-h-[72vh] overflow-y-auto text-xs">
           {/* SECTION 1: CHECKLIST SKENARIO PENGUJIAN */}
           {activeTabSection === 'checklist' && (
             <div className="space-y-3">
-              <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
+              <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
                 Centang setiap skenario setelah tim IT Anda menguji alurnya di smartphone maupun PC.
               </div>
 
               {/* Step 1 */}
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
+              <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
                 <button
                   onClick={() => toggleStep('step-1')}
                   className="mt-0.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
@@ -210,7 +210,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
               </div>
 
               {/* Step 2 */}
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
+              <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
                 <button
                   onClick={() => toggleStep('step-2')}
                   className="mt-0.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
@@ -241,7 +241,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
               </div>
 
               {/* Step 3 */}
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
+              <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
                 <button
                   onClick={() => toggleStep('step-3')}
                   className="mt-0.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
@@ -257,7 +257,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                     <h3 className="font-bold text-slate-900 dark:text-white text-xs">
                       3. Uji Keamanan Akun & Hashing Kata Sandi SHA-256 (Web Crypto)
                     </h3>
-                    <span className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 px-2 py-0.5 rounded">
+                    <span className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/80 px-2.5 py-0.5 rounded-full">
                       SHA-256 Active
                     </span>
                   </div>
@@ -268,7 +268,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
               </div>
 
               {/* Step 4 */}
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
+              <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
                 <button
                   onClick={() => toggleStep('step-4')}
                   className="mt-0.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
@@ -299,7 +299,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
               </div>
 
               {/* Step 5 */}
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
+              <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
                 <button
                   onClick={() => toggleStep('step-5')}
                   className="mt-0.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
@@ -330,7 +330,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
               </div>
 
               {/* Step 6 */}
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
+              <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-600 transition-all flex items-start gap-3">
                 <button
                   onClick={() => toggleStep('step-6')}
                   className="mt-0.5 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
@@ -365,7 +365,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
           {/* SECTION 2: CLOUDFLARE TUNNEL SETUP GUIDE */}
           {activeTabSection === 'cloudflare' && (
             <div className="space-y-4">
-              <div className="p-4 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/80 rounded-xl space-y-2 text-teal-900 dark:text-teal-200">
+              <div className="p-3.5 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/80 rounded-[0.75rem] space-y-2 text-teal-900 dark:text-teal-200">
                 <div className="font-bold text-xs flex items-center gap-2 text-teal-800 dark:text-teal-300">
                   <Globe className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                   <span>Panduan Menyambungkan ke Cloudflare Tunnel (Akses Dimana Saja)</span>
@@ -375,7 +375,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                 </p>
               </div>
 
-              <div className="p-4 bg-slate-900 text-white rounded-xl space-y-3 border border-slate-800">
+              <div className="p-3.5 bg-slate-900 text-white rounded-[0.75rem] space-y-3 border border-slate-800">
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                   <span className="font-bold text-xs text-teal-400 font-mono flex items-center gap-2">
                     <Terminal className="w-4 h-4" />
@@ -387,14 +387,14 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                 <div className="space-y-2 text-[11px]">
                   <div>
                     <span className="text-slate-400 text-[10px] block mb-1">Cara Quick Tunnel (Seketika Tanpa Login Cloudflare):</span>
-                    <pre className="p-3 bg-slate-950 rounded-lg text-emerald-400 font-mono overflow-x-auto border border-slate-800">
+                    <pre className="p-3 bg-slate-950 rounded-[0.25rem] text-emerald-400 font-mono overflow-x-auto border border-slate-800">
 cloudflared tunnel --url http://localhost:3000
                     </pre>
                   </div>
 
                   <div>
                     <span className="text-slate-400 text-[10px] block mb-1">Cara dengan Named Tunnel / Domain Cloudflare yang Sudah Dibuat:</span>
-                    <pre className="p-3 bg-slate-950 rounded-lg text-emerald-400 font-mono overflow-x-auto border border-slate-800">
+                    <pre className="p-3 bg-slate-950 rounded-[0.25rem] text-emerald-400 font-mono overflow-x-auto border border-slate-800">
 # 1. Jalankan tunnel yang sudah ada (ganti NAMA_TUNNEL dengan nama tunnel Anda)
 cloudflared tunnel run NAMA_TUNNEL
 
@@ -405,7 +405,7 @@ cloudflared tunnel run --config /path/to/config.yml
                 </div>
               </div>
 
-              <div className="p-4 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2 text-slate-700 dark:text-slate-300">
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] space-y-2 text-slate-700 dark:text-slate-300">
                 <h4 className="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-2">
                   <Smartphone className="w-4 h-4 text-slate-700 dark:text-slate-300" />
                   <span>Petunjuk Akses di Smartphone Teknisi Lapangan</span>
@@ -423,7 +423,7 @@ cloudflared tunnel run --config /path/to/config.yml
           {/* SECTION 3: DEPLOYMENT & PRODUCTION SETUP GUIDE */}
           {activeTabSection === 'deployment' && (
             <div className="space-y-4">
-              <div className="p-3.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/80 rounded-xl space-y-2 text-blue-900 dark:text-blue-200">
+              <div className="p-3.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/80 rounded-[0.75rem] space-y-2 text-blue-900 dark:text-blue-200">
                 <div className="font-bold text-xs flex items-center gap-1.5 text-blue-800 dark:text-blue-300">
                   <Terminal className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                   <span>Apakah Cara Setup Berubah di Versi 0.2.0?</span>
@@ -435,30 +435,30 @@ cloudflared tunnel run --config /path/to/config.yml
               </div>
 
               {/* Panduan Salin .env & Menjalankan Salinan */}
-              <div className="p-3.5 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 rounded-xl space-y-2 text-amber-900 dark:text-amber-200">
+              <div className="p-3.5 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 rounded-[0.75rem] space-y-2 text-amber-900 dark:text-amber-200">
                 <div className="font-bold text-xs flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
                   <FileText className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span>Panduan Menggunakan File .env & Menjalankan Salinan (Multi-Instance)</span>
                 </div>
                 <div className="space-y-1.5 font-mono text-[11px]">
-                  <div className="p-2 bg-white dark:bg-slate-900 rounded border border-amber-200 dark:border-amber-800/80 text-slate-800 dark:text-slate-200">
+                  <div className="p-2 bg-white dark:bg-slate-900 rounded-[0.25rem] border border-amber-200 dark:border-amber-800/80 text-slate-800 dark:text-slate-200">
                     <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px] block font-semibold mb-0.5">1. Cara menyalin file environment:</span>
                     <code>copy .env.example .env</code> <span className="text-slate-400 dark:text-slate-500 font-sans text-[10px]">(Windows CMD)</span><br />
                     <code>cp .env.example .env</code> <span className="text-slate-400 dark:text-slate-500 font-sans text-[10px]">(macOS / Linux / Git Bash)</span>
                   </div>
-                  <div className="p-2 bg-white dark:bg-slate-900 rounded border border-amber-200 dark:border-amber-800/80 text-slate-800 dark:text-slate-200">
+                  <div className="p-2 bg-white dark:bg-slate-900 rounded-[0.25rem] border border-amber-200 dark:border-amber-800/80 text-slate-800 dark:text-slate-200">
                     <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px] block font-semibold mb-0.5">2. Menjalankan salinan port berbeda (contoh 3001):</span>
                     <code>npm run dev -- --port=3001</code>
                   </div>
                 </div>
               </div>
 
-              <div className="p-3.5 bg-slate-900 text-white rounded-xl space-y-2 border border-slate-800">
+              <div className="p-3.5 bg-slate-900 text-white rounded-[0.75rem] space-y-2 border border-slate-800">
                 <div className="flex items-center gap-2 font-bold text-xs text-emerald-400">
                   <Terminal className="w-4 h-4" />
                   <span>Langkah Lengkap Eksekusi Lokal & Jaringan HP</span>
                 </div>
-                <pre className="p-3 bg-slate-950 rounded-lg text-emerald-400 font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-800">
+                <pre className="p-3 bg-slate-950 rounded-[0.25rem] text-emerald-400 font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-800">
 # 1. Install seluruh dependensi (.npmrc legacy-peer-deps aktif)
 npm install
 
@@ -478,22 +478,22 @@ npm run build
           {/* SECTION 4: CHANGELOG v0.2.2 & RIWAYAT UPDATE */}
           {activeTabSection === 'changelog' && (
             <div className="space-y-4">
-              <div className="p-4 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 rounded-xl space-y-2.5">
+              <div className="p-3.5 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/80 rounded-[0.75rem] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold bg-emerald-600 text-white px-2 py-0.5 rounded">
+                    <span className="font-mono text-xs font-bold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">
                       v0.2.9
                     </span>
                     <span className="font-bold text-emerald-950 dark:text-emerald-200 text-xs">Penyempurnaan Tema Gelap (Dark Mode), Perbaikan Divider & Pop-up Profil</span>
                   </div>
-                  <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded">Rilis v0.2.9</span>
+                  <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2.5 py-0.5 rounded-full">Rilis v0.2.9</span>
                 </div>
                 <p className="text-[11px] text-emerald-900 dark:text-emerald-200 leading-relaxed">
                   Fitur baru dan penyempurnaan visual yang diselesaikan dalam rilis versi 0.2.9:
                 </p>
 
                 <div className="space-y-2 pt-1">
-                  <div className="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-emerald-200/80 dark:border-emerald-800/80">
+                  <div className="p-2.5 bg-white dark:bg-slate-900 rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-800/80">
                     <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                       <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       1. Dark Mode Harmony untuk Master Dropdown & Sub-Dropdown
@@ -503,7 +503,7 @@ npm run build
                     </p>
                   </div>
 
-                  <div className="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-emerald-200/80 dark:border-emerald-800/80">
+                  <div className="p-2.5 bg-white dark:bg-slate-900 rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-800/80">
                     <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                       <UserCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                       2. Dark Mode Pop-up Profil Pengguna & Header Badge
@@ -513,7 +513,7 @@ npm run build
                     </p>
                   </div>
 
-                  <div className="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-emerald-200/80 dark:border-emerald-800/80">
+                  <div className="p-2.5 bg-white dark:bg-slate-900 rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-800/80">
                     <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                       <Smartphone className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                       3. Responsive Smartphone UI & Menu Dropdown Compact Header
@@ -523,7 +523,7 @@ npm run build
                     </p>
                   </div>
 
-                  <div className="p-2.5 bg-white dark:bg-slate-900 rounded-lg border border-emerald-200/80 dark:border-emerald-800/80">
+                  <div className="p-2.5 bg-white dark:bg-slate-900 rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-800/80">
                     <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                       <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       4. Ekspor Data ke Format Excel (.xlsx) & Enkripsi SHA-256
@@ -536,9 +536,9 @@ npm run build
               </div>
 
               {/* Previous versions */}
-              <div className="p-3 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl space-y-1.5 text-slate-600 dark:text-slate-400">
+              <div className="p-3 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] space-y-1.5 text-slate-600 dark:text-slate-400">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 px-2 py-0.5 rounded">
+                  <span className="font-mono text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 px-2.5 py-0.5 rounded-full">
                     v0.1.2
                   </span>
                   <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">Fix npm ERESOLVE, react-is & multi-instance .env</span>
@@ -551,7 +551,7 @@ npm run build
           {activeTabSection === 'architecture' && (
             <div className="space-y-4">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+                <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-700 rounded-[0.75rem] overflow-hidden">
                   <thead className="bg-slate-50 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 font-medium border-b border-slate-200 dark:border-slate-700">
                     <tr>
                       <th className="py-2.5 px-3">Komponen Sistem</th>

@@ -66,11 +66,11 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+            <div className="p-2.5 rounded-[0.75rem] bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
               <Trash2 className="w-5 h-5" />
             </div>
             <div>
@@ -78,7 +78,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
                   Kotak Sampah &amp; Retensi 14 Hari
                 </h2>
-                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums">
+                <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums">
                   {trashItems.length} entri
                 </span>
               </div>
@@ -134,7 +134,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+            <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-[1rem] overflow-hidden">
               {filtered.map(({ entry, label }) => (
                 <div
                   key={entry.id}
@@ -142,7 +142,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono font-bold uppercase text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                      <span className="font-mono font-bold uppercase text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                         {entry.jenis_objek}
                       </span>
                       <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
@@ -163,7 +163,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
                   </div>
 
                   <div className="shrink-0 flex flex-col items-end gap-1">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                       <Clock className="w-3 h-3" />
                       {typeof entry.sisa_hari === 'number' ? `${entry.sisa_hari} hari tersisa` : entry.status}
                     </span>

@@ -69,10 +69,10 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
       </div>
 
       <div
-        className={`grid grid-cols-3 gap-1 p-1 font-medium ${
+        className={`grid grid-cols-3 gap-1 p-1 font-medium rounded-[1.25rem] ${
           isCompact
-            ? 'bg-slate-200/70 dark:bg-slate-950 rounded-lg text-[11px]'
-            : 'bg-slate-200/80 dark:bg-slate-950 rounded-xl text-xs'
+            ? 'bg-slate-200/70 dark:bg-slate-950 text-[11px]'
+            : 'bg-slate-200/80 dark:bg-slate-950 text-xs'
         }`}
       >
         {THEME_OPTIONS.map((opt) => {
@@ -87,8 +87,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
                 setThemeMode(opt.id, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
               }}
               title={isCompact ? undefined : opt.title}
-              className={`flex items-center justify-center transition-all ${
-                isCompact ? 'py-0.5 px-1.5 rounded gap-1' : 'py-1 px-2 rounded-full gap-1.5'
+              className={`flex items-center justify-center transition-all rounded-[1rem] ${
+                isCompact ? 'py-1 px-1.5 gap-1' : 'py-1 px-2 gap-1.5'
               } ${
                 isActive
                   ? isCompact

@@ -296,9 +296,9 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-5xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 shrink-0">
           <div>
             <div className="flex items-center gap-2">
               <Ruler className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
@@ -333,26 +333,26 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
         </div>
 
         {/* Summary Metric Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-6 py-3.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 shrink-0">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-5 py-3.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 shrink-0">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[0.75rem] p-3">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Panjang Tersedia</div>
             <div className="text-lg font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums mt-0.5">
               {summary ? `${summary.total_meter.toLocaleString('id-ID')} m` : '—'}
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[0.75rem] p-3">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Roll Utuh</div>
             <div className="text-lg font-bold text-emerald-700 dark:text-emerald-400 font-mono tabular-nums mt-0.5">
               {summary ? `${summary.roll_utuh} roll` : '—'}
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[0.75rem] p-3">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Roll Terbuka (Aktif)</div>
             <div className="text-lg font-bold text-amber-700 dark:text-amber-400 font-mono tabular-nums mt-0.5">
               {summary ? `${summary.roll_terbuka} roll` : '—'}
             </div>
           </div>
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[0.75rem] p-3">
             <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Roll Habis</div>
             <div className="text-lg font-bold text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
               {summary ? `${summary.roll_habis} roll` : '—'}
@@ -411,9 +411,9 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {loadError && (
-            <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+            <div className="p-3 rounded-[0.75rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{loadError}</span>
             </div>
@@ -428,11 +428,11 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
               {/* Roll Table */}
               <div className={selectedDetailRoll ? 'lg:col-span-7' : 'lg:col-span-12'}>
                 {filteredRolls.length === 0 ? (
-                  <div className="border border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                  <div className="border border-dashed border-slate-200 dark:border-slate-800 rounded-[0.75rem] p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                     Tidak ada roll kabel pada filter status ini.
                   </div>
                 ) : (
-                  <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                  <div className="border border-slate-200 dark:border-slate-800 rounded-[0.75rem] overflow-hidden">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         <tr>
@@ -552,7 +552,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                 )}
 
                 {canManage && checkedRollIds.length > 0 && (
-                  <div className="mt-3 p-3 rounded-lg bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800 flex items-center justify-between gap-3">
+                  <div className="mt-3 p-3 rounded-[0.75rem] bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800 flex items-center justify-between gap-3">
                     <span className="text-xs font-medium text-cyan-900 dark:text-cyan-200">
                       {checkedRollIds.length} roll dipilih untuk penyesuaian simultan.
                     </span>
@@ -570,7 +570,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
 
               {/* Roll History Drawer */}
               {selectedDetailRoll && (
-                <div className="lg:col-span-5 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-950 p-4 flex flex-col max-h-[460px]">
+                <div className="lg:col-span-5 border border-slate-200 dark:border-slate-800 rounded-[0.75rem] bg-slate-50 dark:bg-slate-950 p-3 flex flex-col max-h-[460px]">
                   <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
                     <div>
                       <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 font-mono">
@@ -603,7 +603,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                         return (
                           <div
                             key={h.id}
-                            className={`p-3 rounded-lg border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 ${
+                            className={`p-3 rounded-[0.25rem] border text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 ${
                               isCancelled ? 'opacity-65' : ''
                             }`}
                           >
@@ -643,12 +643,12 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
           ) : (
             /* Adjustment Tab */
             <form onSubmit={handleSubmitAdjustment} className="space-y-4">
-              <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300">
+              <div className="p-3.5 rounded-[0.75rem] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300">
                 Centang satu atau beberapa roll yang terpakai di lapangan, lalu atur panjang sisa aktual masing-masing roll. Sistem mencatat seluruh perubahan dalam satu transaksi atomik.
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <div className="lg:col-span-5 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden max-h-[380px] overflow-y-auto">
+                <div className="lg:col-span-5 border border-slate-200 dark:border-slate-800 rounded-[0.75rem] overflow-hidden max-h-[380px] overflow-y-auto">
                   <div className="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
                     Pilih Roll Kabel ({checkedRollIds.length} aktif)
                   </div>
@@ -692,12 +692,12 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
 
                 <div className="lg:col-span-7 space-y-4">
                   {adjustmentPreview.items.length === 0 ? (
-                    <div className="border border-dashed border-slate-200 dark:border-slate-800 rounded-xl p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                    <div className="border border-dashed border-slate-200 dark:border-slate-800 rounded-[0.75rem] p-8 text-center text-xs text-slate-500 dark:text-slate-400">
                       Pilih minimal 1 roll di sebelah kiri untuk menyesuaikan sisa meternya.
                     </div>
                   ) : (
                     <>
-                      <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                      <div className="border border-slate-200 dark:border-slate-800 rounded-[0.75rem] overflow-hidden">
                         <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
                           <span>Penyesuaian Sisa Panjang</span>
                           <span className="font-mono tabular-nums normal-case font-semibold text-slate-700 dark:text-slate-200">
@@ -788,7 +788,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                       </div>
 
                       {adjustError && (
-                        <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+                        <div className="p-2.5 rounded-[0.75rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
                           {adjustError}
                         </div>
                       )}

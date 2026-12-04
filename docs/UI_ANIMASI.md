@@ -42,23 +42,26 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 
 | Animasi | Jenis | Perilaku | File |
 |---|---|---|---|
-| **Layar pembuka** | CSS | Logo dengan cincin berputar (1 detik per putaran). Tampil seketika sebelum React dimuat, ditutup dengan fade 0,45 detik setelah aplikasi siap (minimal tampil 0,8 detik). Bila lebih dari 12 detik, muncul petunjuk muat ulang. Kurangi gerakan: cincin berputar lebih pelan (2 detik), elemen lain statis. | `index.html`, `main.tsx` |
+| **Layar pembuka** | CSS | Logo bersih tanpa cincin putar disertai animasi **teks shimmer** (`sp-text-shimmer`, 2,2 detik) pada judul dan subjudul. **Hanya aktif pada pemuatan awal sebelum layar login muncul** (`hasAuthSessionHint` tidak aktif). Bila pengguna sudah memiliki sesi login, `#app-splash` disembunyikan otomatis saat boot sehingga reload halaman (`F5`) langsung menampilkan header + `AppShellSkeleton` / `PageSkeleton` shimmer. Bila pemuatan pra-login lebih dari 12 detik, muncul petunjuk muat ulang. | `index.html`, `main.tsx` |
+| **Refresh & Muat Ulang Pasca-Login** | CSS | Menekan tombol **Refresh** (Navbar/Mobile) atau me-reload browser saat sudah login tetap menampilkan header dan merender **skeleton shimmer halaman penuh (`PageSkeleton`)** sampai penyegaran data selesai, tanpa memunculkan layar pembuka penuh (`#app-splash`) ataupun backdrop gelap. | `App.tsx`, `InventoryContext.tsx`, `AuthContext.tsx`, `common/Skeleton.tsx` |
 | **Pindah halaman** | VT | Lingkaran melebar dari titik tengah tombol navbar yang diklik, durasi 750 ms. Dilewati bila browser tidak mendukung, kurangi gerakan aktif, atau halaman yang sama diklik ulang. | `utils/pageTransition.ts`, `Navbar.tsx` |
 | **Ganti tema** | VT | Lingkaran melebar dari opsi tema yang diklik, durasi 950 ms. Dilewati bila tampilan tidak berubah (mis. Terang ke Sistem saat perangkat memang terang). | `context/ThemeContext.tsx`, `ThemeSelector.tsx` |
 | **Masuk halaman** | M | Konten halaman fade masuk dan naik 8px dalam 0,32 detik setiap tab berganti. Dilewati saat halaman datang lewat lingkaran melebar, agar tidak menumpuk. | `common/PageEnter.tsx`, `App.tsx` |
-| **Skeleton shimmer** | CSS | Kerangka abu dengan kilau yang bergerak (1,4 detik, berulang). Dipakai saat memuat. | `index.css` (`.ui-skeleton`), `common/Skeleton.tsx` |
+| **Skeleton shimmer** | CSS | Kerangka abu dengan kilau bergerak (1,4 detik, berulang) serta sudut dalam konsentris (`.ui-skeleton-nested`). Dipakai saat memuat awal, refresh data, dan reload pasca-login. | `index.css` (`.ui-skeleton`), `common/Skeleton.tsx` |
 | **Koordinasi animasi** | CSS | Atribut `data-page-reveal` di `<html>` membuat animasi Motion menunggu lingkaran. Kelas `anim-busy` mematikan transisi CSS sementara animasi Motion berjalan. | `index.css`, `utils/pageTransition.ts` |
 
 ### 1.2 Komponen bersama dan animasinya
 
 | Komponen | Fungsi | Animasi | File |
 |---|---|---|---|
-| `Skeleton` | Blok kerangka | Shimmer (CSS) | `common/Skeleton.tsx` |
-| `PageSkeleton` | Kerangka halaman (judul, 4 tile, 2 kartu) | Shimmer (CSS) | `common/Skeleton.tsx` |
-| `AppShellSkeleton` | Kerangka header dan halaman saat sesi login dicek | Shimmer (CSS) | `common/Skeleton.tsx` |
-| `ModalSkeleton` | Overlay dan kartu kerangka untuk modal yang dimuat lazy | Shimmer (CSS) | `common/Skeleton.tsx` |
+| `Skeleton` | Blok kerangka konsentris | Shimmer (CSS) | `common/Skeleton.tsx` |
+| `PageSkeleton` | Kerangka halaman penuh (hero banner, 4 kartu KPI, 2 panel konten besar) saat muat awal maupun klik **Refresh** dengan header tetap tampil | Shimmer (CSS) | `common/Skeleton.tsx` |
+| `AppShellSkeleton` | Kerangka header dan konten halaman saat sesi login diperiksa ulang setelah reload browser | Shimmer (CSS) | `common/Skeleton.tsx` |
+| `ModalSkeleton` | Overlay dan kartu kerangka konsentris (`rounded-3xl`) untuk modal yang dimuat lazy | Shimmer (CSS) | `common/Skeleton.tsx` |
 | `PageEnter` | Pembungkus konten halaman | Fade + naik 8px, 0,32 detik (M) | `common/PageEnter.tsx` |
 | `CountUp` | Angka berhitung naik/turun | Berhitung 1,1 detik, easeOut; mulai setelah jeda 0,2 detik (0,4 detik saat lingkaran). Saat nilai berubah, bergerak dari nilai yang sedang tampil (M) | `common/CountUp.tsx` |
+| `PageHeroCard` | Hero banner terpadu (eyebrow, judul display `h1`, deskripsi, jalur sub-tab segmen, & aksi) untuk Dashboard, Katalog, Checklist Tas, dan Laporan & Aktifitas | Kartu masuk bertahap bila `animated` (M) | `common/CardKit.tsx` |
+| `BentoKpiTile` | Kartu ringkasan bento seragam (`.glass` + `.ui-inset` + `IconCircle` + `CountUp`, opsional klik-filter) | Kartu masuk bertahap (M) & hitung angka (`CountUp`) | `common/CardKit.tsx` |
 | `CardHeader` | Label kecil di atas judul kartu | - | `common/CardKit.tsx` |
 | `IconCircle` | Ikon dalam lingkaran | - | `common/CardKit.tsx` |
 | `StatusPill` | Badge status berbentuk pill | - | `common/CardKit.tsx` |
@@ -86,12 +89,11 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
 | **Header (sticky)** | Kartu putih, sudut bawah membulat, menempel di atas | Transisi warna 200 ms (TW) |
-| **Tombol logo + menu aplikasi** | Membuka dropdown: Dashboard, Katalog Inventaris, Checklist Isi Tas Kerja, Laporan Pergerakan Mingguan, Log Aktifitas Masuk / Keluar, Setting Sistem, dan pemilih tema | Dropdown masuk fade + turun 8px, 200 ms (TW). Grup menu yang dibuka fade 150 ms (TW). `ThemeSelector` varian penuh ada di dalamnya |
+| **Tombol logo + dropdown utama** | Daftar datar berurutan tanpa pengelompokan: Dashboard, Katalog Inventaris, Log Aktifitas Masuk / Keluar, Checklist Isi Tas Kerja, Laporan Pergerakan Mingguan, Cetak Label Batch A4, Ekspor Katalog Excel, Akses HP & QR Code PWA, Download Source Code, Setting Sistem, lalu pemilih tema dan refresh | Dropdown masuk fade + turun 8px, 200 ms (TW). `ThemeSelector` varian penuh ada di bagian bawah |
 | **Kolom cari global** (768px ke atas) | Cari produk/SN, dengan daftar hasil | Tanpa animasi; daftar hasil muncul langsung (-) |
 | **Tab halaman** (1280px ke atas) | Dashboard, Katalog, Checklist Tas, Laporan & Aktifitas, Setting; berbentuk pill | Transisi warna dan latar saat hover atau aktif (TW). Klik memicu **lingkaran melebar** dari tab (VT 750 ms) |
-| **Tombol Tools** | Dropdown alat harian (Mobile Access, Excel, Label, Unduh) | Dropdown fade + turun 4px, 150 ms (TW) |
 | **Tombol PWA** | Pasang aplikasi / status offline | Transisi hover (TW) |
-| **Profil** | Avatar, nama, peran; dropdown profil berisi pemilih tema varian ringkas dan keluar | Dropdown fade + turun 4px, 150 ms (TW). Memilih tema memicu **lingkaran tema** (VT 950 ms) |
+| **Profil** | Avatar, nama, peran; dropdown profil khusus akun berisi info sesi, pemilih tema varian ringkas, kelola akun / matriks wewenang, dan keluar | Dropdown fade + turun 4px, 150 ms (TW). Memilih tema memicu **lingkaran tema** (VT 950 ms) |
 | **Konten halaman** | Pembungkus tiap halaman | **Masuk halaman** fade + naik (M 0,32 detik) |
 | **Footer** | Nama aplikasi, nomor versi, tautan Unduh Berkas Aplikasi (.ZIP), zona waktu WIB | Tautan berubah warna saat hover (TW) |
 | **Toast** | Notifikasi | Naik dari bawah 200 ms (TW) |
@@ -112,14 +114,14 @@ Catatan **tablet (768 sampai 1279px)**: tab halaman belum tampil; pindah halaman
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
-| **Kartu hero** | Judul, deskripsi, indikator status | Masuk bertahap sebagai kartu pertama (M). Titik hijau di eyebrow berdenyut (TW `animate-pulse`) |
-| **Pemilih rentang hari** (7/14/30) | Segmen berbentuk pill | Transisi warna saat berpindah (TW) |
+| **Kartu hero** (`PageHeroCard`) | Eyebrow bersih, judul display `h1`, deskripsi, pemilih rentang 7/14/30 hari, & aksi utama | Masuk bertahap sebagai kartu pertama (M) |
+| **Pemilih rentang hari** (7/14/30) | Segmen berbentuk pill (`HeroSegmentedTrack`) | Transisi warna saat berpindah (TW) |
 | **Tombol Keluarkan Barang dan Cek Tas Lapangan** | Tombol pill | Transisi hover (TW) |
-| **Kartu KPI x4** (Barang Masuk, Barang Keluar, Total Mutasi, Item Perlu Restock) | Ikon bulat, angka besar, keterangan; baris tambahan total meter kabel | Masuk bertahap: fade, naik 24px, membesar dari 98%; jeda 0,07 detik antar kartu, 0,6 detik per kartu (M). Angka berhitung naik (`CountUp`, M). Hover: naik 2px (TW) |
+| **Kartu KPI x4** (`BentoKpiTile`) | Ikon bulat, angka besar di dalam `.ui-inset`, keterangan; baris tambahan total meter kabel | Masuk bertahap: fade, naik 24px, membesar dari 98%; jeda 0,07 detik antar kartu, 0,6 detik per kartu (M). Angka berhitung naik (`CountUp`, M). Hover: naik 2px (TW) |
 | **Grafik tren masuk vs keluar** | Grafik area Recharts | Kartu masuk bertahap (M). Animasi bawaan Recharts **dimatikan**, jadi garis langsung tampil. Tooltip muncul saat hover |
 | **Top-moving (daftar peringkat)** | Nama, jumlah, `SegmentBar` | Kartu masuk bertahap (M). Segmen bar terisi satu per satu dari kiri, mulai 0,55 detik setelah kartu (M) |
 | **Donut kategori** | Porsi stok per kategori, total di tengah | Kartu masuk bertahap (M). Animasi bawaan Recharts dimatikan |
-| **Daftar barang keluar terbaru** | Baris dengan kuantitas dalam lingkaran gelap | Kartu masuk bertahap (M). Hover baris (TW) |
+| **Daftar barang keluar terbaru** | `CardHeader` + baris `.ui-inset` dengan kuantitas dalam lingkaran gelap | Kartu masuk bertahap (M). Hover baris (TW) |
 | **Kartu peringatan kekurangan stok** | Muncul bila ada item kurang | Masuk bertahap bersama kartu lain (M) |
 | **Skeleton pemuatan awal** | Tampil sampai data pertama tiba | `PageSkeleton` shimmer (CSS) |
 
@@ -129,9 +131,8 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
-| **Kartu header** | Judul, deskripsi, tombol aksi Impor Excel / Spreadsheet dan Input Stok Kamera / Massal (sesuai izin) | Transisi hover tombol pill (TW) |
-| **Sub-tab** (Produk, Jelajah Kategori, Storage Box, Kelola & Pengaturan) | Pill | Transisi warna (TW). Pindah sub-tab tanpa animasi konten (-) |
-| **Kartu ringkasan stok x4** (Semua, Aman, Menipis, Habis) | Bisa diklik untuk memfilter | Masuk bertahap saat tab dibuka atau selesai loading, naik 18px, 0,5 detik (M). Angka berhitung (`CountUp`, M). Hover naik 2px dan cincin saat aktif (TW) |
+| **Hero card terpadu** (`PageHeroCard`) | Eyebrow, judul display `h1`, deskripsi, pengalih 4 sub-tab (`HeroSegmentedTrack`), serta tombol aksi Impor Excel dan Input Stok Massal (sesuai izin) | Transisi hover tombol pill (TW) |
+| **Kartu ringkasan stok x4** (`BentoKpiTile`: Semua, Aman, Menipis, Habis) | Gaya bento identik dengan Dashboard (`.glass` + `.ui-inset` + `IconCircle`); bisa diklik untuk memfilter | Masuk bertahap saat tab dibuka atau selesai loading (M). Angka berhitung (`CountUp`, M). Hover naik 2px dan cincin saat aktif (TW) |
 | **Toolbar filter** | Cari (pill), filter kategori dan status | Transisi fokus (TW) |
 | **Kontrol tampilan** | Pemilih mode **Kartu / Tabel Padat / Daftar Ringkas**, jumlah per halaman (10/25/50/100), pagination pill | Transisi warna (TW). Mode terakhir disimpan di browser |
 | **Tampilan Tabel Padat** | Baris produk, klik membuka rincian | Baris muncul bertahap (M, `useStaggerIn`: naik 14px, 0,4 detik, total sebaran maksimal 0,5 detik) |
@@ -140,28 +141,26 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 | **Skeleton pemuatan** | 5 baris kerangka | Shimmer (CSS) |
 | **Layar Rincian Stok Produk** | Breadcrumb, 3 tab (Jumlah Total, Baru/Normal, Rusak), cari dan filter, daftar stok, drawer ubah kondisi / pindah unit / hapus | Transisi warna tab dan tombol (TW). Spinner saat memuat (TW). Tanpa stagger (-) |
 | **Tab Jelajah Kategori** | Kategori, produk, tombol kondisi cepat | Transisi hover/warna (TW) |
-| **Tab Storage Box** | Kartu box | Transisi hover pada kartu (TW) |
+| **Tab Storage Box** | `CardHeader` + kartu box `.glass` | Transisi hover pada kartu (TW) |
 | **Tab Kelola & Pengaturan** | Kartu pengaturan produk, kategori, Storage Box, aturan SN; impor dan pemulihan | Transisi hover/warna (TW). Spinner pada aksi impor/validasi (TW) |
 
 ### A.5 Layar Checklist Tas
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
-| **Header banner** | Judul, ringkasan | Masuk halaman (M) |
-| **Tiga tampilan**: Kelola Daftar Tas, Riwayat Pengecekan, Cek Isi Tas | Pemilih tampilan | Transisi warna (TW); pindah tampilan tanpa animasi konten (-) |
-| **Pemilih tas aktif, catatan, pemilih fase** | Form dan segmen | Transisi fokus/warna (TW) |
-| **Banner ringkasan status** | Hitungan item siap/kurang | Tanpa animasi (-) |
-| **Daftar item checklist** | Item dengan kotak centang dan isian per item | Transisi warna dan fokus (TW) |
-| **Bar submit** | Tombol simpan | Transisi hover (TW) |
+| **Hero card terpadu** (`PageHeroCard`) | Eyebrow, judul display `h1`, deskripsi, pengalih segmen `Cek Isi Tas` · `Daftar Tas` · `Riwayat`, dan aksi `Buat Tas Baru` | Kartu masuk bertahap (M) & transisi segmen (TW) |
+| **Kartu ringkasan bento x4** (`BentoKpiTile`) | Template Tas Kerja, Alat Dalam Tas Aktif, Alat Lengkap (Fase Aktif), dan Kendala / Riwayat Audit | Kartu masuk bertahap (M) & angka berhitung (`CountUp`, M) |
+| **Panel isi tampilan aktif** | `.glass` + `CardHeader` + wadah dalam `.ui-inset` (pemilih tas, fase berangkat/pulang, daftar checklist, daftar tas, riwayat) | Masuk bertahap (M) & transisi status warna (TW) |
 
 ### A.6 Layar Laporan & Aktifitas
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
-| **Strip header dan sub-tab** (Laporan Mingguan, Log Aktifitas) | Segmen dengan `role="tablist"` | Transisi warna (TW); pindah sub-tab tanpa animasi konten (-) |
-| **Laporan Mingguan**: matriks KPI, panel barang paling banyak keluar, tabel pergerakan, blok pengesahan | Kartu dan tabel | Transisi hover (TW). Spinner pada tombol muat ulang (TW). Tanpa stagger (-) |
+| **Hero card terpadu** (`PageHeroCard`) | Satu hero tunggal tanpa header ganda: judul dinamis (`Laporan Stok Mingguan Teknisi IT` / `Log Aktifitas Barang Masuk & Keluar`), segmen sub-tab `Laporan` · `Log Aktifitas`, dan tombol aksi kontekstual tab aktif | Transisi warna segmen & tombol pill (TW) |
+| **Kartu ringkasan bento** (`BentoKpiTile`) | 4 kartu KPI periode di Laporan (`Keluar`, `Masuk`, `Menipis`, `Kosong`) & 3 kartu ringkasan di Log Aktifitas (`Total`, `Keluar`, `Masuk`) | Kartu masuk bertahap (M) & angka berhitung (`CountUp`, M) |
+| **Panel Laporan Mingguan** | Verifikasi jam server, 5 varian teratas, matriks pergerakan, dan blok pengesahan dalam `.glass` + `CardHeader` + `.ui-inset` | Masuk bertahap (M) & transisi hover (TW) |
 | **Modal cetak laporan A4** | Pratinjau cetak | Panel fade + membesar dari 95% (TW `animate-in fade-in zoom-in-95`) |
-| **Log Aktifitas**: ringkasan, filter, tabel transaksi | Daftar mutasi | Transisi hover baris (TW) |
+| **Filter & tabel Log Aktifitas** | Filter mutasi `HeroSegmentedTrack` di dalam `.glass` dan tabel ledger | Kartu masuk bertahap (M) & hover baris (TW) |
 | **Modal detail transaksi** | Detail dan form koreksi audit | Panel fade + membesar dari 95% (TW) |
 
 ### A.7 Layar Setting
@@ -200,7 +199,7 @@ Komponen dan animasi yang sama dengan Desktop tetap berlaku kecuali disebutkan l
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
-| **Header** | Tombol logo + menu aplikasi, Tools, profil. Teks "Tools" disembunyikan di bawah 640px | Dropdown sama dengan desktop (TW) |
+| **Header** | Tombol logo + dropdown utama, cari, PWA, profil | Dropdown sama dengan desktop (TW) |
 | **Tombol cari + panel cari** | Menggantikan kolom cari global; panel muncul di bawah header | Tanpa animasi (-) |
 | **Bar navigasi bawah (floating notch)** (`MobileBottomNav`) | Melayang 12px dari tepi layar, kapsul besar. 4 tab halaman (Dashboard, Katalog, Cek Tas, Laporan) dengan **slot tengah = tombol Input & Scan** | Lihat rincian di bawah |
 | **Sheet Input & Scan** (`MobileInputScanSheet`) | Muncul dari bawah (bottom sheet) berisi pilihan input barang dan scan | Panel naik dari bawah 20px, 200 ms (TW `animate-in slide-in-from-bottom-5`). Latar buram tanpa fade. Pada lebar 640 sampai 767px sheet tampil sebagai modal di tengah layar |

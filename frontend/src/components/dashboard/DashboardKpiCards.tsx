@@ -5,8 +5,7 @@
 
 import React from 'react';
 import { ArrowDownLeft, ArrowUpRight, Activity, AlertTriangle } from 'lucide-react';
-import { IconCircle, StatusPill, type Tone } from '../common/CardKit';
-import { CountUp } from '../common/CountUp';
+import { BentoKpiTile, StatusPill } from '../common/CardKit';
 
 interface DashboardKpiCardsProps {
   totalInflow: number;
@@ -18,48 +17,6 @@ interface DashboardKpiCardsProps {
   criticalItemsCount: number;
   timeRangeDays: number;
 }
-
-interface KpiTileProps {
-  label: string;
-  value: number;
-  prefix?: string;
-  caption: React.ReactNode;
-  icon: React.ReactNode;
-  iconTone: Tone;
-  valueClass?: string;
-  badge?: React.ReactNode;
-  /** Baris tambahan di bawah angka, mis. total meter kabel */
-  extra?: React.ReactNode;
-}
-
-const KpiTile: React.FC<KpiTileProps> = ({
-  label,
-  value,
-  prefix,
-  caption,
-  icon,
-  iconTone,
-  valueClass = 'text-slate-900 dark:text-white',
-  badge,
-  extra,
-}) => (
-  <div data-anim-card className="glass p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5">
-    <div className="flex items-start justify-between gap-2">
-      <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">{label}</div>
-      {badge}
-    </div>
-
-    <div className="ui-inset p-3.5 flex items-center gap-3">
-      <IconCircle tone={iconTone}>{icon}</IconCircle>
-      <div className={`text-3xl font-semibold font-display tabular-nums tracking-tight ${valueClass}`}>
-        <CountUp value={value} prefix={prefix} />
-        {extra && <div className="text-[11px] font-medium tabular-nums opacity-80 mt-0.5">{extra}</div>}
-      </div>
-    </div>
-
-    <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-snug">{caption}</div>
-  </div>
-);
 
 export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
   totalInflow,
@@ -73,7 +30,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
 }) => {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <KpiTile
+      <BentoKpiTile
         label="Barang Masuk"
         value={totalInflow}
         prefix="+"
@@ -84,7 +41,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
         caption={<>Pengadaan &amp; restock PO ({timeRangeDays} hari)</>}
       />
 
-      <KpiTile
+      <BentoKpiTile
         label="Barang Keluar"
         value={totalOutflow}
         prefix="-"
@@ -94,7 +51,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
         caption={<>Terkonsumsi {ticketTransactionsCount} tiket pekerjaan</>}
       />
 
-      <KpiTile
+      <BentoKpiTile
         label="Total Mutasi Barang"
         value={mutationCount}
         iconTone="blue"
@@ -102,7 +59,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
         caption={<>Total transaksi mutasi fisik ({timeRangeDays}d)</>}
       />
 
-      <KpiTile
+      <BentoKpiTile
         label="Item Perlu Restock"
         value={criticalItemsCount}
         valueClass="text-amber-600 dark:text-amber-400"

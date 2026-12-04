@@ -78,14 +78,14 @@ export const RoleMatrixTab: React.FC<RoleMatrixTabProps> = ({ currentUserRole })
           return (
             <div
               key={matrix.role}
-              className={`p-4 rounded-xl border transition-all ${
+              className={`p-4 rounded-[0.75rem] border transition-all ${
                 isCurrentRole
                   ? 'border-emerald-500 bg-emerald-50/20 dark:bg-emerald-950/20 ring-1 ring-emerald-500'
                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${matrix.badgeColor}`}>
+                <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${matrix.badgeColor}`}>
                   {matrix.title}
                 </span>
                 <Icon className="w-4 h-4 text-slate-500" />
@@ -114,7 +114,7 @@ export const RoleMatrixTab: React.FC<RoleMatrixTabProps> = ({ currentUserRole })
       </div>
 
       {/* Server-Side Rule Notice */}
-      <div className="p-4 rounded-xl bg-slate-900 text-slate-200 text-xs flex items-start gap-3 border border-slate-800">
+      <div className="p-3 rounded-[0.75rem] bg-slate-900 text-slate-200 text-xs flex items-start gap-3 border border-slate-800">
         <Terminal className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
         <div>
           <div className="font-bold text-white mb-1">
@@ -123,7 +123,7 @@ export const RoleMatrixTab: React.FC<RoleMatrixTabProps> = ({ currentUserRole })
           <p className="text-slate-400 leading-relaxed mb-2">
             Pendaftaran publik dari halaman Login telah dinonaktifkan. Akun baru hanya dapat dibuat oleh <strong>Admin</strong> (khusus peran Admin/Teknisi), oleh <strong>Developer</strong>, atau melalui terminal server CLI (termasuk inisialisasi akun Developer/Master):
           </p>
-          <code className="inline-block bg-slate-800 text-cyan-300 px-3 py-1.5 rounded-lg font-mono text-[11px] border border-slate-700">
+          <code className="inline-block bg-slate-800 text-cyan-300 px-3 py-1.5 rounded-[0.25rem] font-mono text-[11px] border border-slate-700">
             npm run setup:admin
           </code>
         </div>

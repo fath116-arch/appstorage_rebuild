@@ -52,9 +52,11 @@
   --color-scrollbar-track: #f1f5f9;
   --color-scrollbar-thumb: #cbd5e1;
 
-  /* Card system (gaya referensi): kartu putih besar, bayangan lembut */
-  --radius-card: 1.75rem;
-  --radius-inner: 1.25rem;
+  /* Card system: sudut luar 2rem (32px), sudut dalam konsentris (r_outer - padding) */
+  --radius-card: 2rem;
+  --r-outer: var(--radius-card);
+  --r-pad: 1.25rem;
+  --radius-inner: max(0px, calc(var(--r-outer, 2rem) - var(--r-pad, 1.25rem)));
   --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -12px rgba(15, 23, 42, 0.12);
   --color-surface-inset: #f8fafc;  /* tile di dalam kartu */
   --stripe-color: rgba(100, 116, 139, 0.16);
@@ -145,8 +147,10 @@
   }
 }
 
-/* Kartu utama: putih solid, sudut besar, bayangan lembut (menggantikan glassmorphism) */
+/* Kartu utama: putih solid, sudut luar 2rem (32px), bayangan lembut */
 .glass {
+  --r-outer: var(--radius-card);
+  --r-pad: 1.25rem;
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
@@ -157,17 +161,51 @@
   border-color: rgba(51, 65, 85, 0.55);
 }
 
-/* Header tetap menempel di atas, hanya sudut bawahnya yang membulat */
+/* Header & footer menempel di tepi viewport */
 header.glass {
   border-radius: 0 0 var(--radius-card) var(--radius-card);
   border-top: 0;
 }
 
-/* Tile di dalam kartu (mis. kartu KPI kecil, baris daftar) */
+footer.glass {
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  border-bottom: 0;
+}
+
+/* Penanda wadah luar untuk menurunkan sudut konsentris ke elemen dalam */
+.ui-concentric {
+  --r-outer: var(--radius-card);
+  --r-pad: 1.25rem;
+}
+
+:is(.glass, .ui-concentric).p-1 { --r-pad: 0.25rem; }
+:is(.glass, .ui-concentric).p-2 { --r-pad: 0.5rem; }
+:is(.glass, .ui-concentric).p-2\.5 { --r-pad: 0.625rem; }
+:is(.glass, .ui-concentric).p-3 { --r-pad: 0.75rem; }
+:is(.glass, .ui-concentric).p-3\.5 { --r-pad: 0.875rem; }
+:is(.glass, .ui-concentric).p-4 { --r-pad: 1rem; }
+:is(.glass, .ui-concentric).p-5 { --r-pad: 1.25rem; }
+:is(.glass, .ui-concentric).p-6 { --r-pad: 1.5rem; }
+:is(.glass, .ui-concentric).p-7 { --r-pad: 1.75rem; }
+:is(.glass, .ui-concentric).p-8 { --r-pad: 2rem; }
+
+@media (min-width: 640px) {
+  :is(.glass, .ui-concentric).sm\:p-4 { --r-pad: 1rem; }
+  :is(.glass, .ui-concentric).sm\:p-5 { --r-pad: 1.25rem; }
+  :is(.glass, .ui-concentric).sm\:p-6 { --r-pad: 1.5rem; }
+  :is(.glass, .ui-concentric).sm\:p-7 { --r-pad: 1.75rem; }
+}
+
+@media (min-width: 1024px) {
+  :is(.glass, .ui-concentric).lg\:p-5 { --r-pad: 1.25rem; }
+  :is(.glass, .ui-concentric).lg\:p-6 { --r-pad: 1.5rem; }
+}
+
+/* Tile di dalam kartu: r_inner = max(0px, r_outer - padding) */
 .ui-inset {
   background: var(--color-surface-inset);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-inner);
+  border-radius: max(0px, calc(var(--r-outer, 2rem) - var(--r-pad, 1.25rem)));
 }
 
 /* Arsiran diagonal tipis untuk bagian track yang kosong */
@@ -198,6 +236,9 @@ label:has(+ div > :is(input, select).rounded-full) {
   overflow: hidden;
   background-color: var(--skeleton-base);
   border-radius: 0.75rem;
+}
+.ui-skeleton-nested {
+  border-radius: max(0px, calc(var(--r-outer, 2rem) - var(--r-pad, 1.25rem))) !important;
 }
 .ui-skeleton::after {
   content: '';

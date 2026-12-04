@@ -14,15 +14,12 @@ import {
   ArrowLeftRight,
   FileText,
   ChevronDown,
-  ChevronRight,
   RotateCcw,
   Download,
   LayoutDashboard,
   Smartphone,
   ShieldCheck,
   FileSpreadsheet,
-  UserCheck,
-  Wrench,
   LogOut,
   Printer,
   ClipboardCheck,
@@ -65,16 +62,16 @@ interface NavTabConfig {
   showOnMobile: boolean;
 }
 
-interface ToolsItemConfig {
+interface MainMenuItemConfig {
   id: string;
   label: string;
-  masterLabel?: string;
   icon: LucideIcon;
   iconColorClass: string;
-  masterTextClass: string;
-  adminOnly?: boolean;
-  onClick: () => void;
   visible?: boolean;
+  tabId?: TabType;
+  reportsSubTabTarget?: 'report' | 'activity';
+  badgeCount?: number;
+  onAction?: () => void;
 }
 
 const PRIMARY_TABS: NavTabConfig[] = [
@@ -154,29 +151,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const [appMenuOpen, setAppMenuOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
-  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
-  const [expandedSections, setExpandedSections] = useState<{ [key: string]: boolean }>({
-    stok: true,
-    laporan: true,
-    alat: false,
-    akun: false,
-  });
-
-  const toggleSection = (sectionKey: string) => {
-    setExpandedSections(prev => ({
-      ...prev,
-      [sectionKey]: !prev[sectionKey]
-    }));
-  };
-
   const closeAllDropdowns = () => {
     setAppMenuOpen(false);
     setUserDropdownOpen(false);
-    setToolsMenuOpen(false);
     setSearchFocused(false);
   };
 
@@ -291,77 +272,99 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleRefresh = async () => {
     try {
-      await refreshData();
+      await refreshData({ showSkeleton: true });
       showToast('Data inventori berhasil diperbarui.', 'success');
     } catch (e: unknown) {
       showToast('Data belum bisa diperbarui: ' + getErrorMessage(e), 'error');
     }
   };
 
-  const stockGroupLinks: Array<{ id: TabType; label: string; icon: LucideIcon; iconClass: string; showBadge?: boolean; visible?: boolean }> = [
-    { id: 'catalog', label: 'Katalog Inventaris', icon: Package, iconClass: 'text-blue-600 dark:text-blue-400', showBadge: true, visible: canViewCatalog },
-    { id: 'checklist', label: 'Checklist Isi Tas Kerja', icon: ClipboardCheck, iconClass: 'text-amber-600 dark:text-amber-400', visible: canChecklist },
-  ];
-
-  const reportGroupLinks: Array<{
-    key: string;
-    id: TabType;
-    subTab?: 'report' | 'activity';
-    label: string;
-    icon: LucideIcon;
-    iconClass: string;
-    visible?: boolean;
-  }> = [
-    { key: 'report', id: 'reports-activity', subTab: 'report', label: 'Laporan Pergerakan Mingguan', icon: FileText, iconClass: 'text-indigo-600 dark:text-indigo-400', visible: canViewReports },
-    { key: 'activity', id: 'reports-activity', subTab: 'activity', label: 'Log Aktifitas Masuk / Keluar', icon: ArrowLeftRight, iconClass: 'text-emerald-600 dark:text-emerald-400', visible: canViewHistory },
-    { key: 'settings', id: 'settings', label: 'Setting Sistem & Pengaturan', icon: Settings, iconClass: 'text-teal-600 dark:text-teal-400', visible: canAccessSettings },
-  ];
-
-  // Menu Tools hanya berisi alat harian operasional (pengaturan sistem dipindahkan ke tab Setting)
-  const toolsItems: ToolsItemConfig[] = [
+  // Daftar datar dropdown utama terurut dari yang paling sering hingga paling jarang diakses
+  const mainMenuItems: MainMenuItemConfig[] = [
     {
-      id: 'mobile',
-      label: 'Akses HP & QR Code',
-      masterLabel: 'Akses HP & QR Code PWA',
-      icon: Smartphone,
-      iconColorClass: 'text-teal-600 dark:text-teal-400',
-      masterTextClass: 'text-teal-800 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-slate-700/60',
-      onClick: onOpenMobileAccess
+      id: 'dashboard',
+      label: 'Dashboard Utama',
+      icon: LayoutDashboard,
+      iconColorClass: 'text-slate-700 dark:text-slate-300',
+      visible: canViewDashboard,
+      tabId: 'dashboard',
     },
     {
-      id: 'excel',
-      label: 'Ekspor Katalog Excel (.xlsx)',
-      icon: FileSpreadsheet,
+      id: 'catalog',
+      label: 'Katalog Inventaris',
+      icon: Package,
+      iconColorClass: 'text-blue-600 dark:text-blue-400',
+      visible: canViewCatalog,
+      tabId: 'catalog',
+      badgeCount: lowOrOutCount,
+    },
+    {
+      id: 'activity',
+      label: 'Log Aktifitas Masuk / Keluar',
+      icon: ArrowLeftRight,
       iconColorClass: 'text-emerald-600 dark:text-emerald-400',
-      masterTextClass: 'text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-slate-700/60',
-      visible: canExportReports,
-      onClick: handleExportExcelQuick
+      visible: canViewHistory,
+      tabId: 'reports-activity',
+      reportsSubTabTarget: 'activity',
+    },
+    {
+      id: 'checklist',
+      label: 'Checklist Isi Tas Kerja',
+      icon: ClipboardCheck,
+      iconColorClass: 'text-amber-600 dark:text-amber-400',
+      visible: canChecklist,
+      tabId: 'checklist',
+    },
+    {
+      id: 'report',
+      label: 'Laporan Pergerakan Mingguan',
+      icon: FileText,
+      iconColorClass: 'text-indigo-600 dark:text-indigo-400',
+      visible: canViewReports,
+      tabId: 'reports-activity',
+      reportsSubTabTarget: 'report',
     },
     {
       id: 'label',
       label: 'Cetak Label Batch A4',
       icon: Printer,
       iconColorClass: 'text-indigo-600 dark:text-indigo-400',
-      masterTextClass: 'text-indigo-800 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-slate-700/60',
       visible: canViewReports,
-      onClick: () => onOpenLabelPrint?.()
-    }
-  ];
-
-  const visibleToolsItems = toolsItems.filter(item => item.visible !== false);
-
-  const masterAlatItems = [
-    ...visibleToolsItems,
+      onAction: () => onOpenLabelPrint?.(),
+    },
+    {
+      id: 'excel',
+      label: 'Ekspor Katalog Excel (.xlsx)',
+      icon: FileSpreadsheet,
+      iconColorClass: 'text-emerald-600 dark:text-emerald-400',
+      visible: canExportReports,
+      onAction: handleExportExcelQuick,
+    },
+    {
+      id: 'mobile',
+      label: 'Akses HP & QR Code PWA',
+      icon: Smartphone,
+      iconColorClass: 'text-teal-600 dark:text-teal-400',
+      onAction: onOpenMobileAccess,
+    },
     {
       id: 'download',
       label: 'Download Source Code (.ZIP)',
-      masterLabel: 'Download Source Code (.ZIP)',
       icon: Download,
       iconColorClass: 'text-blue-600 dark:text-blue-400',
-      masterTextClass: 'text-blue-800 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-700/60',
-      onClick: onOpenDownload
-    }
+      onAction: onOpenDownload,
+    },
+    {
+      id: 'settings',
+      label: 'Setting Sistem & Pengaturan',
+      icon: Settings,
+      iconColorClass: 'text-teal-600 dark:text-teal-400',
+      visible: canAccessSettings,
+      tabId: 'settings',
+    },
   ];
+
+  const visibleMainMenuItems = mainMenuItems.filter(item => item.visible !== false);
 
   const renderQuickResultsDropdown = () => (
     <div className="absolute left-0 right-0 sm:w-96 mt-2 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 z-50 overflow-hidden max-h-[65vh] overflow-y-auto">
@@ -392,7 +395,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900 dark:text-white truncate">{p.nama}</div>
@@ -426,7 +429,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-mono font-bold text-slate-900 dark:text-white truncate">{b.kode}</div>
@@ -457,7 +460,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900 dark:text-white truncate">
@@ -492,7 +495,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-slate-900 dark:text-white truncate">{rep.name}</div>
@@ -527,7 +530,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className="flex items-center gap-2 p-1 sm:pl-1.5 sm:pr-3 sm:py-1 rounded-full hover:bg-slate-900/5 dark:hover:bg-slate-800/60 transition-all group border border-transparent focus:outline-hidden"
                 aria-label="Buka Menu Dropdown Aplikasi FieldOps IT"
-                title="Klik untuk membuka Menu Navigasi & Kelompok Fitur"
+                title="Klik untuk membuka Menu Navigasi & Alat"
               >
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white dark:bg-slate-100 border border-slate-200/90 dark:border-slate-300/50 shadow-xs flex items-center justify-center p-1 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
                   <img
@@ -544,11 +547,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <ChevronDown className={`w-4 h-4 text-slate-400 dark:text-slate-500 transition-transform duration-200 ${appMenuOpen ? 'rotate-180 text-slate-900 dark:text-white' : 'group-hover:text-slate-700 dark:group-hover:text-slate-300'}`} />
               </button>
 
-              {/* Master Dropdown Menu with Sub-Dropdowns */}
+              {/* Master Dropdown Menu (Daftar Datar Tanpa Pengelompokan) */}
               {appMenuOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={closeAllDropdowns} />
-                  <div className="absolute left-0 mt-2 w-80 sm:w-88 bg-white dark:bg-slate-800 rounded-[1.75rem] shadow-2xl border border-slate-200 dark:border-slate-700 z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 transition-colors">
+                  <div className="absolute left-0 mt-2 w-80 sm:w-88 bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200 transition-colors">
 
                     {/* Header Banner inside Dropdown */}
                     <div className="bg-slate-900 text-white p-3.5 flex items-center justify-between gap-2">
@@ -558,240 +561,61 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <span>FieldOps IT</span>
                         </div>
                         <p className="text-[11px] text-slate-300 mt-0.5">
-                          Navigasi Cepat Inventori &amp; Lapangan
+                          Navigasi &amp; Alat Operasional
                         </p>
                       </div>
-                      <span className="text-[10px] font-mono font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded">
+                      <span className="text-[10px] font-mono font-bold text-emerald-300 bg-emerald-500/20 px-2 py-0.5 rounded tabular-nums">
                         v{VERSION}
                       </span>
                     </div>
 
-                    {/* Scrollable Sub-dropdown List */}
-                    <div className="max-h-[60vh] overflow-y-auto p-2 space-y-1 divide-y divide-slate-200 dark:divide-slate-700/60">
+                    {/* Flat Menu List Ordered by Access Frequency */}
+                    <div className="max-h-[60vh] overflow-y-auto p-2 space-y-1">
+                      {visibleMainMenuItems.map((item) => {
+                        const Icon = item.icon;
+                        const isActive = item.tabId
+                          ? item.tabId === 'reports-activity'
+                            ? activeTab === 'reports-activity' && reportsSubTab === item.reportsSubTabTarget
+                            : activeTab === item.tabId
+                          : false;
 
-                      {/* Direct Link: Dashboard Utama */}
-                      {canViewDashboard && (
-                        <div className="pb-1">
+                        return (
                           <button
-                            onClick={(e) => navigateWithReveal(e, () => {
-                              setActiveTab('dashboard');
-                              closeAllDropdowns();
-                            })}
-                            className={`w-full text-left p-2.5 rounded-xl flex items-center gap-3 transition-colors ${
-                              activeTab === 'dashboard'
-                                ? 'bg-slate-900 text-white dark:bg-slate-700 font-semibold'
-                                : 'hover:bg-slate-50 dark:hover:bg-slate-700/60 text-slate-800 dark:text-slate-200'
+                            key={item.id}
+                            type="button"
+                            onClick={(e) => {
+                              if (item.tabId) {
+                                navigateWithReveal(e, () => {
+                                  if (item.tabId === 'reports-activity') {
+                                    openReportsActivity(item.reportsSubTabTarget || 'report');
+                                  } else if (item.tabId) {
+                                    setActiveTab(item.tabId);
+                                  }
+                                  closeAllDropdowns();
+                                });
+                              } else {
+                                closeAllDropdowns();
+                                item.onAction?.();
+                              }
+                            }}
+                            className={`w-full text-left px-3 py-2.5 rounded-2xl text-xs flex items-center justify-between gap-2.5 transition-colors whitespace-nowrap ${
+                              isActive
+                                ? 'bg-slate-900 text-white dark:bg-emerald-600 font-semibold'
+                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60 font-medium'
                             }`}
                           >
-                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                              activeTab === 'dashboard' ? 'bg-white/10 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
-                            }`}>
-                              <LayoutDashboard className="w-4 h-4" />
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : item.iconColorClass}`} />
+                              <span className="truncate">{item.label}</span>
                             </div>
-                            <div className="flex-1">
-                              <div className="text-xs font-bold">Dashboard Utama</div>
-                              <div className={`text-[10px] ${activeTab === 'dashboard' ? 'text-slate-300' : 'text-slate-400 dark:text-slate-400'}`}>
-                                Ringkasan stok &amp; aktivitas terkini
-                              </div>
-                            </div>
-                          </button>
-                        </div>
-                      )}
-
-                      {/* Kelompok Sub-Dropdown 1: Stok & Mutasi Inventaris */}
-                      <div className="pt-1.5 pb-1">
-                        <button
-                          onClick={() => toggleSection('stok')}
-                          className="w-full p-2 rounded-full flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors"
-                        >
-                          <div className="flex items-center gap-2">
-                            <Package className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                            <span className="uppercase tracking-wider text-[11px]">Kelompok Stok &amp; Tas</span>
-                          </div>
-                          {expandedSections.stok ? (
-                            <ChevronDown className="w-4 h-4 text-slate-400" />
-                          ) : (
-                            <ChevronRight className="w-4 h-4 text-slate-400" />
-                          )}
-                        </button>
-
-                        {expandedSections.stok && (
-                          <div className="mt-1 ml-2 pl-2 border-l-2 border-slate-300 dark:border-slate-700 space-y-1 animate-in fade-in duration-150">
-                            {stockGroupLinks.filter(link => link.visible !== false).map((link) => {
-                              const Icon = link.icon;
-                              const isActive = activeTab === link.id;
-                              return (
-                                <button
-                                  key={link.id}
-                                  onClick={(e) => navigateWithReveal(e, () => { setActiveTab(link.id); closeAllDropdowns(); })}
-                                  className={`w-full text-left p-2 rounded-lg text-xs flex items-center justify-between transition-colors ${
-                                    isActive ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-300 font-bold border border-blue-200 dark:border-blue-800' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60'
-                                  }`}
-                                >
-                                  <div className="flex items-center gap-2">
-                                    <Icon className={`w-3.5 h-3.5 ${link.iconClass}`} />
-                                    <span>{link.label}</span>
-                                  </div>
-                                  {link.showBadge && lowOrOutCount > 0 && (
-                                    <span className="text-[10px] font-mono font-bold bg-amber-500 text-white px-1.5 py-0.2 rounded-full">
-                                      {lowOrOutCount} alert
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Kelompok Sub-Dropdown 2: Laporan & Pengaturan */}
-                      <div className="pt-1.5 pb-1">
-                        <button
-                          onClick={() => toggleSection('laporan')}
-                          className="w-full p-2 rounded-full flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors"
-                        >
-                          <div className="flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                            <span className="uppercase tracking-wider text-[11px]">Kelompok Laporan &amp; Setting</span>
-                          </div>
-                          {expandedSections.laporan ? (
-                            <ChevronDown className="w-4 h-4 text-slate-400" />
-                          ) : (
-                            <ChevronRight className="w-4 h-4 text-slate-400" />
-                          )}
-                        </button>
-
-                        {expandedSections.laporan && (
-                          <div className="mt-1 ml-2 pl-2 border-l-2 border-slate-300 dark:border-slate-700 space-y-1 animate-in fade-in duration-150">
-                            {reportGroupLinks.filter(link => link.visible !== false).map((link) => {
-                              const Icon = link.icon;
-                              const isActive =
-                                link.id === 'reports-activity'
-                                  ? activeTab === 'reports-activity' && reportsSubTab === link.subTab
-                                  : activeTab === link.id;
-                              return (
-                                <button
-                                  key={link.key}
-                                  onClick={(e) => navigateWithReveal(e, () => {
-                                    if (link.id === 'reports-activity') {
-                                      openReportsActivity(link.subTab || 'report');
-                                    } else {
-                                      setActiveTab(link.id);
-                                    }
-                                    closeAllDropdowns();
-                                  })}
-                                  className={`w-full text-left p-2 rounded-lg text-xs flex items-center gap-2 transition-colors ${
-                                    isActive ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-900 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60'
-                                  }`}
-                                >
-                                  <Icon className={`w-3.5 h-3.5 ${link.iconClass}`} />
-                                  <span>{link.label}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Kelompok Sub-Dropdown 3: Alat & Ekspor Data */}
-                      <div className="pt-1.5 pb-1">
-                        <button
-                          onClick={() => toggleSection('alat')}
-                          className="w-full p-2 rounded-full flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors"
-                        >
-                          <div className="flex items-center gap-2">
-                            <Wrench className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                            <span className="uppercase tracking-wider text-[11px]">Kelompok Alat &amp; Ekspor</span>
-                          </div>
-                          {expandedSections.alat ? (
-                            <ChevronDown className="w-4 h-4 text-slate-400" />
-                          ) : (
-                            <ChevronRight className="w-4 h-4 text-slate-400" />
-                          )}
-                        </button>
-
-                        {expandedSections.alat && (
-                          <div className="mt-1 ml-2 pl-2 border-l-2 border-slate-300 dark:border-slate-700 space-y-1 animate-in fade-in duration-150">
-                            {masterAlatItems.map((item) => {
-                              const Icon = item.icon;
-                              return (
-                                <button
-                                  key={item.id}
-                                  onClick={() => { closeAllDropdowns(); item.onClick(); }}
-                                  className={`w-full text-left p-2 rounded-lg text-xs flex items-center gap-2 font-medium ${item.masterTextClass}`}
-                                >
-                                  <Icon className={`w-3.5 h-3.5 ${item.iconColorClass}`} />
-                                  <span>{item.masterLabel || item.label}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Kelompok Sub-Dropdown 4: Informasi Akun & Hak Akses */}
-                      {user && (
-                        <div className="pt-1.5 pb-1">
-                          <button
-                            onClick={() => toggleSection('akun')}
-                            className="w-full p-2 rounded-full flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors"
-                          >
-                            <div className="flex items-center gap-2">
-                              <UserCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                              <span className="uppercase tracking-wider text-[11px]">Akun &amp; Keamanan Sesi</span>
-                            </div>
-                            {expandedSections.akun ? (
-                              <ChevronDown className="w-4 h-4 text-slate-400" />
-                            ) : (
-                              <ChevronRight className="w-4 h-4 text-slate-400" />
+                            {typeof item.badgeCount === 'number' && item.badgeCount > 0 && (
+                              <span className="text-[10px] font-mono font-bold bg-amber-500 text-white px-1.5 py-0.5 rounded-full shrink-0 tabular-nums">
+                                {item.badgeCount} alert
+                              </span>
                             )}
                           </button>
-
-                          {expandedSections.akun && (
-                            <div className="mt-1 ml-2 pl-2 border-l-2 border-slate-300 dark:border-slate-700 space-y-1.5 animate-in fade-in duration-150">
-                              <div className="p-2 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-lg text-xs">
-                                <div className="font-bold text-slate-900 dark:text-white">{user.name}</div>
-                                <div className="text-[11px] text-slate-500 dark:text-slate-400">{getRoleDisplayLabel(user.role)} ({user.department})</div>
-                                <div className="text-[10px] text-slate-400 dark:text-slate-500 font-mono mt-0.5">@{user.username}</div>
-                                <div className="mt-1 flex items-center justify-between">
-                                  <span className="text-[9px] font-mono font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950 px-1.5 py-0.5 rounded">
-                                    Status: {user.status}
-                                  </span>
-                                  {user.is_master_admin && (
-                                    <span className="text-[9px] font-mono font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-950 px-1.5 py-0.5 rounded">
-                                      Master Admin
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              <button
-                                onClick={() => {
-                                  closeAllDropdowns();
-                                  if (canManageUsers) {
-                                    openSettingsSection('users');
-                                  } else {
-                                    onOpenUserModal();
-                                  }
-                                }}
-                                className="w-full text-left p-1.5 rounded-lg text-xs text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-slate-700/60 font-medium flex items-center gap-1.5"
-                              >
-                                <ShieldCheck className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                                <span>{canManageUsers ? 'Kelola Akun (Setting)' : 'Matriks Hak Akses'}</span>
-                              </button>
-
-                              <button
-                                onClick={() => { closeAllDropdowns(); logout(); }}
-                                className="w-full text-left p-1.5 rounded-lg text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium flex items-center gap-1.5"
-                              >
-                                <LogOut className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-                                <span>Keluar (Logout Sesi)</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-
+                        );
+                      })}
                     </div>
 
                     {/* Theme Selector Section inside Dropdown */}
@@ -886,7 +710,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               })}
             </nav>
 
-            {/* Zone 3: Mobile Search Trigger + Tools + User Profile */}
+            {/* Zone 3: Mobile Search Trigger + PWA + User Profile */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {/* Mobile Search Toggle (< md) */}
               <button
@@ -908,48 +732,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {/* PWA In-App Install Prompt */}
               <PWAInstallButton />
-
-              {/* Dedicated Tools Dropdown Menu for All Roles */}
-              <div className="relative">
-                <button
-                  onClick={() => {
-                    const next = !toolsMenuOpen;
-                    closeAllDropdowns();
-                    setToolsMenuOpen(next);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 rounded-full transition-colors shrink-0 shadow-2xs"
-                  title="Menu Peralatan & Tools System"
-                >
-                  <Wrench className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-                  <span className="hidden sm:inline">Tools</span>
-                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${toolsMenuOpen ? 'rotate-180' : ''}`} />
-                </button>
-
-                {toolsMenuOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={closeAllDropdowns} />
-                    <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-800 rounded-3xl shadow-xl border border-slate-200 dark:border-slate-700 py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
-                      <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider border-b border-slate-100 dark:border-slate-700">
-                        Menu Tools &amp; Utilitas
-                      </div>
-
-                      {visibleToolsItems.map((item) => {
-                        const Icon = item.icon;
-                        return (
-                          <button
-                            key={item.id}
-                            onClick={() => { closeAllDropdowns(); item.onClick(); }}
-                            className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors font-medium text-slate-800 dark:text-slate-200"
-                          >
-                            <Icon className={`w-3.5 h-3.5 ${item.iconColorClass}`} />
-                            <span>{item.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </>
-                )}
-              </div>
 
               {/* User Profile & Role Quick Badge */}
               {user && (
@@ -1012,19 +794,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         {/* Theme Selector inside User Dropdown */}
                         <ThemeSelector variant="compact" />
 
-                        <div className="py-1 px-1 space-y-0.5">
-                          {canAccessSettings && (
-                            <button
-                              onClick={() => {
-                                closeAllDropdowns();
-                                setActiveTab('settings');
-                              }}
-                              className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-lg transition-colors font-medium text-slate-800 dark:text-slate-200"
-                            >
-                              <Settings className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-                              <span>Setting Sistem &amp; Pengaturan</span>
-                            </button>
-                          )}
+                        <div className="py-1.5 px-2 space-y-1">
                           <button
                             onClick={() => {
                               closeAllDropdowns();
@@ -1034,35 +804,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                                 onOpenUserModal();
                               }
                             }}
-                            className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-lg transition-colors font-medium text-slate-800 dark:text-slate-200"
+                            className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700/60 rounded-2xl transition-colors font-medium text-slate-800 dark:text-slate-200"
                           >
                             <ShieldCheck className="w-4 h-4 text-purple-600 dark:text-purple-400" />
-                            <span>{canManageUsers ? 'Kelola Akun (Tab Setting)' : 'Matriks Wewenang Akun'}</span>
-                          </button>
-                        </div>
-
-                        <div className="border-t border-slate-100 dark:border-slate-700 pt-1.5 px-3 py-1.5 space-y-1">
-                          {canExportReports && (
-                            <button
-                              onClick={() => {
-                                closeAllDropdowns();
-                                handleExportExcelQuick();
-                              }}
-                              className="w-full text-left py-1 text-xs text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 font-semibold flex items-center gap-1.5"
-                            >
-                              <FileSpreadsheet className="w-3.5 h-3.5" />
-                              <span>Ekspor Katalog ke Excel (.xlsx)</span>
-                            </button>
-                          )}
-                          <button
-                            onClick={() => {
-                              closeAllDropdowns();
-                              onOpenDownload();
-                            }}
-                            className="w-full text-left py-1 text-xs text-blue-700 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 font-semibold flex items-center gap-1.5"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Download ZIP Project</span>
+                            <span>{canManageUsers ? 'Kelola Akun (Setting)' : 'Matriks Wewenang Akun'}</span>
                           </button>
 
                           <div className="border-t border-slate-200 dark:border-slate-700 pt-1.5 mt-1">
@@ -1071,7 +816,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                                 closeAllDropdowns();
                                 logout();
                               }}
-                              className="w-full text-left py-1.5 px-2 text-xs text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg font-semibold flex items-center justify-between transition-colors"
+                              className="w-full text-left py-2 px-3 text-xs text-rose-600 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-2xl font-semibold flex items-center justify-between transition-colors"
                             >
                               <div className="flex items-center gap-2">
                                 <LogOut className="w-3.5 h-3.5 text-rose-500" />

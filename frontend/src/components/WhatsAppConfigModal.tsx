@@ -246,14 +246,14 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
   const cardContent = (
     <div className={embedded
-      ? 'bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200 dark:border-slate-800 w-full flex flex-col overflow-hidden'
-      : 'bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95'
+      ? 'bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full flex flex-col overflow-hidden'
+      : 'bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95'
     }>
 
       {/* Modal Header */}
       <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/80 shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded-lg">
+          <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded-[0.75rem]">
             <BellRing className="w-5 h-5" />
           </div>
           <div>

@@ -109,7 +109,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
     >
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-2xl border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-in slide-in-from-bottom-5 duration-200">
+      <div className="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-in slide-in-from-bottom-5 duration-200">
         {/* Drag Handle */}
         <div className="w-10 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto mt-3 sm:hidden" />
 
@@ -127,7 +127,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup panel input"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -142,9 +142,9 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 onClose();
                 onOpenStockIn();
               }}
-              className="w-full min-h-[56px] p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/80 flex items-center gap-3.5 text-left transition-colors"
+              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/80 flex items-center gap-3.5 text-left transition-colors"
             >
-              <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-[0.25rem] bg-emerald-600 text-white flex items-center justify-center shrink-0">
                 <ArrowDownLeft className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
@@ -165,9 +165,9 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 onClose();
                 onOpenStockOut();
               }}
-              className="w-full min-h-[56px] p-3.5 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 border border-slate-800 dark:border-slate-700 flex items-center gap-3.5 text-left transition-colors"
+              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 border border-slate-800 dark:border-slate-700 flex items-center gap-3.5 text-left transition-colors"
             >
-              <div className="w-10 h-10 rounded-xl bg-white/10 text-emerald-400 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-[0.25rem] bg-white/10 text-emerald-400 flex items-center justify-center shrink-0">
                 <ArrowUpRight className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
@@ -182,7 +182,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
           )}
 
           {/* Universal Scan to Search Catalog / Box */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 overflow-hidden">
+          <div className="rounded-[1rem] border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 overflow-hidden">
             <button
               type="button"
               onClick={() => {
@@ -193,9 +193,9 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                   setScanPanelOpen(true);
                 }
               }}
-              className="w-full min-h-[56px] p-3.5 flex items-center gap-3.5 text-left hover:bg-slate-100/80 dark:hover:bg-slate-800/50 transition-colors"
+              className="w-full min-h-[56px] p-3 flex items-center gap-3.5 text-left hover:bg-slate-100/80 dark:hover:bg-slate-800/50 transition-colors"
             >
-              <div className="w-10 h-10 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-[0.25rem] bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0">
                 <QrCode className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
@@ -225,7 +225,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                     <span>{isCameraActive ? 'Matikan Kamera' : 'Buka Kamera'}</span>
                   </button>
 
-                  <label className="min-h-[44px] px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                  <label className="min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
                     <Upload className="w-4 h-4" />
                     <span>{isPhotoScanning ? 'Memindai...' : 'Pilih Foto'}</span>
                     <input
@@ -240,7 +240,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 </div>
 
                 {scanError && (
-                  <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] text-rose-700 dark:text-rose-300 flex items-start gap-2">
+                  <div className="p-2.5 rounded-[0.25rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] text-rose-700 dark:text-rose-300 flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{scanError}</span>
                   </div>
@@ -249,7 +249,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 <div className={isCameraActive ? 'block' : 'hidden'}>
                   <video
                     ref={videoRef}
-                    className="w-full h-44 object-cover rounded-lg bg-black border border-slate-300 dark:border-slate-700"
+                    className="w-full h-44 object-cover rounded-[0.25rem] bg-black border border-slate-300 dark:border-slate-700"
                     playsInline
                     muted
                   />

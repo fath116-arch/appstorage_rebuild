@@ -1053,7 +1053,7 @@ $data = json_decode($response, true);
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-lg text-xs font-medium self-start md:self-auto shrink-0 flex-wrap">
+          <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-full text-xs font-medium self-start md:self-auto shrink-0 flex-wrap">
             {([
               { id: 'simulator', label: 'Simulasi Langsung' },
               { id: 'keys', label: `API Keys (${apiKeys.length})` },
@@ -1095,7 +1095,7 @@ $data = json_decode($response, true);
                 </p>
               </div>
 
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-lg text-xs shrink-0 self-start sm:self-auto">
+              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-950 p-1 rounded-full text-xs shrink-0 self-start sm:self-auto">
                 <button
                   type="button"
                   onClick={() => setSimMode('consume')}
@@ -1213,7 +1213,7 @@ $data = json_decode($response, true);
                   </button>
                 </div>
 
-                <div className="space-y-2 max-h-64 overflow-y-auto p-1.5 bg-slate-50 dark:bg-slate-950 rounded-lg border border-slate-200 dark:border-slate-800">
+                <div className="space-y-2 max-h-64 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800">
                   {produkOptions.length === 0 ? (
                     <div className="p-3 text-center text-slate-400">Belum ada produk di katalog.</div>
                   ) : (
@@ -1232,7 +1232,7 @@ $data = json_decode($response, true);
                       return (
                         <div
                           key={idx}
-                          className="bg-white dark:bg-slate-900 p-2.5 rounded-md border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2"
+                          className="bg-white dark:bg-slate-900 p-2.5 rounded-[0.25rem] border border-slate-200 dark:border-slate-800 shadow-2xs space-y-2"
                         >
                           <div className="flex items-center gap-2">
                             {selected.useCustomSku ? (
@@ -1416,7 +1416,7 @@ $data = json_decode($response, true);
           </div>
 
           <div className="lg:col-span-5 space-y-4">
-            <div className="bg-slate-950 text-slate-100 rounded-xl p-5 shadow-xs border border-slate-800 space-y-3">
+            <div className="bg-slate-950 text-slate-100 rounded-3xl p-5 shadow-xs border border-slate-800 space-y-3">
               <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
                 <div className="flex items-center gap-2">
                   <Terminal className="w-4 h-4 text-emerald-400" />
@@ -1453,7 +1453,7 @@ $data = json_decode($response, true);
               {lastSimResponse ? (
                 <div className="space-y-3">
                   <div
-                    className={`p-3 rounded-lg text-xs leading-relaxed ${
+                    className={`p-3 rounded-[0.75rem] text-xs leading-relaxed ${
                       lastSimResponse.status === 'SUCCESS'
                         ? 'bg-emerald-900/30 border border-emerald-800/60 text-emerald-300'
                         : 'bg-rose-900/30 border border-rose-800/60 text-rose-300'
@@ -1461,7 +1461,7 @@ $data = json_decode($response, true);
                   >
                     {lastSimResponse.message}
                   </div>
-                  <pre className="p-3 bg-slate-900 rounded-lg text-[11px] font-mono text-emerald-400 overflow-x-auto max-h-64 leading-tight border border-slate-800">
+                  <pre className="p-3 bg-slate-900 rounded-[0.75rem] text-[11px] font-mono text-emerald-400 overflow-x-auto max-h-64 leading-tight border border-slate-800">
                     {JSON.stringify(lastSimResponse.payload, null, 2)}
                   </pre>
 
@@ -1527,7 +1527,7 @@ $data = json_decode($response, true);
           </div>
 
           {newlyCreatedKey && (
-            <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-2 text-xs">
+            <div className="p-3 rounded-[0.75rem] bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-2 text-xs">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2 font-semibold text-emerald-900 dark:text-emerald-200">
                   <KeyRound className="w-4 h-4 shrink-0" />
@@ -1545,7 +1545,7 @@ $data = json_decode($response, true);
                 Demi keamanan, server hanya menyimpan hash SHA-256 dan tidak dapat menampilkan kembali token asli setelah jendela ini ditutup.
               </p>
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-                <code className="flex-1 px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-emerald-300 dark:border-emerald-800 font-mono text-xs text-slate-900 dark:text-emerald-300 break-all">
+                <code className="flex-1 px-3 py-2 rounded-[0.25rem] bg-white dark:bg-slate-950 border border-emerald-300 dark:border-emerald-800 font-mono text-xs text-slate-900 dark:text-emerald-300 break-all">
                   {newlyCreatedKey}
                 </code>
                 <button
@@ -1572,7 +1572,7 @@ $data = json_decode($response, true);
           {isAddingKey && (
             <form
               onSubmit={handleCreateApiKey}
-              className="p-4 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-4 text-xs"
+              className="p-4 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-4 text-xs"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -1939,7 +1939,7 @@ $data = json_decode($response, true);
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-2">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 font-mono font-bold text-white bg-emerald-600 rounded text-[11px]">
                   GET
@@ -1958,7 +1958,7 @@ $data = json_decode($response, true);
               </div>
             </div>
 
-            <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-2">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 font-mono font-bold text-white bg-blue-600 rounded text-[11px]">
                   POST
@@ -1977,7 +1977,7 @@ $data = json_decode($response, true);
               </div>
             </div>
 
-            <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+            <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-2">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 font-mono font-bold text-white bg-amber-600 rounded text-[11px]">
                   POST
@@ -1997,7 +1997,7 @@ $data = json_decode($response, true);
             </div>
           </div>
 
-          <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-2.5">
             <div className="font-bold text-slate-900 dark:text-slate-100 text-sm">
               Endpoint Khusus Pemakaian Kabel Roll &amp; Meter (<code className="font-mono">/api/integrasi/ticket/*</code>)
             </div>
@@ -2005,7 +2005,7 @@ $data = json_decode($response, true);
               Selain rute umum <code className="font-mono">/api/tickets/*</code>, aplikasi tiket kabel dapat langsung memakai rute khusus berikut menggunakan API Key yang sama:
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
-              <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
                 <div className="font-mono font-bold text-emerald-700 dark:text-emerald-400">
                   GET /api/integrasi/ticket/jenis-kabel
                 </div>
@@ -2013,7 +2013,7 @@ $data = json_decode($response, true);
                   Daftar jenis kabel aktif (<code className="font-mono">total_meter</code>, <code className="font-mono">roll_utuh</code>, <code className="font-mono">roll_terbuka</code>, <code className="font-mono">open_rolls</code>). Scope: <code className="font-mono">inventory.read</code>.
                 </div>
               </div>
-              <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
                 <div className="font-mono font-bold text-blue-700 dark:text-blue-400">
                   POST /api/integrasi/ticket/pemakaian-kabel
                 </div>
@@ -2021,7 +2021,7 @@ $data = json_decode($response, true);
                   Body <code className="font-mono">{'{ ticket_id, jenis_kabel, meter, user }'}</code>. Meter sama → <code className="font-mono">200 idempotent</code>; meter berbeda → rollback &amp; potong ulang (<code className="font-mono">updated: true</code>).
                 </div>
               </div>
-              <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
                 <div className="font-mono font-bold text-rose-700 dark:text-rose-400">
                   DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id
                 </div>
@@ -2032,7 +2032,7 @@ $data = json_decode($response, true);
             </div>
           </div>
 
-          <div className="p-4 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 flex-wrap">
                 {([
@@ -2065,13 +2065,13 @@ $data = json_decode($response, true);
               </button>
             </div>
 
-            <pre className="p-3.5 bg-slate-950 text-slate-100 rounded-lg font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-800">
+            <pre className="p-3.5 bg-slate-950 text-slate-100 rounded-[0.25rem] font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-800">
               {docsCodeSnippet}
             </pre>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+            <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-800 rounded-[0.75rem] overflow-hidden">
               <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
                 <tr>
                   <th className="py-2.5 px-3">Kode HTTP &amp; Error</th>
@@ -2228,7 +2228,7 @@ $data = json_decode($response, true);
           </div>
 
           {logsError && (
-            <div className="m-4 p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+            <div className="m-4 p-3 rounded-[1rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{logsError}</span>
             </div>

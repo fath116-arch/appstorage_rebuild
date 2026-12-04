@@ -7,8 +7,7 @@
 import React from 'react';
 import { Package, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import { Produk } from '../../services/catalogApi';
-import { IconCircle, type Tone } from '../common/CardKit';
-import { CountUp } from '../common/CountUp';
+import { BentoKpiTile, StatusPill, type Tone } from '../common/CardKit';
 
 interface CatalogSummaryCardsProps {
   products: Produk[];
@@ -55,8 +54,8 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       count: totalCount,
       sublabel: `${totalUnits.toLocaleString('id-ID')} total stok`,
       icon: Package,
-      activeRing: 'border-slate-900 dark:border-emerald-500 bg-slate-50/80 dark:bg-slate-800/80',
       tone: 'dark' as Tone,
+      valueClass: 'text-slate-900 dark:text-white',
     },
     {
       id: 'aman' as const,
@@ -64,8 +63,8 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       count: amanCount,
       sublabel: 'Di atas ambang batas',
       icon: CheckCircle2,
-      activeRing: 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/40',
       tone: 'emerald' as Tone,
+      valueClass: 'text-emerald-600 dark:text-emerald-400',
     },
     {
       id: 'menipis' as const,
@@ -73,8 +72,8 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       count: menipisCount,
       sublabel: 'Mendekati ambang alert',
       icon: AlertTriangle,
-      activeRing: 'border-amber-600 dark:border-amber-500 bg-amber-50/60 dark:bg-amber-950/40',
       tone: 'amber' as Tone,
+      valueClass: 'text-amber-600 dark:text-amber-400',
     },
     {
       id: 'habis' as const,
@@ -82,44 +81,30 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       count: habisCount,
       sublabel: 'Produk kosong (0 tersedia)',
       icon: XCircle,
-      activeRing: 'border-rose-600 dark:border-rose-500 bg-rose-50/60 dark:bg-rose-950/40',
       tone: 'rose' as Tone,
+      valueClass: 'text-rose-600 dark:text-rose-400',
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {cards.map((card) => {
         const Icon = card.icon;
         const isActive = selectedStatus === card.id;
 
         return (
-          <button
+          <BentoKpiTile
             key={card.id}
-            type="button"
-            data-anim-card
+            label={card.label}
+            value={card.count}
+            valueClass={card.valueClass}
+            iconTone={card.tone}
+            icon={<Icon className="w-4 h-4" />}
+            badge={isActive ? <StatusPill tone={card.tone}>Filter aktif</StatusPill> : undefined}
+            caption={card.sublabel}
+            active={isActive}
             onClick={() => onSelectStatus(card.id)}
-            aria-pressed={isActive}
-            className={`text-left p-4 sm:p-5 rounded-[1.75rem] border transition-all flex flex-col justify-between gap-3 shadow-[var(--shadow-card)] ${
-              isActive
-                ? `${card.activeRing} ring-2 ring-slate-900/10 dark:ring-emerald-500/30`
-                : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800 hover:-translate-y-0.5'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2 w-full">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{card.label}</span>
-              <IconCircle tone={card.tone} size="sm">
-                <Icon className="w-4 h-4" />
-              </IconCircle>
-            </div>
-
-            <div>
-              <div className="text-3xl font-semibold font-display tabular-nums tracking-tight text-slate-900 dark:text-white">
-                <CountUp value={card.count} />
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{card.sublabel}</div>
-            </div>
-          </button>
+          />
         );
       })}
     </div>

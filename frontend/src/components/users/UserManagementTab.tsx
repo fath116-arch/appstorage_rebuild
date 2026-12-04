@@ -157,7 +157,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
         </button>
       </div>
 
-      <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+      <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] overflow-hidden">
         {isLoadingUsers ? (
           <div className="p-8 text-center text-xs text-slate-500">
             Memuat data pengguna...
@@ -178,15 +178,15 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <strong className="text-slate-900 dark:text-white font-semibold">{u.name}</strong>
-                    <span className="font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded text-[11px]">
+                    <span className="font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded-full text-[11px]">
                       @{u.username}
                     </span>
                     {isSelf && (
-                      <span className="text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold px-2 py-0.5 rounded-full">
                         Anda
                       </span>
                     )}
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                       normRole === 'developer'
                         ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800'
                         : normRole === 'admin'
@@ -196,7 +196,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       {getRoleDisplayLabel(u.role)}
                     </span>
                     {normRole !== 'developer' && customOverridesCount > 0 && (
-                      <span className="text-[10px] font-mono font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] font-mono font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 px-2 py-0.5 rounded-full">
                         Fitur Kustom
                       </span>
                     )}
@@ -209,7 +209,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                     u.status === 'ACTIVE'
                       ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
                       : u.status === 'PENDING_APPROVAL'
@@ -226,7 +226,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                     <button
                       type="button"
                       onClick={() => openFeatureModal(u)}
-                      className="px-2.5 py-1 rounded bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white font-semibold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
+                      className="px-3 py-1 rounded-full bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white font-semibold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
                       title="Atur fitur yang dapat diakses akun ini (Developer Only)"
                     >
                       <Sliders className="w-3 h-3" />
@@ -240,7 +240,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                         <button
                           type="button"
                           onClick={() => onApprove(u.id, u.username)}
-                          className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] cursor-pointer"
+                          className="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] cursor-pointer"
                         >
                           Setujui
                         </button>
@@ -248,7 +248,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                         <button
                           type="button"
                           onClick={() => onToggleStatus(u.id, u.status, u.username)}
-                          className={`px-2 py-1 rounded text-[11px] font-semibold cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
                             u.status === 'ACTIVE'
                               ? 'bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200'
                               : 'bg-emerald-100 dark:bg-emerald-950 hover:bg-emerald-200 text-emerald-800 dark:text-emerald-300'
@@ -289,11 +289,11 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
       {/* Developer-only Per-Account Feature Slider Modal */}
       {editingUser && draftState && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[1.75rem] shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
             {/* Modal Header */}
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900/80">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-[0.75rem] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                   <Sliders className="w-5 h-5" />
                 </div>
                 <div>
@@ -315,7 +315,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
             </div>
 
             {modalError && (
-              <div className="mx-5 mt-3 p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
+              <div className="mx-5 mt-3 p-3 rounded-[0.75rem] bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{modalError}</span>
               </div>
@@ -328,7 +328,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">
                     {group.category}
                   </div>
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-[0.75rem] overflow-hidden bg-white dark:bg-slate-900">
                     {group.items.map((item) => {
                       const isChecked = Boolean(draftState[item.key]);
                       return (

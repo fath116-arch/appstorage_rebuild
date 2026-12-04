@@ -3,13 +3,28 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
-import { FileText, ArrowLeftRight } from 'lucide-react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import {
+  FileText,
+  ArrowLeftRight,
+  RefreshCw,
+  FileSpreadsheet,
+  Download,
+  Printer,
+  ArrowDownLeft,
+  ArrowUpRight
+} from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import { isFeatureEnabled } from '../utils/permissions';
-import { WeeklyReport } from './WeeklyReport';
-import { TransactionHistory } from './TransactionHistory';
+import { getWibWeekRange } from '../utils/timezone';
+import { WeeklyReport, type WeeklyReportHandle } from './WeeklyReport';
+import { TransactionHistory, type TransactionHistoryHandle } from './TransactionHistory';
+import {
+  HeroSegmentedButton,
+  HeroSegmentedTrack,
+  PageHeroCard
+} from './common/CardKit';
 import type { CanonicalTransactionView } from '../services/activityApi';
 
 interface ReportsAndActivityViewProps {
@@ -29,6 +44,24 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
   const canViewReports = isFeatureEnabled(user, 'reports_view');
   const canViewActivity =
     isFeatureEnabled(user, 'history_view') || isFeatureEnabled(user, 'stock_in_out');
+  const canStockInOut =
+    isFeatureEnabled(user, 'stock_in_out') || isFeatureEnabled(user, 'catalog_manage');
+
+  const [selectedWeek, setSelectedWeek] = useState<'current' | 'previous' | 'all'>('current');
+  const [reportMeta, setReportMeta] = useState(() => ({
+    periodLabel: getWibWeekRange(0).label,
+    loadingReport: false
+  }));
+
+  const reportRef = useRef<WeeklyReportHandle>(null);
+  const historyRef = useRef<TransactionHistoryHandle>(null);
+
+  const handleReportMetaChange = useCallback(
+    (meta: { periodLabel: string; loadingReport: boolean }) => {
+      setReportMeta(meta);
+    },
+    []
+  );
 
   useEffect(() => {
     if (reportsSubTab === 'report' && !canViewReports && canViewActivity) {
@@ -41,7 +74,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
   if (!canViewReports && !canViewActivity) {
     return (
       <div className="glass p-8 text-center">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white">
+        <h2 className="text-base font-bold text-slate-900 dark:text-white font-display">
           Akses Laporan &amp; Aktifitas Terbatas
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -51,67 +84,175 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
     );
   }
 
+  const isReportTab = reportsSubTab === 'report' && canViewReports;
+
   return (
     <div className="space-y-5">
-      {/* Unified Header Strip & Segmented Sub-Tab Switcher */}
-      <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-medium">
-            <span>Pusat Pelaporan &amp; Jejak Stok</span>
-            <span aria-hidden="true">&middot;</span>
-            <span>Sumber Katalog Tunggal</span>
-          </div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight font-display mt-0.5">
-            Laporan &amp; Aktifitas
-          </h2>
-        </div>
+      {/* Single Unified Hero Banner (Judul + Sub-Tab + Aksi Kontekstual) */}
+      <PageHeroCard
+        eyebrow={
+          isReportTab ? (
+            <>
+              <span>Laporan Berkala</span>
+              <span aria-hidden="true">·</span>
+              <span>Batas Pekan Senin–Minggu (WIB)</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-slate-600 dark:text-slate-300">{reportMeta.periodLabel}</span>
+            </>
+          ) : (
+            <>
+              <span>Mutasi Data Barang</span>
+              <span aria-hidden="true">·</span>
+              <span>Log Permanen (Append-Only Ledger)</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-slate-600 dark:text-slate-300">Waktu WIB (Asia/Jakarta)</span>
+            </>
+          )
+        }
+        title={isReportTab ? 'Laporan Stok Mingguan Teknisi IT' : 'Log Aktifitas Barang Masuk & Keluar'}
+        subtitle={
+          isReportTab
+            ? 'Ringkasan pergerakan stok awal, penerimaan, pengeluaran lapangan, dan status varian dari sumber katalog tunggal.'
+            : 'Catatan mutasi terpusat lengkap dengan identitas pelaku (actor), pencatat (recorded-by), dan koreksi audit non-destruktif.'
+        }
+        tabs={
+          <HeroSegmentedTrack role="tablist" ariaLabel="Sub-menu Laporan dan Aktifitas">
+            {canViewReports && (
+              <HeroSegmentedButton
+                role="tab"
+                ariaSelected={reportsSubTab === 'report'}
+                active={reportsSubTab === 'report'}
+                onClick={() => setReportsSubTab('report')}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Laporan</span>
+              </HeroSegmentedButton>
+            )}
 
-        <div
-          className="inline-flex items-center p-1 bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl self-start sm:self-auto"
-          role="tablist"
-          aria-label="Sub-menu Laporan dan Aktifitas"
-        >
-          {canViewReports && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={reportsSubTab === 'report'}
-              onClick={() => setReportsSubTab('report')}
-              className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
-                reportsSubTab === 'report'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Laporan</span>
-            </button>
-          )}
+            {canViewActivity && (
+              <HeroSegmentedButton
+                role="tab"
+                ariaSelected={reportsSubTab === 'activity'}
+                active={reportsSubTab === 'activity'}
+                onClick={() => setReportsSubTab('activity')}
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span>Log Aktifitas</span>
+              </HeroSegmentedButton>
+            )}
+          </HeroSegmentedTrack>
+        }
+        actions={
+          isReportTab ? (
+            <>
+              <HeroSegmentedTrack ariaLabel="Pilih periode laporan">
+                <HeroSegmentedButton
+                  active={selectedWeek === 'current'}
+                  onClick={() => setSelectedWeek('current')}
+                >
+                  Pekan Ini
+                </HeroSegmentedButton>
+                <HeroSegmentedButton
+                  active={selectedWeek === 'previous'}
+                  onClick={() => setSelectedWeek('previous')}
+                >
+                  Pekan Lalu
+                </HeroSegmentedButton>
+                <HeroSegmentedButton
+                  active={selectedWeek === 'all'}
+                  onClick={() => setSelectedWeek('all')}
+                >
+                  Semua
+                </HeroSegmentedButton>
+              </HeroSegmentedTrack>
 
-          {canViewActivity && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={reportsSubTab === 'activity'}
-              onClick={() => setReportsSubTab('activity')}
-              className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
-                reportsSubTab === 'activity'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              <ArrowLeftRight className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span>Log Aktifitas</span>
-            </button>
-          )}
-        </div>
-      </div>
+              <button
+                type="button"
+                onClick={() => reportRef.current?.refresh()}
+                disabled={reportMeta.loadingReport}
+                className="min-h-[40px] w-10 h-10 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center justify-center shrink-0"
+                title="Muat ulang laporan & verifikasi jam server"
+              >
+                <RefreshCw className={`w-4 h-4 ${reportMeta.loadingReport ? 'animate-spin' : ''}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => reportRef.current?.exportExcel()}
+                className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>Export Excel</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => reportRef.current?.exportCsv()}
+                className="min-h-[40px] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              >
+                <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                <span>CSV</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => reportRef.current?.openPrint()}
+                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap shrink-0"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Cetak Laporan</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => historyRef.current?.exportExcel()}
+                className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                title="Unduh Lembar Audit Mutasi (.xlsx)"
+              >
+                <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                <span>Ekspor Excel</span>
+              </button>
+
+              {canStockInOut && (
+                <>
+                  <button
+                    type="button"
+                    onClick={onOpenStockIn}
+                    className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    <ArrowDownLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>+ Input Masuk</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onOpenStockOut}
+                    className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap shrink-0"
+                  >
+                    <ArrowUpRight className="w-4 h-4" />
+                    <span>- Output Keluar</span>
+                  </button>
+                </>
+              )}
+            </>
+          )
+        }
+      />
 
       {/* Tab Content Panel */}
-      {reportsSubTab === 'report' && canViewReports && <WeeklyReport />}
+      {reportsSubTab === 'report' && canViewReports && (
+        <WeeklyReport
+          ref={reportRef}
+          selectedWeek={selectedWeek}
+          onMetaChange={handleReportMetaChange}
+        />
+      )}
 
       {reportsSubTab === 'activity' && canViewActivity && (
         <TransactionHistory
+          ref={historyRef}
           onOpenStockIn={onOpenStockIn}
           onOpenStockOut={onOpenStockOut}
           onPrintTransaction={onPrintTransaction}

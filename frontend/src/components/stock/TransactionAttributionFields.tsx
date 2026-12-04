@@ -76,7 +76,7 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
   }, [actors, user]);
 
   return (
-    <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-3 text-xs">
+    <div className="p-3 rounded-[0.75rem] border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-3 text-xs">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Pelaku / Atas Nama */}
         <div>

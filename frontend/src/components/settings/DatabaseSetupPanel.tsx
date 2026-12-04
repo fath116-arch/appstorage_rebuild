@@ -94,11 +94,11 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
     <div className="space-y-6">
       <form
         onSubmit={handleSaveAndTest}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-5"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-5"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200">
+            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200">
               <Database className="w-5 h-5" />
             </div>
             <div>
@@ -231,7 +231,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
 
         {statusMessage && (
           <div
-            className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
+            className={`p-3.5 rounded-[0.75rem] border text-xs flex items-start gap-2.5 ${
               statusMessage.ok
                 ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
                 : 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'

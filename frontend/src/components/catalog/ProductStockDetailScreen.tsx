@@ -462,7 +462,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           </div>
 
           {liveProduk.mode_stok === 'roll_meter' && liveProduk.cable_summary && (
-            <div className="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 shrink-0">
+            <div className="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-[1rem] sm:rounded-[0.75rem] px-3.5 py-2.5 shrink-0">
               <div className="text-[11px] font-sans text-slate-500 dark:text-slate-400">
                 Ringkasan Roll Kabel
               </div>
@@ -596,7 +596,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           {editingItem && (
             <form
               onSubmit={handleSaveCondition}
-              className="p-4 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-end gap-3 text-xs"
+              className="p-4 rounded-[1rem] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-end gap-3 text-xs"
             >
               <div className="flex-1">
                 <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
@@ -648,7 +648,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           {moveTarget && (
             <form
               onSubmit={handleSubmitMove}
-              className="p-4 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-3 text-xs"
+              className="p-4 rounded-[1rem] bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-3 text-xs"
             >
               <div className="flex items-center justify-between">
                 <span className="font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
@@ -780,7 +780,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   }
                 });
               }}
-              className="p-4 rounded-lg bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-xs"
+              className="p-4 rounded-[1rem] bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-xs"
             >
               <div>
                 <div className="font-bold text-rose-900 dark:text-rose-200">
@@ -818,7 +818,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
 
           {/* Error State */}
           {loadError && (
-            <div className="p-4 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3">
+            <div className="p-4 rounded-[1rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{loadError}</span>
@@ -842,13 +842,13 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           ) : liveProduk.mode_stok === 'jumlah' ? (
             /* Bulk Mode Table */
             stokJumlah.length === 0 ? (
-              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-lg">
+              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-[1rem]">
                 {activeTab === 'rusak'
                   ? 'Mode stok jumlah tidak melacak item rusak satuan. Cek tab Baru / Normal atau Jumlah Total.'
                   : 'Belum ada stok jumlah tersimpan di Storage Box untuk produk ini.'}
               </div>
             ) : (
-              <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-[1rem] overflow-hidden">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold">
                     <tr>
@@ -941,7 +941,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               </div>
             )
           ) : items.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-lg">
+            <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-[1rem]">
               {activeTab === 'rusak'
                 ? 'Tidak ada item berkondisi Rusak pada produk ini.'
                 : activeTab === 'normal'
@@ -951,7 +951,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           ) : (
             /* Per-ID & Roll-Meter Table */
             <div className="space-y-3">
-              <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-[1rem] overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold">
                     <tr>

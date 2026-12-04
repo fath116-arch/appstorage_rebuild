@@ -11,12 +11,16 @@ createRoot(document.getElementById('root')!).render(<App />);
 // supaya animasi tidak berkedip; bila memuat sudah lama, langsung ditutup.
 const splash = document.getElementById('app-splash');
 if (splash) {
-  const MIN_VISIBLE_MS = 800;
-  const wait = Math.max(0, MIN_VISIBLE_MS - performance.now());
-  requestAnimationFrame(() => {
-    window.setTimeout(() => {
-      splash.classList.add('is-hiding');
-      window.setTimeout(() => splash.remove(), 600);
-    }, wait);
-  });
+  if (document.documentElement.hasAttribute('data-skip-splash')) {
+    splash.remove();
+  } else {
+    const MIN_VISIBLE_MS = 800;
+    const wait = Math.max(0, MIN_VISIBLE_MS - performance.now());
+    requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        splash.classList.add('is-hiding');
+        window.setTimeout(() => splash.remove(), 600);
+      }, wait);
+    });
+  }
 }

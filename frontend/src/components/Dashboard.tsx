@@ -22,6 +22,12 @@ import {
 } from '../utils/timezone';
 import { getErrorMessage } from '../utils/errorUtils';
 import { PageSkeleton } from './common/Skeleton';
+import {
+  CardHeader,
+  HeroSegmentedButton,
+  HeroSegmentedTrack,
+  PageHeroCard
+} from './common/CardKit';
 
 interface DashboardProps {
   onOpenStockIn: () => void;
@@ -372,54 +378,45 @@ export const Dashboard: React.FC<DashboardProps> = ({
   return (
     <div ref={rootRef} className="space-y-5">
       {/* Hero Banner */}
-      <div data-anim-card className="glass p-5 sm:p-7 transition-all">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Ringkasan</span>
-              <span aria-hidden="true">·</span>
-              <span>{timeRangeDays} hari terakhir (WIB)</span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight mt-2 font-display">
-              Ringkasan Inventaris Lapangan
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl leading-relaxed">
-              Pantau arus barang masuk dan keluar, pemakaian tiket lapangan, serta barang yang paling sering dipakai.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-            <div className="flex items-center bg-slate-100 dark:bg-slate-900/60 p-1 rounded-full text-xs font-semibold border border-slate-200/70 dark:border-slate-700/50">
-              {([7, 14, 30] as const).map(days => (
-                <button
-                  key={days}
-                  onClick={() => setTimeRangeDays(days)}
-                  className={`px-3.5 py-1.5 rounded-full transition-all ${
-                    timeRangeDays === days
-                      ? 'bg-slate-900 text-white dark:bg-emerald-600 shadow-sm'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {days} Hari
-                </button>
-              ))}
-            </div>
-
-            <button
-              onClick={onOpenStockOut}
-              className="pl-3 pr-4.5 py-2.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap"
-            >
-              <ArrowUpRight className="w-4 h-4" />
-              <span>Keluarkan Barang</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <PageHeroCard
+        animated
+        eyebrow={
+          <>
+            <span>Ringkasan</span>
+            <span aria-hidden="true">·</span>
+            <span>{timeRangeDays} hari terakhir (WIB)</span>
+          </>
+        }
+        title="Ringkasan Inventaris Lapangan"
+        subtitle="Pantau arus barang masuk dan keluar, pemakaian tiket lapangan, serta barang yang paling sering dipakai."
+        tabs={
+          <HeroSegmentedTrack ariaLabel="Rentang waktu ringkasan">
+            {([7, 14, 30] as const).map((days) => (
+              <HeroSegmentedButton
+                key={days}
+                active={timeRangeDays === days}
+                onClick={() => setTimeRangeDays(days)}
+              >
+                {days} Hari
+              </HeroSegmentedButton>
+            ))}
+          </HeroSegmentedTrack>
+        }
+        actions={
+          <button
+            type="button"
+            onClick={onOpenStockOut}
+            className="min-h-[40px] pl-3.5 pr-4.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap shrink-0"
+          >
+            <ArrowUpRight className="w-4 h-4" />
+            <span>Keluarkan Barang</span>
+          </button>
+        }
+      />
 
       {/* Deficit Cable Correction Alert (Admin / Developer Only) */}
       {canResolveDeficit && deficitAlerts.length > 0 && (
-        <div data-anim-card className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-amber-300 dark:border-amber-800/80 p-5 sm:p-6 space-y-4 shadow-[var(--shadow-card)]">
+        <div data-anim-card className="glass p-5 sm:p-6 border-amber-300 dark:border-amber-800/80 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="p-2.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">
@@ -443,7 +440,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </button>
           </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-[1.25rem] overflow-hidden">
+          <div className="ui-inset divide-y divide-slate-100 dark:divide-slate-800 !border-slate-200 dark:!border-slate-800 overflow-hidden">
             {deficitAlerts.map((alert) => (
               <div
                 key={alert.id}
@@ -514,29 +511,26 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         <div data-anim-card className="lg:col-span-7 glass p-5 sm:p-6 flex flex-col justify-between transition-colors">
           <div>
-            <div className="flex items-start justify-between mb-3 gap-3 flex-wrap">
-              <div>
-                <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Aktivitas lapangan</div>
-                <h2 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white font-display tracking-tight leading-snug mt-0.5">
-                  Barang Keluar Terbaru
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                  Pemakaian data barang dan peminjaman alat terkini di lapangan.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setActiveTab('checklist')}
-                  className="px-3.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700/80 rounded-full transition-colors flex items-center gap-1.5 border border-slate-200/50 dark:border-slate-700/50"
-                >
-                  <span>Cek Tas Lapangan</span>
-                </button>
-              </div>
+            <div className="mb-3">
+              <CardHeader
+                eyebrow="Aktivitas lapangan"
+                title="Barang Keluar Terbaru"
+                subtitle="Pemakaian data barang dan peminjaman alat terkini di lapangan."
+                right={
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('checklist')}
+                    className="px-3.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700/80 rounded-full transition-colors flex items-center gap-1.5 border border-slate-200/50 dark:border-slate-700/50 whitespace-nowrap"
+                  >
+                    <span>Cek Tas Lapangan</span>
+                  </button>
+                }
+              />
             </div>
 
             <div className="space-y-2 mt-3">
               {rangeTransactions.filter(t => t.type === 'OUT').length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/40 rounded-[1.25rem] border border-dashed border-slate-200 dark:border-slate-800">
+                <div className="ui-inset p-6 text-center text-xs text-slate-500 dark:text-slate-400 !border-dashed !border-slate-200 dark:!border-slate-800">
                   Belum ada aktivitas barang keluar dalam {timeRangeDays} hari terakhir.
                 </div>
               ) : (
@@ -546,7 +540,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   .map(tx => (
                     <div
                       key={tx.id_aktivitas}
-                      className="p-3 bg-slate-50 dark:bg-slate-900/50 rounded-[1.25rem] border border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs hover:bg-slate-100/70 dark:hover:bg-slate-900/80 transition-all"
+                      className="ui-inset p-3 flex items-center justify-between text-xs hover:bg-slate-100/70 dark:hover:bg-slate-900/80 transition-all"
                     >
                       <div className="flex items-center gap-3 truncate">
                         <div className="min-w-10 h-10 px-2 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 flex items-center justify-center font-semibold tabular-nums text-xs shrink-0">

@@ -223,7 +223,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-lg text-xs border border-slate-200/70 dark:border-slate-800">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-full text-xs border border-slate-200/70 dark:border-slate-800">
             {CATEGORY_TABS.map((tab) => (
               <button
                 key={tab.id}
@@ -255,7 +255,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
 
       {/* Error State */}
       {errorMsg && (
-        <div className="p-3.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3">
+        <div className="p-3.5 rounded-[0.75rem] border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3">
           <span>{errorMsg}</span>
           <button
             type="button"
@@ -268,17 +268,17 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
       )}
 
       {/* Table / List */}
-      <div className="border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
+      <div className="border border-slate-200 dark:border-slate-700/80 rounded-[0.75rem] overflow-hidden bg-white dark:bg-slate-900">
         {isLoading && logs.length === 0 ? (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {[1, 2, 3, 4, 5].map((n) => (
               <div key={n} className="px-4 py-3 flex items-center justify-between gap-4 animate-pulse">
                 <div className="space-y-1.5 w-36">
-                  <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded w-28" />
-                  <div className="h-2.5 bg-slate-100 dark:bg-slate-800/60 rounded w-20" />
+                  <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded-[0.25rem] w-28" />
+                  <div className="h-2.5 bg-slate-100 dark:bg-slate-800/60 rounded-[0.25rem] w-20" />
                 </div>
-                <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded w-28" />
-                <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded flex-1" />
+                <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded-[0.25rem] w-28" />
+                <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded-[0.25rem] flex-1" />
               </div>
             ))}
           </div>

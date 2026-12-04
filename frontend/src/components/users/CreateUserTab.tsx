@@ -81,7 +81,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
       </div>
 
       {formMsg && (
-        <div className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
+        <div className={`p-3 rounded-[0.75rem] text-xs flex items-center gap-2 ${
           formMsg.type === 'error'
             ? 'bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400'
             : 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
@@ -165,7 +165,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+        className="w-full py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
       >
         {isSubmitting ? 'Menyimpan...' : 'Simpan & Aktifkan Pengguna Sekarang'}
       </button>
