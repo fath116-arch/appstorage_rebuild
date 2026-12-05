@@ -4,7 +4,7 @@
  * - Unified roles: Developer, Admin, Technician
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -37,6 +37,8 @@ import { TicketIntegrationHub } from './TicketIntegrationHub';
 import { UserRoleSwitcher } from './UserRoleSwitcher';
 import { SNPatternSettingsModal } from './SNPatternSettingsModal';
 import { SecurityReportModal } from './SecurityReportModal';
+import { IconCircle, PageHeroCard, StatusPill, Tone } from './common/CardKit';
+import { useStaggerIn } from '../hooks/useStaggerIn';
 
 interface SettingCardConfig {
   id: SettingsSectionId;
@@ -45,6 +47,7 @@ interface SettingCardConfig {
   description: string;
   icon: LucideIcon;
   metaLabel: string;
+  tone: Tone;
   developerOnly?: boolean;
 }
 
@@ -56,6 +59,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Diagnostik langsung berkas .env, koneksi MariaDB, akun Admin, Gateway WhatsApp, Cloudflare Tunnel, serta daftar perintah CLI setup.',
     icon: Activity,
     metaLabel: 'Diagnostik & CLI',
+    tone: 'blue',
     developerOnly: true
   },
   {
@@ -64,7 +68,8 @@ const SETTING_CARDS: SettingCardConfig[] = [
     title: 'Database & Backup',
     description: 'Pengaturan koneksi .env MariaDB, uji ping dan muat ulang pool runtime, serta unduh berkas cadangan inventaris JSON.',
     icon: Database,
-    metaLabel: 'setup:db · Cadangan',
+    metaLabel: 'setup:db · Backup',
+    tone: 'dark',
     developerOnly: true
   },
   {
@@ -74,6 +79,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Kelola token Cloudflare Tunnel di .env, validasi struktur token, uji URL publik, dan bagikan QR Code PWA ponsel.',
     icon: Cloud,
     metaLabel: 'setup:tunnel · QR',
+    tone: 'blue',
     developerOnly: true
   },
   {
@@ -82,7 +88,8 @@ const SETTING_CARDS: SettingCardConfig[] = [
     title: 'WhatsApp Alerts',
     description: 'Atur 4 slot nomor penerima dengan saklar aktif/nonaktif, jam aktif, ambang batas berjenjang, daftar pantauan, dan log pengiriman.',
     icon: BellRing,
-    metaLabel: 'WA Alert · 4 Slot'
+    metaLabel: 'WA Alert · 4 Slot',
+    tone: 'emerald'
   },
   {
     id: 'integration',
@@ -91,6 +98,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Kelola API Key webhook sistem tiket lapangan, jalankan simulator potong stok otomatis, dan tinjau log sinkronisasi.',
     icon: Webhook,
     metaLabel: 'Webhook & Key',
+    tone: 'slate',
     developerOnly: true
   },
   {
@@ -99,7 +107,8 @@ const SETTING_CARDS: SettingCardConfig[] = [
     title: 'User Accounts',
     description: 'Buat dan setujui akun Admin/Teknisi, reset kata sandi, ubah status akun, matriks hak akses, serta pengatur fitur per akun (Developer).',
     icon: Users,
-    metaLabel: 'setup:admin · RBAC'
+    metaLabel: 'setup:admin · RBAC',
+    tone: 'dark'
   },
   {
     id: 'sn-patterns',
@@ -107,7 +116,8 @@ const SETTING_CARDS: SettingCardConfig[] = [
     title: 'SN Patterns',
     description: 'Konfigurasi pola identifikasi (#, A, ?, *) dan normalisasi kode batang Nomor Seri (SN) untuk perangkat gudang.',
     icon: QrCode,
-    metaLabel: 'Barcode SN'
+    metaLabel: 'Barcode SN',
+    tone: 'amber'
   },
   {
     id: 'security',
@@ -116,6 +126,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Tinjauan temuan keamanan aplikasi, tempat sampah retensi 14 hari, serta catatan optimasi performa server.',
     icon: ShieldAlert,
     metaLabel: 'Audit & Sampah',
+    tone: 'rose',
     developerOnly: true
   }
 ];
@@ -133,6 +144,8 @@ export const SettingsHub: React.FC = () => {
   );
 
   const canAccessSettings = visibleCards.length > 0;
+
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const [settings, setSettings] = useState<SystemMaskedSettings | null>(null);
   const [report, setReport] = useState<SystemCheckReport | null>(null);
@@ -170,17 +183,21 @@ export const SettingsHub: React.FC = () => {
     }
   };
 
+  const isListView = !activeSettingsSection;
+  // Kartu daftar menu muncul bertahap seperti Dashboard (dilewati bila kurangi gerakan).
+  useStaggerIn(rootRef, '[data-anim-item]', [isListView, visibleCards.length], { y: 18 });
+
   if (!canAccessSettings) {
     return (
       <div className="glass p-6 sm:p-8 text-center space-y-3">
         <div className="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
           <Lock className="w-6 h-6" />
         </div>
-        <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
-          Akses Halaman Settings Dibatasi
+        <h2 className="text-base font-bold text-slate-900 dark:text-white">
+          Akses Halaman Setting Dibatasi
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-          Menu Settings hanya tersedia untuk modul yang diaktifkan pada peran Anda oleh Developer atau Admin.
+          Menu Setting hanya tersedia untuk modul yang diaktifkan pada peran Anda oleh Developer atau Admin.
         </p>
       </div>
     );
@@ -196,10 +213,10 @@ export const SettingsHub: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveSettingsSection(null)}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/70 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#2c3648]"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Kembali ke Settings</span>
+            <span>Kembali ke Setting</span>
           </button>
           <div className="text-xs text-amber-700 dark:text-amber-300">
             Modul pengaturan ini tidak aktif pada hak akses akun Anda saat ini.
@@ -209,14 +226,14 @@ export const SettingsHub: React.FC = () => {
     }
 
     return (
-      <div className="space-y-4">
+      <div ref={rootRef} className="space-y-4">
         {/* Top Workspace Navigation Bar with Back Button */}
         <div className="glass px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setActiveSettingsSection(null)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 transition-colors shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Kembali</span>
@@ -225,16 +242,16 @@ export const SettingsHub: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveSettingsSection(null)}
-                className="hover:text-slate-900 dark:hover:text-slate-100 font-medium"
+                className="hover:text-slate-900 dark:hover:text-white font-medium"
               >
-                Settings
+                Setting
               </button>
               <ChevronRight className="w-3.5 h-3.5" />
-              <span className="font-bold text-slate-900 dark:text-slate-100">{activeCard.title}</span>
+              <span className="font-bold text-slate-900 dark:text-white">{activeCard.title}</span>
             </div>
           </div>
 
-          <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+          <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
             {activeCard.metaLabel}
           </div>
         </div>
@@ -307,43 +324,54 @@ export const SettingsHub: React.FC = () => {
     return null;
   };
 
+  const statusTone = (status: string): Tone =>
+    status === 'connected' ? 'emerald' : status === 'warning' ? 'amber' : 'rose';
+  const statusLabel = (status: string) =>
+    status === 'connected' ? 'Siap' : status === 'warning' ? 'Perhatian' : 'Belum';
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="glass p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100 font-display">
-            Pengaturan Sistem &amp; Operasional
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {isDeveloper
-              ? 'Akses penuh Developer: konfigurasi infrastruktur (.env), Gateway WhatsApp ganda, pengatur fitur per akun, integrasi, dan audit.'
-              : 'Pusat pengaturan sesuai wewenang akun Anda: kelola pengguna Admin/Teknisi, 4 slot WA Alert, dan pola Nomor Seri (SN).'}
-          </p>
-        </div>
+    <div ref={rootRef} className="space-y-5">
+      {/* Hero Banner */}
+      <PageHeroCard
+        animated
+        eyebrow={
+          <>
+            <span>Setting</span>
+            <span aria-hidden="true">·</span>
+            <span>{visibleCards.length} modul aktif</span>
+          </>
+        }
+        title="Pengaturan Sistem & Operasional"
+        subtitle={
+          isDeveloper
+            ? 'Akses penuh Developer: konfigurasi infrastruktur (.env), Gateway WhatsApp ganda, pengatur fitur per akun, integrasi, dan audit.'
+            : 'Pusat pengaturan sesuai wewenang akun Anda: kelola pengguna Admin/Teknisi, 4 slot WA Alert, dan pola Nomor Seri (SN).'
+        }
+        actions={
+          canViewSetupDiagnostics ? (
+            <button
+              type="button"
+              onClick={() => handleRunCheck()}
+              disabled={isLoadingStatus}
+              className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 shadow-sm active:scale-95 disabled:opacity-60 whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className={`w-4 h-4 ${isLoadingStatus ? 'animate-spin' : ''}`} />
+              <span>{isLoadingStatus ? 'Memeriksa...' : 'Cek Status Koneksi'}</span>
+            </button>
+          ) : undefined
+        }
+      />
 
-        {canViewSetupDiagnostics && (
-          <button
-            type="button"
-            onClick={() => handleRunCheck()}
-            disabled={isLoadingStatus}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 ui-shadow-1 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoadingStatus ? 'animate-spin' : ''}`} />
-            <span>{isLoadingStatus ? 'Memeriksa...' : 'Cek Status Koneksi'}</span>
-          </button>
-        )}
-      </div>
-
-      {/* System Health Quick Strip (Only when setup_check enabled) */}
+      {/* Strip kesehatan sistem (hanya bila setup_check aktif) */}
       {canViewSetupDiagnostics && report && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {report.checks
             .filter((c) => c.key !== 'admin')
             .map((chk) => (
               <button
                 key={chk.key}
                 type="button"
+                data-anim-item
                 onClick={() =>
                   setActiveSettingsSection(
                     chk.key === 'database'
@@ -355,31 +383,28 @@ export const SettingsHub: React.FC = () => {
                       : 'check'
                   )
                 }
-                className="text-left ui-card-interactive p-4 space-y-1"
+                className="text-left w-full glass p-5 flex flex-col gap-3 transition-all hover:-translate-y-0.5"
               >
-                <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  <span>{chk.label}</span>
-                  <span
-                    className={`font-semibold ${
-                      chk.status === 'connected'
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : chk.status === 'warning'
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-rose-600 dark:text-rose-400'
-                    }`}
-                  >
-                    {chk.status === 'connected' ? 'Siap' : chk.status === 'warning' ? 'Perhatian' : 'Belum'}
-                  </span>
+                <div className="flex items-start justify-between gap-2 w-full">
+                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                    {chk.label}
+                  </div>
+                  <StatusPill tone={statusTone(chk.status)}>{statusLabel(chk.status)}</StatusPill>
                 </div>
-                <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate font-mono tabular-nums">
-                  {chk.summary}
+                <div className="ui-inset p-3.5 flex items-center gap-3 w-full">
+                  <IconCircle tone={statusTone(chk.status)} size="sm">
+                    <Activity className="w-4 h-4" />
+                  </IconCircle>
+                  <div className="min-w-0 text-xs font-semibold text-slate-900 dark:text-slate-100 truncate font-mono tabular-nums">
+                    {chk.summary}
+                  </div>
                 </div>
               </button>
             ))}
         </div>
       )}
 
-      {/* Setting Module Cards Grid */}
+      {/* Kartu modul Setting */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {visibleCards.map((card) => {
           const Icon = card.icon;
@@ -389,21 +414,25 @@ export const SettingsHub: React.FC = () => {
             <button
               key={card.id}
               type="button"
+              data-anim-item
               onClick={() => setActiveSettingsSection(card.id)}
-              className="group text-left ui-card-interactive hover:border-slate-400 dark:hover:border-emerald-500/60 p-5 flex flex-col justify-between gap-4"
+              className="group text-left w-full glass p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5"
             >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-[#2c3648] text-slate-800 dark:text-slate-200 flex items-center justify-center group-hover:bg-slate-900 group-hover:text-white dark:group-hover:bg-emerald-600 transition-colors">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                    {card.metaLabel}
-                  </span>
+              <div className="flex items-start justify-between gap-2 w-full">
+                <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 leading-snug">
+                  {card.metaLabel}
                 </div>
+                <StatusPill tone={card.developerOnly ? 'slate' : 'emerald'}>
+                  {card.developerOnly ? 'Developer' : 'Admin & Developer'}
+                </StatusPill>
+              </div>
 
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+              <div className="ui-inset p-3.5 flex items-start gap-3 w-full">
+                <IconCircle tone={card.tone}>
+                  <Icon className="w-4 h-4" />
+                </IconCircle>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white font-display tracking-tight leading-snug">
                     {card.title}
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
@@ -412,9 +441,9 @@ export const SettingsHub: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-xs">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate pr-2">
-                  {liveSummary || (card.developerOnly ? 'Khusus Developer' : 'Admin & Developer')}
+              <div className="flex items-center justify-between gap-2 w-full text-xs">
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                  {liveSummary || 'Belum ada ringkasan status'}
                 </span>
                 <span className="inline-flex items-center gap-1 font-semibold text-slate-900 dark:text-emerald-400 shrink-0">
                   <span>Buka</span>
@@ -428,4 +457,3 @@ export const SettingsHub: React.FC = () => {
     </div>
   );
 };
-

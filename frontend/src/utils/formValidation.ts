@@ -35,6 +35,7 @@ const SHAKE_DURATION_MS = 460;
 const shakeTimers = new WeakMap<HTMLElement, number>();
 const pendingInvalidForms = new WeakSet<HTMLFormElement>();
 let globalInstalled = false;
+let isEvaluating = false;
 
 export function isValidatableControl(el: unknown): el is ValidatableControl {
   if (
@@ -128,7 +129,9 @@ export function evaluateControlValidation(
 
   // Untuk kolom wajib bertipe data-validate-required / aria-required tanpa HTML required
   const missingCustomRequired = required && empty;
-  const nativeValid = el.checkValidity();
+  // validity.valid hanya membaca status; checkValidity() mengirim event "invalid"
+  // dan memicu loop dengan handleInvalidCapture.
+  const nativeValid = el.validity.valid;
 
   if (!missingCustomRequired && nativeValid && !empty) {
     el.setAttribute('data-field-valid', 'true');
@@ -216,45 +219,51 @@ export function shakeFormInvalidFields(
   form: HTMLFormElement | null | undefined,
   extraInvalidElements: Array<HTMLElement | null | undefined> = []
 ): ValidatableControl | null {
-  if (!form) {
-    let firstExtra: HTMLElement | null = null;
-    for (const extra of extraInvalidElements) {
-      if (extra) {
-        if (!firstExtra) firstExtra = extra;
-        triggerFieldShake(extra, { focus: extra === firstExtra, markInvalid: true });
+  if (isEvaluating) return null;
+  isEvaluating = true;
+  try {
+    if (!form) {
+      let firstExtra: HTMLElement | null = null;
+      for (const extra of extraInvalidElements) {
+        if (extra) {
+          if (!firstExtra) firstExtra = extra;
+          triggerFieldShake(extra, { focus: extra === firstExtra, markInvalid: true });
+        }
+      }
+      return null;
+    }
+
+    form.dataset.submitted = 'true';
+    const controls = getFormValidatableControls(form);
+    const invalidControls: ValidatableControl[] = [];
+
+    for (const control of controls) {
+      const isValid = evaluateControlValidation(control, true);
+      if (!isValid) {
+        invalidControls.push(control);
       }
     }
-    return null;
-  }
 
-  form.dataset.submitted = 'true';
-  const controls = getFormValidatableControls(form);
-  const invalidControls: ValidatableControl[] = [];
-
-  for (const control of controls) {
-    const isValid = evaluateControlValidation(control, true);
-    if (!isValid) {
-      invalidControls.push(control);
+    for (const extra of extraInvalidElements) {
+      if (extra && !invalidControls.includes(extra as ValidatableControl)) {
+        extra.removeAttribute('data-field-valid');
+        extra.setAttribute('data-field-invalid', 'true');
+        invalidControls.push(extra as ValidatableControl);
+      }
     }
-  }
 
-  for (const extra of extraInvalidElements) {
-    if (extra && !invalidControls.includes(extra as ValidatableControl)) {
-      extra.removeAttribute('data-field-valid');
-      extra.setAttribute('data-field-invalid', 'true');
-      invalidControls.push(extra as ValidatableControl);
+    const firstVisible = invalidControls.find(isElementVisible) || invalidControls[0] || null;
+    for (const invalidEl of invalidControls) {
+      triggerFieldShake(invalidEl, {
+        focus: invalidEl === firstVisible,
+        markInvalid: true,
+      });
     }
-  }
 
-  const firstVisible = invalidControls.find(isElementVisible) || invalidControls[0] || null;
-  for (const invalidEl of invalidControls) {
-    triggerFieldShake(invalidEl, {
-      focus: invalidEl === firstVisible,
-      markInvalid: true,
-    });
+    return firstVisible;
+  } finally {
+    isEvaluating = false;
   }
-
-  return firstVisible;
 }
 
 export function installGlobalFormValidation(): () => void {
@@ -263,12 +272,33 @@ export function installGlobalFormValidation(): () => void {
   }
   globalInstalled = true;
 
+  const FORM_SELECTOR = 'form, input, select, textarea';
+  const dirtyForms = new Set<HTMLFormElement>();
+  let fullScanPending = false;
   let rafScanId = 0;
-  const scheduleFormScan = () => {
+
+  const scheduleFormScan = (form?: HTMLFormElement | null) => {
+    if (form === undefined) {
+      fullScanPending = true;
+    } else if (form) {
+      dirtyForms.add(form);
+    } else {
+      return;
+    }
     if (rafScanId) return;
     rafScanId = window.requestAnimationFrame(() => {
       rafScanId = 0;
-      syncAllMountedForms();
+      if (fullScanPending || dirtyForms.size === 0) {
+        fullScanPending = false;
+        dirtyForms.clear();
+        syncAllMountedForms(); // scan awal / fallback dialog
+        return;
+      }
+      const forms = Array.from(dirtyForms);
+      dirtyForms.clear();
+      forms.forEach((f) => {
+        if (f.isConnected) syncFormValidation(f);
+      });
     });
   };
 
@@ -278,6 +308,7 @@ export function installGlobalFormValidation(): () => void {
 
     // Cegah balon tooltip bawaan browser agar digantikan goyang merah konsisten
     event.preventDefault();
+    if (isEvaluating) return; // event invalid dari dalam validator sendiri, abaikan
 
     const form = target.closest('form');
     if (!form) {
@@ -289,8 +320,12 @@ export function installGlobalFormValidation(): () => void {
     if (!pendingInvalidForms.has(form)) {
       pendingInvalidForms.add(form);
       window.queueMicrotask(() => {
-        pendingInvalidForms.delete(form);
-        shakeFormInvalidFields(form);
+        try {
+          shakeFormInvalidFields(form);
+        } finally {
+          // Hapus penjaga SETELAH selesai, bukan sebelum
+          pendingInvalidForms.delete(form);
+        }
       });
     }
   };
@@ -334,7 +369,10 @@ export function installGlobalFormValidation(): () => void {
   const handleClickEvent = (event: Event) => {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
-    if (target.closest('form') || target.closest('[role="dialog"]')) {
+    const clickedForm = target.closest('form');
+    if (clickedForm) {
+      scheduleFormScan(clickedForm);
+    } else if (target.closest('[role="dialog"]')) {
       scheduleFormScan();
     }
   };
@@ -352,7 +390,7 @@ export function installGlobalFormValidation(): () => void {
       control.removeAttribute('data-field-shake');
       clearValidationMarkers(control);
     });
-    scheduleFormScan();
+    scheduleFormScan(form);
   };
 
   document.addEventListener('invalid', handleInvalidCapture, true);
@@ -366,17 +404,26 @@ export function installGlobalFormValidation(): () => void {
   const observer = new MutationObserver((mutations) => {
     for (const m of mutations) {
       if (m.type === 'childList') {
-        scheduleFormScan();
-        return;
-      }
-      if (
+        m.addedNodes.forEach((node) => {
+          if (!(node instanceof HTMLElement)) return;
+          if (node.matches(FORM_SELECTOR)) {
+            scheduleFormScan(node.closest('form'));
+          } else {
+            const ancestorForm = node.closest('form');
+            if (ancestorForm && node.querySelector('input, select, textarea')) {
+              scheduleFormScan(ancestorForm);
+            } else {
+              node.querySelectorAll<HTMLFormElement>('form').forEach((f) => scheduleFormScan(f));
+            }
+          }
+        });
+      } else if (
         m.type === 'attributes' &&
         (m.target instanceof HTMLInputElement ||
           m.target instanceof HTMLSelectElement ||
           m.target instanceof HTMLTextAreaElement)
       ) {
-        scheduleFormScan();
-        return;
+        scheduleFormScan(m.target.closest('form'));
       }
     }
   });
@@ -402,6 +449,8 @@ export function installGlobalFormValidation(): () => void {
 
   return () => {
     if (rafScanId) window.cancelAnimationFrame(rafScanId);
+    dirtyForms.clear();
+    fullScanPending = false;
     observer.disconnect();
     document.removeEventListener('invalid', handleInvalidCapture, true);
     document.removeEventListener('submit', handleSubmitCapture, true);
