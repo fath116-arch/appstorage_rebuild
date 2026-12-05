@@ -1,10 +1,10 @@
 # DOKUMEN ARSITEKTUR SISTEM (ARCHITECTURE.MD)
-**Aplikasi**: FieldOps IT Inventory (Rilis v1.4.0)  
+**Aplikasi**: FieldOps IT Inventory (Rilis v1.4.1)  
 **Database Mesin**: MariaDB 11.4 LTS (Server Lokal On-Premises, UTC)  
 **Arsitektur**: Decoupled Monorepo (`frontend/` React 19 SPA + `backend/` Express 5 REST API) dengan Model Data Kanonik Produk-Only  
-**Status**: Rilis v1.4.0 Terverifikasi Penuh
+**Status**: Rilis v1.4.1 Terverifikasi Penuh
 
-> **Pembaruan Arsitektur v1.4.0**: Menghapus total lapisan dan tabel **`Tipe Varian` (`tipe`, `tipe_nilai`)** serta tabel legacy **`request`** melalui migrasi `19_v140_remove_tipe_variant.sql` sehingga aturan ID, `mode_stok`, `roll_meter`, dan integrasi tiket berada langsung pada level **`produk`**. Antarmuka Katalog menampilkan **dropdown 3 kartu kondisi** (*Total*, *Baru/Normal*, *Rusak*) yang membuka layar stok produk 3-tab (`ProductStockDetailScreen.tsx`), pembacaan kabel menyeragamkan **Masuk = Roll** dan **Keluar = Roll Utuh vs Meter FIFO**, serta startup database baru dibersihkan (`is_demo = 0` hanya konfigurasi & 4 akun; seluruh contoh data diisolasi di `DemoDataService`).
+> **Pembaruan Arsitektur v1.4.0 & v1.4.1**: Sejak `v1.4.0`, lapisan dan tabel **`Tipe Varian` (`tipe`, `tipe_nilai`)** serta tabel legacy **`request`** dihapus permanen (`19_v140_remove_tipe_variant.sql`) sehingga aturan ID, `mode_stok`, `roll_meter`, dan integrasi tiket berada langsung pada level **`produk`**, dilengkapi dropdown 3 kartu kondisi, layar stok produk 3-tab (`ProductStockDetailScreen.tsx`), konsistensi kabel **Masuk = Roll** / **Keluar = Roll Utuh vs Meter FIFO**, serta startup database bersih (`is_demo = 0`). Pada **`v1.4.1`**, antarmuka diperbarui dengan tema gelap **Slate Charcoal** (`#181d26`–`#3a465c`), sudut konsentris bersarang (`--radius-inner`), isolasi splash screen pra-login `1,3 detik`, `SlidingTabs` + `TabSlideView`, navigasi **`Home`** berbahasa Inggris, stagger `SettingsHub`, validasi formulir global (`formValidation.ts`), serta versi `/api/health` dan `BackupService` **`1.4.1`**.
 
 ---
 
@@ -25,7 +25,7 @@ flowchart TD
 
     subgraph FrontendSPA["React 19 SPA (frontend/)"]
         Contexts["AuthContext • InventoryContext (Global Search) • ToastContext • ThemeContext"]
-        UIViews["5 Menu: Dashboard • Katalog • Checklist Tas • Laporan & Aktifitas (2 Tab) • Setting (+ Mobile Input Tengah)"]
+        UIViews["5 Menu: Home • Catalog • Bag Check • Reports & Activity (2 Tab) • Settings (+ Mobile Input Tengah)"]
     end
 
     subgraph BackendApp["Express 5 API Server (backend/src/server.ts, TZ=UTC)"]

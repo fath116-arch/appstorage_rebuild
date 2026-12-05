@@ -1,36 +1,27 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.4.0-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.4.1-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
-## ✨ [Pembaruan Layered Shadow, Hierarki Tema Gelap & Kontras WCAG AA] - Elevasi Layer Slate Charcoal Lembut & Penurunan Saturasi Warna Utama - 2026-12-04
-- **1. Sistem *Layered Shadow* Bertingkat (`index.css`, seluruh kartu, navbar, dropdown, modal, & bottom sheet)**:
-  - Menambahkan sistem bayangan berlapis 4 tingkat (`.ui-shadow-1` s/d `.ui-shadow-4` dengan kombinasi *contact shadow*, *ambient diffusion*, dan *top rim highlight* di tema gelap) serta kelas permukaan konsisten (`.glass`, `.ui-card-interactive`, `.ui-surface-dropdown`, `.ui-surface-modal`, `.ui-surface-modal-sub`, `.ui-modal-backdrop`, `.ui-inset`).
-- **2. Hierarki Kecerahan Layer & Tema Gelap *Slate Charcoal* Lembut (`#181d26` → `#3a465c`)**:
-  - Menghilangkan latar belakang hitam pekat dan menggantinya dengan kanvas abu-abu slate kebiruan lembut (`#181d26` Layer 0) yang semakin tinggi posisi layernya semakin terang: kartu & navbar (`#212834` Layer 1), panel inset (`#252e3c` Layer 1.5), kartu interaktif/bottom bar (`#28303f` Layer 2), dropdown menu/search (`#2d3748` Layer 3), hingga modal/sheet & sub-kartu terangkat (`#323d50` → `#3a465c` Layer 4).
-- **3. Penurunan Saturasi Moderat & Kalibrasi Kontras Teks WCAG AA (`>= 4.5:1`)**:
-  - Menurunkan saturasi palet utama aplikasi (*sage-emerald* pada tema `@theme`) dan grafik dashboard secara moderat di mode terang maupun gelap agar tetap nyaman dipandang.
-  - Memperhalus warna teks putih murni dan menaikkan keterbacaan teks redup, label, placeholder, serta ikon sekunder (`>= 4.5:1` rasio kontras WCAG AA) di seluruh komponen aplikasi.
-
----
-
-## ✨ [Pembaruan Validasi Formulir & Loading Screen] - Efek Bayangan Hijau/Goyang Merah Kolom Wajib & Durasi Splash Minimal 1,3 Detik - 2026-12-04
-- **1. Validasi Visual Terpadu pada Seluruh Kolom Wajib di Halaman & Modal (`index.css`, `formValidation.ts`, `App.tsx`, serta seluruh komponen `<form>`)**:
-  - Menambahkan penanda validasi global (`installGlobalFormValidation`, `shakeFormInvalidFields`, `triggerFieldShake`) yang memblokir tooltip bawaan browser dan mengaktifkan umpan balik visual seragam di seluruh formulir aplikasi (halaman utama, pengaturan, katalog, gudang, checklist tas, transaksi, maupun modal konfirmasi).
-  - Kolom wajib (`required` / `aria-required="true"` / validasi JS khusus) otomatis memunculkan batas emerald dan bayangan hijau (`[data-field-valid="true"]`) saat terisi valid, serta menjalankan animasi goyang horizontal (`ui-field-shake` 420 ms), batas merah, bayangan merah (`[data-field-invalid="true"]`), dan fokus otomatis ke kolom bermasalah pertama ketika dikirim dalam keadaan kosong atau salah.
-- **2. Sinkronisasi Durasi Minimal Layar Pembuka Pra-Login `1,3 Detik` (`index.html`, `main.tsx`, `AuthContext.tsx`)**:
-  - Menyelaraskan animasi teks shimmer (`sp-text-shimmer`) dan penantian sesi awal agar layar pembuka `#app-splash` tetap tampil minimal `1.300 ms` (`MIN_VISIBLE_MS = 1300`) hingga satu siklus kilau tuntas sempurna sebelum beralih ke layar login (`LoginScreen`), bahkan pada koneksi jaringan cepat.
-
----
-
-## ✨ [Pembaruan UX Writing & Navigasi] - Penamaan Menu Bahasa Inggris (`Home`), Sub-Tab Konsisten, & Penyelarasan Teks Bahasa Indonesia - 2026-12-04
-- **1. Pengubahan Menu `Dashboard` Menjadi `Home` & Bahasa Inggris untuk Seluruh Navigasi (`Navbar.tsx`, `MobileBottomNav.tsx`, `Dashboard.tsx`, `SettingsHub.tsx`, `ThemeSelector.tsx`, `UserRoleSwitcher.tsx`)**:
-  - Mengganti menu utama **`Dashboard`** menjadi **`Home`** dengan ikon rumah (`Home`), serta menyelaraskan seluruh item navbar desktop, bar bawah mobile, dropdown menu utama/profil, pengalih tema, dan kartu Settings Hub ke label bahasa Inggris yang ringkas.
-  - Mengubah seluruh sub-tab di halaman dan modal menjadi bahasa Inggris (`Products`, `Categories`, `Storage Boxes`, `Manage & Settings`, `All Stock`, `New / Normal`, `Damaged`, `Bag Inspection`, `Phase 1: Departure Check`, `Phase 2: Return Check`, `Bag Templates`, `Inspection History`, `Stock Report`, `Activity Log`, `System Check`, `Database & Backup`, `Cloudflare Tunnel`, `User Management`, `Roles Matrix`, `Approval Requests`, `Ticket API Keys`, `Live Simulator`, `Activity Logs`, `API Docs`, `Roll List`, `Adjust Rolls`, `Meter FIFO`, `Full Roll`, dan modal administrasi lainnya).
-- **2. Penyelarasan UX Writing Bahasa Indonesia Menyeluruh (`docs/UX_WRITING.md`, seluruh halaman, modal, toast, dan empty state)**:
-  - Menyeragamkan istilah antarmuka sesuai `docs/UX_WRITING.md`: menghilangkan sisa jargon teknis pada layar operasional (*regex* → *pola* / *Pola ID*, *generate otomatis* → *dibuat otomatis*, *scan barcode* → *pindai barcode*), mengganti `Serial Number` → `Nomor Seri (SN)`, `Password` → `Kata Sandi`, `Link` → `Tautan`, `Backup` → `Cadangan`, `Input/Output Barang` → `Catat Barang Masuk/Keluar`, serta mengganti tombol konfirmasi generik `Ya, Hapus` dengan kata kerja spesifik objeknya.
-  - Melengkapi keadaan kosong (*empty state*) dengan konteks yang jelas dan langkah lanjutan yang dapat langsung dilakukan pengguna, serta memperbarui `docs/UX_WRITING.md`.
+## 🚀 [v1.4.1] - Restyle UI Bento & Mobile Floating Notch, Concentric Corners & Isolasi Splash 1,3 Detik, Sliding Tabs & View Transitions, Tema Gelap Slate Charcoal + Layered Shadow WCAG AA, Validasi Formulir Global, & Navigasi `Home` - 2026-12-05
+Rilis pemeliharaan & penyempurnaan antarmuka **v1.4.1** yang mengonsolidasikan 5 commit pasca-`v1.4.0` (`867f63c`, `7d1ee38`, `c681ded`, `fafcf05`, `a49dc66`) serta menyelaraskan versi seluruh paket, API `/api/health`, cadangan JSON, dan dokumentasi:
+- **1. Restyle UI Kartu Bento & Navigasi Bawah Mobile *Floating Notch* (`867f63c`)**:
+  - Memperkenalkan komponen antarmuka bersama (`CardKit.tsx`: `PageHeroCard`, `HeroTabsTrack`, `HeroSegmentedTrack`, `BentoKpiTile`, `CardHeader`, `IconCircle`, `StatusPill`, `SegmentBar`), animasi bertahap `motion` (`useStaggerIn.ts`, `CountUp.tsx`, `PageEnter.tsx` tanpa GSAP), kontrol input/tombol berbentuk pill beserta pergeseran label otomatis (`label:has(+ ... .rounded-full)`), serta bar navigasi bawah mobile mengambang (`MobileBottomNav.tsx`) dengan lekukan (*floating notch*) yang digerakkan spring `motion` — label menu hanya tampil pada tab aktif dengan tombol aksi tengah tetap **Input & Scan** (`MobileInputScanSheet.tsx`).
+- **2. *Concentric Nested Rounded Corners* & Isolasi Layar Pembuka Pra-Login (`7d1ee38`, `a49dc66`)**:
+  - Menerapkan aturan sudut membulat konsentris (`r_inner = max(0px, r_outer - padding)`) dengan `--radius-card: 2rem`, kelas `.ui-concentric`, `.ui-inset`, `.ui-skeleton-nested`, serta normalisasi modal, bottom sheet, dan dropdown ke `rounded-3xl` dengan sudut elemen dalam proporsional.
+  - Mengisolasi layar pembuka (`#app-splash`) **khusus pra-login** (`data-skip-splash="1"` via `fieldops_has_session`) dengan durasi minimal **`1,3 detik`** (`MIN_VISIBLE_MS = 1300`) agar satu siklus kilau teks `sp-text-shimmer` selesai sempurna sebelum `LoginScreen`; sementara reload pasca-login (`F5`) maupun tombol **Refresh** tetap mempertahankan header dan menampilkan `AppShellSkeleton` / `PageSkeleton` shimmer penuh.
+- **3. *Sliding Tabs*, Geser Konten Antar-Tab, & Transisi Halaman *View Transitions* (`c681ded`)**:
+  - Menambahkan `SlidingTabsTrack` + `SlidingTab` (`SlidingTabs.tsx`) dengan sorotan spring bersama varian `pill` dan `underline`, pembungkus geser konten horizontal `TabSlideView` (`TabSlideView.tsx`) di sub-tab Katalog, Laporan & Aktifitas, Checklist Tas, dan Integrasi Tiket, serta animasi lingkaran melebar berbasis *View Transitions API* saat pindah menu (`750 ms`) dan ganti tema (`950 ms`).
+- **4. Overhaul Tema Gelap *Slate Charcoal*, Sistem *Layered Shadow*, & Kontras WCAG AA (`fafcf05`)**:
+  - Menghilangkan latar belakang hitam pekat dan menggantinya dengan kanvas abu-abu slate kebiruan lembut bertingkat dari Layer 0 hingga Layer 4+ (`#181d26` kanvas → `#212834` kartu & navbar → `#252e3c` panel inset → `#28303f` kartu interaktif & bottom bar → `#2d3748` dropdown → `#323d50` s/d `#3a465c` modal & sub-kartu terangkat).
+  - Menambahkan 4 tingkat bayangan berlapis (`.ui-shadow-1` s/d `.ui-shadow-4` dengan *contact shadow*, *ambient diffusion*, dan *top rim highlight* di tema gelap) beserta kelas permukaan `.ui-card-interactive`, `.ui-surface-dropdown`, `.ui-surface-modal`, `.ui-surface-modal-sub`, dan `.ui-modal-backdrop`.
+  - Menurunkan saturasi palet utama aplikasi (*sage-emerald* `#4c9475`) dan grafik dashboard secara moderat serta mengalibrasi keterbacaan teks redup, label, placeholder, dan ikon sekunder hingga rasio kontras **WCAG AA (`>= 4.5:1`)**.
+- **5. Penyempurnaan Settings UI, Validasi Formulir Global, Navigasi `Home`, & UX Writing (`a49dc66`, `fafcf05`)**:
+  - Menambahkan koordinator validasi formulir global (`formValidation.ts`: `installGlobalFormValidation`, `shakeFormInvalidFields`, `triggerFieldShake`) yang memblokir tooltip bawaan browser, menampilkan batas & bayangan hijau saat valid (`[data-field-valid="true"]`), serta animasi goyang horizontal merah (`ui-field-shake` `420 ms`, `[data-field-invalid="true"]`) dengan auto-fokus ke kolom bermasalah pertama pada seluruh form halaman, `SettingsHub`, dan modal.
+  - Menyempurnakan tampilan kartu modul `SettingsHub.tsx` (stagger animasi `useStaggerIn` dan panel konfigurasi) serta mengubah menu utama `Dashboard` menjadi **`Home`** (ikon rumah) dengan seluruh navigasi navbar, dropdown, bar mobile, dan sub-tab berbahasa Inggris yang ringkas (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`, `Products`, `Categories`, `Storage Boxes`, `Manage & Settings`, `All Stock`, `New / Normal`, `Damaged`, dll.), sementara keterangan, validasi, tombol CTA, dan *empty state* diselaraskan ke Bahasa Indonesia baku sesuai `docs/UX_WRITING.md`.
+- **6. Sinkronisasi Versi & Dokumentasi `v1.4.1`**:
+  - Menaikkan versi aplikasi ke **`1.4.1`** pada manifes paket (`package.json` root, `backend/package.json`, `frontend/package.json`), metadata klien (`version.ts`), proyek ekspor ZIP (`projectDownloader.ts`), endpoint server `GET /api/health`, serta payload ekspor cadangan `BackupService`, dan menyinkronkan seluruh dokumentasi root maupun `docs/` ke **`v1.4.1`**.
 
 ---
 

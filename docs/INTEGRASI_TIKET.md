@@ -1,4 +1,4 @@
-# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.4.0)
+# Panduan Integrasi Tiket & REST API Eksternal — FieldOps IT (v1.4.1)
 
 Dokumen ini ditujukan bagi tim pengembang dan administrator IT untuk menghubungkan aplikasi helpdesk, ticketing, atau portal web internal (seperti **Jira Service Management**, **Zendesk**, **GLPI**, **ServiceNow**, **Laravel/PHP**, **Node.js**, maupun skrip Python) ke **FieldOps IT**.
 
@@ -13,7 +13,7 @@ Melalui gateway `/api/tickets/*` dan rute khusus kabel `/api/integrasi/ticket/*`
 ## 1. Persiapan & Pembuatan API Key di FieldOps IT
 
 1. Masuk ke aplikasi **FieldOps IT** menggunakan akun yang memiliki akses **Integrasi Tiket Eksternal** (`developer` atau `admin`).
-2. Buka menu **Setting → Integrasi Tiket Eksternal** (`TicketIntegrationHub`).
+2. Buka menu **Settings → Ticket Integration** (`TicketIntegrationHub`).
 3. Pilih tab **API Keys**, lalu klik **Buat API Key Baru**.
 4. Isi:
    - **Nama Aplikasi / Kunci**: misalnya `Portal Ticketing NOC` atau `Jira Production Webhook`.

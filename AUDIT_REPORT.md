@@ -4,7 +4,7 @@
 **Tanggal Audit**: 30 Oktober 2026  
 **Auditor**: Lead System Auditor & AI Software Engineer  
 
-> **Catatan Konteks Versi Saat Ini (`v1.3.5`)**: Dokumen di bawah ini adalah rekaman **arsip audit historis era `v0.3.0–v0.3.1` (Firebase/Firestore)**. Mulai rilis **`v1.0.0-rebuild` hingga `v1.3.5`**, seluruh ketergantungan Firebase, aturan `firestore.rules`, autentikasi `localStorage`, dan proxy legacy telah **dihapus total** dan digantikan oleh arsitektur on-premises **MariaDB 11.4 LTS + Express 5 + Sesi Cookie `HttpOnly` server-authoritative**. Untuk status keamanan dan arsitektur terkini, rujuk [`docs/STATUS.md`](./docs/STATUS.md), [`docs/PERAN_DAN_AKSES.md`](./docs/PERAN_DAN_AKSES.md), dan [`DOCUMENTATION.md`](./DOCUMENTATION.md).
+> **Catatan Konteks Versi Saat Ini (`v1.4.1`)**: Dokumen di bawah ini adalah rekaman **arsip audit historis era `v0.3.0–v0.3.1` (Firebase/Firestore)**. Mulai rilis **`v1.0.0-rebuild` hingga `v1.4.1`**, seluruh ketergantungan Firebase, aturan `firestore.rules`, autentikasi `localStorage`, dan proxy legacy telah **dihapus total** dan digantikan oleh arsitektur on-premises **MariaDB 11.4 LTS + Express 5 + Sesi Cookie `HttpOnly` server-authoritative**. Untuk status keamanan dan arsitektur terkini, rujuk [`docs/STATUS.md`](./docs/STATUS.md), [`docs/PERAN_DAN_AKSES.md`](./docs/PERAN_DAN_AKSES.md), dan [`DOCUMENTATION.md`](./DOCUMENTATION.md).
 
 ---
 
@@ -164,4 +164,4 @@ Seluruh dokumentasi teknis dan operasional sistem telah diterbitkan pada direkto
 | **Panduan Pengguna** | `/docs/PANDUAN_PENGGUNA.md` | Manual operasional non-teknis untuk staf admin & teknisi. |
 | **Deploy & Operasional** | `/docs/DEPLOY_DAN_OPERASIONAL.md` | Panduan build, environment variables, dan backup data. |
 | **Tema & Desain** | `/docs/TEMA_DAN_DESAIN.md` | Token warna Tailwind, disiplin dark mode, dan responsivitas. |
-| **Changelog Versi** | `/CHANGELOG.md` & `/docs/CHANGELOG.md` | Riwayat rilis dan daftar pembaruan lengkap hingga versi `v1.3.5`. |
+| **Changelog Versi** | `/CHANGELOG.md` & `/docs/CHANGELOG.md` | Riwayat rilis dan daftar pembaruan lengkap hingga versi `v1.4.1`. |

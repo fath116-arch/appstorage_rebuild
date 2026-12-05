@@ -1,6 +1,6 @@
-# PANDUAN_UI.md — Blueprint UI/UX, Arsitektur Menu, & Spesifikasi Redesign Website FieldOps IT (v1.3.5)
+# PANDUAN_UI.md — Blueprint UI/UX, Arsitektur Menu, & Spesifikasi Redesign Website FieldOps IT (v1.4.1)
 
-Dokumen ini adalah cetak biru (*blueprint*) resmi antarmuka pengguna, hierarki menu, rincian subtab, modal, tombol aksi, aturan hak akses, serta standar visual **FieldOps IT (`v1.3.5`)**—termasuk seluruh alur **Stok Kabel Roll & Meter (`roll_meter`)**, **Search Bar Global di Header**, tab **Checklist Tas** khusus pengecekan isi tas, menu terpadu **Laporan & Aktifitas**, navbar mobile **Input** di tengah, dan **Integrasi Tiket Dual Route**.
+Dokumen ini adalah cetak biru (*blueprint*) resmi antarmuka pengguna, hierarki menu, rincian sub-tab, modal, tombol aksi, sistem tema & elevasi, validasi formulir visual, aturan hak akses, serta standar visual **FieldOps IT (`v1.4.1`)**—mencakup struktur **Produk-Only** (`jenis → produk → item / stok_jumlah`, tanpa Tipe Varian), layar stok 3-tab (`ProductStockDetailScreen`), **Stok Kabel Roll & Meter (`roll_meter`)**, **Search Bar Global di Header**, tab **Bag Check**, menu terpadu **Reports & Activity**, navbar mobile **floating notch** dengan **Input & Scan** di tengah, dan **Integrasi Tiket Dual Route**.
 
 Selain menjadi peta dokumentasi menu saat ini, dokumen ini dirancang sebagai **spesifikasi siap-pakai untuk melakukan *UI Redesign* website** agar perombakan tampilan, layout, atau tema oleh desainer, pengembang frontend, maupun asisten AI tidak menghilangkan fungsi operasional, validasi keamanan, atau pembagian hak akses peran.
 
@@ -12,14 +12,14 @@ Agar proses desain ulang aman dan terstruktur, pisahkan dengan tegas dua aspek b
 
 | Aspek yang **Bebas Dirombak** Secara Visual (UI/Layout) | Kontrak Fungsional yang **Wajib Utuh** (Tidak Boleh Hilang) |
 | :--- | :--- |
-| Kerangka navigasi desktop (*Topbar dengan Search Global* atau *Left Collapsible Sidebar + Breadcrumb Topbar*), gaya kartu/tabel, spasi, transisi mikro ($\le 200\text{ ms}$), dan hierarki visual. | **5 Menu Utama** (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting`), **Alat Harian di Dropdown Utama** (`Cetak Label A4`, `Ekspor Excel`, `Akses HP & QR`, `Download ZIP`), **Search Bar Global di Header**, **Menu Tengah `Input` Mobile**, dan **8 Kartu Setting** yang terpetakan ke **`19 FeatureKey`**. |
-| Pembaruan komponen form, drawer, tabel responsif, dan ikonografi fungsional. | Seluruh **alur Kabel Roll (`roll_meter`)**: input multi-roll, potong FIFO cm-presisi, koreksi **1 atau 2+ roll simultan**, panel defisit Dashboard, & pesan WA detail roll. |
-| Pengaturan palet netral terang/gelap dan tipografi display/isi. | **Konfirmasi Keamanan Bertingkat (Tier 0–3)** (`approve`, `delete`, target + re-auth sandi 15 menit), angka **`tabular-nums`**, zona waktu **`WIB`**, ekspor **CWE-1236**, dan isolasi **cetak A4 (`210×296 mm`)**. |
+| Kerangka navigasi desktop (*Topbar dengan Search Global* atau *Left Collapsible Sidebar + Breadcrumb Topbar*), gaya kartu bento, spasi, animasi `motion` (`SlidingTabs`, `TabSlideView`), dan hierarki visual. | **5 Menu Utama** (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`), **Alat Harian di Dropdown Utama** (`Cetak Label Batch A4`, `Ekspor Katalog Excel`, `Akses HP & QR Code`, `Download Source Code`), **Search Bar Global di Header**, **Tombol Tengah `Input & Scan` Mobile**, **Layar Stok Produk 3-Tab**, dan **8 Kartu Settings** yang terpetakan ke **`19 FeatureKey`**. |
+| Pembaruan komponen form, drawer, tabel responsif, dan ikonografi fungsional. | Seluruh **alur Kabel Roll (`roll_meter`)**: masuk dalam `Roll`, keluar **Full Roll** vs **Meter FIFO**, koreksi **1 atau 2+ roll simultan**, panel defisit Home, & pesan WA detail roll + validasi formulir global (`formValidation.ts`). |
+| Pengaturan palet netral terang/gelap (*Slate Charcoal*) dan tipografi display/isi. | **Konfirmasi Keamanan Bertingkat (Tier 0–3)** (`approve`, `delete`, target + re-auth sandi 15 menit), angka **`tabular-nums`**, zona waktu **`WIB`**, ekspor **CWE-1236**, dan isolasi **cetak A4 (`210×296 mm`)**. |
 
-> **Catatan Arsitektur Tersederhana (Sejak v1.3.5)**:
-> - Fitur **Request & Alat**, **Migrasi Data Kabel Lama**, dan **penanda database/kantor (`MariaDB` / `Kantor Pusat ISP` / `Satu Kantor Tunggal`) di header & footer** telah dihapus agar alur kerja lebih cepat dan bersih. Keterangan serta pengaturan koneksi database hanya tampil di **Setting → Database MariaDB & Backup**.
-> - Pencarian lokal di Katalog, Laporan, dan Log Aktifitas Barang Masuk/Keluar telah digabungkan ke **satu Search Bar Global di Header** (filter langsung tab aktif + dropdown hasil cepat lintas menu).
-> - Fitur **Laporan** dan **Masuk/Keluar** disatukan menjadi menu tunggal **`Laporan & Aktifitas`** (2 tab internal: **Laporan** & **Log Aktifitas**), dan pada tampilan mobile menu **`Setting`** dipindahkan ke **Dropdown Menu Header** agar slot tengah navbar bawah mobile diisi oleh tombol aksi cepat **`Input`** (*Input & Scan*). Transisi UI mempertahankan pustaka **`motion`** (`^12.23.24`) tanpa GSAP.
+> **Catatan Arsitektur Tersederhana (`v1.3.5` → `v1.4.1`)**:
+> - Fitur **Request & Alat**, **Migrasi Data Kabel Lama**, seluruh lapisan **Tipe Varian** (`19_v140_remove_tipe_variant.sql`), dan **penanda database/kantor (`MariaDB` / `Kantor Pusat ISP`) di header & footer** telah dihapus agar alur kerja lebih cepat, ringkas berbasis **Produk-Only**, dan bersih. Pengaturan koneksi database hanya tampil di **Settings → Database & Backup**.
+> - Pencarian lokal di Katalog, Laporan, dan Log Aktifitas telah digabungkan ke **satu Search Bar Global di Header** (filter langsung tab aktif + dropdown hasil cepat lintas menu).
+> - Sejak **`v1.4.1`**, menu utama memakai bahasa Inggris ringkas (**`Home`**, **`Catalog`**, **`Bag Check`**, **`Reports & Activity`**, **`Settings`**) termasuk seluruh sub-tab, sedangkan label formulir, validasi, toast, tombol CTA, dan *empty state* memakai Bahasa Indonesia baku (`docs/UX_WRITING.md`). Pada tampilan mobile, menu **`Settings`** dipindah ke **Dropdown Menu Header** agar slot tengah navbar bawah mobile *floating notch* diisi tombol aksi cepat **`Input & Scan`**. Transisi memakai pustaka **`motion`** (`^12.23.24`) + *View Transitions API* tanpa GSAP.
 
 ---
 
@@ -27,40 +27,48 @@ Agar proses desain ulang aman dan terstruktur, pisahkan dengan tegas dua aspek b
 
 ### A. Pilihan Pola Layout Shell untuk Redesign
 
-1. **Opsi A — Left Collapsible Sidebar + Breadcrumb & Global Search Topbar *(Direkomendasikan untuk Redesign Desktop `1440px`)*:**
-   - **Sidebar Kiri (`240px–264px`)**: Logo & nama aplikasi, 5 menu utama (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting`) + indikator jumlah peringatan stok, serta pintasan `Tools` (*Akses HP & QR*, *Ekspor Excel*, *Cetak Label A4*).
-   - **Topbar Tipis (1 Baris)**: *Breadcrumb* lokasi aktif (contoh: `Katalog / Produk & Varian`), **Search Bar Global + dropdown hasil cepat lintas menu**, maksimal 1–2 tombol aksi primer di kanan (`whitespace-nowrap shrink-0`), pemilih tema (*Terang / Gelap / Sistem*), serta menu profil akun.
-2. **Opsi B — Single-Row Top Navbar + Global Search Header *(Pola Eksisting v1.3.5)*:**
-   - **Zona Kiri**: Logo + Tombol Dropdown Utama berisi daftar datar berurutan dari yang paling sering hingga paling jarang diakses (*Dashboard*, *Katalog*, *Log Aktifitas*, *Checklist Tas*, *Laporan*, *Cetak Label A4*, *Ekspor Excel*, *Akses HP & QR Code*, *Download Source Code*, *Setting*).
-   - **Zona Tengah**: 5 tautan menu utama satu baris (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting` — Teknisi melihat 4 menu karena `Setting` disembunyikan) + **Search Bar Global** (*inline* di desktop `md+`, tombol toggle ekspansi di mobile `< md`) yang memfilter tab aktif secara langsung sekaligus menampilkan dropdown hasil cepat lintas menu (*Produk*, *Storage Box*, *Log Aktifitas Masuk/Keluar*, *Laporan Mingguan*).
+1. **Opsi A — Left Collapsible Sidebar + Breadcrumb & Global Search Topbar *(Alternatif Redesign Desktop `1440px`)*:**
+   - **Sidebar Kiri (`240px–264px`)**: Logo & nama aplikasi, 5 menu utama (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`) + indikator jumlah peringatan stok, serta pintasan alat (*Akses HP & QR Code*, *Ekspor Katalog Excel*, *Cetak Label Batch A4*).
+   - **Topbar Tipis (1 Baris)**: *Breadcrumb* lokasi aktif (contoh: `Catalog / Products`), **Search Bar Global + dropdown hasil cepat lintas menu**, maksimal 1–2 tombol aksi primer di kanan (`whitespace-nowrap shrink-0`), pemilih tema (*Light / Dark / System*), serta menu profil akun.
+2. **Opsi B — Single-Row Top Navbar + Global Search Header *(Pola Aktif `v1.4.1`)*:**
+   - **Zona Kiri**: Logo + Tombol Dropdown Utama berisi daftar datar berurutan dari yang paling sering hingga paling jarang diakses (*Home*, *Catalog*, *Activity Log*, *Bag Check*, *Stock Report*, *Cetak Label Batch A4*, *Ekspor Katalog Excel (.xlsx)*, *Akses HP & QR Code PWA*, *Download Source Code (.ZIP)*, *Settings*).
+   - **Zona Tengah**: 5 tautan menu utama satu baris dengan `SlidingTabsTrack` (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings` — Teknisi melihat 4 menu karena `Settings` disembunyikan) + **Search Bar Global** (*inline* di desktop `md+`, tombol toggle ekspansi di mobile `< md`) yang memfilter tab aktif secara langsung sekaligus menampilkan dropdown hasil cepat lintas menu (*Products*, *Storage Boxes*, *Activity Log*, *Stock Report*).
    - **Zona Kanan**: Tombol pasang PWA (bila tersedia) dan dropdown Profil Pengguna khusus akun/tema/keluar (**tanpa** dropdown `Tools` terpisah maupun badge lokasi/database).
-3. **Navigasi Mobile PWA (`< 768px`, Wajib di Kedua Opsi)**:
-   - Bilah navigasi bawah tetap (*Bottom Navigation Bar*) menampilkan **5 tombol seimbang** dengan **`Input`** (*Input & Scan*) tepat di **tengah**: **`Dashboard`** · **`Katalog`** · **[`Input`]** · **`Cek Tas`** · **`Laporan`**.
-   - Menu **`Setting`** pada mobile dipindahkan dari bottom bar ke **Dropdown Utama di Header** (logo kiri atas) agar slot tengah bottom bar fokus untuk tombol cepat **Input & Scan** (`MobileInputScanSheet` — opsi *Input Barang Masuk + Scan SN*, *Catat Barang Keluar + Scan*, dan *Scan Barcode/QR Cari Barang & Box* untuk semua peran).
+3. **Navigasi Mobile PWA *Floating Notch* (`< 768px`, Wajib di Kedua Opsi)**:
+   - Bilah navigasi bawah melayang (*Floating Notch Bottom Navigation Bar*, `MobileBottomNav.tsx`) menampilkan **5 slot seimbang** dengan **`Input & Scan`** tepat di **tengah**: **`Home`** · **`Catalog`** · **[`Input & Scan`]** · **`Bag Check`** · **`Reports`**. Nama menu hanya tampil pada tab yang aktif di bawah lekukan notch.
+   - Menu **`Settings`** pada mobile dipindahkan dari bottom bar ke **Dropdown Utama di Header** (logo kiri atas) agar slot tengah bottom bar fokus untuk tombol cepat **Input & Scan** (`MobileInputScanSheet` — opsi *Catat Barang Masuk + Scan SN*, *Catat Barang Keluar + Scan*, dan *Pindai Barcode/QR Cari Barang & Box* untuk semua peran).
    - Tinggi total elemen fixed/sticky (header + bottom bar) dijaga **$\le 15\%$ tinggi viewport mobile**, dengan ukuran target sentuh minimal **`44×44 px`**, `padding-bottom` memadai pada `<main>`, dan **bebas dari footer database/kantor**.
 
-### B. Sistem Warna, Tema Gelap/Terang, Tipografi, & Disiplin Visual
+### B. Sistem Warna *Slate Charcoal*, Sudut Konsentris, *Layered Shadow*, & Validasi Visual (`v1.4.1`)
 
-- **Proporsi Warna 60-30-10**:
-  - **60% Kanvas Netral**: Light `#f8fafc` (`bg-slate-50`) / Dark `#020617`–`#0f172a` (`bg-slate-950` / `bg-slate-900`).
-  - **30% Permukaan Struktural**: Kartu 1-level elevasi (*single-elevation*), Light `bg-white border-slate-200`, Dark `dark:bg-slate-900 dark:border-slate-800` teks `dark:text-slate-100`/`dark:text-slate-200`.
-  - **10% Aksen Semantik**:
-    - `emerald` (aksi primer, status `Aman`, roll `UTUH`, sukses).
-    - `amber` (status `Menipis`, roll `TERBUKA`, peringatan).
-    - `rose` (status `Habis` / `Rusak` / `Defisit` / `stok_minus`, aksi destruktif).
-    - `blue` / `indigo` (aksi sekunder, informasi, navigasi aktif).
-  - *Aturan Aksesibilitas*: Kontras teks minimal **WCAG AA (`4.5:1`)** dan **tidak pernah menyampaikan status lewat warna saja**—selalu sertai label teks atau ikon penjelas.
+- **Proporsi Warna & Kanvas Bertingkat**:
+  - **Mode Terang**: Kanvas `#f4f6f9` dengan aksen radial lembut, kartu solid `.glass` (`#ffffff`, sudut `2rem` / `32px`), panel inset `#f6f8fb` (`.ui-inset`), serta aksen utama **sage-emerald** moderat (`#4c9475` / `#33795c`).
+  - **Mode Gelap *Slate Charcoal* Lembut (Tanpa Hitam Pekat, Bertingkat Layer 0 → Layer 4+)**:
+    - Layer 0 Kanvas `#181d26` → Layer 1 Kartu & Navbar `#212834` → Layer 1.5 Panel Inset `#252e3c` → Layer 2 Kartu Interaktif & Bottom Bar `#28303f` → Layer 3 Dropdown `#2d3748` → Layer 4 Modal/Sheet `#323d50` → Layer 4+ Panel Modal Terangkat `#3a465c` & Toast `#384459`.
+    - Sistem **4 Tingkat *Layered Shadow*** (`.ui-shadow-1` s/d `.ui-shadow-4`) menggabungkan *contact shadow*, *ambient diffusion*, dan *top rim highlight* tipis di mode gelap.
+  - **Aksen Semantik Moderat**:
+    - `emerald` / `#4c9475` / `#83c1a4` (aksi primer, status `Aman`, roll `UTUH`, sukses).
+    - `amber` / `#e3bc63` (status `Menipis`, roll `TERBUKA`, peringatan).
+    - `rose` / `#f29ca7` (status `Habis` / `Rusak` / `Defisit` / `stok_minus`, aksi destruktif).
+    - `blue` / `#88b7f0` (aksi sekunder, informasi, navigasi aktif).
+  - *Aturan Aksesibilitas*: Kontras teks, label, placeholder, dan ikon sekunder minimal **WCAG AA (`>= 4.5:1`)** pada seluruh layer dan **tidak pernah menyampaikan status lewat warna saja**.
+- **Sudut Membulat Konsentris (*Concentric Nested Rounded Corners*)**:
+  - Kartu utama memakai `.glass` bersudut `--radius-card: 2rem` (`32px`); modal, bottom sheet, dan dropdown memakai `rounded-3xl` (`2rem`).
+  - Elemen di dalam wadah otomatis menghitung sudut proporsional `r_inner = max(0px, r_outer - padding)` melalui `.ui-concentric`, `.ui-inset`, dan `.ui-skeleton-nested`.
 - **Konfigurasi Dual-Theme Tailwind v4**:
   - Wajib mempertahankan `@custom-variant dark (&:where(.dark, .dark *));` tepat di bawah `@import "tailwindcss";` pada stylesheet global, memadukan pasangan kelas terang/gelap pada setiap permukaan/teks/border, serta melarang trik override `!important`.
 - **Tipografi & Angka Tabular**:
-  - Gunakan font display/UI geometris yang bersih (`Plus Jakarta Sans`, `Outfit`, atau `DM Sans`) dengan maksimal 2 bobot aktif utama (`400` dan `600`/`700`), serta wajib `font-mono tabular-nums` pada **seluruh metrik stok, sisa meter kabel (`920.5 m`), harga, kode SKU/SN, nomor tiket, dan timestamp `WIB`**.
-- **Disiplin *Zero-Pill* & *Anti-AI Slop***:
-  - **Metadata statis** (tanggal, kategori, unit, nama pelaku, jumlah varian) ditampilkan sebagai teks polos berpemisah `·` atau `/`, bukan *pill badge* penuh warna yang bertumpuk (*badge sandwich*).
-  - Kontrol filter/tab interaktif boleh memakai tombol segmented yang rapi dan tetap **1 baris (`whitespace-nowrap shrink-0`)**.
-  - **Dilarang**: kartu bersarang di dalam kartu (*card-in-card*), garis aksen kiri tebal (`border-l-4`), border putih mencolok pada item navigasi tema gelap, titik hijau berkedip dekoratif (`animate-pulse`), prefix kode semu (`// 01_PANEL`), watermark teks samar, atau ticker telemetri / status database di header maupun footer.
+  - Gunakan font display/UI (`Inter`, `Plus Jakarta Sans`), serta wajib `font-mono tabular-nums` (`Space Mono`) pada **seluruh metrik stok, sisa meter kabel (`920.5 m`), harga, kode SKU/SN, nomor tiket, dan timestamp `WIB`**.
+- **Disiplin *Zero-Pill* Metadata & Kontrol Pill**:
+  - **Metadata statis** (tanggal, kategori, unit, nama pelaku) ditampilkan sebagai teks polos berpemisah `·` atau `/`, bukan tumpukan badge warna-warni.
+  - Kontrol tab (`SlidingTabsTrack`), tombol aksi, segmen filter, dan input/select satu baris memakai `rounded-full` dengan label tergeser `padding-left: 1rem` (`label:has(+ ... .rounded-full)`).
+  - **Dilarang**: kartu bersarang berlebihan di luar hierarki `.glass` → `.ui-inset`, border putih mencolok di tema gelap, prefix kode semu, atau ticker telemetri / status database di header maupun footer.
+- **Layar Pembuka `1,3 Detik` vs *Refresh Skeleton* & Validasi Formulir Visual**:
+  - `#app-splash` (`sp-text-shimmer`) hanya muncul **sebelum layar login** minimal `1.300 ms` (`MIN_VISIBLE_MS = 1300`); reload pasca-login (`F5`) maupun tombol **Refresh** langsung menampilkan header + `AppShellSkeleton` / `PageSkeleton` shimmer penuh.
+  - Seluruh formulir halaman, `SettingsHub`, dan modal memakai `formValidation.ts`: memblokir tooltip native browser, menampilkan batas/bayangan hijau saat valid (`[data-field-valid="true"]`), serta animasi goyang merah (`ui-field-shake` 420 ms, `[data-field-invalid="true"]`) dan fokus ke kolom pertama yang salah.
 - **Dialog In-App & 4 Keadaan Layar**:
-  - **Dilarang memakai `window.alert`, `window.confirm`, atau `window.prompt`** (tidak kompatibel iFrame & tema)—seluruhnya wajib menggunakan `ToastContext` dan modal konfirmasi in-app.
-  - Setiap tampilan data (tabel, daftar roll, log, riwayat) wajib memiliki **4 state lengkap**: *Populated* (terisi), *Empty* (penjelasan + tombol aksi pertama), *Loading* (skeleton berdimensi stabil), dan *Filtered/Error* (pesan jelas + tombol coba lagi/reset filter).
+  - **Dilarang memakai `window.alert`, `window.confirm`, atau `window.prompt`**—seluruhnya wajib menggunakan `ToastContext` dan modal konfirmasi in-app.
+  - Setiap tampilan data wajib memiliki **4 state lengkap**: *Populated*, *Empty* (konteks + langkah memulai), *Loading* (`Skeleton` konsentris), dan *Filtered/Error* (pesan jelas + aksi lanjut/reset).
 - **Zona Waktu & Isolasi Cetak A4**:
   - Penyimpanan server selalu UTC, namun seluruh input waktu, filter laporan mingguan (**Senin 00:00 – Minggu 23:59 WIB**), dan tampilan UI wajib berformat **`WIB (Asia/Jakarta)`**.
   - Halaman cetak dokumen & label QR batch memakai `@media print` berlatar putih bersih, menyembunyikan elemen `.no-print`, dan menjaga `.print-sheet` tepat **`210mm × 296mm`** (label `190 × 89 mm`).
@@ -96,25 +104,25 @@ Setiap aksi berisiko di UI wajib memanggil modal konfirmasi sesuai tingkatan ser
      │            │              │                        │
      ▼            ▼              ▼                        ▼
 ┌─────────┐ ┌───────────┐ ┌────────────┐ ┌─────────────────────────┐ ┌────────┐
-│Dashboard│ │  Katalog  │ │ChecklistTas│ │   Laporan & Aktifitas   │ │Setting │
+│  Home   │ │  Catalog  │ │ Bag Check  │ │   Reports & Activity    │ │Settings│
 ├─────────┤ ├───────────┤ ├────────────┤ ├────────────┬────────────┤ ├────────┤
-│• 3 KPI  │ │4 Subtab:  │ │3 Subtab:   │ │Tab 1:      │Tab 2:      │ │8 Kartu │
-│• Filter │ │1.Produk & │ │1.Cek Isi   │ │Laporan     │Log Aktifit.│ │Inline: │
-│  7/14/30│ │  Varian   │ │  Tas       │ │• Minggu WIB│• Filter IN/│ │(Mobile:│
-│• 3 Grafk│ │2.Jelajah  │ │2.Kelola Tas│ │• Kop & 3   │  OUT/TRANS │ │ di Menu│
-│• Panel  │ │  Kategori │ │  Kantor    │ │  Tanda Tgn │• Koreksi   │ │ Dropdn)│
-│  Defisit│ │3.Storage  │ │3.Riwayat   │ │• Ekspor    │  Audit     │ │1.Cek   │
-│  Kabel  │ │  Box      │ │  Cek Tas   │ │  ExcelJS   │• Cetak     │ │2.DB    │
-│  (Admin/│ │4.Kelola & │ │*Tanpa      │ │• Cetak A4  │  Dokumen   │ │3.Tunnel│
-│  Dev)   │ │  Pengatur │ │ potong     │ │• Label QR  │• Modal:    │ │4.WA    │
-│         │ │*Terhubung │ │ stok       │ │            │  Input/Out │ │5.Tiket │
-│         │ │ ke Search │ │ gudang!*   │ │            │  & Multi-  │ │6.Akun  │
-│         │ │ Global    │ │            │ │            │  Roll Kabel│ │7.PolaSN│
+│• 4 KPI  │ │4 Sub-Tab: │ │3 Sub-Tab:  │ │Tab 1:      │Tab 2:      │ │8 Kartu │
+│• Filter │ │1.Products │ │1.Bag       │ │Stock Report│Activity Log│ │Inline: │
+│  7/14/30│ │  (3-Card  │ │  Inspection│ │• Minggu WIB│• Filter IN/│ │(Mobile:│
+│• 3 Grafk│ │  ->3-Tab) │ │2.Bag       │ │• Kop & 3   │  OUT/TRANS │ │ di Menu│
+│• Panel  │ │2.Categori.│ │  Templates │ │  Tanda Tgn │• Koreksi   │ │ Dropdn)│
+│  Defisit│ │3.Storage  │ │3.Inspection│ │• Ekspor    │  Audit     │ │1.SysChk│
+│  Kabel  │ │  Boxes    │ │  History   │ │  ExcelJS   │• Cetak     │ │2.DB/Bkp│
+│  (Admin/│ │4.Manage & │ │*Tanpa      │ │• Cetak A4  │  Dokumen   │ │3.Tunnel│
+│  Dev)   │ │  Settings │ │ potong     │ │• Label QR  │• Modal:    │ │4.WA    │
+│         │ │*Terhubung │ │ stok       │ │            │  Input/Out │ │5.Ticket│
+│         │ │ ke Search │ │ gudang!*   │ │            │  & Multi-  │ │6.Users │
+│         │ │ Global    │ │            │ │            │  Roll Kabel│ │7.SN Pat│
 │         │ │           │ │            │ │            │            │ │8.Audit │
 └─────────┘ └───────────┘ └────────────┘ └────────────┴────────────┘ └────────┘
 
-Mobile Bottom Bar (< md): [Dashboard] [Katalog] [ INPUT (Tengah) ] [Cek Tas] [Laporan]
-                          └─ Ketuk [INPUT] -> Sheet: Input Masuk / Keluar / Scan Cari Barang
+Mobile Bottom Bar (< md, Floating Notch): [Home] [Catalog] [ INPUT & SCAN (Tengah) ] [Bag Check] [Reports]
+                                               └─ Ketuk [INPUT] -> Sheet: Catat Masuk / Keluar / Pindai Cari Barang
 ```
 
 ### Rincian Item Menu Global pada Shell
@@ -123,24 +131,24 @@ Mobile Bottom Bar (< md): [Dashboard] [Katalog] [ INPUT (Tengah) ] [Cek Tas] [La
    - **Desktop (`md+`)**: Input pencarian satu-satunya di header web (`Cari barang, box, mutasi, atau laporan...`, lengkap dengan tombol bersihkan `X` dan shortcut ESC).
    - **Mobile (`< md`)**: Tombol ikon pencarian (`44×44 px`) yang membuka baris pencarian ringkas tepat di bawah bar header agar topbar tetap padat.
    - **Perilaku Dual-Mode**:
-     1. **Filter Langsung Tab Aktif**: Saat pengguna berada di **Katalog** (subtab *Produk*, *Jelajah Kategori*, *Storage Box*, maupun *Kelola* Kartu 01 & 03) atau **Laporan & Aktifitas** (baik Tab **Laporan** maupun Tab **Log Aktifitas**), ketikan di header langsung menyaring tabel/kartu aktif (disertai banner penanda pencarian aktif + tombol `Reset`).
-     2. **Dropdown Hasil Cepat Lintas Menu**: Menampilkan hingga 4 grup hasil cepat secara real-time (**Produk & Varian**, **Storage Box**, **Riwayat Masuk / Keluar**, dan **Laporan Mingguan**) — klik hasil otomatis berpindah ke tab & sub-tab/box terkait!
+     1. **Filter Langsung Tab Aktif**: Saat pengguna berada di **Catalog** (sub-tab *Products*, *Categories*, *Storage Boxes*, maupun *Manage & Settings* Kartu 01 & 03) atau **Reports & Activity** (baik Tab **Stock Report** maupun Tab **Activity Log**), ketikan di header langsung menyaring tabel/kartu aktif (disertai banner penanda pencarian aktif + tombol `Reset`).
+     2. **Dropdown Hasil Cepat Lintas Menu**: Menampilkan hingga 4 grup hasil cepat secara real-time (**Products**, **Storage Boxes**, **Activity Log**, dan **Stock Report**) — klik hasil otomatis berpindah ke tab & sub-tab/box terkait!
 2. **Dropdown Utama (Kiri Atas)** — daftar datar satu tingkat tanpa pengelompokan, diurutkan dari yang paling sering hingga paling jarang diakses (sesuai `FeatureKey` peran):
-   1. `Dashboard Utama`
-   2. `Katalog Inventaris` (+ lencana jumlah peringatan stok)
-   3. `Log Aktifitas Masuk / Keluar` *(Tab Log Aktifitas)*
-   4. `Checklist Isi Tas Kerja`
-   5. `Laporan Pergerakan Mingguan` *(Tab Laporan)*
+   1. `Home`
+   2. `Catalog` (+ lencana jumlah peringatan stok)
+   3. `Activity Log` *(Tab Activity Log pada Reports & Activity)*
+   4. `Bag Check`
+   5. `Stock Report` *(Tab Stock Report pada Reports & Activity)*
    6. `Cetak Label Batch A4` (`reports_view`)
    7. `Ekspor Katalog Excel (.xlsx)` (sanitasi CWE-1236, `reports_export`)
    8. `Akses HP & QR Code PWA`
    9. `Download Source Code (.ZIP)`
-   10. `Setting Sistem & Pengaturan` *(akses utama Setting pada mode Mobile & Tablet)*
-   - **Bagian Bawah Dropdown**: Pemilih Tema (`Terang`/`Gelap`/`Sistem`), lencana versi aktif (membuka Modal Status Go-Live), dan tombol `Refresh` sinkronisasi server.
+   10. `Settings` *(akses utama Settings pada mode Mobile & Tablet)*
+   - **Bagian Bawah Dropdown**: Pemilih Tema (`Light`/`Dark`/`System`), lencana versi aktif (membuka Modal Status Go-Live), dan tombol `Refresh` sinkronisasi server.
 3. **Dropdown Profil Akun (Kanan Atas)** *(khusus akun & sesi)*:
-   - Ringkasan nama, departemen, peran server, status akun, pemilih tema ringkas, tombol `Kelola Akun (Setting)` / `Matriks Wewenang Akun`, dan `Keluar (Logout)` (**tanpa** menu Tools terpisah maupun keterangan database/server).
+   - Ringkasan nama, departemen, peran server, status akun, pemilih tema ringkas, tombol `Kelola Akun (Settings)` / `Matriks Wewenang Akun`, dan `Keluar (Logout)` (**tanpa** menu Tools terpisah maupun keterangan database/server).
 4. **Footer Global**:
-   - Identitas **FieldOps IT**, lencana versi `v1.3.5`, tautan `Download Source Code (.ZIP)`, dan zona waktu `WIB (Asia/Jakarta)` (**tanpa** penanda database MariaDB atau label kantor).
+   - Identitas **FieldOps IT**, lencana versi **`v1.4.1`**, tautan `Unduh Berkas Aplikasi (.ZIP)`, dan zona waktu `WIB (Asia/Jakarta)` (**tanpa** penanda database MariaDB atau label kantor).
 
 ---
 
@@ -156,143 +164,98 @@ Mobile Bottom Bar (< md): [Dashboard] [Katalog] [ INPUT (Tengah) ] [Cek Tas] [La
 
 ---
 
-### 1. Menu Utama: `Dashboard`
+### 1. Menu Utama: `Home` (`Dashboard.tsx`)
 - **Feature Key**: `dashboard` (`Developer`, `Admin`, `Teknisi`).
 - **Tujuan**: Ringkasan kesehatan inventori real-time, tren pergerakan WIB, dan pusat peringatan defisit stok kabel.
 - **Zona & Komponen Tata Letak**:
-  1. **Baris Aksi & Filter Rentang**: Pemilih rentang waktu **`7 Hari` / `14 Hari` / `30 Hari` (WIB)** serta tombol pintas `Catat Barang Keluar` (Admin/Developer) & `Cek Tas Lapangan` (mengarahkan ke tab `Checklist Tas`).
-  2. **3 Kartu KPI Utama**:
-     - Total Produk & Varian Aktif.
-     - Total Stok Tersedia (unit + ringkasan meter kabel).
-     - Status Peringatan (*Menipis* & *Habis*, klik untuk lompat ke filter Katalog).
+  1. **Hero & Filter Rentang (`PageHeroCard` + `HeroSegmentedTrack`)**: Pemilih rentang waktu **`7 Days` / `14 Days` / `30 Days` (WIB)** serta tombol pintas `Catat Barang Keluar` (Admin/Developer) & `Cek Tas Lapangan` (mengarahkan ke tab `Bag Check`).
+  2. **4 Kartu KPI Utama (`BentoKpiTile`)**: Total produk aktif, total stok tersedia (+ total meter kabel), barang menipis/habis, dan pergerakan mutasi periode aktif.
   3. **Panel Peringatan Defisit Stok Kabel (`stok_minus`, Khusus `Admin` & `Developer`)**:
      - Muncul otomatis ketika terdapat transaksi kabel dengan stok fisik tidak mencukupi (`stok_minus = 1`, `deficit_meters > 0`).
-     - Menampilkan nama produk/varian kabel, nomor referensi/tiket, jumlah meter diminta, besar **defisit (`-X m`)**, nama teknisi/pelaku, dan waktu WIB.
+     - Menampilkan nama produk kabel, nomor referensi/tiket, jumlah meter diminta, besar **defisit (`-X m`)**, nama teknisi/pelaku, dan waktu WIB.
      - **Tombol Aksi**: `Tandai Selesai` (`resolve`) untuk menutup alert setelah stok fisik disesuaikan/diisi ulang.
-  4. **Grid Analitik 3 Grafik**:
-     - *Area Chart* Tren Barang Masuk vs Keluar harian (WIB).
-     - *Bar Chart* Barang Paling Sering Bergerak (*Top Moving Items*).
-     - *Donut Chart* Sebaran Stok per Kategori.
+  4. **Grid Analitik Grafik & Daftar**: *Area Chart* tren barang masuk vs keluar (WIB), *Top Moving* dengan `SegmentBar`, *Donut Chart* sebaran stok per kategori, dan daftar barang keluar terbaru.
 
 ---
 
-### 2. Menu Utama: `Katalog` (Katalog Data Barang & Manajemen Roll Kabel)
+### 2. Menu Utama: `Catalog` (Katalog Data Barang Produk-Only & Manajemen Roll Kabel)
 - **Feature Key**: `catalog_view` (lihat), `catalog_manage` (ubah/hapus), `catalog_import` (impor), `stock_in_out` (mutasi/roll).
-- **Kontrol Tampilan Bersama (Toolbar di Semua Subtab)**:
-  - **Pencarian Terpusat**: Seluruh subtab (`Produk & Varian`, `Jelajah Kategori`, `Storage Box`, serta `Kelola & Pengaturan` Kartu 01 & 03) terhubung langsung ke **Search Bar Global di Header** (tanpa search bar lokal berulang; hanya pemilih anggota manual di Kartu 02 yang mempertahankan filter pemilihan lokalnya).
-  - **Mode Data Display**: Pengalih 3 mode (**`Kartu`**, **`Tabel Padat`**, **`Daftar Ringkas`**) tersimpan per subtab di `localStorage`.
+- **Kontrol Tampilan Bersama (Toolbar di Semua Sub-Tab)**:
+  - **Pencarian Terpusat**: Seluruh sub-tab (`Products`, `Categories`, `Storage Boxes`, serta `Manage & Settings` Kartu 01 & 03) terhubung langsung ke **Search Bar Global di Header**.
+  - **Mode Data Display**: Pengalih 3 mode (**`Cards`**, **`Compact Table`**, **`Compact List`**) tersimpan per sub-tab di `localStorage`.
   - **Batch Pagination**: Pemilih jumlah data per halaman **`10` / `25` / `50` / `100`** + navigasi halaman *Sebelumnya / Berikutnya*.
 
-#### Subtab 2.1 — `Produk & Varian`
-- **Filter**: Kartu filter cepat (`Semua`, `Aman`, `Menipis`, `Habis`), filter `Kategori (Jenis)`, filter `Sifat Pergerakan` (`fast_moving`/`slow_moving`), filter `Kategori Barang` (`Alat` vs `Barang Habis Pakai`), serta pencarian produk/varian/prefix ID melalui Search Bar Global di header.
-- **Tombol Header**: `+ Tambah Produk` (`catalog_manage`), `Impor Excel / Sheet` (`catalog_import`), `Input Stok Kamera / Massal` (`stock_in_out`).
-- **Daftar Produk & Varian Bertingkat**:
-  - Setiap produk menampilkan varian `tipe` beserta mode pelacakannya: **`per_id` (Serial Number)**, **`jumlah` (Non-SN)**, atau **`roll_meter` (Roll & Meter)**.
-  - Khusus varian **`roll_meter`**, baris varian wajib menampilkan ringkasan terstruktur: **`X Roll Utuh · Y Roll Terbuka · Total Z m`** (dengan angka `tabular-nums`), panjang roll default (`roll_length_default`), serta sisa masing-masing roll terbuka.
-- **Tombol Aksi Per Produk & Varian (`Admin` & `Developer`)**:
-  - Produk: `+ Tambah Varian`, `Pindah Kategori`, `Hapus Produk` (Tier-3 `"delete"`).
-  - Varian Umum: `Atur ID & Nama Tipe`, `Pindah ke Produk Lain`, `Input Stok`, `Output Stok`, `Hapus Varian`.
-  - **Aksi Khusus Varian `roll_meter`**: Tombol **`Kelola Roll Kabel`** (membuka *Modal Manajemen Roll Kabel*).
+#### Sub-Tab 2.1 — `Products` (Model Produk-Only & Dropdown 3 Kartu Kondisi)
+- **Filter**: 4 Kartu KPI cepat (`All`, `Safe`, `Low Stock`, `Empty`), filter `Kategori`, filter `Sifat Pergerakan` (`fast_moving`/`recycle`), filter `Kategori Barang` (`Alat` vs `Barang Habis Pakai`), serta pencarian produk/prefix ID melalui Search Bar Global di header.
+- **Tombol Header**: `+ Tambah Produk` (`catalog_manage`), `Impor Excel / Sheet` (`catalog_import`), `Input Stok Massal` (`stock_in_out`).
+- **Dropdown 3 Kartu Kondisi & Layar Stok 3-Tab (`ProductStockDetailScreen.tsx`)**:
+  - Mengklik baris/kartu **Produk** membuka panel dropdown berisi **3 kartu ringkasan kondisi**: **`All Stock`** (`stok_total`), **`New / Normal`** (`stok_baru_normal` — khusus kondisi `Baru` + `Baik`), dan **`Damaged`** (`stok_rusak`).
+  - Mengklik salah satu dari 3 kartu membuka layar penuh **`ProductStockDetailScreen.tsx`** di dalam tab `Catalog` pada tab yang sesuai (`All Stock`, `New / Normal`, `Damaged`) untuk melihat detail SN/Box/Roll, ubah kondisi, pindah box, hapus, maupun catat masuk/keluar.
+  - Khusus produk **`roll_meter`**, ringkasan menampilkan **`X Roll Utuh · Y Roll Terbuka · Total Z m`** (`tabular-nums`), `roll_length_default`, serta tombol **`Kelola Roll Kabel`**.
 
-#### Subtab 2.2 — `Jelajah Kategori`
-- Grid/tabel/daftar kartu kategori (jenis) berisi jumlah produk dan ringkasan stok; tersaring otomatis dari Search Bar Global di header; klik kartu membuka daftar produk di dalam kategori tersebut dengan tombol cepat `Input/Output` atau `Kelola Roll Kabel`.
+#### Sub-Tab 2.2 — `Categories`
+- Grid/tabel/daftar kartu kategori (jenis) berisi jumlah produk dan ringkasan stok; klik kartu membuka daftar produk di dalam kategori tersebut lengkap dengan dropdown 3 kartu kondisi dan akses ke `ProductStockDetailScreen`.
 
-#### Subtab 2.3 — `Storage Box`
-- Daftar kartu/tabel/ringkas Storage Box (`BX-...`, lokasi/keterangan, jumlah unit) yang tersaring otomatis dari Search Bar Global di header.
-- **Tombol Aksi**: `+ Buat Box Baru`, `Buka Isi Box` (*BoxContentModal*), `Cetak Label QR Box`, `Hapus Box` (terproteksi stok aktif).
+#### Sub-Tab 2.3 — `Storage Boxes`
+- Daftar kartu/tabel/ringkas Storage Box (`BX-...`, lokasi/keterangan, jumlah unit) yang tersaring otomatis dari Search Bar Global di header; tombol `+ Buat Box Baru`, `Buka Isi Box`, `Cetak Label QR Box`, dan `Hapus Box`.
 
-#### Subtab 2.4 — `Kelola & Pengaturan` (`Admin` & `Developer`)
-Terstruktur dalam tepat **4 Kartu Pengaturan** yang mencerminkan tab Katalog:
-1. **`01. Pengaturan Produk & Varian Tipe`**: Filter kategori + filter pencarian global header, seleksi massal multi-pilih Produk & Varian Tipe, tombol `Pindah Kategori Massal`, `Hapus Produk Terpilih`, `Hapus Tipe Terpilih` (`delete`), serta ubah aturan ID satuan.
-2. **`02. Pengaturan Kategori & Anggota Produk (Manual)`**: Buat/ubah/hapus kategori (dengan pilihan **`Pindahkan produk ke kategori lain`** vs **`Hapus beserta seluruh produknya`**), hapus massal kategori, dan panel penetapan keanggotaan produk ke kategori secara manual (dengan picker lokal khusus pemilihan anggota relasional).
+#### Sub-Tab 2.4 — `Manage & Settings` (`Admin` & `Developer`)
+Terstruktur dalam tepat **4 Kartu Pengaturan** yang mencerminkan tab Katalog Produk-Only:
+1. **`01. Pengaturan Produk`**: Filter kategori + filter pencarian global header, seleksi massal multi-pilih Produk, tombol `Pindah Kategori Massal`, `Hapus Produk Terpilih` (`delete`), serta ubah aturan ID & mode stok.
+2. **`02. Pengaturan Kategori & Anggota Produk (Manual)`**: Buat/ubah/hapus kategori (`Pindahkan produk ke kategori lain` vs `Hapus beserta seluruh produknya`), hapus massal kategori, dan panel penetapan keanggotaan produk ke kategori secara manual.
 3. **`03. Pengaturan Storage Box`**: Terhubung ke Search Bar Global header, buat box, buka isi box, dan hapus massal multi-pilih Storage Box (`delete`).
-4. **`04. Aturan ID, Impor Multi-Tipe & Pemulihan Data`**: Pintasan ke `Impor Excel/Google Sheet`, `Pola Serial Number (SN)`, `Kotak Sampah 14 Hari`, dan `Pulihkan Arsip JSON`.
+4. **`04. Aturan ID, Impor Excel/Sheet & Pemulihan Data`**: Pintasan ke `Impor Excel/Google Sheet`, `SN Patterns`, `Kotak Sampah 14 Hari`, dan `Pulihkan Arsip JSON`.
 
-#### Modal-Modal Turunan Menu Katalog (Wajib Ada di Redesign)
-1. **Modal Manajemen Roll Kabel (`CableRollsModal`)**:
-   - **Ringkasan Atas (4 Metrik)**: `Roll Utuh`, `Roll Terbuka`, `Roll Habis`, `Total Meter Tersisa (m)`.
-   - **Tab 1 — `Daftar Roll & Riwayat`**:
-     - Filter status (`Semua`, `UTUH`, `TERBUKA`, `HABIS`).
-     - Tabel/daftar tiap roll: Kode Roll (`kode_id`), Box lokasi, Panjang Awal vs **Sisa Meter** (`tabular-nums`), bar progres visual, status roll (`UTUH`/`TERBUKA`/`HABIS`), dan tombol `Lihat Riwayat`.
-     - **Panel Riwayat Pemakaian Roll**: Menampilkan rincian potongan `cable_usage_entries` (meter terpakai, sebelum -> sesudah, tipe transaksi `OUT`/`ADJUST`/`REFUND`, nomor tiket/referensi, aktor, dan waktu WIB).
-   - **Tab 2 — `Koreksi Sisa Roll (Tunggal / Multi-Roll)`** *(Khusus `Admin` & `Developer`)*:
-     - Checkbox multi-pilih pada **1 maupun 2+ roll sekaligus** (misalnya dua roll fisik terpakai bersama di lapangan).
-     - Input angka desimal **`Sisa Baru (meter)`** pada masing-masing roll terpilih, field **`Alasan Koreksi Wajib`** (audit), dan input konfirmasi **Tier-2 ketik `approve`**.
-     - Tombol eksekusi: `Simpan Penyesuaian Roll` (atomik dalam 1 transaksi).
-2. **Modal Isi Box (`BoxContentModal`)**:
-   - Menampilkan unit ber-ID (`per_id`), stok non-SN (`jumlah`), dan roll kabel (`roll_meter`) di dalam box terpilih.
-   - Aksi (`Admin`/`Developer`): Ubah kondisi item (`Baru`/`Baik`/`Rusak`), **Pindah Unit ke Box/Tipe Kompatibel**, hapus satuan/massal item ber-ID (`delete`), hapus parsial/penuh/massal stok non-SN (`delete`).
-3. **Modal Koreksi Aturan ID & Rename Tipe**:
-   - Ubah `nama_tipe`, `sumber_id` (`otomatis`/`manual`/`scan_sn`/`tanpa_id`), `prefix_id`, **`pola_id` (Regex)**, atau `roll_length_default` (perubahan panjang default kabel hanya berlaku bagi roll baru dan tidak mengubah roll eksisting). Tipe dengan `id_dikunci = 1` wajib konfirmasi Tier-3 + re-auth sandi.
-4. **Modal Impor Katalog Multi-Tipe (`CatalogImportModal`)**:
-   - Unduh Template `.xlsx` resmi (mendukung multi-varian per produk + kolom `Pola_ID` & `Daftar_Serial_Number`), unggah `.xlsx`/`.csv` atau tempel URL **Google Spreadsheet Publik**, pratinjau validasi baris demi baris, pilih mode impor, dan eksekusi impor atomik.
-5. **Modal Kotak Sampah (`TrashModal`) & Konfirmasi Hapus (`ConfirmDeleteModal`)**:
-   - Daftar item terhapus dengan hitung mundur retensi 14 hari, tombol `Pulihkan` (Admin/Dev), dan `Hapus Permanen` (`Developer`, Tier-3 `delete`).
+#### Modal-Modal Turunan Menu Catalog
+1. **Modal Manajemen Roll Kabel (`CableRollsModal`)**: Ringkasan `Roll Utuh`, `Roll Terbuka`, `Roll Habis`, `Total Meter Tersisa`; Tab 1 `Roll List` & riwayat `cable_usage_entries`; Tab 2 `Adjust Rolls` (multi-pilih **1 atau 2+ roll simultan**, `Sisa Baru (m)`, alasan wajib, konfirmasi Tier-2 `approve`).
+2. **Modal Isi Box (`BoxContentModal`)**: Unit ber-ID (`per_id`), stok non-SN (`jumlah`), dan roll kabel (`roll_meter`) di box; ubah kondisi, pindah box/produk kompatibel, hapus satuan/massal (`delete`).
+3. **Modal Koreksi Aturan ID Produk**: Ubah `nama`, `sumber_id`, `mode_stok`, `prefix_id`, `pola_id`, dan `roll_length_default` (Tier-3 + re-auth sandi bila `id_dikunci = 1`).
+4. **Modal Impor Katalog (`CatalogImportModal`)**: Unduh Template `.xlsx` level Produk (`Mode_Stok`, `Roll_Length_Default`, `Pola_ID`, `Daftar_Serial_Number`), unggah file / Google Spreadsheet Publik, pratinjau, & impor atomik.
+5. **Modal Kotak Sampah (`TrashModal`) & Konfirmasi Hapus (`ConfirmDeleteModal`)**: Retensi 14 hari + konfirmasi ketik `delete`.
 
 ---
 
-### 3. Menu Utama: `Checklist Tas` (`ChecklistView` — Khusus Pengecekan Isi Tas)
+### 3. Menu Utama: `Bag Check` (`ChecklistView` — Khusus Pengecekan Isi Tas)
 - **Feature Key**: `checklist` (`Teknisi`, `Admin`, `Developer`).
 - **Tujuan**: Pengecekan fisik kelengkapan isi tas kerja teknisi sebelum berangkat atau saat kembali dari lapangan, **tanpa memotong ataupun mereservasi stok gudang**.
-- **3 Subtab Langsung pada Halaman (`checklist`)**:
-  1. **`Pengecekan Isi Tas`**:
-     - Pilih salah satu **Tas Kerja Kantor** (`BAG_TEMPLATE`) atau gunakan *Checklist Standar Bawaan*.
-     - Pilih fase pengecekan (**`Keberangkatan`** atau **`Kepulangan`**), isi catatan pengecekan opsional (mis. nomor tiket / lokasi tujuan).
-     - Centang status tiap item di dalam tas: **`LENGKAP`**, **`KETINGGALAN`**, atau **`RUSAK`** (mendukung tampilan meter untuk kabel `roll_meter`).
-     - Tombol `Simpan Hasil Pengecekan Tas` (`POST /api/checklists`).
-  2. **`Kelola Tas Kantor` (`BAG_TEMPLATE`)**:
-     - Buat, ubah, dan hapus paket **Tas Kerja Kantor** dari katalog (`GET/POST/PUT/DELETE /api/checklists/bags`), menampilkan jumlah item & stok tersedia saat ini sebagai referensi kesiapan alat.
-  3. **`Riwayat Pengecekan Tas`**:
-     - Daftar histori pengecekan tas (`KEBERANGKATAN` / `KEPULANGAN` / `TOOLKIT_CHECK`) lengkap dengan nama pemeriksa, nama tas, catatan, waktu `WIB`, serta rincian status setiap item (`LENGKAP` / `KETINGGALAN` / `RUSAK`).
+- **3 Sub-Tab Langsung (`TabSlideView`)**:
+  1. **`Bag Inspection`**: Pilih **Tas Kerja Kantor** (`BAG_TEMPLATE`) atau bawaan, pilih **`Phase 1: Departure Check`** atau **`Phase 2: Return Check`**, centang **`LENGKAP`** / **`KETINGGALAN`** / **`RUSAK`**, lalu klik `Simpan Hasil Pengecekan Tas`.
+  2. **`Bag Templates`**: Buat/ubah/hapus paket tas kerja kantor (`GET/POST/PUT/DELETE /api/checklists/bags`) berbasis `produk_id`.
+  3. **`Inspection History`**: Riwayat pengecekan tas beserta pemeriksa, fase, rincian item, dan timestamp `WIB`.
 
 ---
 
-### 4. Menu Utama: `Laporan & Aktifitas` (`ReportsAndActivityView` — Gabungan 2 Tab)
-Halaman ini menyatukan pelaporan stok periodik dan log aktivitas keluar/masuk barang dalam satu destinasi navigasi dengan **2 Subtab Segmented**:
+### 4. Menu Utama: `Reports & Activity` (`ReportsAndActivityView` — Gabungan 2 Tab)
+Halaman ini menyatukan pelaporan stok periodik dan log aktivitas keluar/masuk barang dalam satu destinasi navigasi dengan **2 Sub-Tab Segmented (`SlidingTabs` + `TabSlideView`)**:
 
-#### Subtab 4.1 — `Laporan` (`WeeklyReport` — Laporan Pergerakan Mingguan & Cetak)
-- **Feature Key**: `reports_view` (lihat & cetak), `reports_export` (ekspor Excel/CSV), `reports_config` (ubah kop & penandatangan).
-- **Komponen & Kontrol**:
-  - **Filter Rentang Pekan WIB**: Segmented control **`Pekan Ini`**, **`Pekan Lalu`**, dan **`Semua`** (Senin `00:00:00 WIB` s/d Minggu `23:59:59 WIB`), tersaring langsung melalui **Search Bar Global di Header** (mencocokkan SKU, nama barang, kategori, dan lokasi box).
-  - **Panel Jam Server (`/api/reports/debug-clock`)**: Memverifikasi sinkronisasi jam server UTC vs tampilan `WIB`.
-  - **Panel Editor Kop & Lembar Pengesahan (`Admin` & `Developer`)**: Mengubah Nama Perusahaan, Divisi, Alamat, serta 3 penandatangan (*Dibuat Oleh*, *Diperiksa Oleh*, *Disetujui Oleh*, termasuk saklar *Gunakan nama akun login*) dan menyimpan permanen ke `REPORT_APPROVAL_CONFIG`.
-  - **Tabel Rekap Pergerakan Barang**: SKU, Nama Barang, Kategori, Lokasi Box, Stok Awal, Total Masuk, Total Keluar, Stok Akhir, Status (`AMAN`/`MENIPIS`/`HABIS`), seluruh angka memakai `tabular-nums`.
-  - **Tombol Aksi**: `Export Excel (.xlsx)` (ExcelJS dengan sanitasi formula **CWE-1236**), `CSV`, dan `Cetak Laporan` (*PrintReportModal* A4; serta `Cetak Label Batch A4` via Dropdown Utama).
+#### Sub-Tab 4.1 — `Stock Report` (`WeeklyReport` — Laporan Pergerakan Mingguan & Cetak)
+- **Feature Key**: `reports_view`, `reports_export`, `reports_config`.
+- **Komponen & Kontrol**: Filter rentang pekan WIB (`Senin 00:00` – `Minggu 23:59:59 WIB`), panel jam server (`/api/reports/debug-clock`), editor Kop & Lembar Pengesahan (`REPORT_APPROVAL_CONFIG`), ringkasan KPI termasuk `totalInMeters`/`totalOutMeters` kabel terpisah, tabel rekap `tabular-nums`, ekspor **ExcelJS `.xlsx` (CWE-1236)**, `CSV`, dan cetak A4 (`PrintReportModal`).
 
-#### Subtab 4.2 — `Log Aktifitas` (`TransactionHistory` — Log Barang Masuk & Keluar)
-- **Feature Key**: `history_view` (lihat), `stock_in_out` (input/output), `history_correct` (koreksi audit).
-- **Isi Layar**:
-  - Ringkasan hitungan mutasi (`Total Catatan Transaksi`, `Barang Keluar`, `Barang Masuk`).
-  - **Filter**: Segmented filter **`Semua` / `IN` / `OUT` / `TRANSFER`**, terhubung ke **Search Bar Global di Header** (mencocokkan referensi, barang, SKU/SN, pelaku `actor`, pencatat `recorder`, tujuan, catatan).
-  - **Tombol Aksi Utama**: `Ekspor Excel` (`reports_export`), `+ Input Barang Masuk` (`stock_in_out`), `- Output Barang Keluar` (`stock_in_out`).
-  - **Tabel Ledger Mutasi Barang** *(murni mutasi barang/kabel, bebas dari log login/logout/akun)*:
-    - Menampilkan waktu `WIB`, ID Aktivitas (`AKT-YYYYMMDD-NNNN`), jenis mutasi (`IN`/`OUT`/`TRANSFER`/`ADJUST`), barang & jumlah (termasuk meter kabel & penanda `DEFISIT -X m` bila `stok_minus`), kolom **Pelaku (`actor_nama`) vs Pencatat (`recorded_by_nama`)**, referensi tiket/surat jalan, dan tombol aksi baris: `Cetak Bukti` & `Catat Koreksi Audit` (`history_correct`, append-only via `correction_of_id`).
-- **Modal Turunan & Menu Tengah Mobile `Input`**:
-  1. **Bottom Sheet `Input & Scan Cepat` (`MobileInputScanSheet`, Posisi Tengah Mobile Bottom Bar)**:
-     - Membuka pilihan cepat: **Input Barang Masuk (+ Scan SN)** (`stock_in_out`/`catalog_manage`), **Catat Barang Keluar (+ Scan)** (`stock_in_out`), dan **Scan Barcode / QR Cari Barang & Box** (tersedia untuk semua peran termasuk Teknisi — langsung mengarahkan ke hasil pencarian Katalog/Box tanpa error otorisasi).
-  2. **Modal Input Barang Masuk (`StockInputModal`, `Admin` & `Developer`)**:
-     - Pilih Produk, Varian Tipe, dan Storage Box; pencarian produk cepat.
-     - **4 Mode Input Otomatis Mengikuti Jenis Varian**: `single_scan` (Pemindai Kamera/Foto `SCAN_SN` + Uji Regex), `bulk_auto`, `quantity`, dan **`cable_roll` *(Khusus `roll_meter`)*** (Jumlah Roll, Panjang Per Roll meter, & Kode Roll Kustom).
-     - Panel **Atribut Pelaku & Waktu (`TransactionAttributionFields`)**: Pilih pelaku (`actor_id`), alasan perwakilan (`on_behalf_reason`), & waktu `WIB`.
-  3. **Modal Output Barang Keluar (`StockInOutModal`, `Admin` & `Developer`)**:
-     - Pencarian SKU/SN/Produk/Box (debounce 300ms) + scan kamera, **Keranjang Keluar Multi-Item** (termasuk meter desimal kabel `roll_meter`), rincian FIFO roll / peringatan defisit, dan opsi cetak surat jalan.
+#### Sub-Tab 4.2 — `Activity Log` (`TransactionHistory` — Log Barang Masuk & Keluar)
+- **Feature Key**: `history_view`, `stock_in_out`, `history_correct`.
+- **Isi Layar**: Ringkasan mutasi, filter **`All` / `IN` / `OUT` / `TRANSFER`** + Search Bar Global Header, tombol `Ekspor Excel`, `+ Catat Barang Masuk`, `- Catat Barang Keluar`, dan ledger mutasi barang murni (terpisah dari `Log Aktivitas User`) dengan `Cetak Bukti` & `Catat Koreksi Audit` (`append-only`).
+- **Modal Turunan & Tombol Tengah Mobile `Input & Scan`**:
+  1. **Bottom Sheet `Input & Scan` (`MobileInputScanSheet`, Tengah Mobile Bottom Bar)**: Catat Barang Masuk (+ Scan SN), Catat Barang Keluar (+ Scan), dan Pindai Barcode/QR Cari Barang & Box (semua peran termasuk Teknisi).
+  2. **Modal Barang Masuk (`StockInputModal`)**: Mode `single_scan` (`SCAN_SN` ketat + Uji Pola), `bulk_auto`, `quantity`, dan **`cable_roll`** (dalam satuan **`Roll`** + panjang meter per roll).
+  3. **Modal Barang Keluar (`StockInOutModal`)**: Pencarian 300ms + Keranjang Keluar multi-item + pilihan kabel **`Full Roll`** (`UTUH` saja; `TERBUKA` diarahkan ke Meter) vs **`Meter FIFO`** + cetak surat jalan.
 
 ---
 
-### 5. Menu Utama: `Setting` (`SettingsHub` — 8 Kartu Inline Penuh)
-*(Pada layar Desktop `xl:` tampil di top navbar; pada layar Mobile `< md` diakses melalui Dropdown Utama di logo kiri atas karena slot bottom bar digantikan oleh tombol tengah `Input`.)*
-Halaman Setting tampil sebagai **grid 8 kartu ringkas** di level atas, dan saat diklik membuka **panel kerja penuh inline** dengan bilah navigasi `← Kembali ke Setting / Nama Kartu` (bukan modal bertumpuk):
+### 5. Menu Utama: `Settings` (`SettingsHub` — 8 Kartu Inline Penuh)
+*(Pada layar Desktop `xl:` tampil di top navbar; pada layar Mobile `< md` diakses melalui Dropdown Utama di logo kiri atas karena slot bottom bar digantikan oleh tombol tengah `Input & Scan`.)*
+Halaman Settings tampil sebagai **grid 8 kartu ringkas** yang muncul bertahap (`useStaggerIn`), dan saat diklik membuka **panel kerja penuh inline** dengan bilah navigasi `← Kembali ke Settings / Nama Kartu` (bukan modal bertumpuk), lengkap dengan validasi formulir visual (`formValidation.ts`):
 
-| No | Nama Kartu Setting | Feature Key & Peran Bawaan | Subtab / Panel & Tombol Aksi Utama |
+| No | Nama Kartu Settings | Feature Key & Peran Bawaan | Sub-Tab / Panel & Tombol Aksi Utama |
 | :-: | :--- | :--- | :--- |
-| **01** | **Status & Cek Koneksi Sistem** | `setup_check` (`Developer`) | Diagnostik 5 lapis (`.env`, MariaDB, Admin, WA Gateway, Cloudflare Tunnel), **Tes Login 6 Tahap (`setup:test-login`)**, **Toggle `DEMO_MODE` (Sembunyikan/Tampilkan Data Demo `is_demo = 1`)**, daftar skrip CLI (`setup:*`, `sampah`, `demo:*`), & tombol `Jalankan Cek Sistem`. |
-| **02** | **Database MariaDB & Backup** | `setup_database` (`Developer`) | **Satu-satunya lokasi info & pengaturan koneksi MariaDB** (`.env` DB: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), status pool aktif, tombol `Uji Koneksi & Muat Ulang Pool`, dan tombol **`Unduh Backup JSON Inventori`** (bebas kredensial akun). |
-| **03** | **Cloudflare Tunnel & Akses HP** | `setup_tunnel` (`Developer`) | Pengaturan `CLOUDFLARE_TUNNEL_TOKEN` & `CLOUDFLARE_PUBLIC_URL`, validasi struktur token, uji URL `/api/health`, serta **QR Code Akses PWA HP**. |
-| **04** | **Notifikasi WhatsApp Alert** | `wa_alert_recipients` (`Admin`, `Developer`) + Gateway (`Developer`) | **3 Tab**: **(1) Konfigurasi**: **Dual Gateway (`gateway1` & `gateway2`, mode `failover`/`primary_only`/`broadcast_both`, slider ON/OFF, URL/Token, tombol `Uji Gateway` — khusus `Developer`)**; **4 Slot Penerima (`Slot 1..4` dengan saklar ON/OFF individual)**, jam aktif, cooldown 15 menit, & tombol `Simpan` / `Kirim Tes`. **(2) Ambang & Pantauan**: Matriks `Tipe > Produk > Global` (satuan unit maupun **total meter untuk kabel `roll_meter`**), saklar Watchlist, & info format pesan WA kabel (*Roll Utuh + daftar Roll Terbuka per meter + Total Meter*). **(3) Log Pengiriman**: Riwayat pesan terkirim/gagal/cooldown. |
-| **05** | **Integrasi Tiket Eksternal** | `integration_tickets` (`Developer`) | **4 Tab**: **(1) API Keys**: Buat key baru (izin `tickets.consume`, `tickets.refund`, `inventory.read`, `expiresAt`, `rateLimitPerMin`), edit, toggle aktif, hapus key SHA-256. **(2) Simulasi Langsung**: Mode `Potong Stok` vs `Kembalikan Stok` pada `/api/tickets/*` — otomatis deteksi tipe `serial` (dropdown SN aktif + kunci qty=1), `quantity`, maupun **`roll_meter` (input meter desimal & refund kembali ke roll asal)**; tombol **`Uji Retry Idempoten`** & *Live Response Inspector* (`ok`, `duplicate`, `code`); serta referensi & contoh rute kabel **`/api/integrasi/ticket/*`** (`/jenis-kabel`, `POST /pemakaian-kabel` upsert, `DELETE /pemakaian-kabel/:ticket_id`). **(3) Log Aktivitas**: Filter `WEBHOOK`/`SIMULATOR`/`ADMIN_UI`, status, & pencarian. **(4) Dokumentasi API**: Base URL dinamis + snippet `cURL`, `JavaScript`, `Python`, `PHP`. |
-| **06** | **Akun Pengguna & Matriks Peran** | `users_manage` (`Admin`, `Developer`) | **5 Subtab**: **(1) Matriks Peran**: Ringkasan wewenang 3 peran kanonis. **(2) Persetujuan Akun**: Setujui / tolak akun berstatus pending. **(3) Kelola Akun**: Ubah status aktif/nonaktif, reset kata sandi, hapus akun (`Admin` hanya bisa kelola `admin` & `technician`; **khusus `Developer` memiliki tombol `Atur Fitur` dengan 19 saklar slider ON/OFF & `Reset ke Bawaan Peran`**). **(4) Buat Akun**: Form tambah akun baru langsung dari panel. **(5) `Log Aktivitas User`**: Riwayat `login`, `logout`, `cabut_sesi_otomatis`, `deteksi_token_reuse`, `buat_akun`, `setujui_akun`, `ubah_akses_fitur`, `reset_sandi`, `hapus_akun` terpisah dari riwayat barang (filter kategori `All`/`Auth`/`Session`/`Account` + pencarian). |
-| **07** | **Pengaturan Pola Serial Number** | `sn_patterns` (`Admin`, `Developer`) | CRUD pola validasi & normalisasi barcode/QR (`#`, `A`, `?`, `*`) + regex uji ekstraksi `SCAN_SN`. |
-| **08** | **Laporan Audit Keamanan & Sampah** | `security_audit` (`Developer`) | Rangkuman hasil audit keamanan PBKDF2/sesi/CWE-1236, catatan optimasi bundle, & pintasan membuka **Kotak Sampah 14 Hari**. |
+| **01** | **System Check** | `setup_check` (`Developer`) | Diagnostik 5 lapis (`.env`, MariaDB, Admin, WA Gateway, Cloudflare Tunnel), **Tes Login 6 Tahap (`setup:test-login`)**, **Toggle `DEMO_MODE` (Sembunyikan/Tampilkan Data Demo `is_demo = 1`)**, daftar skrip CLI (`setup:*`, `sampah`, `demo:*`), & tombol `Jalankan Cek Sistem`. |
+| **02** | **Database & Backup** | `setup_database` (`Developer`) | **Satu-satunya lokasi info & pengaturan koneksi MariaDB** (`.env` DB: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), status pool aktif, tombol `Uji Koneksi & Muat Ulang Pool`, dan tombol **`Unduh Backup JSON Inventori`** (`version: '1.4.1'`, bebas kredensial akun). |
+| **03** | **Cloudflare Tunnel** | `setup_tunnel` (`Developer`) | Pengaturan `CLOUDFLARE_TUNNEL_TOKEN` & `CLOUDFLARE_PUBLIC_URL`, validasi struktur token, uji URL `/api/health`, serta **QR Code Akses PWA HP**. |
+| **04** | **WhatsApp Alerts** | `wa_alert_recipients` (`Admin`, `Developer`) + Gateway (`Developer`) | **3 Tab**: **(1) Config**: **Dual Gateway (`gateway1` & `gateway2`, mode `failover`/`primary_only`/`broadcast_both`, slider ON/OFF, URL/Token, tombol `Uji Gateway` — khusus `Developer`)**; **4 Slot Penerima (`Slot 1..4` dengan saklar ON/OFF individual)**, jam aktif, cooldown 15 menit, & tombol `Simpan` / `Kirim Tes`. **(2) Thresholds & Watchlist**: Matriks `Produk > Global` (unit maupun **jumlah Roll aktif + sub-info Total Meter** untuk kabel `roll_meter`), saklar Watchlist. **(3) Delivery Logs**: Riwayat pesan terkirim/gagal/cooldown. |
+| **05** | **Ticket Integration** | `integration_tickets` (`Developer`) | **4 Tab**: **(1) `Ticket API Keys`**: Buat/edit/toggle/hapus key SHA-256 (`tickets.consume`, `tickets.refund`, `inventory.read`, `expiresAt`, `rateLimitPerMin`). **(2) `Live Simulator`**: Mode `Potong Stok` vs `Kembalikan Stok` (`/api/tickets/*`) untuk `serial`, `quantity`, & `roll_meter`; tombol `Uji Retry Idempoten` & *Live Response Inspector*; serta referensi `/api/integrasi/ticket/*`. **(3) `Activity Logs`**: Filter `WEBHOOK`/`SIMULATOR`/`ADMIN_UI`. **(4) `API Docs`**: Base URL dinamis + snippet `cURL`, `JavaScript`, `Python`, `PHP`. |
+| **06** | **User Accounts** | `users_manage` (`Admin`, `Developer`) | **5 Sub-Tab**: **(1) `Roles Matrix`**: Ringkasan wewenang 3 peran kanonis. **(2) `Approval Requests`**: Setujui / tolak akun pending. **(3) `User Management`**: Ubah status, reset kata sandi, hapus akun (`Admin` hanya kelola `admin` & `technician`; **`Developer` memiliki tombol `Atur Fitur` 19 saklar slider ON/OFF & `Reset ke Bawaan Peran`**). **(4) `Create User`**: Form tambah akun baru. **(5) `Activity Logs`**: Riwayat login/logout/sesi/akun terpisah dari riwayat barang. |
+| **07** | **SN Patterns** | `sn_patterns` (`Admin`, `Developer`) | CRUD pola validasi & normalisasi barcode/QR (`#`, `A`, `?`, `*`) + pengujian pola ekstraksi `SCAN_SN`. |
+| **08** | **Security & Trash** | `security_audit` (`Developer`) | Rangkuman hasil audit keamanan PBKDF2/sesi/CWE-1236, catatan optimasi bundle, & pintasan membuka **Kotak Sampah 14 Hari**. |
 
 ---
 
@@ -328,19 +291,22 @@ Halaman Setting tampil sebagai **grid 8 kartu ringkas** di level atas, dan saat 
 Jika dokumen ini dipakai untuk proyek redesign antarmuka website di masa mendatang, pastikan seluruh poin berikut lulus verifikasi sebelum rilis:
 
 1. **Integritas Shell, Search Global, & Responsivitas**:
-   - [ ] Desktop menampilkan 5 menu utama (`Dashboard`, `Katalog`, `Checklist Tas`, `Laporan & Aktifitas`, `Setting` untuk Admin/Developer; 4 menu untuk Teknisi) + Search Global + Dropdown Utama + Profil tanpa scroll horizontal di lebar `1440px`.
-   - [ ] Navbar bawah mobile (`< md`) menampilkan 5 tombol seimbang (`Dashboard`, `Katalog`, **`Input`** di tengah, `Cek Tas`, `Laporan`), sedangkan `Setting` tetap dapat diakses dari dropdown menu header.
-   - [ ] Search Bar Global hanya ada satu di header dan menyaring langsung **Katalog**, Tab **Laporan**, serta Tab **Log Aktifitas** sekaligus menampilkan dropdown hasil cepat lintas menu.
-   - [ ] Header & footer desktop/mobile bersih dari penanda database (`MariaDB`) ataupun penanda kantor (`Kantor Pusat ISP`); detail DB hanya ada di **Setting → Database MariaDB & Backup**.
+   - [ ] Desktop menampilkan 5 menu utama (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings` untuk Admin/Developer; 4 menu untuk Teknisi) dengan `SlidingTabsTrack` + Search Global + Dropdown Utama + Profil tanpa scroll horizontal di lebar `1440px`.
+   - [ ] Navbar bawah mobile *floating notch* (`< md`) menampilkan 5 slot seimbang (`Home`, `Catalog`, **`Input & Scan`** di tengah, `Bag Check`, `Reports`) dengan nama menu hanya pada tab aktif, sedangkan `Settings` diakses dari dropdown menu header.
+   - [ ] Search Bar Global hanya ada satu di header dan menyaring langsung **Catalog**, Tab **Stock Report**, serta Tab **Activity Log** sekaligus menampilkan dropdown hasil cepat lintas menu.
+   - [ ] Header & footer desktop/mobile bersih dari penanda database (`MariaDB`) ataupun penanda kantor (`Kantor Pusat ISP`); detail DB hanya ada di **Settings → Database & Backup**.
    - [ ] Pada mobile PWA, tinggi gabungan header dan bottom bar tetap $\le 15\%$ tinggi viewport dan tombol memiliki target sentuh $\ge 44\text{ px}$.
-2. **Paritas Tema & Disiplin Zero-Pill**:
-   - [ ] Mode terang dan gelap diuji pada **setiap** halaman, dropdown hasil cepat, tabel, dan modal tanpa teks gelap di latar gelap atau border putih mencolok.
-   - [ ] Angka stok, sisa meter kabel (`m`), timestamp `WIB`, dan SKU/SN memakai `tabular-nums`.
-   - [ ] Tidak ada `window.alert`/`window.confirm`/`window.prompt`, tidak ada kartu bersarang berlebih, dan seluruh tabel/panel memiliki 4 state (*Populated*, *Empty*, *Loading*, *Filtered/Error*).
-3. **Paritas Fitur Kabel Roll (`roll_meter`) & Checklist Tas**:
-   - [ ] Varian `roll_meter` menampilkan `Roll Utuh · Roll Terbuka · Total Meter` di Katalog, mendukung input banyak roll sekaligus di Modal Masuk, potong meter desimal FIFO di Modal Keluar, koreksi **2+ roll simultan** dengan Tier-2 `approve`, dan Panel Defisit di Dashboard.
-   - [ ] Tab `Checklist Tas` khusus berfungsi mengecek kelengkapan isi tas (`LENGKAP`/`KETINGGALAN`/`RUSAK`), mengelola tas kantor, dan menyimpan riwayat pengecekan **tanpa memotong stok gudang**.
+2. **Paritas Tema *Slate Charcoal*, *Concentric Corners*, Animasi, & Validasi Form**:
+   - [ ] Mode terang dan mode gelap *Slate Charcoal* (`#181d26` s/d `#3a465c`, 4 tingkat *layered shadow*, kontras **WCAG AA >= 4.5:1**) diuji pada setiap halaman, dropdown, tabel, dan modal tanpa hitam pekat maupun border putih mencolok.
+   - [ ] Sudut membulat konsentris (`2rem` / `rounded-3xl` + `.ui-inset` / `.ui-skeleton-nested`), `SlidingTabs` + `TabSlideView`, dan *View Transitions* lingkaran melebar berjalan mulus serta menghormati `prefers-reduced-motion`.
+   - [ ] Layar pembuka `#app-splash` (`1,3 detik`) hanya tampil pra-login; reload/refresh pasca-login langsung menampilkan header + `PageSkeleton` shimmer penuh.
+   - [ ] Validasi visual `formValidation.ts` memberi batas/bayangan hijau saat valid dan goyang merah + fokus kolom pertama saat salah/kosong tanpa tooltip native browser; angka stok, meter (`m`), WIB, & SKU/SN memakai `tabular-nums`.
+   - [ ] Tidak ada `window.alert`/`window.confirm`/`window.prompt`, dan seluruh tabel/panel memiliki 4 state (*Populated*, *Empty*, *Loading*, *Filtered/Error*).
+3. **Paritas Produk-Only, Kabel Roll (`roll_meter`), & Bag Check**:
+   - [ ] Mengklik produk di Catalog menampilkan 3 kartu kondisi (`All Stock`, `New / Normal`, `Damaged`) dan membuka `ProductStockDetailScreen` 3-tab langsung pada tab yang sesuai.
+   - [ ] Produk `roll_meter` menampilkan `Roll Utuh · Roll Terbuka · Total Meter` di Catalog, masuk dalam satuan `Roll`, keluar memilih **Full Roll** vs **Meter FIFO**, koreksi **2+ roll simultan** dengan Tier-2 `approve`, dan Panel Defisit di `Home`.
+   - [ ] Tab `Bag Check` khusus berfungsi mengecek kelengkapan isi tas (`LENGKAP`/`KETINGGALAN`/`RUSAK`), mengelola tas kantor, dan menyimpan riwayat pengecekan **tanpa memotong stok gudang**.
    - [ ] Simulator Tiket Eksternal mendukung `roll_meter` (konsumsi & refund otomatis ke roll asal) beserta dokumentasi rute `/api/integrasi/ticket/*`.
 4. **Paritas Keamanan, Audit, & Cetak**:
    - [ ] Konfirmasi Tier 2 (`approve`) dan Tier 3 (`delete` / re-auth kata sandi 15 menit) bekerja di UI untuk semua aksi destruktif dan perubahan roll.
-   - [ ] `Log Aktivitas User` tetap terpisah di kartu Kelola Akun, `Riwayat Transaksi` murni mutasi barang, ekspor Excel/CSV disanitasi CWE-1236, dan cetak label A4 tetap pas di lembar `210 × 296 mm`.
+   - [ ] `Activity Logs` di Kartu `User Accounts` tetap terpisah dari mutasi barang di `Reports & Activity`, ekspor Excel/CSV disanitasi CWE-1236, dan cetak label A4 tetap pas di lembar `210 × 296 mm`.

@@ -1,4 +1,4 @@
-# STATUS.md — FieldOps IT Inventory (v1.4.0)
+# STATUS.md — FieldOps IT Inventory (v1.4.1)
 
 Perbarui di akhir setiap fitur atau rilis. Agent membaca file ini bersama `AGENTS.md` sebelum bekerja.
 
@@ -15,14 +15,16 @@ Perbarui di akhir setiap fitur atau rilis. Agent membaca file ini bersama `AGENT
 - [x] v1.3.0.2 — Perbaikan Pencarian Stok Multi-Token (`?search=modem/zte`, `?q=`), Paritas `migrator.ts` & Memori (`ticket_consumptions`), Sinkronisasi UI Simulator SN + Kode Galat, & Pembaruan Versi Web `v1.3.0.2`
 - [x] v1.3.1.0 — Sistem Stok Kabel Berbasis Roll & Meter (`roll_meter`), Koreksi Multi-Roll Simultan, Notifikasi WA Detail Roll Utuh/Terbuka/Total Meter, & Integrasi Tiket Dual Route (`/api/tickets/*` & `/api/integrasi/ticket/*`) (`17_v1310_cable_roll_meter.sql`, `cableStockService.ts`, `cableTicketIntegration.ts`, `v1310CableRollMeter.test.ts`)
 - [x] v1.3.5 — Penyederhanaan Alur Gudang, Penggabungan `Laporan & Aktifitas` (2 Tab), Search Bar Global Header, Tab `Checklist Tas`, Navbar Mobile `Input` Tengah, Penghapusan `Request` & `Migrasi Kabel Lama`, serta Pembersihan Badge Database/Kantor di Header/Footer
-- [x] **v1.4.0 — Penghapusan Total `Tipe Varian` (`19_v140_remove_tipe_variant.sql`), Dropdown 3 Kartu Kondisi & Layar Stok Produk 3-Tab (`ProductStockDetailScreen.tsx`), Konsistensi Satuan Kabel Roll vs Meter, Startup Database Bersih + `DemoDataService`, & Pembersihan File Sisa `v1.3.5`**
+- [x] v1.4.0 — Penghapusan Total `Tipe Varian` (`19_v140_remove_tipe_variant.sql`), Dropdown 3 Kartu Kondisi & Layar Stok Produk 3-Tab (`ProductStockDetailScreen.tsx`), Konsistensi Satuan Kabel Roll vs Meter, Startup Database Bersih + `DemoDataService`, & Pembersihan File Sisa `v1.3.5`
+- [x] **v1.4.1 — *Slate Charcoal Dark Theme* (`#181d26`–`#3a465c`), Sudut Konsentris & Isolasi Splash Screen `1,3s`, `SlidingTabs` + `TabSlideView`, Navigasi `Home` & Menu Berbahasa Inggris, Peningkatan `SettingsHub`, & Validasi Formulir Global** (`867f63c`, `7d1ee38`, `c681ded`, `fafcf05`, `a49dc66`)
 
 ## Sedang dikerjakan
-- Rilis **v1.4.0** menyempurnakan struktur data dan UX gudang menjadi **Produk-Only**:
-  1. **Penghapusan Total `Tipe Varian` & File Sisa `v1.3.5` (`19_v140_remove_tipe_variant.sql`)**: Tabel `tipe`, `tipe_nilai`, dan `request` dihapus permanen di database; seluruh aturan ID (`sumber_id`, `mode_stok`, `prefix_id`, `pola_id`, `roll_length_default`, `id_dikunci`) dan referensi stok (`item`, `stok_jumlah`, `transaksi_detail`, `wa_thresholds`, `checklists`, tiket) dipindahkan langsung ke `produk_id`. Seluruh file sisa `v1.3.5` yang tidak terpakai telah dihapus.
-  2. **Dropdown 3 Kartu Kondisi & Layar Stok 3-Tab Produk (`CatalogV2Manager.tsx`, `CatalogBrowseCategoriesTab.tsx`, `ProductStockDetailScreen.tsx`)**: Klik produk di Katalog membuka dropdown 3 kartu (**Jumlah Total**, **Baru/Normal** khusus kondisi `Baru` + `Baik`, dan **Rusak**). Klik salah satu kartu membuka layar penuh 3-tab (`Semua Stok`, `Baru/Normal`, `Rusak`) di dalam tab Katalog pada tab yang dipilih.
-  3. **Konsistensi Satuan Kabel Roll vs Meter**: Katalog dan WA Alert menilai stok kabel dalam **Roll aktif (`UTUH + TERBUKA`)** + sub-info Total Meter; Barang Masuk membaca **`Roll`**; Barang Keluar gudang menawarkan **Roll Utuh** vs **Meter FIFO**; serta normalisasi feed Riwayat, Dashboard, & Laporan tanpa mengubah log asli.
-  4. **Startup Database Bersih (`is_demo = 0`) & Contoh Data ke `DemoDataService` (`is_demo = 1`)**: Startup awal DB kosong hanya mengisi `pengaturan`, `wa_config`, dan 4 akun awal (`auth_seed.json`). Contoh katalog, box, stok, transaksi, dan API key berada di `DemoDataService` (`is_demo = 1`).
+- Rilis **v1.4.1** menyempurnakan antarmuka pengguna, sistem tema gelap, animasi perpindahan tab, serta keandalan validasi formulir di atas arsitektur Produk-Only `v1.4.0`:
+  1. **`867f63c` — Restyle UI & Navigasi Mobile**: Pembaruan tata letak hero (`PageHeroCard`), penamaan menu bahasa Inggris (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`), sub-tab Inggris, dan bilah navigasi bawah mobile *floating notch* (`MobileBottomNav.tsx`).
+  2. **`7d1ee38` — Sudut Konsentris & Isolasi Layar Pembuka (`1,3 detik`)**: Token `--r-outer`, `--r-pad`, `--radius-inner`, `.ui-concentric`, dan `.ui-inset` pada kartu/modal/dropdown, serta isolasi `#app-splash` (`sp-text-shimmer` **1,3 detik**, dilewati otomatis via `data-skip-splash="1"` pasca-login agar muat ulang langsung menampilkan `AppShellSkeleton` / `PageSkeleton`).
+  3. **`c681ded` — `SlidingTabs` & Transisi Antar-Tab**: Highlight tab bergeser spring (`SlidingTabsTrack` / `SlidingTab`) dan animasi geser isi antar-tab (`TabSlideView.tsx`) di Catalog, Reports & Activity, Bag Check, dan Ticket Integration Hub.
+  4. **`fafcf05` — Overhaul Tema Gelap *Slate Charcoal* & Desain Visual**: Lapisan permukaan abu-abu slate lembut (`#181d26` Layer 0 hingga `#3a465c` Layer 4+ tanpa hitam pekat), aksen *sage-emerald* (`#4c9475`/`#33795c`), bayangan bertingkat `.ui-shadow-1..4` dengan *top rim highlight*, dan kepatuhan kontras WCAG AA (`>= 4.5:1`).
+  5. **`a49dc66` — Peningkatan UI `SettingsHub` & Validasi Formulir Global**: Stagger reveal 8 kartu `SettingsHub.tsx` (`useStaggerIn`), panel pengaturan yang lebih rapi, dan `installGlobalFormValidation` (`formValidation.ts`) yang menggantikan tooltip browser bawaan dengan sorot hijau/merah + getaran `ui-field-shake` (420 ms) dan fokus otomatis.
 
 ## Keputusan penting
 - **Satu Model Data Kanonik Tunggal & Auto-Refresh Senyap 5 Menit**: Pemisahan v1/v2 dihilangkan sepenuhnya; Katalog, Input, Output, Checklist Tas, Log Aktifitas, Dashboard, dan Laporan membaca sumber tunggal (`jenis → produk → tipe → item / stok_jumlah → transaksi / transaksi_detail → checklists`), dengan `InventoryContext.refreshData()` otomatis pasca-mutasi maupun sinkronisasi senyap latar belakang setiap 5 menit (`visibilitychange`-aware).
@@ -58,8 +60,8 @@ Perbarui di akhir setiap fitur atau rilis. Agent membaca file ini bersama `AGENT
 | **Log Aktivitas Append-Only** | Append-only, ID harian (`AKT-YYYYMMDD-NNNN`), koreksi via `correction_of_id` | `ActivityLogService` mencatat log & koreksi append-only tanpa endpoint hapus | **Sesuai** | Pertahankan |
 
 ## Masalah terbuka
-- Tidak ada. Build produksi (`npm run build`), pengecekan TypeScript (`npm run lint`), dan **29/29 test suite `backend/src/tests/*.ts`** lulus 100% pada versi `1.4.0`.
+- Tidak ada. Build produksi (`npm run build`), pengecekan TypeScript (`npm run lint`), dan rangkaian pengujian backend lulus pada versi **`1.4.1`**.
 
 ## Catatan kontributor
-- Seluruh rangkaian fitur dan dokumentasi hingga Versi **v1.4.0** telah disinkronkan di root (`CHANGELOG.md`, `README.md`, `package.json`), `frontend/` (`version.ts`, `ProductStockDetailScreen.tsx`, `CatalogV2Manager.tsx`, `CatalogBrowseCategoriesTab.tsx`, `StockInOutModal.tsx`, `TransactionHistory.tsx`, `WeeklyReport.tsx`, dsb.), `backend/` (`19_v140_remove_tipe_variant.sql`, `catalogService.ts`, `stockService.ts`, `cableStockService.ts`, `demoDataService.ts`, `server.ts`, seluruh 29 test suites), dan `docs/` (`INTEGRASI_TIKET.md`, `DATA.md`, `DEPLOY.md`, `ARCHITECTURE.md`, `PROGRESS.md`, `STATUS.md`, `CHANGELOG.md`).
+- Seluruh rangkaian fitur, versi, dan dokumentasi hingga Versi **v1.4.1** telah disinkronkan di root (`package.json`, `CHANGELOG.md`, `README.md`, `DOCUMENTATION.md`, `PANDUAN_UI.md`, `AUDIT_REPORT.md`), `frontend/` (`package.json`, `version.ts`, `index.css`, `index.html`, `main.tsx`, `formValidation.ts`, `SlidingTabs.tsx`, `TabSlideView.tsx`, `MobileBottomNav.tsx`, `Navbar.tsx`, `SettingsHub.tsx`, `projectDownloader.ts`, `README.md`), `backend/` (`package.json`, `server.ts`, `backupService.ts`, `README.md`), dan seluruh dokumen di `docs/`.
 - Dokumen historis di `docs/v1.2.0/`, `docs/LEGACY_AUDIT.md`, dan bagian arsip di `AUDIT_REPORT.md` dipertahankan sebagai arsip perjalanan rilis terdahulu.

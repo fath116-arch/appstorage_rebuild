@@ -1,6 +1,6 @@
 # Dokumentasi Komponen UI & Animasi - FieldOps IT
 
-Dokumen ini mendata komponen UI yang ada di aplikasi dan animasi yang dipasang pada tiap komponen. Daftarnya dibagi menjadi **Desktop** dan **Mobile**, lalu dibagi lagi per layar. Disusun dari kode frontend v1.4 (setelah restyle). Untuk aturan desain umum lihat [`TEMA_DAN_DESAIN.md`](./TEMA_DAN_DESAIN.md), untuk penulisan teks lihat [`UX_WRITING.md`](./UX_WRITING.md).
+Dokumen ini mendata komponen UI yang ada di aplikasi dan animasi yang dipasang pada tiap komponen. Daftarnya dibagi menjadi **Desktop** dan **Mobile**, lalu dibagi lagi per layar. Disusun dari kode frontend **v1.4.1** (setelah restyle, *Slate Charcoal Dark Theme*, sudut konsentris, sliding tabs, & validasi form). Untuk aturan desain umum lihat [`TEMA_DAN_DESAIN.md`](./TEMA_DAN_DESAIN.md), untuk penulisan teks lihat [`UX_WRITING.md`](./UX_WRITING.md).
 
 ---
 
@@ -12,7 +12,7 @@ Dokumen ini mendata komponen UI yang ada di aplikasi dan animasi yang dipasang p
 |---|---|---|
 | **Mobile** | di bawah 768px | Bar navigasi bawah (floating notch), tombol cari di header, sheet Input & Scan dari bawah |
 | **Tablet** | 768px sampai 1279px | Kolom cari global tampil di header; tab halaman **belum** tampil di header, akses halaman lewat menu aplikasi (tombol logo) |
-| **Desktop** | 1280px ke atas | Tab halaman tampil di header (Dashboard, Katalog, Checklist Tas, Laporan & Aktifitas, Setting) |
+| **Desktop** | 1280px ke atas | Tab halaman tampil di header (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`) |
 
 Pada dokumen ini, bagian **Desktop** mencakup lebar 768px ke atas (tablet dan desktop), dan perbedaan tablet dicatat tersendiri. Bagian **Mobile** mencakup lebar di bawah 768px. Titik pisah memakai breakpoint Tailwind `md` (768px) dan `xl` (1280px).
 
@@ -42,13 +42,14 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 
 | Animasi | Jenis | Perilaku | File |
 |---|---|---|---|
-| **Layar pembuka** | CSS | Logo bersih tanpa cincin putar disertai animasi **teks shimmer** (`sp-text-shimmer`, 2,2 detik) pada judul dan subjudul. **Hanya aktif pada pemuatan awal sebelum layar login muncul** (`hasAuthSessionHint` tidak aktif). Bila pengguna sudah memiliki sesi login, `#app-splash` disembunyikan otomatis saat boot sehingga reload halaman (`F5`) langsung menampilkan header + `AppShellSkeleton` / `PageSkeleton` shimmer. Bila pemuatan pra-login lebih dari 12 detik, muncul petunjuk muat ulang. | `index.html`, `main.tsx` |
+| **Layar pembuka** | CSS | Logo bersih tanpa cincin putar disertai animasi **teks shimmer** (`sp-text-shimmer`, 1,3 detik) pada judul dan subjudul. **Hanya aktif pada pemuatan awal sebelum layar login muncul** (`hasAuthSessionHint` tidak aktif). Bila pengguna sudah memiliki sesi login, `#app-splash` disembunyikan otomatis via `data-skip-splash="1"` saat boot sehingga reload halaman (`F5`) langsung menampilkan header + `AppShellSkeleton` / `PageSkeleton` shimmer. Bila pemuatan pra-login lebih dari 12 detik, muncul petunjuk muat ulang. | `index.html`, `main.tsx` |
 | **Refresh & Muat Ulang Pasca-Login** | CSS | Menekan tombol **Refresh** (Navbar/Mobile) atau me-reload browser saat sudah login tetap menampilkan header dan merender **skeleton shimmer halaman penuh (`PageSkeleton`)** sampai penyegaran data selesai, tanpa memunculkan layar pembuka penuh (`#app-splash`) ataupun backdrop gelap. | `App.tsx`, `InventoryContext.tsx`, `AuthContext.tsx`, `common/Skeleton.tsx` |
 | **Pindah halaman** | VT | Lingkaran melebar dari titik tengah tombol navbar yang diklik, durasi 750 ms. Dilewati bila browser tidak mendukung, kurangi gerakan aktif, atau halaman yang sama diklik ulang. | `utils/pageTransition.ts`, `Navbar.tsx` |
 | **Ganti tema** | VT | Lingkaran melebar dari opsi tema yang diklik, durasi 950 ms. Dilewati bila tampilan tidak berubah (mis. Terang ke Sistem saat perangkat memang terang). | `context/ThemeContext.tsx`, `ThemeSelector.tsx` |
 | **Masuk halaman** | M | Konten halaman fade masuk dan naik 8px dalam 0,32 detik setiap tab berganti. Dilewati saat halaman datang lewat lingkaran melebar, agar tidak menumpuk. | `common/PageEnter.tsx`, `App.tsx` |
 | **Highlight tab bergeser** | M | Semua tombol pindah tab memakai satu highlight bersama. Saat tab lain diklik, highlight meluncur dan melebar ke tab itu dengan spring (kekakuan 380, redaman 34), bukan tiap tombol berganti warna sendiri. Dua bentuk: latar pill dan garis bawah. Kurangi gerakan: highlight langsung pindah. | `common/SlidingTabs.tsx` |
 | **Geser konten antar-tab** | M | Isi tab bergeser seperti swipe di HP: konten lama keluar ke satu sisi, konten baru masuk dari sisi sebaliknya, bersamaan (0,34 detik). Arah mengikuti urutan tab (pindah ke kanan = konten bergeser ke kiri). Layar di bawah 768px bergeser selebar layar, layar lebar lebih pendek. Render pertama tanpa animasi. Kurangi gerakan: konten langsung berganti. | `common/TabSlideView.tsx` |
+| **Validasi formulir global** | CSS | Memblokir tooltip bawaan browser (`invalid` capture); kolom valid ditandai `[data-field-valid="true"]` (ring emerald), sedangkan kolom kosong/invalid saat submit ditandai `[data-field-invalid="true"]` (ring rose) dan digetarkan horizontal (`ui-field-shake`, 420 ms) lalu fokus otomatis ke kolom pertama yang bermasalah. | `utils/formValidation.ts`, `index.css` |
 | **Skeleton shimmer** | CSS | Kerangka abu dengan kilau bergerak (1,4 detik, berulang) serta sudut dalam konsentris (`.ui-skeleton-nested`). Dipakai saat memuat awal, refresh data, dan reload pasca-login. | `index.css` (`.ui-skeleton`), `common/Skeleton.tsx` |
 | **Koordinasi animasi** | CSS | Atribut `data-page-reveal` di `<html>` membuat animasi Motion menunggu lingkaran. Kelas `anim-busy` mematikan transisi CSS sementara animasi Motion berjalan. | `index.css`, `utils/pageTransition.ts` |
 
@@ -97,9 +98,9 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
 | **Header (sticky)** | Kartu putih, sudut bawah membulat, menempel di atas | Transisi warna 200 ms (TW) |
-| **Tombol logo + dropdown utama** | Daftar datar berurutan tanpa pengelompokan: Dashboard, Katalog Inventaris, Log Aktifitas Masuk / Keluar, Checklist Isi Tas Kerja, Laporan Pergerakan Mingguan, Cetak Label Batch A4, Ekspor Katalog Excel, Akses HP & QR Code PWA, Download Source Code, Setting Sistem, lalu pemilih tema dan refresh | Dropdown masuk fade + turun 8px, 200 ms (TW). `ThemeSelector` varian penuh ada di bagian bawah |
+| **Tombol logo + dropdown utama** | Daftar datar berurutan tanpa pengelompokan: `Home`, `Catalog`, `Reports & Activity`, `Bag Check`, `Weekly Reports`, `Batch QR Labels`, `Catalog Excel Export`, `Mobile Access & PWA`, `Download Source Code`, `Settings`, lalu pemilih tema dan refresh | Dropdown masuk fade + turun 8px, 200 ms (TW). `ThemeSelector` varian penuh ada di bagian bawah |
 | **Kolom cari global** (768px ke atas) | Cari produk/SN, dengan daftar hasil | Tanpa animasi; daftar hasil muncul langsung (-) |
-| **Tab halaman** (1280px ke atas) | Dashboard, Katalog, Checklist Tas, Laporan & Aktifitas, Setting; berbentuk pill | Satu highlight pill meluncur ke tab yang diklik (M). Warna teks berubah saat hover (TW). Klik juga memicu **lingkaran melebar** dari tab (VT 750 ms) |
+| **Tab halaman** (1280px ke atas) | `Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`; berbentuk pill | Satu highlight pill meluncur ke tab yang diklik (M). Warna teks berubah saat hover (TW). Klik juga memicu **lingkaran melebar** dari tab (VT 750 ms) |
 | **Tombol PWA** | Pasang aplikasi / status offline | Transisi hover (TW) |
 | **Profil** | Avatar, nama, peran; dropdown profil khusus akun berisi info sesi, pemilih tema varian ringkas, kelola akun / matriks wewenang, dan keluar | Dropdown fade + turun 4px, 150 ms (TW). Memilih tema memicu **lingkaran tema** (VT 950 ms) |
 | **Konten halaman** | Pembungkus tiap halaman | **Masuk halaman** fade + naik (M 0,32 detik) |
@@ -118,7 +119,7 @@ Catatan **tablet (768 sampai 1279px)**: tab halaman belum tampil; pindah halaman
 | Tombol Masuk (pill) | Transisi hover; spinner kecil berputar saat proses (TW) |
 | Tautan "Lupa kata sandi" dan banner mode lupa kata sandi | Garis bawah saat hover (TW); banner info tanpa animasi (-) |
 
-### A.3 Layar Dashboard
+### A.3 Layar Home (`Dashboard.tsx`)
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
@@ -135,7 +136,7 @@ Catatan **tablet (768 sampai 1279px)**: tab halaman belum tampil; pindah halaman
 
 Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan top-moving (5 kolom). Baris kedua donut kategori (5 kolom) dan daftar aktivitas (7 kolom).
 
-### A.4 Layar Katalog
+### A.4 Layar Catalog (`InventoryCatalog.tsx`)
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
@@ -152,7 +153,7 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 | **Tab Storage Box** | `CardHeader` + kartu box `.glass` | Transisi hover pada kartu (TW) |
 | **Tab Kelola & Pengaturan** | Kartu pengaturan produk, kategori, Storage Box, aturan SN; impor dan pemulihan | Transisi hover/warna (TW). Spinner pada aksi impor/validasi (TW) |
 
-### A.5 Layar Checklist Tas
+### A.5 Layar Bag Check (`ChecklistView.tsx`)
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
@@ -160,7 +161,7 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 | **Kartu ringkasan bento x4** (`BentoKpiTile`) | Template Tas Kerja, Alat Dalam Tas Aktif, Alat Lengkap (Fase Aktif), dan Kendala / Riwayat Audit | Kartu masuk bertahap (M) & angka berhitung (`CountUp`, M) |
 | **Panel isi tampilan aktif** | `.glass` + `CardHeader` + wadah dalam `.ui-inset` (pemilih tas, fase berangkat/pulang, daftar checklist, daftar tas, riwayat) | Masuk bertahap (M) & transisi status warna (TW) |
 
-### A.6 Layar Laporan & Aktifitas
+### A.6 Layar Reports & Activity (`ReportsAndActivityView.tsx`)
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
@@ -171,13 +172,13 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 | **Filter & tabel Log Aktifitas** | Filter mutasi `HeroSegmentedTrack` di dalam `.glass` dan tabel ledger | Kartu masuk bertahap (M) & hover baris (TW) |
 | **Modal detail transaksi** | Detail dan form koreksi audit | Panel fade + membesar dari 95% (TW) |
 
-### A.7 Layar Setting
+### A.7 Layar Settings (`SettingsHub.tsx`)
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
 | **Bar navigasi atas dengan tombol kembali** | Kembali ke daftar modul | Transisi warna (TW) |
 | **Strip kesehatan sistem** | Status cek koneksi | Spinner pada tombol periksa ulang (TW) |
-| **Kartu 8 modul**: Status & Cek Koneksi Sistem, Database MariaDB & Backup, Cloudflare Tunnel & Akses HP, Notifikasi WhatsApp Alert, Integrasi Tiket Eksternal, Akun Pengguna & Matriks Peran, Pengaturan Pola Serial Number, Laporan Audit Keamanan & Sampah | Grid 2 kolom (768px) dan 3 kolom (1024px ke atas) | Transisi hover (TW). Tanpa stagger (-) |
+| **Kartu 8 modul**: `System Check`, `Database & Backup`, `Cloudflare Tunnel`, `WhatsApp Alerts`, `Ticket Integration`, `User Accounts`, `SN Patterns`, `Security & Trash` | Grid 2 kolom (768px) dan 3 kolom (1024px ke atas) | Kartu muncul bertahap (`useStaggerIn` dengan jarak `y: 18px`) (M) + transisi hover (TW) |
 | **Panel modul** (Database, Tunnel, Cek Sistem) | Form pengaturan | Spinner pada tombol simpan/periksa (TW) |
 | **Manajemen pengguna**: daftar, matriks peran, persetujuan, log aktivitas | Tab dan tabel | Modal edit pengguna: fade + membesar dari 95% (TW). Baris kerangka log berdenyut saat memuat (TW `animate-pulse`) |
 | **Integrasi Tiket** | Tab kunci API, simulasi, log, dokumen | Spinner pada aksi muat/simulasi (TW) |
@@ -209,7 +210,7 @@ Komponen dan animasi yang sama dengan Desktop tetap berlaku kecuali disebutkan l
 |---|---|---|
 | **Header** | Tombol logo + dropdown utama, cari, PWA, profil | Dropdown sama dengan desktop (TW) |
 | **Tombol cari + panel cari** | Menggantikan kolom cari global; panel muncul di bawah header | Tanpa animasi (-) |
-| **Bar navigasi bawah (floating notch)** (`MobileBottomNav`) | Melayang 12px dari tepi layar, kapsul besar. 4 tab halaman (Dashboard, Katalog, Cek Tas, Laporan) dengan **slot tengah = tombol Input & Scan** | Lihat rincian di bawah |
+| **Bar navigasi bawah (floating notch)** (`MobileBottomNav`) | Melayang 12px dari tepi layar, kapsul besar. 4 tab halaman (`Home`, `Catalog`, `Bag Check`, `Reports`) dengan **slot tengah = tombol Input & Scan** | Lihat rincian di bawah |
 | **Sheet Input & Scan** (`MobileInputScanSheet`) | Muncul dari bawah (bottom sheet) berisi pilihan input barang dan scan | Panel naik dari bawah layar dengan spring (kekakuan 380, redaman 36) dan turun lagi saat ditutup; latar buram fade 0,22 detik (M, `AnimatePresence`). Bisa ditarik ke bawah lewat handle untuk menutup (lepas lewat 100px atau cukup cepat). Pada lebar 640 sampai 767px tampil sebagai modal di tengah layar yang fade + membesar dari 95%. Kurangi gerakan: fade tanpa geser |
 | **Footer** | Padding bawah ekstra agar tidak tertutup bar | - |
 | **Toast** | Sama dengan desktop | Naik dari bawah 200 ms (TW) |
@@ -232,7 +233,7 @@ Komponen dan animasi yang sama dengan Desktop tetap berlaku kecuali disebutkan l
 
 Sama seperti A.2. Kartu login mengisi lebar layar dengan margin 16px.
 
-### B.3 Layar Dashboard
+### B.3 Layar Home
 
 Animasi sama seperti A.3. Perbedaan tata letak:
 
@@ -241,26 +242,26 @@ Animasi sama seperti A.3. Perbedaan tata letak:
 - Kartu hero: pemilih rentang dan tombol aksi turun ke bawah teks.
 - Semua kartu dianimasikan saat halaman dibuka dalam urutan susunan dokumen, termasuk yang masih di bawah layar.
 
-### B.4 Layar Katalog
+### B.4 Layar Catalog
 
 Animasi sama seperti A.4. Perbedaan:
 
 - Kartu ringkasan stok tampil 2 kolom.
-- Mode tampilan bawaan **Kartu**. **Tabel Padat** bisa digeser ke samping.
+- Mode tampilan bawaan **Cards**. **Dense Table** bisa digeser ke samping.
 - Tombol aksi di header dan toolbar turun baris (wrap).
-- Layar Rincian Stok Produk menyesuaikan lebar layar; animasinya sama.
+- Layar Rincian Stok Produk (`ProductStockDetailScreen.tsx`) menyesuaikan lebar layar; animasinya sama.
 
-### B.5 Layar Checklist Tas
+### B.5 Layar Bag Check
 
-Animasi sama seperti A.5. Daftar item dan bar submit tampil satu kolom. Tab halaman ini ada di bar bawah dengan nama **Cek Tas**.
+Animasi sama seperti A.5. Daftar item dan bar submit tampil satu kolom. Tab halaman ini ada di bar bawah dengan nama **Bag Check**.
 
-### B.6 Layar Laporan & Aktifitas
+### B.6 Layar Reports & Activity
 
-Animasi sama seperti A.6. Tabel pergerakan dan log bisa digeser ke samping. Tab halaman ini ada di bar bawah dengan nama **Laporan**.
+Animasi sama seperti A.6. Tabel pergerakan dan log bisa digeser ke samping. Tab halaman ini ada di bar bawah dengan nama **Reports**.
 
-### B.7 Layar Setting
+### B.7 Layar Settings
 
-Animasi sama seperti A.7. **Setting tidak ada di bar bawah mobile**; aksesnya lewat menu aplikasi (tombol logo). Kartu 8 modul tampil satu kolom (2 kolom mulai 768px).
+Animasi sama seperti A.7. **Settings tidak ada di bar bawah mobile**; aksesnya lewat menu aplikasi (tombol logo). Kartu 8 modul tampil satu kolom (2 kolom mulai 768px) dengan stagger `useStaggerIn`.
 
 ### B.8 Modal dan overlay (mobile)
 

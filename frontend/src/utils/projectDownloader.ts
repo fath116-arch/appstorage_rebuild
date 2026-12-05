@@ -66,7 +66,7 @@ export async function downloadProjectZip(currentData?: ExportDataPayload): Promi
   const packageJson = {
     "name": "fieldops-it-inventory",
     "private": true,
-    "version": "0.2.4",
+    "version": APP_VERSION,
     "type": "module",
     "scripts": {
       "dev": "vite --port=3000 --host=0.0.0.0",

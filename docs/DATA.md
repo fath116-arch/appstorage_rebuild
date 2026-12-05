@@ -1,6 +1,6 @@
-# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.4.0)
+# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.4.1)
 
-Dokumen ini menjelaskan model data relasional **tunggal (kanonik) Produk-Only (`v1.4.0`)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi **`19_v140_remove_tipe_variant.sql`**, penghapusan total tabel **`tipe`**, **`tipe_nilai`**, dan **`request`**, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`), startup database bersih (`is_demo = 0`) vs sandbox **`DEMO_MODE` (`is_demo = 1`)**, sistem stok kabel **Roll & Meter (`roll_meter`)** beserta `cable_usage_entries`, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), **Checklist Tas Kerja Mandiri (`Checklist Tas`)**, **Izin Fitur Per Akun (`FeatureKey`)**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.4.0`)**.
+Dokumen ini menjelaskan model data relasional **tunggal (kanonik) Produk-Only (`v1.4.1`)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi **`19_v140_remove_tipe_variant.sql`**, penghapusan total tabel **`tipe`**, **`tipe_nilai`**, dan **`request`**, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`), startup database bersih (`is_demo = 0`) vs sandbox **`DEMO_MODE` (`is_demo = 1`)**, sistem stok kabel **Roll & Meter (`roll_meter`)** beserta `cable_usage_entries`, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), **Checklist Tas Kerja Mandiri (`Bag Check`)**, **Izin Fitur Per Akun (`FeatureKey`)**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.4.1`)**.
 
 ---
 
@@ -32,7 +32,7 @@ Menyimpan akun pengguna internal kantor dengan **3 peran kanonis** (`developer`,
 
 ### B. Skema Checklist Inspeksi, Multi-Tas Lapangan, & API Keys (`02_inventory_schema.sql`)
 
-> **Catatan Unifikasi Model Tunggal Produk-Only (`v1.4.0`)**: Tabel awal `categories`, `items`, `transactions` (dari `02_inventory_schema.sql`), serta tabel **`tipe`**, **`tipe_nilai`**, dan **`request`** (dihapus permanen pada migrasi **`19_v140_remove_tipe_variant.sql`**) tidak lagi dipakai dalam operasional `v1.4.0`. Seluruh operasional produksi membaca dan menulis **hanya** ke model kanonik aktif (`jenis`, `produk`, `box`, `item`, `stok_jumlah`, `cable_usage_entries`, `transaksi`, `transaksi_detail`, `checklists`, `sesi`, `wa_*`). Pada startup database baru pertama kali (`is_demo = 0`), hanya tabel `pengaturan`, `wa_config`, dan 4 akun dasar (`auth_seed.json`) yang diisi otomatis; seluruh contoh katalog/box/stok/transaksi kini berada di `DemoDataService` (`is_demo = 1`).
+> **Catatan Unifikasi Model Tunggal Produk-Only (`v1.4.0`–`v1.4.1`)**: Tabel awal `categories`, `items`, `transactions` (dari `02_inventory_schema.sql`), serta tabel **`tipe`**, **`tipe_nilai`**, dan **`request`** (dihapus permanen pada migrasi **`19_v140_remove_tipe_variant.sql`**) tidak lagi dipakai dalam operasional **`v1.4.1`**. Seluruh operasional produksi membaca dan menulis **hanya** ke model kanonik aktif (`jenis`, `produk`, `box`, `item`, `stok_jumlah`, `cable_usage_entries`, `transaksi`, `transaksi_detail`, `checklists`, `sesi`, `wa_*`). Pada startup database baru pertama kali (`is_demo = 0`), hanya tabel `pengaturan`, `wa_config`, dan 4 akun dasar (`auth_seed.json`) yang diisi otomatis; seluruh contoh katalog/box/stok/transaksi kini berada di `DemoDataService` (`is_demo = 1`), dan metadata backup JSON (`BackupService`) mencatat `version: '1.4.1'`.
 
 #### 1. Tabel `checklists` (Pengecekan Isi Tas & Template Multi-Tas Kerja Lapangan)
 Tabel `checklists` dikelola melalui menu navbar **`Checklist Tas`** (`ChecklistView.tsx`) dengan dua jenis rekaman via kolom `inspection_type`:
@@ -111,7 +111,7 @@ Mencatat seluruh mutasi dan aktivitas audit secara append-only (`04`, `12_unify_
 | `is_on_behalf` / `on_behalf_reason` | `TINYINT(1)` / `TEXT NULL` | Penanda pencatatan atas nama pengguna lain dan alasannya (min. 3 karakter) |
 | `occurred_at` / `recorded_at` | `DATETIME(3) NULL` | Waktu kejadian aktual (UTC) vs waktu pencatatan sistem (UTC) |
 | `correction_of_id` | `VARCHAR(64) NULL` | Referensi ke transaksi asal jika entri merupakan koreksi audit append-only |
-| `penyetuju_id` / `request_id` | `VARCHAR(36) NULL` | ID penyetuju dan kolom kompatibilitas historis `request_id` *(NULL di alur v1.3.5)* |
+| `penyetuju_id` / `request_id` | `VARCHAR(36) NULL` | ID penyetuju dan kolom kompatibilitas historis `request_id` *(NULL sejak v1.3.5)* |
 | `reference_type` / `reference_number` | `VARCHAR(64)` / `VARCHAR(120)` | Kategori & nomor referensi mutasi / tiket eksternal / tas |
 | `recipient_destination` | `VARCHAR(255) NULL` | Tujuan / teknisi / nama atau ID pelanggan / box |
 | `qty_total` / `tipe_mutasi` | `INT` / `VARCHAR(16)` | Total kuantitas & jenis mutasi (`MASUK`, `KELUAR`, `TRANSFER`, `SYSTEM`) |
@@ -135,7 +135,7 @@ Menyimpan token verifikasi sekali pakai (*single-use*, TTL 120 detik) berisi `to
 
 ### D. Skema Katalog Produk-Only (`05_v2_catalog_schema.sql`, `08`, `12`, `19_v140_remove_tipe_variant.sql`)
 
-Hierarki kanonik `v1.4.0`: **`jenis` (Kategori)** → **`produk` (SKU + Aturan ID + Mode Stok)** → **`item` / `stok_jumlah`**. *(Tabel `tipe`, `tipe_nilai`, & `request` telah dihapus permanen melalui migrasi `19`).*
+Hierarki kanonik `v1.4.1`: **`jenis` (Kategori)** → **`produk` (SKU + Aturan ID + Mode Stok)** → **`item` / `stok_jumlah`**. *(Tabel `tipe`, `tipe_nilai`, & `request` telah dihapus permanen melalui migrasi `19`).*
 
 1. **`jenis`** *(Kategori Katalog)*: `id`, `nama`, `sumber_id_bawaan` (`scan_sn`, `otomatis`, `manual`, `tanpa_id`), `prefix_id_bawaan`, `aktif`, `is_demo`, `dibuat_pada`. Dapat diubah via `PUT /api/catalog/jenis/:id` dan dihapus ke Kotak Sampah via `DELETE /api/catalog/jenis/:id` dengan pilihan `mode: 'move_products'` (memindahkan produk aktif ke kategori tujuan) atau `mode: 'cascade'` (ditolak bila masih terdapat stok aktif/dipesan/rusak).
 2. **`atribut` & `atribut_opsi`**: Dipertahankan opsional pada metadata kategori (`GET/POST/PUT/DELETE /api/catalog/attributes`), tanpa lapisan tabel `tipe`/`tipe_nilai`.
@@ -171,7 +171,7 @@ Hierarki kanonik `v1.4.0`: **`jenis` (Kategori)** → **`produk` (SKU + Aturan I
 
 ### F. Penghapusan Tabel Historis `request`, `tipe`, & `tipe_nilai` (`19_v140_remove_tipe_variant.sql`)
 
-> **Status Rilis `v1.4.0`**: Migrasi `19_v140_remove_tipe_variant.sql` secara atomik memindahkan aturan ID dan referensi stok/transaksi/tiket dari `tipe_id` ke **`produk_id`** (termasuk membuat produk baru otomatis bagi baris yang sebelumnya memiliki lebih dari 1 varian tipe aktif agar zero data loss pada DB eksisting), lalu **menghapus permanen tabel `tipe_nilai`, `tipe`, dan `request`**.
+> **Status Skema (`v1.4.0`–`v1.4.1`)**: Migrasi `19_v140_remove_tipe_variant.sql` secara atomik memindahkan aturan ID dan referensi stok/transaksi/tiket dari `tipe_id` ke **`produk_id`** (termasuk membuat produk baru otomatis bagi baris yang sebelumnya memiliki lebih dari 1 varian tipe aktif agar zero data loss pada DB eksisting), lalu **menghapus permanen tabel `tipe_nilai`, `tipe`, dan `request`**. Metadata ekspor `BackupService` pada rilis **`v1.4.1`** mencantumkan `version: '1.4.1'` dengan menjaga paritas model Produk-Only.
 
 ---
 

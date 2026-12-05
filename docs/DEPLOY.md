@@ -1,6 +1,6 @@
 # PANDUAN DEPLOYMENT & OPERASIONAL SERVER (DEPLOY.MD)
 
-**Aplikasi**: FieldOps IT Inventory (Rilis Versi 1.4.0)  
+**Aplikasi**: FieldOps IT Inventory (Rilis Versi 1.4.1)  
 **Infrastruktur**: Docker Container (Ubuntu Server / Windows Docker Desktop) / Native Node.js  
 **Database**: MariaDB 11.4 LTS (Container Terisolasi / Standalone)  
 **Akses Jarak Jauh**: Cloudflare Tunnel (HTTPS Tanpa Buka Port Router)
@@ -81,7 +81,7 @@ DEMO_MODE=true
 
 ### Langkah 3: Build & Jalankan Kontainer Docker
 Jalankan perintah berikut untuk membangun image, mengaktifkan kontainer, dan memicu migrasi database otomatis (`01` s/d `19`):
-*(Catatan `v1.4.0`: Startup database baru hanya mengisi tabel pengaturan sistem, konfigurasi WA kosong, dan 4 akun awal `auth_seed.json` agar database produksi bersih. Untuk menampilkan contoh data demo, gunakan panel Setting → Mode Demo atau jalankan `npm run demo:seed`.)*
+*(Catatan `v1.4.1`: Startup database baru hanya mengisi tabel pengaturan sistem, konfigurasi WA kosong, dan 4 akun awal `auth_seed.json` agar database produksi bersih. Untuk menampilkan contoh data demo, gunakan panel `Settings → System Check` / Mode Demo atau jalankan `npm run demo:seed`.)*
 ```bash
 docker compose up -d --build
 ```
@@ -127,7 +127,7 @@ docker compose exec backend npm run setup:check
 Bila terdapat pembaruan kode aplikasi dari repositori Git, lakukan langkah pembaruan aman berikut:
 
 1. **Lakukan Cadangan Data Terlebih Dahulu**:
-   Download berkas backup JSON dari menu **Setting → Database, Backup & Sampah** pada UI aplikasi, atau periksa folder `backups/`.
+   Download berkas backup JSON dari menu **Settings → Database & Backup** pada UI aplikasi, atau periksa folder `backups/`.
 2. **Tarik Kode Terbaru dari Git**:
    ```bash
    git pull origin main
@@ -165,7 +165,7 @@ Untuk mengamankan data dari risiko kerusakan fisik server:
 
 ### C. Pemulihan Data (Restore)
 Jika terjadi galat atau server baru dipasang, pulihkan data melalui:
-1. Buka tab **Setting → Database, Backup & Sampah** (khusus `admin`/`developer`) pada antarmuka web.
+1. Buka tab **Settings → Database & Backup** (khusus `admin`/`developer`) pada antarmuka web.
 2. Unggah berkas backup JSON yang tersedia.
 3. Data inventaris dipulihkan secara atomik tanpa merusak tabel akun pengguna.
 
@@ -322,11 +322,11 @@ Jika PC atau server kantor **tidak dapat menjalankan Docker** (karena keterbatas
 
 ---
 
-## 🌐 8. Daftar Endpoint API Kanonik Aktif (v1.4.0)
+## 🌐 8. Daftar Endpoint API Kanonik Aktif (v1.4.1)
 
 | Prefix Route | Endpoint Terverifikasi | Keterangan |
 | :--- | :--- | :--- |
-| `/api/health` | `GET /` | Status kesehatan server, versi `1.4.0`, `buildId` & `builtAt` sinkronisasi anti-cache production (`no-store`), & status UTC MariaDB |
+| `/api/health` | `GET /` | Status kesehatan server, versi `1.4.1`, `buildId` & `builtAt` sinkronisasi anti-cache production (`no-store`), & status UTC MariaDB |
 | `/api/setup` | `GET /status`, `POST /check`, `POST /database`, `POST /tunnel`, `POST /whatsapp`, `POST /test-login`, `GET /demo-mode`, `POST /demo-mode` | Diagnostik koneksi sistem (`.env`, DB, Admin, WA, Cloudflare Tunnel), tes login 6 tahap, simpan konfigurasi ke `.env`, reload pool DB, toggle isolasi `DEMO_MODE` (`DemoDataService`), & katalog CLI (`developer` melalui `requireFeature`) |
 | `/api/auth` | `POST /login`, `/register` *(403 Closed)*, `/refresh`, `/logout`, `/reset-password`, `/confirm-token`; `GET /me`, `/actors`, `/user-logs` *(Admin/Developer `users_manage`)*; `GET/POST/DELETE /users`, `PUT /users/:id/features` *(Developer)*, `POST /users/:id/(approve\|reject\|status\|reset-password\|revoke-sessions)`; `GET /settings`, `PUT /settings/:key`; `GET /activity-logs`, `/activity-logs/:id/details`; `GET /trash`, `POST /trash/purge` | Autentikasi cookie HTTP-only 30 hari, registrasi publik ditutup (`403`), RBAC 3 peran + izin fitur per akun (`feature_permissions`/`featurePermissions`), log terpisah login/logout/sesi/manajemen akun, konfirmasi Tier 2/3 (`"delete"` untuk penghapusan), & tempat sampah 14 hari |
 | `/api/catalog` | `GET /jenis`, `/jenis/:id`, `POST/PUT/DELETE /jenis/:id` *(opsi `mode: move_products\|cascade`)*, `DELETE /jenis/bulk`; `GET /jenis/:id/attributes`, `POST/PUT/DELETE /attributes/:id`, `DELETE /attributes/bulk`, `POST /attributes/:id/options`; `GET /tipe-stok-suggestions`; `GET /products` *(dengan `stok_total`, `stok_baru_normal`, `stok_rusak`)*, `GET /products/:id`, `POST/PUT/DELETE /products`, `PUT /products/:id/id-rule` *(aturan ID, `mode_stok`, `roll_length_default`, rename)*, `POST /products/move`, `DELETE /products/bulk`; `GET /labels` | Manajemen penuh **Model Produk-Only** (tanpa Tipe Varian), ringkasan 3 kondisi, aturan ID (`id_dikunci`), pemindahan produk antar kategori, mode stok `per_id`/`jumlah`/`roll_meter`, hapus tunggal/massal terproteksi Kategori & Produk, serta data cetak label A4 |

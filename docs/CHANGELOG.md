@@ -1,18 +1,25 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.4.0-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.4.1-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
 ---
 
-## 🎨 [Belum dirilis] - Restyle UI (Kartu Bento, Nested Rounded Corners, & Pill), Animasi `motion`, Skeleton Refresh Penuh, Navbar Mobile Floating Notch, & UX Writing
-- **1. Sistem desain baru & *Concentric Nested Rounded Corners***: kartu putih solid (`--radius-card: 2rem`), aturan sudut konsentris `r_inner = max(0px, r_outer - padding)` (`.ui-concentric`, `.ui-inset`, `.ui-skeleton-nested`), penyeragaman seluruh modal/dropdown ke `rounded-3xl` + sudut dalam proporsional, kontrol pill, dan kit komponen bersama (`CardKit`, `Skeleton`, `CountUp`, `PageEnter`). Detail di `TEMA_DAN_DESAIN.md` bagian 0.
-- **2. Animasi memakai `motion`** (tanpa GSAP) **& Isolasi Splash vs Refresh Skeleton**: layar pembuka (`#app-splash`) hanya tampil saat buka web pra-login; muat ulang pasca-login maupun tombol **Refresh** tetap mempertahankan header dan merender **`PageSkeleton` / `AppShellSkeleton` shimmer penuh**. Seluruhnya menghormati `prefers-reduced-motion`.
-- **3. Navbar mobile floating notch** (`MobileBottomNav.tsx`): nama menu hanya tampil pada tab aktif; slot tengah tetap tombol **Input & Scan**.
-- **4. UX writing** (`UX_WRITING.md`): istilah baku, pesan validasi/galat yang menyebut langkah berikutnya, pesan jaringan dan status server terpusat, serta keadaan kosong yang menjelaskan cara memulai.
-- **5. Dokumentasi komponen & animasi**: `UI_ANIMASI.md` (Desktop/Mobile, per layar).
-- **6. Catatan verifikasi**: terverifikasi bersama `npm run build`, `npm run lint`, dan suite pengujian otomatis di `backend/src/tests/`.
+## 🚀 [v1.4.1] - Restyle UI Bento & Mobile Floating Notch, Concentric Corners & Isolasi Splash 1,3 Detik, Sliding Tabs & View Transitions, Tema Gelap Slate Charcoal + Layered Shadow WCAG AA, Validasi Formulir Global, & Navigasi `Home` - 2026-12-05
+Merangkum 5 commit GitHub pasca-`v1.4.0` (`867f63c`, `7d1ee38`, `c681ded`, `fafcf05`, `a49dc66`) serta sinkronisasi versi ke **`v1.4.1`**:
+- **1. Sistem Desain Baru, *Concentric Nested Rounded Corners*, & Isolasi Layar Pembuka (`867f63c`, `7d1ee38`, `a49dc66`)**:
+  - Kartu utama solid (`.glass`, `--radius-card: 2rem`), aturan sudut konsentris `r_inner = max(0px, r_outer - padding)` (`.ui-concentric`, `.ui-inset`, `.ui-skeleton-nested`), normalisasi modal/dropdown `rounded-3xl`, kontrol pill + `label:has(...)`, serta kit komponen (`CardKit`, `Skeleton`, `CountUp`, `PageEnter`).
+  - Layar pembuka `#app-splash` diisolasi **khusus pra-login** (`data-skip-splash="1"`) dengan durasi minimal **`1,3 detik`** (`MIN_VISIBLE_MS = 1300`) untuk menyelesaikan animasi `sp-text-shimmer`; reload pasca-login (`F5`) maupun tombol **Refresh** langsung mempertahankan header dan merender `AppShellSkeleton` / `PageSkeleton` shimmer penuh.
+- **2. Animasi `motion`, *Sliding Tabs*, Geser Konten, & *View Transitions* (`c681ded`, `867f63c`)**:
+  - Mengganti transisi tab ke highlight spring bersama (`SlidingTabsTrack` / `SlidingTab`), menambahkan geser konten horizontal antar-subtab (`TabSlideView`), animasi lingkaran melebar *View Transitions API* saat pindah menu (`750 ms`) dan ganti tema (`950 ms`), serta bar navigasi bawah mobile *floating notch* (`MobileBottomNav.tsx`) di mana nama menu hanya tampil pada tab aktif dengan tombol tengah tetap **Input & Scan** (`MobileInputScanSheet.tsx`). Seluruh animasi menghormati `prefers-reduced-motion`.
+- **3. Overhaul Tema Gelap *Slate Charcoal*, *Layered Shadow* 4 Tingkat, & Kontras WCAG AA (`fafcf05`)**:
+  - Mengganti kanvas gelap menjadi *Slate Charcoal* bertingkat tanpa hitam pekat (`#181d26` Layer 0 hingga `#3a465c` Layer 4+), menambahkan `.ui-shadow-1` s/d `.ui-shadow-4` beserta kelas elevasi permukaan, menurunkan saturasi palet *sage-emerald* (`#4c9475`) & grafik secara moderat, serta meningkatkan kontras teks/ikon hingga **WCAG AA (`>= 4.5:1`)**.
+- **4. Penyempurnaan Settings UI, Validasi Formulir Global, Navigasi `Home`, & UX Writing (`a49dc66`, `fafcf05`)**:
+  - Menambahkan validasi visual global (`formValidation.ts`: batas/bayangan hijau `[data-field-valid="true"]` saat valid, goyang merah `ui-field-shake` 420 ms + `[data-field-invalid="true"]` + auto-fokus saat kosong/salah, tanpa tooltip bawaan browser) di seluruh formulir halaman, `SettingsHub`, dan modal.
+  - Mengubah menu utama `Dashboard` → **`Home`**, menyeragamkan label menu/dropdown/sub-tab ke bahasa Inggris ringkas, dan menyelaraskan teks operasional/validasi/empty state Bahasa Indonesia sesuai `UX_WRITING.md`.
+- **5. Sinkronisasi Versi `1.4.1` & Verifikasi**:
+  - Memperbarui versi di `package.json` (root, `backend/`, `frontend/`), `version.ts`, `/api/health`, `BackupService`, serta seluruh dokumentasi root & `docs/`. Terverifikasi via `npm run lint`, `npm run build`, dan suite pengujian `backend/src/tests/`.
 
 ---
 

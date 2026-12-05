@@ -1,5 +1,5 @@
 /**
- * Backup & Restore Service (Canonical Single-Model Snapshots v1.4.0, Separated Business vs Account)
+ * Backup & Restore Service (Canonical Single-Model Snapshots v1.4.1, Separated Business vs Account)
  * FieldOps IT Inventory
  */
 
@@ -40,7 +40,7 @@ export class BackupService {
     const payload = {
       system: 'FieldOps IT Inventory',
       dataType: 'BUSINESS_INVENTORY_ONLY',
-      version: '1.4.0',
+      version: '1.4.1',
       createdAt: new Date().toISOString(),
       triggeredBy,
       data: {

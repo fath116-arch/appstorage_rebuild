@@ -1,6 +1,6 @@
 # Panduan Penulisan UI (UX Writing) - FieldOps IT
 
-> Berlaku untuk v1.4.x. Istilah "Varian Tipe" sudah dihapus dari aplikasi sejak v1.4.0.
+> Berlaku untuk **v1.4.1**. Istilah "Varian Tipe" sudah dihapus dari aplikasi sejak v1.4.0, dan validasi formulir kini menggunakan umpan balik visual global (`formValidation.ts`) tanpa tooltip browser bawaan.
 
 Panduan ini menjaga agar semua teks di aplikasi terdengar satu suara. Gunakan saat menambah atau mengubah teks.
 
@@ -39,9 +39,10 @@ Panduan ini menjaga agar semua teks di aplikasi terdengar satu suara. Gunakan sa
 - Mulai dengan kata kerja dan sebut hasilnya: "Simpan Barang Masuk", "Hapus Produk", "Unduh Laporan".
 - Hindari "OK", "Submit", dan "Ya". Pasangan tombol konfirmasi memakai kata kerja yang sama dengan judul dialog.
 
-### Pesan validasi (peringatan)
+### Pesan validasi (peringatan & umpan balik visual)
 - Rumus: **apa yang perlu dilakukan** + (bila perlu) batasnya.
 - Contoh: "Isi nama produk untuk melanjutkan." / "Tulis alasan koreksi minimal 5 karakter."
+- Seluruh formulir HTML memakai pengawas validasi global (`src/utils/formValidation.ts`) yang menyorot kolom invalid dengan bingkai merah + animasi getar horizontal (`ui-field-shake`) dan memfokuskan kolom pertama yang bermasalah tanpa tooltip browser bawaan.
 
 ### Pesan galat (error)
 - Rumus: **apa yang terjadi** + **langkah berikutnya**.
@@ -54,7 +55,7 @@ Panduan ini menjaga agar semua teks di aplikasi terdengar satu suara. Gunakan sa
 
 ### Keadaan kosong (empty state)
 - Rumus: **apa ini** + **mengapa kosong** + **cara memulai**.
-- Contoh: "Belum ada stok aktif untuk varian ini. Catat barang masuk untuk mengisinya."
+- Contoh: "Belum ada stok aktif untuk produk ini. Catat barang masuk untuk mengisinya."
 
 ### Placeholder
 - Berisi contoh nyata, diawali "Contoh:" bila berupa contoh isian. Tidak mengulang label.

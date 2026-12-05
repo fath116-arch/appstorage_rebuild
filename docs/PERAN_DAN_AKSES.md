@@ -1,6 +1,6 @@
-# Peran, Hak Akses & Keamanan Sesi - FieldOps IT (v1.3.5)
+# Peran, Hak Akses & Keamanan Sesi - FieldOps IT (v1.4.1)
 
-Dokumen ini mendefinisikan **Role-Based Access Control (RBAC)** server-authoritative, sistem **Izin Fitur Per Akun** (`feature_permissions`), audit **Log Aktivitas User** terpisah (`GET /api/auth/user-logs`), alur autentikasi PBKDF2, manajemen sesi cookie server (`sesi`), serta mekanisme konfirmasi bertingkat (*Tier 0–3*) pada **FieldOps IT (`v1.3.5`)**.
+Dokumen ini mendefinisikan **Role-Based Access Control (RBAC)** server-authoritative, sistem **Izin Fitur Per Akun** (`feature_permissions`), audit **Activity Logs** terpisah (`GET /api/auth/user-logs`), alur autentikasi PBKDF2, manajemen sesi cookie server (`sesi`), serta mekanisme konfirmasi bertingkat (*Tier 0–3*) pada **FieldOps IT (`v1.4.1`)**.
 
 ---
 
@@ -14,31 +14,31 @@ Definisi hak akses dipusatkan di `backend/src/utils/permissions.ts` dan disinkro
 
 | Fitur / Endpoint / Modul | `technician` | `admin` | `developer` |
 | :--- | :---: | :---: | :---: |
-| **Lihat Katalog Data Barang, Varian, Roll Kabel, Isi Box, & Laporan Mingguan** | ✅ | ✅ | ✅ |
-| **Alat Harian Menu Tools (Akses HP, Ekspor Excel, Cetak Label A4)** | ✅ | ✅ | ✅ |
-| **Checklist Tas — Pengecekan Isi Tas, Kelola Tas Kantor, & Riwayat** (`/api/checklists/*`) | ✅ | ✅ | ✅ |
+| **Lihat Katalog Data Barang, Roll Kabel, Isi Box, & Laporan Mingguan** | ✅ | ✅ | ✅ |
+| **Alat Harian Dropdown Logo Utama (Mobile Access & QR PWA, Ekspor Excel, Cetak Label A4)** | ✅ | ✅ | ✅ |
+| **Bag Check — Pengecekan Isi Tas, Kelola Tas Kantor, & Riwayat** (`/api/checklists/*`) | ✅ | ✅ | ✅ |
 | **Ubah Kop Surat & Penandatangan Lembar Pengesahan** (`PUT /api/reports/approval-config`) | ❌ *(403)* | ✅ | ✅ |
 | **Kelola Katalog, Box, & Hapus Massal Terproteksi** (`/api/catalog/*`, `/api/boxes/*`) | ❌ *(403)* | ✅ | ✅ |
 | **Impor Katalog, Box, & Stok Awal Excel/Spreadsheet** (`/api/import/*`) | ❌ *(403)* | ✅ | ✅ |
 | **Input Masuk/Roll, Output Keranjang/Meter, Koreksi Roll, Restore, Pindah Box, & Hapus Item** | ❌ *(403)* | ✅ | ✅ |
 | **Catat Koreksi Audit Append-Only** (`POST /api/activities/:id/correct`) | ❌ *(403)* | ✅ | ✅ |
 | **Batas Tanggal Mundur (`occurred_at` Backdate)** | **Maks. 7 Hari** | **Tanpa Batas** | **Tanpa Batas** |
-| **Tab Setting — WA Alert 4 Slot Penerima ON/OFF & Ambang** (`POST /api/whatsapp/*`) | ❌ *(403)* | ✅ *(Tanpa Gateway)* | ✅ |
-| **Tab Setting — Pengaturan Pola Serial Number (SN)** (`/api/sn-patterns`) | ❌ *(403)* | ✅ | ✅ |
-| **Tab Setting — Kelola Akun (Buat, Setujui, Reset, Hapus) & Tab `Log Aktivitas User`** (`/api/auth/users`, `GET /api/auth/user-logs`) | ❌ *(403)* | ✅ *(Kelola `admin` & `technician`; lihat seluruh log user)* | ✅ *(Termasuk `developer`)* |
-| **Tab Setting — Atur Fitur Per Akun (Slider ON/OFF)** (`PUT /api/auth/users/:id/features`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
-| **Tab Setting — Dual WhatsApp Gateway 1 & 2 (URL, Token, Uji Gateway)** (`/api/whatsapp/test-gateway`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
-| **Tab Setting — Setup `.env` (DB, Cloudflare Tunnel), Cek Sistem, API Key Tiket, Backup & Sampah** (`/api/setup/*`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
+| **Tab Settings — `WhatsApp Alerts` 4 Slot Penerima ON/OFF & Ambang** (`POST /api/whatsapp/*`) | ❌ *(403)* | ✅ *(Tanpa Gateway)* | ✅ |
+| **Tab Settings — `SN Patterns` (Pola Serial Number)** (`/api/sn-patterns`) | ❌ *(403)* | ✅ | ✅ |
+| **Tab Settings — `User Accounts` (Buat, Setujui, Reset, Hapus) & Tab `Activity Logs`** (`/api/auth/users`, `GET /api/auth/user-logs`) | ❌ *(403)* | ✅ *(Kelola `admin` & `technician`; lihat seluruh log user)* | ✅ *(Termasuk `developer`)* |
+| **Tab Settings — Atur Fitur Per Akun (Slider ON/OFF)** (`PUT /api/auth/users/:id/features`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
+| **Tab Settings — Dual WhatsApp Gateway 1 & 2 (URL, Token, Uji Gateway)** (`/api/whatsapp/test-gateway`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
+| **Tab Settings — `System Check`, `Database & Backup`, `Cloudflare Tunnel`, `Ticket Integration`, & `Security & Trash`** (`/api/setup/*`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
 
 ### 🎛️ Kustomisasi Fitur Per Akun (`feature_permissions`, Khusus `developer`)
-Selain wewenang bawaan per peran di atas, peran **`developer`** dapat menyalakan atau mematikan masing-masing dari **19 fitur (`FEATURE_CATALOG`)** untuk akun non-developer mana pun melalui menu **Setting → Manajemen Pengguna → Atur Fitur** dengan saklar slider ON/OFF (`PUT /api/auth/users/:id/features`, menerima properti `feature_permissions` maupun `featurePermissions`).
+Selain wewenang bawaan per peran di atas, peran **`developer`** dapat menyalakan atau mematikan masing-masing dari **19 fitur (`FEATURE_CATALOG`)** untuk akun non-developer mana pun melalui menu **Settings → User Accounts → Atur Fitur** dengan saklar slider ON/OFF (`PUT /api/auth/users/:id/features`, menerima properti `feature_permissions` maupun `featurePermissions`).
 - Jika saklar disetel khusus (`true`/`false`), nilai tersebut menjadi izin efektif akun pada UI maupun middleware backend `requireFeature('<feature_key>')`.
 - Tombol **Reset ke Bawaan Peran** menghapus seluruh override (`null`) agar akun kembali mengikuti hak akses bawaan perannya.
-- Sejak **v1.2.8.5**, setiap aktivitas login, logout, pencabutan sesi, token reuse, dan aksi manajemen akun (`buat_akun`, `setujui_akun`, `tolak_akun`, `ubah_status_akun`, `ubah_akses_fitur`, `reset_sandi`, `hapus_akun`) dipisahkan dari *Riwayat Barang Masuk & Keluar* ke tab **`Log Aktivitas User`** di dalam kartu **Kelola User** (`GET /api/auth/user-logs`, memerlukan izin fitur `users_manage` — dimiliki `admin` & `developer`).
+- Sejak **v1.2.8.5**, setiap aktivitas login, logout, pencabutan sesi, token reuse, dan aksi manajemen akun (`buat_akun`, `setujui_akun`, `tolak_akun`, `ubah_status_akun`, `ubah_akses_fitur`, `reset_sandi`, `hapus_akun`) dipisahkan dari *Riwayat Barang Masuk & Keluar* ke tab **`Activity Logs`** di dalam kartu **User Accounts** (`GET /api/auth/user-logs`, memerlukan izin fitur `users_manage` — dimiliki `admin` & `developer`).
 - Hak istimewa tingkat sistem (`Atur Fitur`, `Dual WA Gateway`, pengelolaan akun `developer`) **tidak** dapat didelegasikan ke peran non-developer.
 
 > **Catatan Aturan Khusus**:
-> - Penghapusan tunggal maupun massal **Kategori (`jenis`)**, **Atribut**, **Produk**, dan **Storage Box** selalu melalui pengecekan prasyarat di backend: sistem **menolak hapus (HTTP 400)** jika masih terdapat stok aktif, produk aktif, atau varian tipe aktif yang memakainya.
+> - Penghapusan tunggal maupun massal **Kategori (`jenis`)**, **Atribut**, **Produk**, dan **Storage Box** selalu melalui pengecekan prasyarat di backend: sistem **menolak hapus (HTTP 400)** jika masih terdapat stok aktif atau produk aktif yang memakainya.
 
 ---
 
@@ -77,6 +77,6 @@ Untuk melindungi aksi berisiko tinggi dari eksekusi tidak sengaja atau pemanggil
 | **Tier 0** | Tanpa dialog tambahan | Pemindahan box tunggal (`stock_move_single`), pembaruan catatan (`notes_update`). |
 | **Tier 1** | Konfirmasi dialog UI standar | Output barang tunggal (`stock_out_single`), restore tunggal dari arsip (`restore_single`). |
 | **Tier 2** | Wajib mengetik kata **`approve`** | Penyesuaian/koreksi sisa meter roll kabel (`adjust_cable_rolls`, 1 atau 2+ roll simultan), input/output stok massal (`bulk_stock_in`, `bulk_stock_out`). |
-| **Tier 3 (Hapus)** | Wajib mengetik kata **`delete`** *(efisien untuk hapus tunggal maupun multi-pilih)* + **re-autentikasi kata sandi** jika login melewati `REAUTH_MENIT` (15 menit) | Hapus permanen (`permanent_delete`), hapus kategori (`delete_kind`), atribut (`delete_attribute`), produk (`delete_product`), tipe (`delete_type`), storage box (`delete_box`), item fisik ber-ID (`delete_item`), dan stok jumlah non-SN (`delete_stok_jumlah`). |
-| **Tier 3 (Non-Hapus)** | Wajib mengetik **nilai target/konfirmasi** + **re-autentikasi kata sandi** jika login melewati `REAUTH_MENIT` (15 menit) | Koreksi aturan ID tipe yang sudah dikunci (`change_id_rule`), koreksi ID item (`correct_item_id`), perubahan peran (`change_role`). |
+| **Tier 3 (Hapus)** | Wajib mengetik kata **`delete`** *(efisien untuk hapus tunggal maupun multi-pilih)* + **re-autentikasi kata sandi** jika login melewati `REAUTH_MENIT` (15 menit) | Hapus permanen (`permanent_delete`), hapus kategori (`delete_kind`), atribut (`delete_attribute`), produk (`delete_product`), storage box (`delete_box`), item fisik ber-ID (`delete_item`), dan stok jumlah non-SN (`delete_stok_jumlah`). |
+| **Tier 3 (Non-Hapus)** | Wajib mengetik **nilai target/konfirmasi** + **re-autentikasi kata sandi** jika login melewati `REAUTH_MENIT` (15 menit) | Koreksi aturan ID produk yang sudah dikunci (`change_id_rule`), koreksi ID item (`correct_item_id`), perubahan peran (`change_role`). |
 

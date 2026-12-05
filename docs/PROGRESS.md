@@ -1,12 +1,12 @@
 # PELACAK PROGRES FIELDOPS IT (PROGRESS.MD)
 **Aplikasi**: FieldOps IT Inventory  
 **Database**: MariaDB 11.4 LTS (Server Lokal, UTC)  
-**Status Versi**: v1.4.0 Selesai & Terverifikasi  
+**Status Versi**: v1.4.1 Selesai & Terverifikasi  
 **Format Status**: `belum` | `dikerjakan` | `selesai` | `terverifikasi`
 
 ---
 
-## 📊 Matriks Progres Fondasi & Modul Inti (v1.0.0 – v1.4.0)
+## 📊 Matriks Progres Fondasi & Modul Inti (v1.0.0 – v1.4.1)
 
 > *Catatan Arsitektur*: Sejak **`v1.4.0`**, lapisan **Tipe Varian (`tipe` / `tipe_nilai`)** serta tabel historis `request` telah **dihapus permanen** melalui `19_v140_remove_tipe_variant.sql`. Sistem kini berjalan di atas **Model Kanonik Produk-Only (`jenis → produk → item / stok_jumlah`)** dengan `CatalogService`, `StockService`, `CableStockService`, `BagService`, `DemoDataService`, & `ActivityLogService`.
 
@@ -143,6 +143,17 @@
 | **Kabel Roll vs Meter Konsisten** | Katalog & WA pakai Roll aktif (`UTUH+TERBUKA`); Masuk = Roll; Keluar = Roll Utuh vs Meter FIFO | **terverifikasi** | `v1310CableRollMeter.test.ts` (**31/31**) | Normalisasi tampilan Riwayat/Dashboard/Laporan tanpa memutasi log asli DB |
 | **Startup DB Bersih & Demo Mode** | Init DB hanya `pengaturan`, `wa_config`, & 4 akun; contoh data di `DemoDataService` (`is_demo=1`) | **terverifikasi** | `demoModeAndScripts.test.ts` (**48/48**) | Produksi awal bebas data contoh; `npm run demo:seed` / `demo:clean` |
 
+## 🚀 Road Map v1.4.1 (Slate Charcoal Dark Theme, Sliding Tabs, Sudut Konsentris, Navigasi Home, & Validasi Formulir)
+
+| Paket / Commit | Deskripsi Cakupan | Status | Modul / Referensi | Catatan Kunci |
+| :--- | :--- | :--- | :--- | :--- |
+| **`867f63c` — Restyle UI & Navigasi Mobile** | Hero terpadu, menu Inggris (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`), & bar bawah mobile | **terverifikasi** | `Navbar.tsx`, `MobileBottomNav.tsx`, `CardKit.tsx` | Tab `Home` ikon rumah + slot tengah mobile **Input & Scan** (`MobileInputScanSheet`) |
+| **`7d1ee38` — Sudut Konsentris & Isolasi Splash** | Token `--r-outer`/`--r-pad`/`--radius-inner`, `.ui-concentric`, & `#app-splash` `1,3 detik` pra-login saja | **terverifikasi** | `index.css`, `index.html`, `main.tsx`, `Skeleton.tsx` | `data-skip-splash="1"` saat sudah ada sesi sehingga reload tampil `AppShellSkeleton`/`PageSkeleton` |
+| **`c681ded` — `SlidingTabs` & Geser Antar-Tab** | Highlight tab spring (`pill` / `underline`) & transisi geser `TabSlideView` | **terverifikasi** | `SlidingTabs.tsx`, `TabSlideView.tsx` | Aktif di Catalog, Reports & Activity, Bag Check, & Ticket Integration Hub |
+| **`fafcf05` — Overhaul Tema Gelap *Slate Charcoal*** | Permukaan `#181d26` (Layer 0) – `#3a465c` (Layer 4+), aksen `#4c9475`, bayangan `.ui-shadow-1..4`, & WCAG AA | **terverifikasi** | `frontend/src/index.css` | Tanpa hitam pekat; melunakkan `.dark\:text-white` & mengangkat kontras `.dark\:text-slate-500` |
+| **`a49dc66` — UI `SettingsHub` & Validasi Formulir** | Stagger reveal 8 kartu `SettingsHub` (`useStaggerIn`) & validasi formulir global anti-tooltip | **terverifikasi** | `SettingsHub.tsx`, `formValidation.ts`, `index.css` | Sorot hijau/merah + getaran `ui-field-shake` (420 ms) + auto-focus field invalid |
+| **Sinkronisasi Versi & Dokumentasi `1.4.1`** | Kenaikan versi root, frontend, backend, `/api/health`, `BackupService`, & seluruh dokumen `docs/` | **terverifikasi** | `version.ts`, `server.ts`, `backupService.ts`, `docs/*.md` | Selaras 100% antara kode aktual, API health, metadata backup, dan panduan |
+
 ---
 
 ## 📈 Log Perubahan Status Terkini
@@ -151,3 +162,4 @@
 - **v1.2.6 – v1.3.1.0**: Unifikasi model kanonik, WA 4 slot ON/OFF, auto-refresh 5m, lembar pengesahan dinamis, MariaDB strict auth, login-only, peleburan role `admin`, izin fitur slider, dual WA gateway, hapus massal `"delete"`, impor Excel/Google Sheet, silent production auto-update, pemisahan log user, mode display katalog, integrasi tiket idempoten, & sistem kabel `roll_meter`.
 - **v1.3.5 (Penyederhanaan Alur, Gabung `Laporan & Aktifitas`, Global Search Header, `Checklist Tas`, & Mobile `Input` Tengah)**: Menghapus fitur & endpoint `Request` (`/api/requests/*`) dan `Migrasi Kabel Lama` (`/api/catalog/cable/migrate`), mengonversi `Checklist Tas` ke menu navbar mandiri tanpa potong stok, menggabungkan `Laporan` & `Masuk/Keluar`, dan menambah isolasi `DEMO_MODE`.
 - **v1.4.0 (Produk-Only, Dropdown 3 Kartu & Layar Stok 3-Tab, Konsistensi Kabel Roll vs Meter, & Startup DB Bersih)**: Menghapus permanen tabel `tipe`/`tipe_nilai`/`request` (`19_v140_remove_tipe_variant.sql`) dan file sisa `v1.3.5`, menghadirkan dropdown 3 kartu kondisi (*Total*, *Baru/Normal*, *Rusak*) yang membuka layar penuh stok 3-tab (`ProductStockDetailScreen.tsx`), menyeragamkan pembacaan Roll vs Meter kabel pada Katalog/Masuk/Keluar/Riwayat/WA/Laporan, serta membersihkan inisialisasi awal DB (`is_demo = 0` hanya konfigurasi & 4 akun, contoh data dipindah ke `DemoDataService`). Verifikasi: **29/29 test suite PASS**, `npm run lint` & `npm run build` lulus 100%.
+- **v1.4.1 (*Slate Charcoal Dark Theme*, `SlidingTabs`, Sudut Konsentris, Navigasi `Home`, Peningkatan `SettingsHub`, & Validasi Formulir Global)**: Menerapkan 5 commit pasca-v1.4.0 (`867f63c`, `7d1ee38`, `c681ded`, `fafcf05`, `a49dc66`) — sistem warna gelap Slate Charcoal bertingkat (`#181d26`–`#3a465c`), sudut konsentris bersarang + isolasi splash pra-login 1,3 detik, highlight tab & geser isi antar-tab dengan `motion`, navigasi `Home` & sub-tab berbahasa Inggris, stagger `SettingsHub`, validasi input global tanpa tooltip browser (`formValidation.ts`), serta menaikkan versi aplikasi, `/api/health`, backup JSON, dan seluruh dokumentasi ke **`1.4.1`**.

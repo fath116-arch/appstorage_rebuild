@@ -1,13 +1,13 @@
 # Panduan Lengkap Skrip CLI & Setup Sistem (`SKRIP_CLI.md`)
 
-**Aplikasi**: FieldOps IT Inventory (`v1.3.5`)  
+**Aplikasi**: FieldOps IT Inventory (`v1.4.1`)  
 **Cakupan**: Seluruh skrip NPM (`package.json`) dan utilitas CLI di `backend/src/scripts/`
 
 Dokumen ini menjadi referensi resmi seluruh perintah terminal yang tersedia di **FieldOps IT**, baik untuk instalasi awal server, konfigurasi integrasi (MariaDB, Cloudflare Tunnel, WhatsApp Fonnte), pemeriksaan kesehatan sistem, pemulihan Kotak Sampah 14 hari, maupun kompilasi & runtime aplikasi.
 
 > **Lokasi Menjalankan Perintah & Berkas `.env`**:
 > - **Bisa dijalankan dari Root maupun `backend/`**: Seluruh skrip `setup:*`, `sampah`, dan `test:backup` kini terdaftar di `package.json` **root** maupun `backend/package.json`.
-> - **Berkas `.env` yang Dipakai**: Berkas **`.env` utama selalu berada di root proyek** (`/.env`), sekaligus menjadi target penyimpanan otomatis saat menjalankan `setup:*` atau menyimpan dari tab **Setting**. Jika Anda sudah memiliki `backend/.env`, sistem membacanya otomatis sebagai **fallback** untuk variabel yang belum diisi di `.env` root (tanpa menimpa nilai root).
+> - **Berkas `.env` yang Dipakai**: Berkas **`.env` utama selalu berada di root proyek** (`/.env`), sekaligus menjadi target penyimpanan otomatis saat menjalankan `setup:*` atau menyimpan dari tab **Settings**. Jika Anda sudah memiliki `backend/.env`, sistem membacanya otomatis sebagai **fallback** untuk variabel yang belum diisi di `.env` root (tanpa menimpa nilai root).
 
 ---
 
@@ -85,7 +85,7 @@ Mengisi variabel `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, dan 
   - `--user <username>`: Nama user database aplikasi.
   - `--password <sandi>`: Kata sandi user database (pada mode interaktif input disembunyikan / *masked*).
   - `--root-password <sandi>`: Kata sandi `root` MariaDB untuk kebutuhan kontainer/administrasi.
-  - `--migrate`: Menjalankan `initDatabase()` untuk memverifikasi dan mengeksekusi migrasi SQL `01` s/d `18` secara otomatis setelah koneksi berhasil.
+  - `--migrate`: Menjalankan `initDatabase()` untuk memverifikasi dan mengeksekusi migrasi SQL `01` s/d `19` secara otomatis setelah koneksi berhasil.
 
 ### 3. `npm run setup:admin` — Inisialisasi & Reset Akun Master Admin
 Membuat akun pertama (default peran `developer`) atau mereset kata sandi + peran akun yang sudah ada di tabel `users` dengan hashing **PBKDF2 SHA-256 (100.000 iterasi, 16-byte salt)**.
@@ -238,13 +238,13 @@ docker compose exec backend npm run sampah -- --list
 
 ---
 
-## 🌐 4. Pengaturan Setara Melalui Antarmuka Website (Tab **Setting**)
+## 🌐 4. Pengaturan Setara Melalui Antarmuka Website (Tab **Settings**)
 
-Seluruh konfigurasi CLI di atas juga tersedia melalui tab **Setting** di antarmuka web FieldOps IT tanpa perlu membuka terminal server:
+Seluruh konfigurasi CLI di atas juga tersedia melalui tab **Settings** (`SettingsHub.tsx`) di antarmuka web FieldOps IT tanpa perlu membuka terminal server:
 
-- **Peran `developer`** dapat mengakses seluruh kartu di tab **Setting** (termasuk Setup `.env`, Cek Sistem, Atur Fitur Slider Per Akun, Dual WhatsApp Gateway, API Key Tiket, Backup & Sampah).
-- **Peran `admin`** dapat mengakses kartu operasional di tab **Setting**:
-  1. **Manajemen Pengguna & `Log Aktivitas User`** (kelola akun `admin` & `technician`, serta lihat log login/logout/sesi/manajemen akun di `GET /api/auth/user-logs`).
-  2. **Notifikasi WhatsApp Alert** (4 slot penerima ON/OFF, ambang stok berjenjang, pantauan produk, uji kirim & log pengiriman; *Gateway URL/Token dikunci khusus `developer`*).
-  3. **Pengaturan Pola Serial Number (SN)** (`/api/sn-patterns`) & **Laporan Keamanan / Audit**.
-- **Peran `technician`** tidak memiliki akses bawaan ke tab **Setting** (kecuali diberi izin fitur tertentu melalui slider **Atur Fitur** oleh `developer`).
+- **Peran `developer`** dapat mengakses seluruh **8 kartu modul** di tab **Settings** (`System Check`, `Database & Backup`, `Cloudflare Tunnel`, `WhatsApp Alerts`, `Ticket Integration`, `User Accounts`, `SN Patterns`, dan `Security & Trash`).
+- **Peran `admin`** dapat mengakses kartu operasional di tab **Settings**:
+  1. **`User Accounts` & `Activity Logs`** (kelola akun `admin` & `technician`, serta lihat log login/logout/sesi/manajemen akun di `GET /api/auth/user-logs`).
+  2. **`WhatsApp Alerts`** (4 slot penerima ON/OFF, ambang stok berjenjang, pantauan produk, uji kirim & log pengiriman; *Gateway URL/Token dikunci khusus `developer`*).
+  3. **`SN Patterns`** (`/api/sn-patterns`) & **`Security & Trash`**.
+- **Peran `technician`** tidak memiliki akses bawaan ke tab **Settings** (kecuali diberi izin fitur tertentu melalui slider **Atur Fitur** oleh `developer`).
