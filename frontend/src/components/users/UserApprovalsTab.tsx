@@ -1,15 +1,18 @@
 /**
  * User Approvals Tab
+ * Displays accounts waiting for approval (status === 'PENDING_APPROVAL')
+ * and lets Admin/Developer approve or reject them.
  */
 
 import React from 'react';
-import { Clock, CheckCircle2, UserCheck, UserX } from 'lucide-react';
+import { CheckCircle2, Clock, RotateCcw, XCircle } from 'lucide-react';
 import { UserProfile } from '../../services/api';
 import { getRoleDisplayLabel, normalizeRole } from '../../utils/permissions';
+import { formatWibDateTime } from '../../utils/timezone';
 
 interface UserApprovalsTabProps {
   pendingUsers: UserProfile[];
-  isDeveloper?: boolean;
+  isDeveloper: boolean;
   onRefresh: () => void;
   onApprove: (userId: string, username: string) => void;
   onReject: (userId: string, username: string) => void;
@@ -17,114 +20,110 @@ interface UserApprovalsTabProps {
 
 export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
   pendingUsers,
-  isDeveloper = false,
+  isDeveloper,
   onRefresh,
   onApprove,
   onReject
 }) => {
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h4 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-            <Clock className="w-4 h-4 text-amber-500" />
-            <span>Permohonan Akun Menunggu Persetujuan</span>
+          <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+            Antrean Persetujuan Akun Baru
           </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {isDeveloper
-              ? 'Kelola persetujuan akun tertunda untuk seluruh peran.'
-              : 'Peran Admin dapat menyetujui atau menolak akun Admin & Teknisi yang berstatus menunggu.'}
+              ? 'Setujui atau tolak permintaan akun yang masih berstatus menunggu persetujuan.'
+              : 'Admin dapat menyetujui atau menolak akun Admin dan Teknisi yang menunggu persetujuan.'}
           </p>
         </div>
+
         <button
           type="button"
           onClick={onRefresh}
-          className="px-2.5 py-1 text-xs rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200"
+          className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#2c3648] hover:bg-slate-50 dark:hover:bg-[#354053] border border-slate-200 dark:border-slate-600/70 rounded-full transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
         >
-          Segarkan Data
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>Segarkan</span>
         </button>
       </div>
 
-      {pendingUsers.length === 0 ? (
-        <div className="p-10 text-center rounded-[0.75rem] border border-dashed border-slate-200 dark:border-slate-600/50 space-y-2">
-          <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
-          <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Tidak ada permohonan akun yang menunggu persetujuan.
+      <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] overflow-hidden bg-white dark:bg-[var(--color-surface-inset)]">
+        {pendingUsers.length === 0 ? (
+          <div className="py-10 px-4 text-center space-y-2">
+            <Clock className="w-7 h-7 text-slate-400 dark:text-slate-500 mx-auto" />
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              Tidak ada akun yang menunggu persetujuan
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              Semua permintaan pendaftaran akun telah diproses. Gunakan tab Create User bila Anda ingin membuat akun baru secara langsung.
+            </p>
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-            Semua permohonan akun telah diproses.
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {pendingUsers.map((u) => {
+        ) : (
+          pendingUsers.map((u) => {
             const normRole = normalizeRole(u.role);
-            const canProcess = isDeveloper || normRole !== 'developer';
+            const canManageTarget = isDeveloper || normRole !== 'developer';
+
             return (
               <div
                 key={u.id}
-                className="p-4 rounded-[0.75rem] border border-amber-200 dark:border-amber-900/60 bg-amber-50/30 dark:bg-amber-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
               >
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <strong className="text-slate-900 dark:text-white font-semibold">{u.name}</strong>
-                    <span className="font-mono text-slate-600 dark:text-slate-300 bg-white dark:bg-[#2a3445] px-2 py-0.5 rounded-full border border-slate-200 dark:border-slate-600/50 text-[11px]">
+                    <strong className="text-slate-900 dark:text-white font-semibold">
+                      {u.name}
+                    </strong>
+                    <span className="font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded-full text-[11px]">
                       @{u.username}
                     </span>
-                    <span className={`px-2.5 py-0.5 rounded-full font-bold uppercase text-[10px] ${
-                      normRole === 'developer'
-                        ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300'
-                        : normRole === 'admin'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                        : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
-                    }`}>
-                      Peran: {getRoleDisplayLabel(u.role)}
-                    </span>
-                    <span className="bg-amber-100 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200 font-bold px-2.5 py-0.5 rounded-full text-[10px]">
-                      Menunggu Persetujuan
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                      {getRoleDisplayLabel(u.role)}
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-3">
-                    <span>Email: {u.email}</span>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+                    <span>{u.email}</span>
                     <span>&bull;</span>
-                    <span>Divisi: {u.department || 'IT Operations'}</span>
+                    <span>{u.department || '-'}</span>
                     {u.created_at && (
                       <>
                         <span>&bull;</span>
-                        <span>Daftar: {new Date(u.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                        <span className="font-mono">{formatWibDateTime(u.created_at)}</span>
                       </>
                     )}
                   </div>
                 </div>
 
-                {canProcess ? (
+                {canManageTarget ? (
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => onApprove(u.id, u.username)}
-                      className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer ui-shadow-1"
+                      className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Setujui Akun</span>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Setujui</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => onReject(u.id, u.username)}
-                      className="px-3 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer ui-shadow-1"
+                      className="px-3 py-1.5 rounded-full bg-rose-100 dark:bg-rose-950/60 hover:bg-rose-200 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
-                      <UserX className="w-3.5 h-3.5" />
+                      <XCircle className="w-3.5 h-3.5" />
                       <span>Tolak</span>
                     </button>
                   </div>
                 ) : (
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 italic">Khusus Developer</span>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 italic shrink-0">
+                    Memerlukan persetujuan Developer
+                  </span>
                 )}
               </div>
             );
-          })}
-        </div>
-      )}
+          })
+        )}
+      </div>
     </div>
   );
 };
-
