@@ -31,7 +31,6 @@ import {
   QrCode,
   LucideIcon
 } from 'lucide-react';
-import { exportProductsToExcel } from '../utils/excelExporter';
 import { PWAInstallButton } from './PWAInstallButton';
 import { ThemeSelector } from './ThemeSelector';
 import {
@@ -266,9 +265,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const showQuickDropdown = searchFocused && globalSearchQuery.trim().length > 0;
 
-  const handleExportExcelQuick = () => {
-    exportProductsToExcel(products);
-    showToast('File Excel katalog inventaris (.xlsx) sedang diunduh.', 'success');
+  const handleExportExcelQuick = async () => {
+    try {
+      const { exportProductsToExcel } = await import('../utils/excelExporter');
+      exportProductsToExcel(products);
+      showToast('File Excel katalog inventaris (.xlsx) sedang diunduh.', 'success');
+    } catch (e: unknown) {
+      showToast('Ekspor Excel belum bisa dimuat: ' + getErrorMessage(e), 'error');
+    }
   };
 
   const handleRefresh = async () => {
@@ -339,7 +343,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       icon: FileSpreadsheet,
       iconColorClass: 'text-emerald-600 dark:text-emerald-400',
       visible: canExportReports,
-      onAction: handleExportExcelQuick,
+      onAction: () => { void handleExportExcelQuick(); },
     },
     {
       id: 'mobile',
@@ -535,7 +539,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white dark:bg-slate-100 border border-slate-200/90 dark:border-slate-300/50 shadow-xs flex items-center justify-center p-1 overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
                   <img
-                    src="/logo.webp"
+                    src="/logo-128.webp"
                     alt="FieldOps IT Logo"
                     className="w-full h-full object-contain"
                   />

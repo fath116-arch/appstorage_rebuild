@@ -11,7 +11,7 @@ COPY frontend/package.json ./frontend/
 RUN npm install
 
 COPY frontend ./frontend
-COPY tsconfig.json vite.config.ts index.html ./
+COPY tsconfig.json ./
 
 RUN npm run build:frontend
 
@@ -29,7 +29,6 @@ RUN npm install --omit=dev
 
 COPY --from=builder /app/frontend/dist ./frontend/dist
 COPY backend ./backend
-COPY src ./src
 COPY tsconfig.json ./
 
 EXPOSE 3000

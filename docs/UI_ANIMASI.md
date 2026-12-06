@@ -58,9 +58,9 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | Komponen | Fungsi | Animasi | File |
 |---|---|---|---|
 | `Skeleton` | Blok kerangka konsentris | Shimmer (CSS) | `common/Skeleton.tsx` |
-| `PageSkeleton` | Kerangka halaman penuh (hero banner, 4 kartu KPI, 2 panel konten besar) saat muat awal maupun klik **Refresh** dengan header tetap tampil | Shimmer (CSS) | `common/Skeleton.tsx` |
+| `PageSkeleton` | Kerangka halaman penuh (hero banner, 4 kartu KPI, 2 panel konten besar) saat muat awal, pemuatan chunk layar lazy (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`), maupun klik **Refresh** dengan header tetap tampil | Shimmer (CSS) | `common/Skeleton.tsx`, `App.tsx` |
 | `AppShellSkeleton` | Kerangka header dan konten halaman saat sesi login diperiksa ulang setelah reload browser | Shimmer (CSS) | `common/Skeleton.tsx` |
-| `ModalSkeleton` | Overlay dan kartu kerangka konsentris (`rounded-3xl`) untuk modal yang dimuat lazy | Shimmer (CSS) | `common/Skeleton.tsx` |
+| `ModalSkeleton` | Overlay dan kartu kerangka konsentris (`rounded-3xl`) untuk modal dan sheet yang dimuat lazy (`StockInputModal`, `StockInOutModal`, `MobileInputScanSheet`, dll.) | Shimmer (CSS) | `common/Skeleton.tsx`, `App.tsx` |
 | `SlidingTabsTrack` + `SlidingTab` | Dasar semua tombol pindah tab: satu highlight (`layoutId`) yang bergeser ke tab aktif. Varian `pill` dan `underline` | Highlight meluncur dengan spring (M) | `common/SlidingTabs.tsx` |
 | `PageHeroCard` | Kartu hero di puncak halaman. Atas: eyebrow, judul, deskripsi, tombol aksi (kanan atas). Bawah: baris tab bergaris bawah yang menempel di tepi kartu, posisinya sama di semua layar | - | `common/CardKit.tsx` |
 | `HeroTabsTrack` + `HeroTab` | Tab halaman (Laporan/Log, sub-tab Katalog, tampilan Checklist, menu Integrasi Tiket). Garis bawah emerald meluncur ke tab aktif | Garis bawah bergeser lewat `SlidingTabs` (M) | `common/CardKit.tsx` |
@@ -196,7 +196,7 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 | Mobile Access | Panel fade + membesar dari 95%, 150 ms (TW) |
 | Pemulihan Data, Cetak Label Massal, Laporan Keamanan | Latar fade 200 ms (TW) |
 | Pengalih Peran (`UserRoleSwitcher`) | Dropdown fade + membesar dari 95% (TW) |
-| Modal yang dimuat lazy | Selama dimuat tampil `ModalSkeleton` (shimmer, CSS) |
+| Modal dan sheet yang dimuat lazy (`StockInputModal`, `StockInOutModal`, `MobileInputScanSheet`, `UserRoleSwitcher`, dll.) | Selama chunk diunduh pertama kali tampil `ModalSkeleton` (shimmer, CSS) |
 
 ---
 

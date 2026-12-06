@@ -138,6 +138,8 @@ async function startServer() {
           applyNoCacheHeaders(res);
         } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (/\.(webp|png|svg|ico|woff2)$/i.test(filePath)) {
+          res.setHeader('Cache-Control', 'public, max-age=2592000'); // 30 hari
         }
       },
     }));

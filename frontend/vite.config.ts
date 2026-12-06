@@ -39,6 +39,7 @@ export default defineConfig(({ command }) => {
           'icon.svg',
           'logo.png',
           'logo.webp',
+          'logo-128.webp',
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png'
@@ -81,7 +82,6 @@ export default defineConfig(({ command }) => {
           clientsClaim: true,
           cleanupOutdatedCaches: true,
           navigateFallbackDenylist: [/^\/api\//, /^\/build-meta\.json$/],
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           runtimeCaching: [
             {
@@ -115,11 +115,13 @@ export default defineConfig(({ command }) => {
           ],
         },
         devOptions: {
-          enabled: true, // Enables service worker in development / AI Studio preview
-          type: 'module',
+          enabled: false,
         },
       }),
     ],
+    build: {
+      target: 'es2022',
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

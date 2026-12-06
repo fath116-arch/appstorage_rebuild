@@ -24,7 +24,6 @@ import {
   ShieldAlert,
   Clock
 } from 'lucide-react';
-import { exportWeeklyReportToExcel } from '../utils/excelExporter';
 import {
   BentoKpiTile,
   HeroSegmentedButton,
@@ -179,11 +178,16 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
   };
 
   useImperativeHandle(ref, () => ({
-    exportExcel: () => {
-      exportWeeklyReportToExcel(
-        filteredTransactions,
-        `fieldops-audit-mutasi-${getWibDateKey(new Date())}.xlsx`
-      );
+    exportExcel: async () => {
+      try {
+        const { exportWeeklyReportToExcel } = await import('../utils/excelExporter');
+        exportWeeklyReportToExcel(
+          filteredTransactions,
+          `fieldops-audit-mutasi-${getWibDateKey(new Date())}.xlsx`
+        );
+      } catch (err: unknown) {
+        showToast(getErrorMessage(err, 'Ekspor Excel belum bisa dimuat. Coba lagi.'), 'error');
+      }
     }
   }));
 

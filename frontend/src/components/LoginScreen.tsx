@@ -108,7 +108,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
   const reduceMotion = useReducedMotion();
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4 bg-transparent text-slate-900 dark:text-slate-100 transition-colors">
+    <main id="main-content" className="min-h-screen w-full flex items-center justify-center p-4 bg-transparent text-slate-900 dark:text-slate-100 transition-colors">
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -119,7 +119,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
         <div className="text-center space-y-2">
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/60 ui-shadow-2 p-3 mb-1 overflow-hidden">
             <img
-              src="/logo.webp"
+              src="/logo-128.webp"
               alt="FieldOps IT Icon"
               className="w-full h-full object-contain"
             />
@@ -290,6 +290,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           <p className="text-[10px] text-slate-500 dark:text-slate-400">FieldOps IT</p>
         </div>
       </motion.div>
-    </div>
+    </main>
   );
 };

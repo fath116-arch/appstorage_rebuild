@@ -135,9 +135,15 @@ router.post('/register', async (_req: express.Request, res: express.Response) =>
 
 /**
  * GET /api/auth/me
- * Mengambil profil pengguna aktif dari sesi terverifikasi server
+ * Mengambil profil pengguna aktif dari sesi terverifikasi server (status 200 bila belum login untuk kebersihan konsol)
  */
-router.get('/me', requireAuth, (req: AuthenticatedRequest, res: express.Response) => {
+router.get('/me', (req: AuthenticatedRequest, res: express.Response) => {
+  if (!req.user) {
+    return res.status(200).json({
+      success: false,
+      user: null
+    });
+  }
   return res.json({
     success: true,
     user: req.user

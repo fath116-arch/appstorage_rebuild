@@ -10,11 +10,6 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { Navbar } from './components/Navbar';
-import { Dashboard } from './components/Dashboard';
-import { InventoryCatalog } from './components/InventoryCatalog';
-import { StockInOutModal } from './components/StockInOutModal';
-import { StockInputModal } from './components/stock/StockInputModal';
-import { MobileInputScanSheet } from './components/MobileInputScanSheet';
 import { LoginScreen } from './components/LoginScreen';
 import { ToastContainer } from './components/ToastContainer';
 import { PageSkeleton, AppShellSkeleton, ModalSkeleton } from './components/common/Skeleton';
@@ -22,6 +17,11 @@ import { PageEnter } from './components/common/PageEnter';
 import type { PrintDocumentData } from './components/PrintDocumentModal';
 import type { CanonicalTransactionView } from './services/activityApi';
 
+const Dashboard = lazy(() => import('./components/Dashboard').then(m => ({ default: m.Dashboard })));
+const InventoryCatalog = lazy(() => import('./components/InventoryCatalog').then(m => ({ default: m.InventoryCatalog })));
+const StockInputModal = lazy(() => import('./components/stock/StockInputModal').then(m => ({ default: m.StockInputModal })));
+const StockInOutModal = lazy(() => import('./components/StockInOutModal').then(m => ({ default: m.StockInOutModal })));
+const MobileInputScanSheet = lazy(() => import('./components/MobileInputScanSheet').then(m => ({ default: m.MobileInputScanSheet })));
 const ReportsAndActivityView = lazy(() => import('./components/ReportsAndActivityView').then(m => ({ default: m.ReportsAndActivityView })));
 const SettingsHub = lazy(() => import('./components/SettingsHub').then(m => ({ default: m.SettingsHub })));
 const ChecklistView = lazy(() => import('./components/ChecklistView').then(m => ({ default: m.ChecklistView })));
@@ -80,6 +80,13 @@ const AppContent: React.FC = () => {
     setIsPrintOpen(true);
   };
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      void import('./components/Dashboard');
+      void import('./components/InventoryCatalog');
+    }
+  }, [isAuthenticated]);
+
   if (isLoading) {
     return <AppShellSkeleton />;
   }
@@ -110,18 +117,22 @@ const AppContent: React.FC = () => {
         ) : (
           <PageEnter key={activeTab}>
             {activeTab === 'dashboard' && (
-              <Dashboard
-                onOpenStockIn={() => handleOpenStockIn()}
-                onOpenStockOut={() => handleOpenStockOut()}
-              />
+              <Suspense fallback={<TabLoadingFallback />}>
+                <Dashboard
+                  onOpenStockIn={() => handleOpenStockIn()}
+                  onOpenStockOut={() => handleOpenStockOut()}
+                />
+              </Suspense>
             )}
 
             {activeTab === 'catalog' && (
-              <InventoryCatalog
-                onOpenStockIn={() => handleOpenStockIn()}
-                onOpenStockOut={(it) => handleOpenStockOut(it)}
-                onOpenRestore={() => openSettingsSection('database')}
-              />
+              <Suspense fallback={<TabLoadingFallback />}>
+                <InventoryCatalog
+                  onOpenStockIn={() => handleOpenStockIn()}
+                  onOpenStockOut={(it) => handleOpenStockOut(it)}
+                  onOpenRestore={() => openSettingsSection('database')}
+                />
+              </Suspense>
             )}
 
             {activeTab === 'checklist' && (
@@ -153,7 +164,7 @@ const AppContent: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded-md bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/50 flex items-center justify-center p-0.5 shrink-0">
-              <img src="/logo.webp" alt="FieldOps IT" className="w-full h-full object-contain" />
+              <img src="/logo-128.webp" alt="FieldOps IT" className="w-full h-full object-contain" />
             </div>
             <span className="font-bold text-slate-900 dark:text-slate-100">FieldOps IT</span>
             <span className="font-medium text-slate-600 dark:text-slate-400">· Manajemen Inventaris Barang Lapangan</span>
@@ -174,28 +185,40 @@ const AppContent: React.FC = () => {
         </div>
       </footer>
 
-      <MobileInputScanSheet
-        isOpen={isMobileInputSheetOpen}
-        onClose={() => setIsMobileInputSheetOpen(false)}
-        onOpenStockIn={() => handleOpenStockIn()}
-        onOpenStockOut={() => handleOpenStockOut()}
-      />
+      {isMobileInputSheetOpen && (
+        <Suspense fallback={<ModalSkeleton />}>
+          <MobileInputScanSheet
+            isOpen={isMobileInputSheetOpen}
+            onClose={() => setIsMobileInputSheetOpen(false)}
+            onOpenStockIn={() => handleOpenStockIn()}
+            onOpenStockOut={() => handleOpenStockOut()}
+          />
+        </Suspense>
+      )}
 
-      <StockInputModal
-        isOpen={isStockInputOpen}
-        onClose={() => setIsStockInputOpen(false)}
-        onSuccess={() => refreshData()}
-      />
+      {isStockInputOpen && (
+        <Suspense fallback={<ModalSkeleton />}>
+          <StockInputModal
+            isOpen={isStockInputOpen}
+            onClose={() => setIsStockInputOpen(false)}
+            onSuccess={() => refreshData()}
+          />
+        </Suspense>
+      )}
 
-      <StockInOutModal
-        isOpen={isStockOutOpen}
-        onClose={() => setIsStockOutOpen(false)}
-        initialItem={selectedItemForStockOut}
-        onSuccessPrint={(data) => {
-          setPrintData(data);
-          setIsPrintOpen(true);
-        }}
-      />
+      {isStockOutOpen && (
+        <Suspense fallback={<ModalSkeleton />}>
+          <StockInOutModal
+            isOpen={isStockOutOpen}
+            onClose={() => setIsStockOutOpen(false)}
+            initialItem={selectedItemForStockOut}
+            onSuccessPrint={(data) => {
+              setPrintData(data);
+              setIsPrintOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
 
       {isUserRoleOpen && (
         <Suspense fallback={<ModalSkeleton />}>

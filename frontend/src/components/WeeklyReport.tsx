@@ -24,7 +24,6 @@ import {
   SlidersHorizontal,
   Save
 } from 'lucide-react';
-import { exportWeeklyReportToExcel } from '../utils/excelExporter';
 import { sanitizeFormulaInput } from '../utils/security';
 import { isWarehouseManager } from '../utils/permissions';
 import { getErrorMessage } from '../utils/errorUtils';
@@ -317,16 +316,21 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
     showToast('File CSV laporan mingguan berhasil diunduh.', 'success');
   };
 
-  const handleExportExcel = () => {
-    exportWeeklyReportToExcel(
-      weekTransactions,
-      `Laporan_Mutasi_Stok_${selectedWeek}_${getWibDateKey(new Date())}.xlsx`
-    );
+  const handleExportExcel = async () => {
+    try {
+      const { exportWeeklyReportToExcel } = await import('../utils/excelExporter');
+      exportWeeklyReportToExcel(
+        weekTransactions,
+        `Laporan_Mutasi_Stok_${selectedWeek}_${getWibDateKey(new Date())}.xlsx`
+      );
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Ekspor Excel belum bisa dimuat. Coba lagi.'), 'error');
+    }
   };
 
   useImperativeHandle(ref, () => ({
     refresh: () => void loadReportAndClock(selectedWeek),
-    exportExcel: handleExportExcel,
+    exportExcel: () => { void handleExportExcel(); },
     exportCsv: handleExportCSV,
     openPrint: () => setIsPrintModalOpen(true),
   }));

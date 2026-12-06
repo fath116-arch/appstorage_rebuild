@@ -20,6 +20,8 @@ Merangkum 5 commit GitHub pasca-`v1.4.0` (`867f63c`, `7d1ee38`, `c681ded`, `fafc
   - Mengubah menu utama `Dashboard` → **`Home`**, menyeragamkan label menu/dropdown/sub-tab ke bahasa Inggris ringkas, dan menyelaraskan teks operasional/validasi/empty state Bahasa Indonesia sesuai `UX_WRITING.md`.
 - **5. Sinkronisasi Versi `1.4.1` & Verifikasi**:
   - Memperbarui versi di `package.json` (root, `backend/`, `frontend/`), `version.ts`, `/api/health`, `BackupService`, serta seluruh dokumentasi root & `docs/`. Terverifikasi via `npm run lint`, `npm run build`, dan suite pengujian `backend/src/tests/`.
+- **6. Optimasi Performa, Aksesibilitas, & Konfigurasi Lighthouse (T1–T8)**:
+  - Menambahkan landmark `<main id="main-content">` di `LoginScreen.tsx`, memecah bundel via `React.lazy` (`Dashboard`, `InventoryCatalog`, `StockInputModal`, `StockInOutModal`, `MobileInputScanSheet` + preload pasca-login) & impor dinamis `excelExporter.ts`, memuat Google Fonts non-blokir (`index.html`), membuat `logo-128.webp` (128×128 px) untuk komponen UI, menambah cache 30 hari aset statis non-`/assets/` (`server.ts`), mengembalikan `200 { success: false, user: null }` pada `GET /api/auth/me` pra-login (`routes/auth.ts`), menonaktifkan `devOptions` PWA & mengatur `build.target: 'es2022'` (`vite.config.ts` tanpa `maximumFileSizeToCacheInBytes`), mengabaikan `frontend/dev-dist/` di `.gitignore`, dan memperbaiki `Dockerfile`.
 
 ---
 

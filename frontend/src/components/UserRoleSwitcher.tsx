@@ -171,7 +171,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
       <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-600/50 flex items-center justify-between bg-slate-50 dark:bg-[#2c3648]">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-[0.75rem] bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/50 flex items-center justify-center p-1 ui-shadow-1 overflow-hidden shrink-0">
-            <img src="/logo.webp" alt="FieldOps IT Logo" className="w-full h-full object-contain" />
+            <img src="/logo-128.webp" alt="FieldOps IT Logo" className="w-full h-full object-contain" />
           </div>
           <div>
             <div className="flex items-center gap-2">
