@@ -18,6 +18,7 @@ export type ButtonVariant =
   | 'danger-soft'
   | 'amber'
   | 'amber-soft'
+  | 'warning'
   | 'info'
   | 'info-soft'
   | 'contrast';
@@ -78,6 +79,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'bg-amber-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-amber-500',
   'amber-soft':
     'bg-[var(--color-warning-bg)] text-[var(--color-warning-fg)] border border-[var(--color-warning-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-warning-hover)]',
+  warning:
+    'bg-amber-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-amber-500',
   info:
     'bg-cyan-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-cyan-500',
   'info-soft':

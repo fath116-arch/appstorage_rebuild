@@ -4,6 +4,12 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage2a] - Penyelarasan & Migrasi `Button` Batch 2A (`users/`, `whatsapp/`, `settings/`) - 2026-12-07
+- **Varian `warning` (`Button.tsx`) & Penyelarasan Batch 2A**:
+  - Menambahkan varian `warning` (`bg-amber-600 text-white`) pada `frontend/src/components/common/Button.tsx` dan menerapkannya pada tombol toggle `DEMO_MODE` di `SystemCheckPanel.tsx`.
+  - Memetakan tombol `Atur Fitur` di `UserManagementTab.tsx` ke `variant="secondary"` (aturan tombol biru/indigo ad-hoc) dan mengganti status tombol konfirmasi `Hapus Token` di `TunnelSetupPanel.tsx` menggunakan prop `loading={isSaving}`.
+  - Total cakupan Batch 2A (`users/`, `whatsapp/`, `settings/`): 40 tombol `Button`/`IconButton` di 10 berkas (plus `RoleMatrixTab.tsx` tanpa tombol) dan 1 blok 4 segmen tab filter (`UserActivityLogsTab.tsx:231`) yang sengaja dilewati.
+
 ## 🛠️ [v1.4.1-ui-stage2] - Migrasi Menyeluruh Komponen Bersama `Button` & `IconButton` (Tahap 2) - 2026-12-07
 - **Perluasan Varian & Token `Button` / `IconButton` (`frontend/src/components/common/Button.tsx`, `frontend/src/index.css`)**:
   - Menambahkan varian semantik & kontras pada `Button`: `emerald-soft`, `amber`, `amber-soft`, `info`, `info-soft`, dan `contrast`, serta pada `IconButton`: `emerald-soft`, `amber-soft`, dan `info-soft` dengan kontrol border halus bebas hex hardcoded di tema gelap.

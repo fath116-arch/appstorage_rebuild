@@ -225,7 +225,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                   {/* Developer-only per-account Feature Sliders button for non-developer users */}
                   {isDeveloper && normRole !== 'developer' && (
                     <Button
-                      variant="info-soft"
+                      variant="secondary"
                       size="xs"
                       leftIcon={<Sliders className="w-3 h-3" />}
                       onClick={() => openFeatureModal(u)}

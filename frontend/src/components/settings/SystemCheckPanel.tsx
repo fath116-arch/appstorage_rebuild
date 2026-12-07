@@ -313,7 +313,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
           </div>
 
           <Button
-            variant={(demoStatus?.enabled ?? settings?.app.demoMode ?? true) ? 'amber' : 'emerald'}
+            variant={(demoStatus?.enabled ?? settings?.app.demoMode ?? true) ? 'warning' : 'emerald'}
             size="md"
             disabled={isTogglingDemo || isLoadingDemo}
             loading={isTogglingDemo}

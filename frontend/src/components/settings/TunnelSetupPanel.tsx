@@ -176,7 +176,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
                   <Button
                     variant="danger"
                     size="xs"
-                    disabled={isSaving}
+                    loading={isSaving}
                     onClick={handleClearToken}
                   >
                     Hapus Token
