@@ -390,7 +390,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
 
             {liveProduk.mode_stok === 'roll_meter' && onOpenCableRolls && (
               <Button
-                variant="info-soft"
+                variant="secondary"
                 size="sm"
                 onClick={() => onOpenCableRolls(liveProduk)}
                 leftIcon={<Ruler className="w-3.5 h-3.5" />}
@@ -641,7 +641,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => setEditingItem(null)}
                   className="!px-3"
@@ -672,7 +672,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   <span>Pindah {moveTarget.label}</span>
                 </span>
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="xs"
                   onClick={() => setMoveTarget(null)}
                   className="!font-medium"
@@ -753,7 +753,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
 
               <div className="flex justify-end gap-2">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => setMoveTarget(null)}
                   className="!px-3"
@@ -827,7 +827,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   className="w-24 px-2.5 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-rose-300 dark:border-rose-700 rounded-full font-mono text-slate-900 dark:text-slate-100"
                 />
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => setDeleteSjTarget(null)}
                   className="!px-3"

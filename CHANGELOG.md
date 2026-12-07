@@ -4,6 +4,12 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage2c2] - Penyelarasan & Migrasi `Button` Batch 2C-2 (`CatalogManageTab`, `ProductStockDetailScreen`) - 2026-12-07
+- **Konsistensi Tombol Drawer & Penyelarasan Batch 2C-2**:
+  - Menyeragamkan tombol `Batal` dan `Tutup` pada seluruh drawer inline (`editingItem`, `moveTarget`, `deleteSjTarget`) di `ProductStockDetailScreen.tsx` menjadi `variant="secondary"`, serta memetakan tombol `Kelola Roll Kabel` dari `variant="info-soft"` ke `variant="secondary"` agar konsisten dengan aksi sekunder lainnya.
+  - Mempertahankan penuh seluruh handler mutasi dan aksi destruktif (hapus tunggal/parsial/penuh/massal, pindah unit/Storage Box/produk, ubah kondisi, konfirmasi `ConfirmDeleteModal` Tier 3 dengan kata `"delete"`), logika `disabled`, dan guard `loading`/`submitting` (`bulkMovingProducts`, `assigningMembers`, `savingCondition`, `moveSubmitting`).
+  - Total cakupan Batch 2C-2: 58 tombol aksi `Button`/`IconButton` di 2 berkas (`CatalogManageTab.tsx` 37, `ProductStockDetailScreen.tsx` 21 aksi + 2 kontrol pagination `Prev`/`Next`); sengaja melewati 3 tab kondisi `SlidingTab` (`All Stock`, `New / Good`, `Damaged` di `ProductStockDetailScreen.tsx:498-512`) dan toolbar/pagination bawaan `CatalogDisplayControls.tsx` (di luar cakupan).
+
 ## 🛠️ [v1.4.1-ui-stage2c1] - Penyelarasan & Migrasi `Button` Batch 2C-1 (`CatalogBoxesTab`, `CatalogBrowseCategoriesTab`, `CatalogImportModal`, `CableRollsModal`) - 2026-12-07
 - **Penyelarasan Tombol `cyan-600` (`CableRollsModal.tsx`) & Verifikasi Batch 2C-1**:
   - Memetakan tombol CTA `Sesuaikan N Roll` dan submit `Simpan Penyesuaian (N Roll)` di `CableRollsModal.tsx` dari varian `info` (`bg-cyan-600`) ke `variant="primary"` (`bg-slate-900 dark:bg-emerald-600`), serta tombol baris `Koreksi` dari `variant="info-soft"` ke `variant="secondary"`, sambil mempertahankan penuh alur koreksi multi-roll, guard `submittingAdjust`, validasi alasan, dan konfirmasi kata `"approve"`.
