@@ -937,7 +937,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             {isCable && (
               <Button
-                variant="info-soft"
+                variant="secondary"
                 size="xs"
                 onClick={() => setSelectedCableProduk(prod)}
                 leftIcon={<Ruler className="w-3 h-3" />}

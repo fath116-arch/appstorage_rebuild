@@ -4,6 +4,12 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage2c3] - Penyelarasan & Migrasi `Button` Batch 2C-3 (`CatalogV2Manager.tsx`) - 2026-12-07
+- **Penyelarasan Tombol `info-soft` & Verifikasi `CatalogV2Manager.tsx` (2.749 baris)**:
+  - Memetakan tombol `Kelola Roll Kabel` di panel dropdown 3 kartu produk (`CatalogV2Manager.tsx:939`) dari `variant="info-soft"` (cyan-soft) ke `variant="secondary"`, selaras dengan Batch 2C-1 & 2C-2 (total diff kode komponen: 1 baris di `CatalogV2Manager.tsx`).
+  - Memverifikasi 36 komponen `Button`/`IconButton` (23 `Button`, 13 `IconButton` seluruhnya ber-`aria-label`) di seluruh 3 blok berkas: seluruh tombol `Batal`/`Tutup` modal memakai `variant="secondary"`, aksi utama modal memakai `variant="primary"`, pemicu hapus memakai `variant="danger-soft"` menuju `ConfirmDeleteModal` Tier 3 (`"delete"`), serta seluruh guard `loading` (`savingProductEdit`, `savingJenis`, `movingProdSubmitting`) dan handler mutasi/impor tetap utuh.
+  - Sengaja melewati 9 `<button>` mentah non-aksi (3 kartu kondisi dropdown `:828, :852, :874`, 1 mikro-chip sugesti satuan `:1760`, 5 kartu pemilih mode stok/aturan ID `:1785, :1799, :1845, :2111, :2123`), 4 `HeroTab` sub-menu (`:995-1039`), 3 pembungkus baris/kartu produk klik (`:1231, :1329, :1419`), serta `CatalogDisplayToolbar`/`CatalogPaginationFooter` (`CatalogDisplayControls.tsx`).
+
 ## 🛠️ [v1.4.1-ui-stage2c2] - Penyelarasan & Migrasi `Button` Batch 2C-2 (`CatalogManageTab`, `ProductStockDetailScreen`) - 2026-12-07
 - **Konsistensi Tombol Drawer & Penyelarasan Batch 2C-2**:
   - Menyeragamkan tombol `Batal` dan `Tutup` pada seluruh drawer inline (`editingItem`, `moveTarget`, `deleteSjTarget`) di `ProductStockDetailScreen.tsx` menjadi `variant="secondary"`, serta memetakan tombol `Kelola Roll Kabel` dari `variant="info-soft"` ke `variant="secondary"` agar konsisten dengan aksi sekunder lainnya.
