@@ -6,6 +6,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { CardHeader, SegmentBar, StatusPill } from '../common/CardKit';
+import { Button } from '../common/Button';
 
 interface TopMovingItem {
   name: string;
@@ -88,13 +89,14 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
         <span className="text-[11px]">
           <span className="text-amber-600 dark:text-amber-400 font-bold">Kuning</span> = stok &le; batas minimum
         </span>
-        <button
+        <Button
+          variant="contrast"
+          size="sm"
           onClick={onViewReport}
-          className="px-3.5 py-1.5 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 font-semibold flex items-center gap-1.5 transition-opacity ui-shadow-1"
+          rightIcon={<ArrowRight className="w-3 h-3" />}
         >
-          <span>Laporan Lengkap</span>
-          <ArrowRight className="w-3 h-3" />
-        </button>
+          Laporan Lengkap
+        </Button>
       </div>
     </div>
   );

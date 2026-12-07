@@ -9,6 +9,7 @@ import { CheckCircle2, Clock, RotateCcw, XCircle } from 'lucide-react';
 import { UserProfile } from '../../services/api';
 import { getRoleDisplayLabel, normalizeRole } from '../../utils/permissions';
 import { formatWibDateTime } from '../../utils/timezone';
+import { Button } from '../common/Button';
 
 interface UserApprovalsTabProps {
   pendingUsers: UserProfile[];
@@ -39,14 +40,14 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
+          leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
           onClick={onRefresh}
-          className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#2c3648] hover:bg-slate-50 dark:hover:bg-[#354053] border border-slate-200 dark:border-slate-600/70 rounded-full transition-colors inline-flex items-center gap-1.5 cursor-pointer shrink-0"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
           <span>Segarkan</span>
-        </button>
+        </Button>
       </div>
 
       <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] overflow-hidden bg-white dark:bg-[var(--color-surface-inset)]">
@@ -97,22 +98,24 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
 
                 {canManageTarget ? (
                   <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
+                    <Button
+                      variant="emerald"
+                      size="xs"
+                      leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
                       onClick={() => onApprove(u.id, u.username)}
-                      className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      className="px-3 py-1.5"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Setujui</span>
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="danger-soft"
+                      size="xs"
+                      leftIcon={<XCircle className="w-3.5 h-3.5" />}
                       onClick={() => onReject(u.id, u.username)}
-                      className="px-3 py-1.5 rounded-full bg-rose-100 dark:bg-rose-950/60 hover:bg-rose-200 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      className="px-3 py-1.5"
                     >
-                      <XCircle className="w-3.5 h-3.5" />
                       <span>Tolak</span>
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <span className="text-[11px] text-slate-500 dark:text-slate-400 italic shrink-0">

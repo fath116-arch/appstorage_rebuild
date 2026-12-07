@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
+import { Button, IconButton } from './common/Button';
 import {
   X,
   ArrowUpRight,
@@ -556,13 +557,15 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="sm"
             onClick={handleClose}
-            className="p-1.5 rounded-full text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+            aria-label="Tutup"
+            className="!text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-white/10"
           >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 space-y-4 text-xs overflow-y-auto">
@@ -588,23 +591,25 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 </label>
 
                 {!isCameraActive ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="xs"
                     onClick={startCamera}
-                    className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-[#2a3445] hover:bg-slate-300 dark:hover:bg-[#44526b] rounded-full flex items-center gap-1.5"
+                    leftIcon={<Camera className="w-3.5 h-3.5" />}
                   >
-                    <Camera className="w-3.5 h-3.5" />
-                    <span>Kamera</span>
-                  </button>
+                    Kamera
+                  </Button>
                 ) : (
-                  <button
+                  <Button
                     type="button"
+                    variant="danger"
+                    size="xs"
                     onClick={stopCamera}
-                    className="px-2.5 py-1.5 text-[11px] font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-full flex items-center gap-1.5"
+                    leftIcon={<X className="w-3.5 h-3.5" />}
                   >
-                    <X className="w-3.5 h-3.5" />
-                    <span>Matikan</span>
-                  </button>
+                    Matikan
+                  </Button>
                 )}
               </div>
             </div>
@@ -643,9 +648,14 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 }`}
               >
                 <span>{scanFeedback.message}</span>
-                <button type="button" onClick={() => setScanFeedback(null)}>
+                <IconButton
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setScanFeedback(null)}
+                  aria-label="Tutup notifikasi scan"
+                >
                   <X className="w-3.5 h-3.5" />
-                </button>
+                </IconButton>
               </div>
             )}
 
@@ -707,21 +717,17 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                         )}
                       </div>
 
-                      <button
+                      <Button
                         type="button"
+                        variant={inCart ? 'emerald-soft' : item.selectable ? 'primary' : 'secondary'}
+                        size="xs"
                         disabled={!item.selectable || inCart}
                         onClick={() => addPerIdItemToCart(item)}
-                        className={`px-2.5 py-1.5 rounded-full text-[11px] font-bold shrink-0 flex items-center gap-1 ${
-                          inCart
-                            ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
-                            : item.selectable
-                            ? 'bg-slate-900 dark:bg-emerald-600 text-white hover:bg-slate-800 dark:hover:bg-emerald-500 ui-shadow-1'
-                            : 'bg-slate-200 dark:bg-[#252e3c] text-slate-500 dark:text-slate-400 cursor-not-allowed'
-                        }`}
+                        leftIcon={<Plus className="w-3.5 h-3.5" />}
+                        className="shrink-0 font-bold"
                       >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>{inCart ? 'Di Keranjang' : 'Pilih'}</span>
-                      </button>
+                        {inCart ? 'Di Keranjang' : 'Pilih'}
+                      </Button>
                     </div>
                   );
                 })
@@ -784,14 +790,16 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                       className="w-full px-2 py-1.5 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono font-bold text-slate-900 dark:text-white"
                     />
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="info"
+                    size="sm"
                     onClick={handleAddNonSnToCart}
                     disabled={maxAvailNonSnBox <= 0}
-                    className="mt-4 px-2.5 py-1.5 font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-40 rounded-full shrink-0"
+                    className="mt-4 shrink-0 font-bold"
                   >
                     + Keranjang
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -892,14 +900,16 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                       />
                     </div>
                   )}
-                  <button
+                  <Button
                     type="button"
+                    variant="emerald"
+                    size="sm"
                     onClick={handleAddCableToCart}
                     disabled={cableOutMode === 'roll_utuh' && availFullRolls <= 0}
-                    className="mt-4 px-2.5 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 rounded-full shrink-0"
+                    className="mt-4 shrink-0 font-bold"
                   >
                     + Keranjang
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -933,13 +943,15 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 <span>Keranjang Keluar ({cart.length} baris)</span>
               </span>
               {cart.length > 0 && (
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="xs"
                   onClick={() => setCart([])}
-                  className="text-[11px] text-rose-600 dark:text-rose-400 hover:underline"
+                  className="!text-rose-600 dark:!text-rose-400 font-normal"
                 >
                   Kosongkan Keranjang
-                </button>
+                </Button>
               )}
             </div>
 
@@ -963,14 +975,16 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                           : `${entry.kodeId ? `SN: ${entry.kodeId}` : 'Stok Jumlah'} · Box ${entry.boxKode} · Qty: ${entry.jumlah} ${entry.unit}`}
                       </div>
                     </div>
-                    <button
-                      type="button"
+                    <IconButton
+                      variant="ghost"
+                      size="xs"
                       onClick={() => setCart((prev) => prev.filter((c) => c.key !== entry.key))}
-                      className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-full"
+                      className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-400"
                       title="Hapus dari keranjang"
+                      aria-label="Hapus dari keranjang"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </IconButton>
                   </div>
                 ))}
               </div>
@@ -1033,21 +1047,24 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
           </div>
 
           <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100 dark:border-slate-600/50">
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
               onClick={handleClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#3a465c] hover:bg-slate-200 dark:hover:bg-[#44526b] rounded-full"
             >
               Batal
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              disabled={submitting || cart.length === 0}
-              className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-40 rounded-full flex items-center gap-1.5 ui-shadow-1"
+              variant="primary"
+              size="md"
+              loading={submitting}
+              disabled={cart.length === 0}
+              leftIcon={<FileCheck className="w-4 h-4" />}
             >
-              <FileCheck className="w-4 h-4" />
-              <span>{submitting ? 'Memproses...' : `Catat Keluar (${cart.length} item)`}</span>
-            </button>
+              {submitting ? 'Memproses...' : `Catat Keluar (${cart.length} item)`}
+            </Button>
           </div>
         </form>
       </div>

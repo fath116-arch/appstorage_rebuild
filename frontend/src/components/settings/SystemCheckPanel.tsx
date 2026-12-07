@@ -30,6 +30,7 @@ import {
 import { useToast } from '../../context/ToastContext';
 import { useInventory } from '../../context/InventoryContext';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
+import { Button, IconButton } from '../common/Button';
 
 interface SystemCheckPanelProps {
   settings: SystemMaskedSettings | null;
@@ -185,15 +186,15 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             )}
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
+            loading={isChecking}
+            leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
             onClick={() => onRunCheck(publicUrlInput.trim() || undefined)}
-            disabled={isChecking}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors ui-shadow-1 shrink-0"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isChecking ? 'animate-spin' : ''}`} />
             <span>{isChecking ? 'Memeriksa Koneksi...' : 'Cek Semua Koneksi'}</span>
-          </button>
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-slate-100 dark:border-slate-600/50 items-end">
@@ -262,19 +263,22 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                   </td>
                   <td className="py-3 px-4 text-right align-top whitespace-nowrap">
                     {item.cliCommand ? (
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        leftIcon={
+                          copiedCmd === item.cliCommand ? (
+                            <Check className="w-3 h-3 text-emerald-500" />
+                          ) : (
+                            <Copy className="w-3 h-3" />
+                          )
+                        }
                         onClick={() => handleCopyCommand(item.cliCommand!)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[#2d3748] font-mono text-[11px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#3a465c]"
+                        className="font-mono"
                         title="Salin perintah setup CLI"
                       >
-                        {copiedCmd === item.cliCommand ? (
-                          <Check className="w-3 h-3 text-emerald-500" />
-                        ) : (
-                          <Copy className="w-3 h-3 text-slate-500 dark:text-slate-400" />
-                        )}
                         <span>{item.cliCommand}</span>
-                      </button>
+                      </Button>
                     ) : (
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">—</span>
                     )}
@@ -308,21 +312,20 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleToggleDemoMode}
+          <Button
+            variant={(demoStatus?.enabled ?? settings?.app.demoMode ?? true) ? 'amber' : 'emerald'}
+            size="md"
             disabled={isTogglingDemo || isLoadingDemo}
-            className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors shrink-0 disabled:opacity-60 ui-shadow-1 ${
-              (demoStatus?.enabled ?? settings?.app.demoMode ?? true)
-                ? 'bg-amber-600 hover:bg-amber-500 text-white'
-                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
-            }`}
+            loading={isTogglingDemo}
+            leftIcon={
+              (demoStatus?.enabled ?? settings?.app.demoMode ?? true) ? (
+                <EyeOff className="w-3.5 h-3.5" />
+              ) : (
+                <Eye className="w-3.5 h-3.5" />
+              )
+            }
+            onClick={handleToggleDemoMode}
           >
-            {(demoStatus?.enabled ?? settings?.app.demoMode ?? true) ? (
-              <EyeOff className="w-3.5 h-3.5" />
-            ) : (
-              <Eye className="w-3.5 h-3.5" />
-            )}
             <span>
               {isTogglingDemo
                 ? 'Menyimpan...'
@@ -330,7 +333,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 ? 'Sembunyikan Data Demo (OFF)'
                 : 'Tampilkan Data Demo (ON)'}
             </span>
-          </button>
+          </Button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -416,25 +419,29 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 placeholder="Kosongkan untuk cek akun & struktur sesi saja"
                 className="w-full pl-3 pr-9 py-2 text-xs bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
               />
-              <button
-                type="button"
+              <IconButton
+                variant="ghost"
+                size="xs"
                 onClick={() => setShowTestPassword((prev) => !prev)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2"
                 title={showTestPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                aria-label={showTestPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
               >
                 {showTestPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              </button>
+              </IconButton>
             </div>
           </div>
           <div className="sm:col-span-3">
-            <button
+            <Button
               type="submit"
-              disabled={isTestingLogin}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors ui-shadow-1"
+              variant="primary"
+              size="md"
+              fullWidth
+              loading={isTestingLogin}
+              leftIcon={<ShieldCheck className="w-3.5 h-3.5" />}
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
               <span>{isTestingLogin ? 'Menguji...' : 'Uji Login & Sesi'}</span>
-            </button>
+            </Button>
           </div>
         </form>
 
@@ -519,18 +526,21 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                   </p>
                 )}
               </div>
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={
+                  copiedCmd === script.command ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )
+                }
                 onClick={() => handleCopyCommand(script.command)}
-                className="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-100 dark:bg-[#2d3748] text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#3a465c] shrink-0"
+                className="self-start sm:self-center"
               >
-                {copiedCmd === script.command ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-500" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5 text-slate-400" />
-                )}
                 <span>Salin</span>
-              </button>
+              </Button>
             </div>
           ))}
         </div>

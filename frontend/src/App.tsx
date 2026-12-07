@@ -14,6 +14,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { ToastContainer } from './components/ToastContainer';
 import { PageSkeleton, AppShellSkeleton, ModalSkeleton } from './components/common/Skeleton';
 import { PageEnter } from './components/common/PageEnter';
+import { Button } from './components/common/Button';
 import type { PrintDocumentData } from './components/PrintDocumentModal';
 import type { CanonicalTransactionView } from './services/activityApi';
 
@@ -173,12 +174,14 @@ const AppContent: React.FC = () => {
             </span>
           </div>
           <div className="flex items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-            <button
+            <Button
+              variant="link"
+              size="xs"
               onClick={() => setIsDownloadOpen(true)}
-              className="text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 underline font-sans font-medium"
+              className="!text-slate-700 dark:!text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400 underline font-sans font-medium"
             >
               Unduh Berkas Aplikasi (.ZIP)
-            </button>
+            </Button>
             <span>·</span>
             <span>WIB (Asia/Jakarta)</span>
           </div>

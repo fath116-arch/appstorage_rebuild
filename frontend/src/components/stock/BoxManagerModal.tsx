@@ -16,6 +16,7 @@ import {
 import { stockApi, Box } from '../../services/stockApi';
 import { useInventory } from '../../context/InventoryContext';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
+import { Button, IconButton } from '../common/Button';
 
 interface BoxManagerModalProps {
   isOpen: boolean;
@@ -102,9 +103,14 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             </div>
           </div>
 
-          <button onClick={onClose} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+          <IconButton
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            aria-label="Tutup"
+          >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Toolbar & Search */}
@@ -120,13 +126,16 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             />
           </div>
 
-          <button
+          <Button
+            type="button"
+            variant="primary"
+            size="sm"
             onClick={() => setIsAdding(!isAdding)}
-            className="px-3 py-1.5 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full transition-colors flex items-center gap-1 shrink-0 ui-shadow-1"
+            leftIcon={<Plus className="w-3.5 h-3.5" />}
+            className="shrink-0 font-bold"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{isAdding ? 'Tutup Form' : 'Tambah Box'}</span>
-          </button>
+            {isAdding ? 'Tutup Form' : 'Tambah Box'}
+          </Button>
         </div>
 
         {/* Form Tambah Box */}
@@ -160,19 +169,22 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             </div>
 
             <div className="flex justify-end gap-2 pt-1">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={() => setIsAdding(false)}
-                className="px-3 py-1 text-slate-600 dark:text-slate-300"
               >
                 Batal
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                className="px-4 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full ui-shadow-1"
+                variant="emerald"
+                size="sm"
+                className="font-bold"
               >
                 Simpan Box
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -209,15 +221,18 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
                 </div>
 
                 {onSelectBox && (
-                  <button
+                  <Button
+                    type="button"
+                    variant="emerald-soft"
+                    size="sm"
                     onClick={() => {
                       onSelectBox(b);
                       onClose();
                     }}
-                    className="px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 rounded-full"
+                    className="font-bold"
                   >
                     Pilih Box Ini
-                  </button>
+                  </Button>
                 )}
               </div>
             ))}

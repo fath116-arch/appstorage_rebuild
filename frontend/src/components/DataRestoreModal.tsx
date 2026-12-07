@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 
 import { getAuthHeaders } from '../services/httpClient';
+import { Button, IconButton } from './common/Button';
 
 interface DataRestoreModalProps {
   isOpen: boolean;
@@ -98,12 +99,13 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
           </div>
 
           {!embedded && (
-            <button
+            <IconButton
+              size="md"
               onClick={onClose}
-              className="p-2 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#3a465c] transition-colors"
+              aria-label="Tutup"
             >
               <X className="w-5 h-5" />
-            </button>
+            </IconButton>
           )}
         </div>
 
@@ -137,14 +139,16 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
                   </div>
                 </div>
 
-                <button
+                <Button
+                  variant="emerald"
+                  fullWidth
+                  loading={isLoading}
                   onClick={handleDownloadBackup}
-                  disabled={isLoading}
-                  className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold rounded-full text-xs flex items-center justify-center gap-2 transition-colors ui-shadow-1"
+                  leftIcon={<Download className="w-4 h-4" />}
+                  className="py-2.5"
                 >
-                  <Download className="w-4 h-4" />
-                  <span>{isLoading ? 'Menyiapkan File...' : 'Unduh File Cadangan Terkini'}</span>
-                </button>
+                  {isLoading ? 'Menyiapkan File...' : 'Unduh File Cadangan Terkini'}
+                </Button>
               </div>
 
               {/* Option 2: Isolated Data Notice */}
@@ -163,12 +167,9 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
 
         {!embedded && (
           <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-600/50 bg-slate-50 dark:bg-[#2c3648] flex justify-end">
-            <button
-              onClick={onClose}
-              className="px-4 py-2 rounded-full bg-slate-900 text-white dark:bg-[#3a465c] dark:hover:bg-[#44526b] text-xs font-semibold hover:bg-slate-800 transition-colors ui-shadow-1"
-            >
+            <Button variant="secondary" onClick={onClose}>
               Tutup
-            </button>
+            </Button>
           </div>
         )}
       </div>

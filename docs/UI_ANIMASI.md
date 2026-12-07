@@ -57,6 +57,7 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 
 | Komponen | Fungsi | Animasi | File |
 |---|---|---|---|
+| `Button` & `IconButton` | Tombol aksi kapsul terpadu (14 varian `Button`, 8 varian `IconButton` wajib `aria-label`, desktop & mobile konsisten) | Transisi warna hover khusus pointer mouse; spinner `Loader2` `animate-spin` (TW) saat `loading` tetap berputar di mode kurangi gerakan | `common/Button.tsx` |
 | `Skeleton` | Blok kerangka konsentris | Shimmer (CSS) | `common/Skeleton.tsx` |
 | `PageSkeleton` | Kerangka halaman penuh (hero banner, 4 kartu KPI, 2 panel konten besar) saat muat awal, pemuatan chunk layar lazy (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`), maupun klik **Refresh** dengan header tetap tampil | Shimmer (CSS) | `common/Skeleton.tsx`, `App.tsx` |
 | `AppShellSkeleton` | Kerangka header dan konten halaman saat sesi login diperiksa ulang setelah reload browser | Shimmer (CSS) | `common/Skeleton.tsx` |

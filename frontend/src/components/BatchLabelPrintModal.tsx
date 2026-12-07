@@ -6,6 +6,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Printer, CheckSquare, Square, Sliders, QrCode, Grid } from 'lucide-react';
 import qrcode from 'qrcode-generator';
+import { Button, IconButton } from './common/Button';
 
 interface LabelItem {
   id: string;
@@ -320,20 +321,23 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              variant="emerald"
               onClick={handlePrint}
               disabled={pages.length === 0}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:hover:bg-emerald-600 text-white font-bold rounded-full text-xs flex items-center gap-2 transition-colors ui-shadow-1 cursor-pointer"
+              leftIcon={<Printer className="w-4 h-4" />}
+              className="font-bold"
             >
-              <Printer className="w-4 h-4" />
-              <span>Cetak Sekarang (Ctrl+P)</span>
-            </button>
-            <button
+              Cetak Sekarang (Ctrl+P)
+            </Button>
+            <IconButton
+              size="md"
               onClick={onClose}
-              className="p-2 rounded-full text-slate-300 hover:text-white hover:bg-[#3a465c] transition-colors"
+              aria-label="Tutup"
+              className="!text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-white/10"
             >
               <X className="w-5 h-5" />
-            </button>
+            </IconButton>
           </div>
         </div>
 
@@ -349,13 +353,9 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                 <label className="font-extrabold text-slate-200 uppercase tracking-wider text-[11px]">
                   Pilih Katalog Barang
                 </label>
-                <button
-                  type="button"
-                  onClick={toggleSelectAll}
-                  className="text-emerald-400 hover:underline text-[11px] font-semibold"
-                >
+                <Button variant="link" size="xs" onClick={toggleSelectAll}>
                   {selectedIds.size === data.length ? 'Kosongkan' : 'Pilih Semua'}
-                </button>
+                </Button>
               </div>
 
               {loading ? (
@@ -636,12 +636,9 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
         {/* Footer */}
         <div className="no-print px-5 py-3 border-t border-slate-600/50 bg-[#2c3648] flex justify-between items-center text-xs text-slate-300">
           <span>Skala Cetak: 100% (A4 Portrait) · Celah antar titik potong: 195 × 94 mm</span>
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-full bg-[#3a465c] text-slate-200 font-semibold hover:bg-[#44526b] transition-colors"
-          >
+          <Button variant="secondary" onClick={onClose}>
             Tutup
-          </button>
+          </Button>
         </div>
 
       </div>

@@ -12,13 +12,13 @@ import {
   X,
   CheckCircle2,
   AlertTriangle,
-  RefreshCw,
   ArrowRight,
   Layers,
   Info
 } from 'lucide-react';
 import { catalogApi } from '../../services/catalogApi';
 import { useInventory } from '../../context/InventoryContext';
+import { Button, IconButton } from '../common/Button';
 
 interface CatalogImportModalProps {
   isOpen: boolean;
@@ -195,13 +195,14 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="sm"
+            aria-label="Tutup"
             onClick={resetAllAndClose}
-            className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1"
           >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Scrollable Body */}
@@ -220,15 +221,16 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
               </p>
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="emerald"
+              size="md"
+              loading={downloadingTemplate}
               onClick={handleDownloadTemplate}
-              disabled={downloadingTemplate}
-              className="px-4 py-2 font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full transition-colors flex items-center gap-2 shrink-0 disabled:opacity-50 whitespace-nowrap ui-shadow-1"
+              leftIcon={<Download className="w-4 h-4" />}
+              className="shrink-0"
             >
-              {downloadingTemplate ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              <span>{downloadingTemplate ? 'Mengunduh...' : 'Unduh Template Excel (.xlsx)'}</span>
-            </button>
+              {downloadingTemplate ? 'Mengunduh...' : 'Unduh Template Excel (.xlsx)'}
+            </Button>
           </div>
 
           {/* Step 2: Pilih Sumber & Mode Konflik */}
@@ -297,14 +299,14 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                     onChange={handleFileChange}
                     className="hidden"
                   />
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="md"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3.5 py-2 font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#3a465c] border border-slate-300 dark:border-slate-600/60 hover:bg-slate-100 dark:hover:bg-[#44526b] rounded-full transition-colors flex items-center gap-1.5"
+                    leftIcon={<Upload className="w-3.5 h-3.5" />}
                   >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>{selectedFile ? 'Ganti Berkas' : 'Pilih Berkas'}</span>
-                  </button>
+                    {selectedFile ? 'Ganti Berkas' : 'Pilih Berkas'}
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -364,15 +366,17 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                 </div>
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="md"
+                loading={validating}
+                disabled={sourceType === 'file' ? !selectedFile : !googleSheetUrl.trim()}
                 onClick={handlePreview}
-                disabled={validating || (sourceType === 'file' ? !selectedFile : !googleSheetUrl.trim())}
-                className="px-4 py-2 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full ui-shadow-1 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0"
+                leftIcon={<Layers className="w-4 h-4" />}
+                className="shrink-0 !font-bold"
               >
-                {validating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Layers className="w-4 h-4" />}
-                <span>{validating ? 'Memvalidasi...' : 'Pratinjau & Validasi Data'}</span>
-              </button>
+                {validating ? 'Memvalidasi...' : 'Pratinjau & Validasi Data'}
+              </Button>
             </div>
           </div>
 
@@ -513,23 +517,26 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 self-end sm:self-auto">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="md"
               onClick={resetAllAndClose}
-              className="px-4 py-2 text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#3a465c] hover:bg-slate-200 dark:hover:bg-[#44526b] rounded-full font-medium transition-colors"
+              className="!font-medium"
             >
               Tutup
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="emerald"
+              size="md"
+              loading={committing}
+              disabled={actionableCount === 0}
               onClick={handleCommit}
-              disabled={committing || actionableCount === 0}
-              className="px-4 py-2 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full ui-shadow-1 flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap transition-colors"
+              leftIcon={<CheckCircle2 className="w-4 h-4" />}
+              rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+              className="!font-bold"
             >
-              {committing ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-              <span>{committing ? 'Mengimpor...' : `Konfirmasi & Impor (${actionableCount})`}</span>
-              {!committing && <ArrowRight className="w-3.5 h-3.5" />}
-            </button>
+              {committing ? 'Mengimpor...' : `Konfirmasi & Impor (${actionableCount})`}
+            </Button>
           </div>
         </div>
       </div>

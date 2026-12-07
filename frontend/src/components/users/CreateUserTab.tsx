@@ -8,6 +8,7 @@ import { api } from '../../services/api';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { getRoleDisplayLabel } from '../../utils/permissions';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
+import { Button } from '../common/Button';
 
 export type CreatableRole = 'developer' | 'admin' | 'technician';
 
@@ -164,13 +165,16 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
         />
       </div>
 
-      <button
+      <Button
         type="submit"
-        disabled={isSubmitting}
-        className="w-full py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer ui-shadow-1"
+        variant="emerald"
+        size="lg"
+        fullWidth
+        loading={isSubmitting}
+        className="py-2.5 text-xs"
       >
         {isSubmitting ? 'Menyimpan...' : 'Simpan & Aktifkan Pengguna Sekarang'}
-      </button>
+      </Button>
     </form>
   );
 };

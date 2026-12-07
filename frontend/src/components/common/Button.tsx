@@ -9,16 +9,30 @@ import { Loader2 } from 'lucide-react';
 export type ButtonVariant =
   | 'primary'
   | 'emerald'
+  | 'emerald-soft'
   | 'secondary'
   | 'outline'
   | 'ghost'
   | 'link'
   | 'danger'
-  | 'danger-soft';
+  | 'danger-soft'
+  | 'amber'
+  | 'amber-soft'
+  | 'info'
+  | 'info-soft'
+  | 'contrast';
 
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
-export type IconButtonVariant = 'ghost' | 'secondary' | 'outline' | 'danger' | 'danger-soft';
+export type IconButtonVariant =
+  | 'ghost'
+  | 'secondary'
+  | 'outline'
+  | 'danger'
+  | 'danger-soft'
+  | 'emerald-soft'
+  | 'amber-soft'
+  | 'info-soft';
 
 export type IconButtonSize = 'xs' | 'sm' | 'md';
 
@@ -46,6 +60,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'bg-slate-900 dark:bg-emerald-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-slate-800 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-emerald-500',
   emerald:
     'bg-emerald-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-emerald-500',
+  'emerald-soft':
+    'bg-[var(--color-success-bg)] text-[var(--color-success-fg)] border border-[var(--color-success-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-success-hover)]',
   secondary:
     'bg-[var(--color-btn-secondary-bg)] text-[var(--color-btn-secondary-fg)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-btn-secondary-hover)]',
   outline:
@@ -58,6 +74,16 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'bg-rose-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-rose-500',
   'danger-soft':
     'bg-[var(--color-danger-bg)] text-[var(--color-danger-fg)] border border-[var(--color-danger-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-danger-hover)]',
+  amber:
+    'bg-amber-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-amber-500',
+  'amber-soft':
+    'bg-[var(--color-warning-bg)] text-[var(--color-warning-fg)] border border-[var(--color-warning-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-warning-hover)]',
+  info:
+    'bg-cyan-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-cyan-500',
+  'info-soft':
+    'bg-[var(--color-info-bg)] text-[var(--color-info-fg)] border border-[var(--color-info-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-info-hover)]',
+  contrast:
+    'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:opacity-90',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

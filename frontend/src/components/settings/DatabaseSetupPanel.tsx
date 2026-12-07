@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Save,
-  RefreshCw,
   Terminal
 } from 'lucide-react';
 import {
@@ -19,6 +18,7 @@ import {
 } from '../../services/setupApi';
 import { DataRestoreModal } from '../DataRestoreModal';
 import { useToast } from '../../context/ToastContext';
+import { Button } from '../common/Button';
 
 interface DatabaseSetupPanelProps {
   settings: SystemMaskedSettings | null;
@@ -219,14 +219,15 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
             <span>Muat ulang pool koneksi runtime &amp; jalankan migrasi jika terhubung</span>
           </label>
 
-          <button
+          <Button
             type="submit"
-            disabled={isSaving}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors ui-shadow-1"
+            variant="primary"
+            size="md"
+            loading={isSaving}
+            leftIcon={<Save className="w-3.5 h-3.5" />}
           >
-            {isSaving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             <span>{isSaving ? 'Menyimpan & Menguji...' : 'Simpan ke .env & Uji Koneksi'}</span>
-          </button>
+          </Button>
         </div>
 
         {statusMessage && (

@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   AlertTriangle,
   Save,
-  RefreshCw,
   Trash2,
   Terminal
 } from 'lucide-react';
@@ -21,6 +20,7 @@ import {
 } from '../../services/setupApi';
 import { MobileAccessModal } from '../MobileAccessModal';
 import { useToast } from '../../context/ToastContext';
+import { Button } from '../common/Button';
 
 interface TunnelSetupPanelProps {
   settings: SystemMaskedSettings | null;
@@ -173,43 +173,44 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
               confirmClear ? (
                 <div className="inline-flex items-center gap-2 text-xs">
                   <span className="text-rose-600 dark:text-rose-400 font-semibold">Hapus token tunnel dari .env?</span>
-                  <button
-                    type="button"
-                    onClick={handleClearToken}
+                  <Button
+                    variant="danger"
+                    size="xs"
                     disabled={isSaving}
-                    className="px-2.5 py-1 rounded bg-rose-600 text-white font-semibold hover:bg-rose-700"
+                    onClick={handleClearToken}
                   >
                     Hapus Token
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="xs"
                     onClick={() => setConfirmClear(false)}
-                    className="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-600/60 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200"
                   >
                     Batal
-                  </button>
+                  </Button>
                 </div>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="danger-soft"
+                  size="sm"
+                  leftIcon={<Trash2 className="w-3.5 h-3.5" />}
                   onClick={() => setConfirmClear(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 text-xs font-medium hover:bg-rose-50 dark:hover:bg-rose-950/30"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
                   <span>Hapus Token</span>
-                </button>
+                </Button>
               )
             )}
           </div>
 
-          <button
+          <Button
             type="submit"
-            disabled={isSaving}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-60 transition-colors ui-shadow-1"
+            variant="primary"
+            size="md"
+            loading={isSaving}
+            leftIcon={<Save className="w-3.5 h-3.5" />}
           >
-            {isSaving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             <span>{isSaving ? 'Menyimpan...' : 'Simpan ke .env & Validasi'}</span>
-          </button>
+          </Button>
         </div>
 
         {(lastResult || activeInspection?.configured) && (

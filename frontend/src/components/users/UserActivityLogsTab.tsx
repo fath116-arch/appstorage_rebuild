@@ -19,12 +19,14 @@ import {
   UserMinus,
   UserPlus,
   UserX,
-  Sliders
+  Sliders,
+  X
 } from 'lucide-react';
 import { api, UserActivityCategory, UserActivityLogEntry } from '../../services/api';
 import { formatWibDateTime } from '../../utils/timezone';
 import { getRoleDisplayLabel } from '../../utils/permissions';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { Button, IconButton } from '../common/Button';
 
 interface UserActivityLogsTabProps {
   refreshTrigger?: number;
@@ -211,14 +213,15 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
             className="w-full pl-8 pr-7 py-2 text-xs bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-emerald-500"
           />
           {searchQuery && (
-            <button
-              type="button"
+            <IconButton
+              variant="ghost"
+              size="xs"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-xs px-1 cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2"
               aria-label="Hapus pencarian"
             >
-              ✕
-            </button>
+              <X className="w-3.5 h-3.5" />
+            </IconButton>
           )}
         </div>
 
@@ -240,16 +243,16 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
             ))}
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
+            loading={isLoading}
+            leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
             onClick={() => void loadLogs()}
-            disabled={isLoading}
-            className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#2c3648] hover:bg-slate-50 dark:hover:bg-[#354053] border border-slate-200 dark:border-slate-600/70 rounded-full transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             title="Muat ulang log aktivitas user"
           >
-            <RotateCcw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             <span>Segarkan</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -257,13 +260,13 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
       {errorMsg && (
         <div className="p-3.5 rounded-[0.75rem] border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3">
           <span>{errorMsg}</span>
-          <button
-            type="button"
+          <Button
+            variant="danger"
+            size="xs"
             onClick={() => void loadLogs()}
-            className="px-2.5 py-1 rounded-full bg-rose-600 text-white font-semibold hover:bg-rose-700 shrink-0 cursor-pointer"
           >
             Coba Lagi
-          </button>
+          </Button>
         </div>
       )}
 
@@ -290,16 +293,16 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
                 : 'Belum ada aktivitas login, logout, sesi, atau manajemen akun yang tercatat.'}
             </p>
             {(searchQuery || category !== 'all') && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   setSearchQuery('');
                   setCategory('all');
                 }}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full transition-colors cursor-pointer"
               >
                 Reset Filter
-              </button>
+              </Button>
             )}
           </div>
         ) : (

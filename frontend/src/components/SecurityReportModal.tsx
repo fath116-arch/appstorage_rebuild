@@ -127,6 +127,7 @@ const auditFindings: FindingItem[] = [
 ];
 
 import { useAuth } from '../context/AuthContext';
+import { Button, IconButton } from './common/Button';
 
 export const SecurityReportModal: React.FC<SecurityReportModalProps> = ({
   isOpen,
@@ -237,22 +238,25 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={handleCopyReportSummary}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 dark:bg-[#3a465c] hover:bg-slate-700 dark:hover:bg-[#44526b] text-slate-200 text-xs font-semibold rounded-full border border-slate-700 dark:border-slate-600/60 ui-shadow-1 transition-colors"
+            leftIcon={copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            className="hidden sm:inline-flex ui-shadow-1"
             title="Salin Ringkasan Audit"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? 'Tersalin' : 'Salin Ringkasan'}</span>
-          </button>
+            {copied ? 'Tersalin' : 'Salin Ringkasan'}
+          </Button>
           {!embedded && (
-            <button
+            <IconButton
+              size="sm"
               onClick={onClose}
-              className="p-1.5 rounded-full text-slate-300 hover:text-white hover:bg-slate-800 dark:hover:bg-[#3a465c] transition-colors"
               aria-label="Tutup Modal"
+              className="!text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-white/10"
             >
               <X className="w-5 h-5" />
-            </button>
+            </IconButton>
           )}
         </div>
       </div>
@@ -427,17 +431,14 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                         </div>
 
                         {finding.severity !== 'POSITIVE' && (
-                          <button
+                          <Button
+                            variant={isResolved ? 'emerald' : 'secondary'}
+                            size="xs"
                             onClick={() => toggleTask(finding.id)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors shrink-0 ${
-                              isResolved
-                                ? 'bg-emerald-600 text-white ui-shadow-1'
-                                : 'bg-slate-200 dark:bg-[#3a465c] text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-[#44526b]'
-                            }`}
+                            leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>{isResolved ? 'Telah Ditangani' : 'Tandai Selesai'}</span>
-                          </button>
+                            {isResolved ? 'Telah Ditangani' : 'Tandai Selesai'}
+                          </Button>
                         )}
                       </div>
 
@@ -643,19 +644,13 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={handleCopyReportSummary}
-              className="px-3 py-1.5 bg-slate-200 dark:bg-[#3a465c] hover:bg-slate-300 dark:hover:bg-[#44526b] text-slate-800 dark:text-slate-100 font-medium rounded-full transition-colors"
-            >
+            <Button variant="secondary" size="sm" onClick={handleCopyReportSummary}>
               Salin Ringkasan
-            </button>
+            </Button>
             {!embedded && (
-              <button
-                onClick={onClose}
-                className="px-4 py-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-semibold rounded-full transition-colors ui-shadow-1"
-              >
+              <Button variant="secondary" size="sm" onClick={onClose}>
                 Tutup Modal
-              </button>
+              </Button>
             )}
           </div>
         </div>

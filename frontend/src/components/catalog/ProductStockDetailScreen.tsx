@@ -35,6 +35,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
+import { Button, IconButton } from '../common/Button';
 
 interface ProductStockDetailScreenProps {
   produk: Produk;
@@ -357,14 +358,15 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
       <div className="glass p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full transition-colors whitespace-nowrap shrink-0"
+              leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
+              className="!px-3"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Kembali ke Catalog</span>
-            </button>
+              Kembali ke Catalog
+            </Button>
             <span aria-hidden="true">/</span>
             <span className="truncate">{liveProduk.jenis_nama || 'Kategori'}</span>
             <span aria-hidden="true">/</span>
@@ -375,47 +377,51 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
 
           <div className="flex flex-wrap items-center gap-2">
             {canManageCatalog && onEditProductAndIdRule && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => onEditProductAndIdRule(liveProduk)}
-                className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                leftIcon={<Pencil className="w-3.5 h-3.5" />}
+                className="!px-3 !font-medium"
               >
-                <Pencil className="w-3.5 h-3.5" />
-                <span>Atur ID &amp; Edit Produk</span>
-              </button>
+                Atur ID &amp; Edit Produk
+              </Button>
             )}
 
             {liveProduk.mode_stok === 'roll_meter' && onOpenCableRolls && (
-              <button
-                type="button"
+              <Button
+                variant="info-soft"
+                size="sm"
                 onClick={() => onOpenCableRolls(liveProduk)}
-                className="px-3 py-1.5 text-xs font-semibold text-cyan-800 dark:text-cyan-300 bg-cyan-50 dark:bg-cyan-950/50 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 border border-cyan-200 dark:border-cyan-800 rounded-full transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                leftIcon={<Ruler className="w-3.5 h-3.5" />}
+                className="!px-3"
               >
-                <Ruler className="w-3.5 h-3.5" />
-                <span>Kelola Roll Kabel</span>
-              </button>
+                Kelola Roll Kabel
+              </Button>
             )}
 
             {(canManageStock || canManageCatalog) && onOpenStockIn && (
-              <button
-                type="button"
+              <Button
+                variant="emerald"
+                size="sm"
                 onClick={() => onOpenStockIn(liveProduk)}
-                className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                leftIcon={<Plus className="w-3.5 h-3.5" />}
+                className="!px-3"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Barang Masuk</span>
-              </button>
+                Barang Masuk
+              </Button>
             )}
 
             {canManageStock && onOpenStockOut && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() => onOpenStockOut(liveProduk)}
-                className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-[#3a465c] hover:bg-slate-800 dark:hover:bg-[#44526b] rounded-full transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ui-shadow-1"
+                leftIcon={<ArrowUpRight className="w-3.5 h-3.5" />}
+                className="!px-3"
               >
-                <ArrowUpRight className="w-3.5 h-3.5" />
-                <span>Barang Keluar</span>
-              </button>
+                Barang Keluar
+              </Button>
             )}
           </div>
         </div>
@@ -549,8 +555,9 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           <div className="flex flex-wrap items-center gap-2">
             {isActionAllowed && selectedItemIds.length > 0 && liveProduk.mode_stok !== 'jumlah' && (
               <>
-                <button
-                  type="button"
+                <Button
+                  variant="emerald-soft"
+                  size="sm"
                   onClick={() => {
                     const chosen = items.filter((it) => selectedItemIds.includes(String(it.id)));
                     const firstBoxId = chosen[0]?.box_id || '';
@@ -564,33 +571,35 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                     setMoveProdukId('SAME');
                     setMoveNote('');
                   }}
-                  className="px-3 py-1.5 font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-full inline-flex items-center gap-1.5 whitespace-nowrap"
+                  leftIcon={<ArrowRightLeft className="w-3.5 h-3.5" />}
+                  className="!px-3"
                 >
-                  <ArrowRightLeft className="w-3.5 h-3.5" />
-                  <span>Pindah ({selectedItemIds.length})</span>
-                </button>
+                  Pindah ({selectedItemIds.length})
+                </Button>
                 {canManageCatalog && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="danger"
+                    size="sm"
                     onClick={handleRequestDeleteBulkItems}
-                    className="px-3 py-1.5 font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-full inline-flex items-center gap-1.5 whitespace-nowrap"
+                    leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                    className="!px-3"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Hapus ({selectedItemIds.length})</span>
-                  </button>
+                    Hapus ({selectedItemIds.length})
+                  </Button>
                 )}
               </>
             )}
 
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
+              loading={loading}
               onClick={loadItems}
-              disabled={loading}
-              className="px-3 py-1.5 font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#2d3748] border border-slate-200 dark:border-slate-600/60 hover:bg-slate-100 dark:hover:bg-[#3a465c] rounded-full inline-flex items-center gap-1.5 whitespace-nowrap"
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+              className="!px-3 !font-medium"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              <span>Segarkan</span>
-            </button>
+              Segarkan
+            </Button>
           </div>
         </div>
 
@@ -631,20 +640,23 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 />
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setEditingItem(null)}
-                  className="px-3 py-1.5 bg-white dark:bg-[#2d3748] hover:bg-slate-100 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600/60 rounded-full"
+                  className="!px-3"
                 >
                   Batal
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  disabled={savingCondition}
-                  className="px-3.5 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full disabled:opacity-50"
+                  variant="emerald"
+                  size="sm"
+                  loading={savingCondition}
+                  className="!font-bold"
                 >
                   {savingCondition ? 'Menyimpan...' : 'Simpan Kondisi'}
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -659,13 +671,14 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   <ArrowRightLeft className="w-4 h-4" />
                   <span>Pindah {moveTarget.label}</span>
                 </span>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="xs"
                   onClick={() => setMoveTarget(null)}
-                  className="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 text-xs font-medium"
+                  className="!font-medium"
                 >
                   Tutup
-                </button>
+                </Button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -739,20 +752,23 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               </div>
 
               <div className="flex justify-end gap-2">
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setMoveTarget(null)}
-                  className="px-3 py-1.5 bg-white dark:bg-[#2d3748] hover:bg-slate-100 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600/60 rounded-full"
+                  className="!px-3"
                 >
                   Batal
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  disabled={moveSubmitting}
-                  className="px-3.5 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full disabled:opacity-50"
+                  variant="emerald"
+                  size="sm"
+                  loading={moveSubmitting}
+                  className="!font-bold"
                 >
                   {moveSubmitting ? 'Memindahkan...' : 'Jalankan Pemindahan'}
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -810,19 +826,22 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   onChange={(e) => setDeleteSjQty(e.target.value)}
                   className="w-24 px-2.5 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-rose-300 dark:border-rose-700 rounded-full font-mono text-slate-900 dark:text-slate-100"
                 />
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => setDeleteSjTarget(null)}
-                  className="px-3 py-1.5 bg-white dark:bg-[#2d3748] hover:bg-slate-100 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600/60 rounded-full"
+                  className="!px-3"
                 >
                   Batal
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  className="px-3 py-1.5 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-full"
+                  variant="danger"
+                  size="sm"
+                  className="!px-3 !font-bold"
                 >
                   Lanjutkan Hapus
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -834,13 +853,14 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{loadError}</span>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="danger-soft"
+                size="xs"
                 onClick={loadItems}
-                className="px-3 py-1 font-semibold bg-white dark:bg-[#2d3748] border border-rose-300 dark:border-rose-700 rounded-full hover:bg-rose-100 dark:hover:bg-rose-900/40"
+                className="!px-3 !py-1"
               >
                 Coba Lagi
-              </button>
+              </Button>
             </div>
           )}
 
@@ -900,8 +920,9 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                             <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
                               <div className="inline-flex items-center gap-1.5">
                                 {free > 0 && (
-                                  <button
-                                    type="button"
+                                  <Button
+                                    variant="secondary"
+                                    size="xs"
                                     onClick={() => {
                                       setDeleteSjTarget(null);
                                       setMoveTarget({
@@ -915,15 +936,16 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                                       setMoveQty('1');
                                       setMoveNote('');
                                     }}
-                                    className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full inline-flex items-center gap-1"
+                                    leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                                    className="!font-medium"
                                   >
-                                    <ArrowRightLeft className="w-3 h-3" />
-                                    <span>Pindah</span>
-                                  </button>
+                                    Pindah
+                                  </Button>
                                 )}
                                 {canManageCatalog && free > 0 && (
-                                  <button
-                                    type="button"
+                                  <Button
+                                    variant="danger-soft"
+                                    size="xs"
                                     onClick={() => {
                                       setMoveTarget(null);
                                       setDeleteSjTarget({
@@ -935,11 +957,11 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                                       });
                                       setDeleteSjQty('1');
                                     }}
-                                    className="px-2.5 py-1 text-[11px] font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-full inline-flex items-center gap-1"
+                                    leftIcon={<Trash2 className="w-3 h-3" />}
+                                    className="!font-medium border-0"
                                   >
-                                    <Trash2 className="w-3 h-3" />
-                                    <span>Hapus</span>
-                                  </button>
+                                    Hapus
+                                  </Button>
                                 )}
                               </div>
                             </td>
@@ -1075,19 +1097,21 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                             <div className="inline-flex items-center gap-2">
                               {isActionAllowed && (
                                 <>
-                                  <button
-                                    type="button"
+                                  <Button
+                                    variant="link"
+                                    size="xs"
                                     onClick={() => {
                                       setEditingItem(it);
                                       setEditKondisi(kondisi);
                                       setEditCatatanKondisi(it.catatan_kondisi || '');
                                     }}
-                                    className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline whitespace-nowrap"
+                                    className="!px-0 !py-0"
                                   >
                                     Ubah Kondisi
-                                  </button>
-                                  <button
-                                    type="button"
+                                  </Button>
+                                  <IconButton
+                                    variant="ghost"
+                                    size="xs"
                                     onClick={() => {
                                       setDeleteSjTarget(null);
                                       setMoveTarget({
@@ -1100,22 +1124,25 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                                       setMoveProdukId('SAME');
                                       setMoveNote('');
                                     }}
-                                    className="p-1 text-slate-500 hover:text-emerald-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#2d3748] rounded transition-colors"
                                     title={`Pindah ${it.kode_id}`}
+                                    aria-label={`Pindah ${it.kode_id}`}
+                                    className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
                                   >
                                     <ArrowRightLeft className="w-3.5 h-3.5" />
-                                  </button>
+                                  </IconButton>
                                 </>
                               )}
                               {canManageCatalog && (
-                                <button
-                                  type="button"
+                                <IconButton
+                                  variant="ghost"
+                                  size="xs"
                                   onClick={() => handleRequestDeleteSingleItem(it)}
-                                  className="p-1 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded transition-colors"
                                   title={`Hapus ${it.kode_id}`}
+                                  aria-label={`Hapus ${it.kode_id}`}
+                                  className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                                </IconButton>
                               )}
                             </div>
                           </td>
@@ -1132,24 +1159,26 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                     Halaman {pagination.page} dari {pagination.totalPages} ({pagination.totalItems} item)
                   </span>
                   <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="xs"
                       disabled={page <= 1}
                       onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      className="px-2.5 py-1 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 rounded-full disabled:opacity-40 inline-flex items-center gap-1"
+                      leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}
+                      className="!font-medium"
                     >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                      <span>Prev</span>
-                    </button>
-                    <button
-                      type="button"
+                      Prev
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="xs"
                       disabled={page >= pagination.totalPages}
                       onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                      className="px-2.5 py-1 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 rounded-full disabled:opacity-40 inline-flex items-center gap-1"
+                      rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
+                      className="!font-medium"
                     >
-                      <span>Next</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
+                      Next
+                    </Button>
                   </div>
                 </div>
               )}

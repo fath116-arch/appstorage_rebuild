@@ -28,6 +28,7 @@ import {
   HeroTabsTrack,
   PageHeroCard
 } from './common/CardKit';
+import { Button, IconButton } from './common/Button';
 import type { CanonicalTransactionView } from '../services/activityApi';
 
 interface ReportsAndActivityViewProps {
@@ -168,74 +169,82 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
         actions={
           isReportTab ? (
             <>
-              <button
-                type="button"
+              <IconButton
+                variant="secondary"
+                size="md"
+                loading={reportMeta.loadingReport}
                 onClick={() => reportRef.current?.refresh()}
-                disabled={reportMeta.loadingReport}
-                className="min-h-[40px] w-10 h-10 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full transition-colors flex items-center justify-center shrink-0"
+                className="w-10 h-10"
                 title="Muat ulang laporan dan periksa jam server"
+                aria-label="Muat ulang laporan dan periksa jam server"
               >
-                <RefreshCw className={`w-4 h-4 ${reportMeta.loadingReport ? 'animate-spin' : ''}`} />
-              </button>
+                <RefreshCw className="w-4 h-4" />
+              </IconButton>
 
-              <button
-                type="button"
+              <Button
+                variant="emerald-soft"
+                size="md"
+                leftIcon={<FileSpreadsheet className="w-4 h-4" />}
                 onClick={() => reportRef.current?.exportExcel()}
-                className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-[40px]"
               >
-                <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>Ekspor Excel</span>
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="md"
+                leftIcon={<Download className="w-4 h-4" />}
                 onClick={() => reportRef.current?.exportCsv()}
-                className="min-h-[40px] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-[40px]"
               >
-                <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                 <span>Ekspor CSV</span>
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="md"
+                leftIcon={<Printer className="w-4 h-4" />}
                 onClick={() => reportRef.current?.openPrint()}
-                className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 ui-shadow-1 active:scale-95 whitespace-nowrap shrink-0"
+                className="min-h-[40px]"
               >
-                <Printer className="w-4 h-4" />
                 <span>Cetak Laporan</span>
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="md"
+                leftIcon={<Download className="w-4 h-4" />}
                 onClick={() => historyRef.current?.exportExcel()}
-                className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-[40px]"
                 title="Unduh lembar audit mutasi (.xlsx)"
               >
-                <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
                 <span>Ekspor Excel</span>
-              </button>
+              </Button>
 
               {canStockInOut && (
                 <>
-                  <button
-                    type="button"
+                  <Button
+                    variant="emerald-soft"
+                    size="md"
+                    leftIcon={<ArrowDownLeft className="w-4 h-4" />}
                     onClick={onOpenStockIn}
-                    className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    className="min-h-[40px]"
                   >
-                    <ArrowDownLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     <span>+ Barang Masuk</span>
-                  </button>
+                  </Button>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="md"
+                    leftIcon={<ArrowUpRight className="w-4 h-4" />}
                     onClick={onOpenStockOut}
-                    className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 ui-shadow-1 active:scale-95 whitespace-nowrap shrink-0"
+                    className="min-h-[40px]"
                   >
-                    <ArrowUpRight className="w-4 h-4" />
                     <span>- Barang Keluar</span>
-                  </button>
+                  </Button>
                 </>
               )}
             </>

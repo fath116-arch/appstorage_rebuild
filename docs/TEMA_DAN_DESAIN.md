@@ -21,6 +21,7 @@ Bagian ini menggantikan butir lama yang bertentangan (mis. `.glass` sebagai *fro
 - **Checkbox & radio** memakai `accent-color` emerald.
 
 ### B. Komponen Bersama & Validasi Formulir
+- `components/common/Button.tsx`: `Button` (varian `primary`, `emerald`, `emerald-soft`, `secondary`, `outline`, `ghost`, `link`, `danger`, `danger-soft`, `amber`, `amber-soft`, `info`, `info-soft`, `contrast`; ukuran `xs`–`lg`; `loading` + `leftIcon`/`rightIcon`/`fullWidth`; hover khusus perangkat mouse) dan `IconButton` (`aria-label` wajib, varian `ghost`/`secondary`/`outline`/`danger`/`danger-soft`/`emerald-soft`/`amber-soft`/`info-soft`).
 - `components/common/CardKit.tsx`: `PageHeroCard` (hero banner terpadu 4 layar utama), `HeroTabsTrack` & `HeroTab`, `HeroSegmentedTrack` & `HeroSegmentedButton`, `BentoKpiTile` (kartu ringkasan bento konsentris), `CardHeader` (label kecil di atas judul), `IconCircle`, `StatusPill`, `SegmentBar` (bar bersegmen konsentris).
 - `components/common/SlidingTabs.tsx` & `components/common/TabSlideView.tsx`: highlight tab bergeser (`pill` / `underline` spring `380/34`) dan animasi geser isi antar-tab.
 - `components/common/CountUp.tsx`: angka berhitung (Motion).
@@ -70,10 +71,12 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
 - **Border & Bayangan Bertingkat**: `--color-border-subtle: rgba(148, 163, 184, 0.14)`, `--color-border-default: rgba(148, 163, 184, 0.22)`, `--color-border-strong: rgba(148, 163, 184, 0.34)`, dipadukan bayangan `.ui-shadow-1..4` dengan *top rim highlight* (`inset 0 1px 0 0 rgba(226, 232, 240, 0.06..0.12)`).
 - **Primary Brand & Aksen**: `--color-brand-primary: #4c9475`, `--color-accent-emerald: #83c1a4`.
 
-### C. Token Status Semantik & Validasi Formulir
-- **Success / Aman**: `--color-success-bg: #f1f7f4` / `--color-success-fg: #286049` (terang) & `rgba(51, 121, 92, 0.26)` / `#93c3ab` (gelap).
-- **Warning / Menipis**: `--color-warning-bg: #fffbeb` / `--color-warning-fg: #a14d08` (terang) & `rgba(161, 98, 7, 0.24)` / `#ebd08b` (gelap).
-- **Danger / Habis / Rusak**: `--color-danger-bg: #fef2f2` / `--color-danger-fg: #b91c1c` (terang) & `rgba(159, 18, 57, 0.24)` / `#f3aeb7` (gelap).
+### C. Token Status Semantik, Tombol, & Validasi Formulir
+- **Success / Aman**: `--color-success-bg: #f1f7f4` / `--color-success-fg: #286049` / `--color-success-hover` / `--color-success-border` (terang) & `rgba(51, 121, 92, 0.26)` / `#93c3ab` (gelap).
+- **Warning / Menipis**: `--color-warning-bg: #fffbeb` / `--color-warning-fg: #a14d08` / `--color-warning-hover` / `--color-warning-border` (terang) & `rgba(161, 98, 7, 0.24)` / `#ebd08b` (gelap).
+- **Info**: `--color-info-bg: #ecfeff` / `--color-info-fg: #0e7490` / `--color-info-hover` / `--color-info-border` (terang) & `rgba(14, 116, 144, 0.24)` / `#67e8f9` (gelap).
+- **Danger / Habis / Rusak**: `--color-danger-bg: #fef2f2` / `--color-danger-fg: #b91c1c` / `--color-danger-hover` / `--color-danger-border` (terang) & `rgba(159, 18, 57, 0.24)` / `#f3aeb7` (gelap).
+- **Permukaan Tombol Bersama (`Button.tsx`)**: `--color-btn-secondary-bg/hover/fg`, `--color-btn-outline-bg/hover`, dan `--color-btn-ghost-hover` pada mode terang dan gelap tanpa border putih atau hex gelap hardcoded.
 - **Validasi Input Global (`formValidation.ts`)**: Kontrol yang terisi valid ditandai `[data-field-valid="true"]` (ring emerald), sedangkan input invalid/kosong saat submit ditandai `[data-field-invalid="true"]` (ring rose) dan bergetar `420ms` (`[data-field-shake="true"]` / `@keyframes ui-field-shake`) tanpa pop-up tooltip bawaan browser.
 
 ### D. Tipografi

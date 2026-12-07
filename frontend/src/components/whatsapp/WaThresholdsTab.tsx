@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { ThresholdMatrixItem, whatsappService } from '../../services/whatsappService';
 import { useToast } from '../../context/ToastContext';
+import { Button, IconButton } from '../common/Button';
 
 interface WaThresholdsTabProps {
   thresholdMatrix: ThresholdMatrixItem[];
@@ -88,16 +89,14 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
             onChange={e => setSearchQuery(e.target.value)}
             className="py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-slate-100"
           />
-          <button
+          <Button
+            variant={filterWatchlistOnly ? 'emerald' : 'outline'}
+            size="sm"
+            aria-pressed={filterWatchlistOnly}
             onClick={() => setFilterWatchlistOnly(!filterWatchlistOnly)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
-              filterWatchlistOnly
-                ? 'bg-emerald-600 text-white border-emerald-600 ui-shadow-1'
-                : 'bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600/60'
-            }`}
           >
             Daftar Pantauan Saja
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -200,13 +199,13 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                   </td>
                   {canEdit && (
                     <td className="py-2.5 px-3 text-right">
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="xs"
                         onClick={() => handleOpenEditThreshold(item)}
-                        className="px-3 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full"
                       >
                         Ubah Ambang
-                      </button>
+                      </Button>
                     </td>
                   )}
                 </tr>
@@ -224,9 +223,14 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
               <h4 className="font-bold text-slate-900 dark:text-white text-sm">
                 Atur Ambang Khusus: {editingItem.produkNama}
               </h4>
-              <button onClick={() => setEditingItem(null)} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-full p-1">
+              <IconButton
+                variant="ghost"
+                size="xs"
+                onClick={() => setEditingItem(null)}
+                aria-label="Tutup"
+              >
                 <X className="w-4 h-4" />
-              </button>
+              </IconButton>
             </div>
 
             <div className="space-y-3">
@@ -278,20 +282,21 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-700/70">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setEditingItem(null)}
-                className="px-4 py-1.5 bg-slate-100 dark:bg-[#3a465c] rounded-full text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#445169] transition-colors"
               >
                 Batal
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={handleSaveCustomThreshold}
-                className="px-4 py-1.5 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full ui-shadow-1 transition-colors"
+                className="font-bold"
               >
                 Simpan Ambang
-              </button>
+              </Button>
             </div>
           </div>
         </div>

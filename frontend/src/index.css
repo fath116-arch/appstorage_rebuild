@@ -66,6 +66,12 @@
   --color-success-border: #bad7c8;
   --color-warning-bg: #fffbeb;
   --color-warning-fg: #a14d08;
+  --color-warning-hover: #fef3c7;
+  --color-warning-border: #fde68a;
+  --color-info-bg: #ecfeff;
+  --color-info-fg: #0e7490;
+  --color-info-hover: #cffafe;
+  --color-info-border: #a5f3fc;
   --color-danger-bg: #fef2f2;
   --color-danger-fg: #b91c1c;
   --color-danger-hover: #fee2e2;
@@ -181,6 +187,12 @@
   --color-success-border: rgba(131, 193, 164, 0.30);
   --color-warning-bg: rgba(161, 98, 7, 0.24);
   --color-warning-fg: #ebd08b;
+  --color-warning-hover: rgba(161, 98, 7, 0.36);
+  --color-warning-border: rgba(235, 208, 139, 0.28);
+  --color-info-bg: rgba(14, 116, 144, 0.24);
+  --color-info-fg: #67e8f9;
+  --color-info-hover: rgba(14, 116, 144, 0.36);
+  --color-info-border: rgba(103, 232, 249, 0.28);
   --color-danger-bg: rgba(159, 18, 57, 0.24);
   --color-danger-fg: #f3aeb7;
   --color-danger-hover: rgba(159, 18, 57, 0.36);

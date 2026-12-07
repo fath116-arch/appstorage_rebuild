@@ -6,6 +6,7 @@
 import React from 'react';
 import { useToast } from '../context/ToastContext';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { IconButton } from './common/Button';
 
 export const ToastContainer: React.FC = () => {
   const { toasts, removeToast } = useToast();
@@ -41,17 +42,18 @@ export const ToastContainer: React.FC = () => {
               {toast.message}
             </div>
 
-            <button
+            <IconButton
+              size="xs"
               onClick={() => removeToast(toast.id)}
               aria-label="Tutup notifikasi"
-              className={`p-0.5 -mr-1 rounded transition-colors ${
+              className={`-mr-1 ${
                 isSuccess || isError
-                  ? 'text-white/75 hover:text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-300 dark:hover:text-white'
+                  ? '!text-white/75 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-white/10'
+                  : ''
               }`}
             >
               <X className="w-3.5 h-3.5" />
-            </button>
+            </IconButton>
           </div>
         );
       })}

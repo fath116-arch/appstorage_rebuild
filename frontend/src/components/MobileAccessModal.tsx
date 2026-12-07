@@ -22,6 +22,7 @@ import {
   Laptop
 } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
+import { Button, IconButton } from './common/Button';
 
 interface MobileAccessModalProps {
   isOpen: boolean;
@@ -134,13 +135,14 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
           </div>
         </div>
         {!embedded && (
-          <button
+          <IconButton
+            size="sm"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition"
             aria-label="Tutup Modal"
+            className="!text-white/80 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-white/10"
           >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         )}
       </div>
 
@@ -227,24 +229,24 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
 
               {/* Action Buttons */}
               <div className="flex flex-wrap gap-2 pt-1">
-                <button
-                  type="button"
+                <Button
+                  variant="emerald"
                   onClick={handleCopy}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs ui-shadow-1 transition active:scale-95"
+                  leftIcon={isCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  className="flex-1 active:scale-95"
                 >
-                  {isCopied ? <Check className="w-4 h-4 text-white" /> : <Copy className="w-4 h-4" />}
                   {isCopied ? 'Tersalin.' : 'Salin Tautan'}
-                </button>
+                </Button>
 
-                <button
-                  type="button"
+                <Button
+                  variant="emerald"
                   onClick={handleShareWhatsApp}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#25D366] text-white font-semibold text-xs hover:bg-[#20bd5a] ui-shadow-1 transition active:scale-95"
+                  leftIcon={<Share2 className="w-3.5 h-3.5" />}
+                  className="!bg-[#25D366] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-[#20bd5a] active:scale-95"
                   title="Bagikan ke WhatsApp Group Teknisi"
                 >
-                  <Share2 className="w-3.5 h-3.5" />
                   Kirim ke WhatsApp
-                </button>
+                </Button>
 
                 <a
                   href={activeTargetUrl}
@@ -381,12 +383,9 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
             <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
               Tidak memerlukan instalasi dari Google Play Store / App Store
             </span>
-            <button
-              onClick={onClose}
-              className="px-4 py-2 rounded-full bg-slate-900 dark:bg-[#3a465c] text-white dark:text-slate-100 font-semibold text-xs hover:bg-slate-800 dark:hover:bg-[#44526b] ui-shadow-1 transition"
-            >
+            <Button variant="secondary" onClick={onClose}>
               Tutup
-            </button>
+            </Button>
           </div>
         )}
     </div>

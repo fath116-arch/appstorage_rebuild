@@ -14,6 +14,7 @@ import {
   useCatalogDisplayState
 } from './CatalogDisplayControls';
 import { CardHeader } from '../common/CardKit';
+import { Button, IconButton } from '../common/Button';
 
 interface CatalogBoxesTabProps {
   boxesList: any[];
@@ -63,14 +64,15 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           subtitle="Setiap box menampung berbagai produk ber-ID maupun stok jumlah non-SN. Buka isi box untuk memindahkan barang atau kelola massal di tab Manage & Settings."
           right={
             canManageCatalog ? (
-              <button
+              <Button
                 type="button"
+                variant="primary"
+                size="md"
                 onClick={onOpenCreateBox}
-                className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full transition-colors flex items-center gap-1.5 ui-shadow-1 whitespace-nowrap"
+                leftIcon={<Plus className="w-4 h-4" />}
               >
-                <Plus className="w-4 h-4" />
-                <span>Tambah Box Baru</span>
-              </button>
+                Tambah Box Baru
+              </Button>
             ) : undefined
           }
         />
@@ -80,13 +82,14 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
             <span>
               Filter global aktif: <strong className="text-slate-800 dark:text-slate-200">{boxSearch}</strong>
             </span>
-            <button
+            <Button
               type="button"
+              variant="link"
+              size="xs"
               onClick={() => setGlobalSearchQuery('')}
-              className="text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
             >
               Reset Filter
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -121,14 +124,16 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
               : 'Sesuaikan kata kunci pencarian kode box atau keterangan lokasi.'}
           </p>
           {boxesList.length === 0 && canManageCatalog && (
-            <button
+            <Button
               type="button"
+              variant="emerald"
+              size="md"
               onClick={onOpenCreateBox}
-              className="mt-3 px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full ui-shadow-1 inline-flex items-center gap-1.5"
+              leftIcon={<Plus className="w-4 h-4" />}
+              className="mt-3"
             >
-              <Plus className="w-4 h-4" />
-              <span>Buat Box Pertama</span>
-            </button>
+              Buat Box Pertama
+            </Button>
           )}
         </div>
       ) : boxDisplay.displayMode === 'table' ? (
@@ -157,23 +162,27 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                     </td>
                     <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
-                        <button
+                        <Button
                           type="button"
+                          variant="emerald-soft"
+                          size="xs"
                           onClick={() => onSelectBox(box.id)}
-                          className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-full inline-flex items-center gap-1"
+                          rightIcon={<ArrowRightLeft className="w-3 h-3" />}
+                          className="border-0"
                         >
-                          <span>Buka Isi Box</span>
-                          <ArrowRightLeft className="w-3 h-3" />
-                        </button>
+                          Buka Isi Box
+                        </Button>
                         {canManageCatalog && onDeleteBox && (
-                          <button
-                            type="button"
+                          <IconButton
+                            variant="ghost"
+                            size="sm"
                             onClick={() => onDeleteBox(box)}
-                            className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
+                            className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                             title={`Hapus Box ${box.kode}`}
+                            aria-label={`Hapus Box ${box.kode}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          </IconButton>
                         )}
                       </div>
                     </td>
@@ -202,23 +211,27 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <button
+                <Button
                   type="button"
+                  variant="emerald-soft"
+                  size="sm"
                   onClick={() => onSelectBox(box.id)}
-                  className="px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-full inline-flex items-center gap-1 whitespace-nowrap"
+                  rightIcon={<ArrowRightLeft className="w-3.5 h-3.5" />}
+                  className="border-0"
                 >
-                  <span>Buka Isi Box</span>
-                  <ArrowRightLeft className="w-3.5 h-3.5" />
-                </button>
+                  Buka Isi Box
+                </Button>
                 {canManageCatalog && onDeleteBox && (
-                  <button
-                    type="button"
+                  <IconButton
+                    variant="danger-soft"
+                    size="sm"
                     onClick={() => onDeleteBox(box)}
-                    className="p-1.5 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-full"
+                    className="border-0"
                     title={`Hapus Box ${box.kode}`}
+                    aria-label={`Hapus Box ${box.kode}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  </IconButton>
                 )}
               </div>
             </div>
@@ -250,24 +263,27 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
               </div>
 
               <div className="pt-2 border-t border-slate-100 dark:border-slate-600/50 flex items-center gap-2">
-                <button
+                <Button
                   type="button"
+                  variant="emerald-soft"
+                  size="md"
                   onClick={() => onSelectBox(box.id)}
-                  className="flex-1 py-2 px-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-full transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  rightIcon={<ArrowRightLeft className="w-3.5 h-3.5" />}
+                  className="flex-1 border-0"
                 >
-                  <span>Buka Isi Box</span>
-                  <ArrowRightLeft className="w-3.5 h-3.5" />
-                </button>
+                  Buka Isi Box
+                </Button>
                 {canManageCatalog && onDeleteBox && (
-                  <button
-                    type="button"
+                  <IconButton
+                    variant="danger-soft"
+                    size="md"
                     onClick={() => onDeleteBox(box)}
-                    className="p-2 text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded-full transition-colors shrink-0"
+                    className="border-0 shrink-0"
                     title={`Hapus Box ${box.kode}`}
                     aria-label={`Hapus Box ${box.kode}`}
                   >
                     <Trash2 className="w-4 h-4" />
-                  </button>
+                  </IconButton>
                 )}
               </div>
             </div>

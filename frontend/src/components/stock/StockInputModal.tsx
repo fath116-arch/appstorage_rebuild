@@ -23,6 +23,7 @@ import { getErrorMessage } from '../../utils/errorUtils';
 import { getCurrentWibDateTimeLocalInput, getCurrentWibYear, wibLocalInputToUtcIso } from '../../utils/timezone';
 import { TransactionAttributionFields } from './TransactionAttributionFields';
 import { shakeFormInvalidFields, triggerFieldShake } from '../../utils/formValidation';
+import { Button, IconButton } from '../common/Button';
 
 interface StockInputModalProps {
   isOpen: boolean;
@@ -417,9 +418,14 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
             </div>
           </div>
 
-          <button onClick={() => { stopCamera(); onClose(); }} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+          <IconButton
+            variant="ghost"
+            size="sm"
+            onClick={() => { stopCamera(); onClose(); }}
+            aria-label="Tutup"
+          >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         </div>
 
         {loadingInitial ? (
@@ -581,23 +587,27 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                       </label>
 
                       {!isCameraActive ? (
-                        <button
+                        <Button
                           type="button"
+                          variant="secondary"
+                          size="xs"
                           onClick={startCamera}
-                          className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 bg-[#2d3748] hover:bg-[#3a465c] rounded-full transition-colors flex items-center gap-1 shrink-0 border border-slate-600/60"
+                          leftIcon={<Camera className="w-3.5 h-3.5" />}
+                          className="!bg-[#2d3748] !text-slate-200 border border-slate-600/60 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-[var(--color-surface-elevated)] shrink-0"
                         >
-                          <Camera className="w-3.5 h-3.5" />
-                          <span>Kamera Live</span>
-                        </button>
+                          Kamera Live
+                        </Button>
                       ) : (
-                        <button
+                        <Button
                           type="button"
+                          variant="danger"
+                          size="xs"
                           onClick={stopCamera}
-                          className="px-2.5 py-1.5 text-[11px] font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-full transition-colors flex items-center gap-1 shrink-0"
+                          leftIcon={<X className="w-3.5 h-3.5" />}
+                          className="shrink-0"
                         >
-                          <X className="w-3.5 h-3.5" />
-                          <span>Matikan Kamera</span>
-                        </button>
+                          Matikan Kamera
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -641,14 +651,16 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                       }}
                       className="flex-1 px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono font-bold"
                     />
-                    <button
+                    <Button
                       type="button"
+                      variant="primary"
+                      size="md"
                       onClick={handleAddSingleSN}
-                      className="px-3.5 py-2 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full flex items-center gap-1 shrink-0 ui-shadow-1"
+                      leftIcon={<Plus className="w-4 h-4" />}
+                      className="shrink-0 font-bold"
                     >
-                      <Plus className="w-4 h-4" />
-                      <span>Tambah</span>
-                    </button>
+                      Tambah
+                    </Button>
                   </div>
                 </div>
 
@@ -658,13 +670,15 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                       <span className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
                         Antrean Input ({scannedList.length} unit)
                       </span>
-                      <button
+                      <Button
                         type="button"
+                        variant="link"
+                        size="xs"
                         onClick={() => setScannedList([])}
-                        className="text-rose-500 hover:underline text-[10px]"
+                        className="!text-rose-500 font-normal"
                       >
                         Kosongkan Antrean
-                      </button>
+                      </Button>
                     </div>
 
                     <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-1">
@@ -674,13 +688,15 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 font-mono text-[11px] font-bold text-slate-800 dark:text-slate-200"
                         >
                           {sn}
-                          <button
-                            type="button"
+                          <IconButton
+                            variant="ghost"
+                            size="xs"
                             onClick={() => setScannedList((prev) => prev.filter((_, i) => i !== idx))}
-                            className="text-slate-500 dark:text-slate-400 hover:text-rose-500"
+                            aria-label={`Hapus ${sn} dari antrean`}
+                            className="!p-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-500"
                           >
                             <X className="w-3 h-3" />
-                          </button>
+                          </IconButton>
                         </span>
                       ))}
                     </div>
@@ -838,20 +854,23 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-600/50">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="md"
                 onClick={() => { stopCamera(); onClose(); }}
-                className="px-4 py-2 text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-[#3a465c] hover:bg-slate-200 dark:hover:bg-[#44526b] rounded-full"
               >
                 Batal
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                disabled={submitting}
-                className="px-5 py-2 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 rounded-full ui-shadow-1"
+                variant="primary"
+                size="md"
+                loading={submitting}
+                className="px-5 font-bold"
               >
                 {submitting ? 'Menyimpan...' : 'Simpan Barang Masuk'}
-              </button>
+              </Button>
             </div>
           </form>
         )}

@@ -6,6 +6,13 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ---
 
+## 🛠️ [v1.4.1-ui-stage2] - Migrasi Menyeluruh Komponen Bersama `Button` & `IconButton` - 2026-12-07
+- **Komponen Bersama `Button` & `IconButton` (`frontend/src/components/common/Button.tsx`, `frontend/src/index.css`)**:
+  - Menyatukan primitif tombol pill (`rounded-full`) dengan 14 varian `Button` (`primary` `bg-slate-900 dark:bg-emerald-600`, `emerald`, `emerald-soft`, `secondary`, `outline`, `ghost`, `link`, `danger`, `danger-soft`, `amber`, `amber-soft`, `info`, `info-soft`, `contrast`), ukuran `xs`/`sm`/`md`/`lg`, prop `loading` (spinner `animate-spin` tetap berputar saat `prefers-reduced-motion` + `disabled` otomatis), `leftIcon`/`rightIcon`, `fullWidth`, dan `IconButton` (`aria-label` wajib).
+  - Menambahkan token CSS `--color-btn-*`, `--color-success-hover/border`, `--color-warning-hover/border`, `--color-info-*`, dan `--color-danger-hover/border` tanpa hex gelap hardcoded dan dengan hover eksklusif perangkat mouse (`@media (hover: hover) and (pointer: fine)`).
+- **Cakupan Migrasi (`50` Berkas)**:
+  - Menuntaskan migrasi Tahap 1 (`LoginScreen.tsx`, `DownloadModal.tsx`, `TrashModal.tsx`) dan Tahap 2 di seluruh komponen `App.tsx`, navigasi, modal, grafik, laporan, checklist tas, settings, user accounts, WhatsApp, integrasi tiket, stok/box/kabel roll, serta seluruh modul katalog, sambil menjaga tab segmen, kartu opsi bento, selector baris, mikro-chip, dan tautan eksternal tetap terpisah.
+
 ## 🚀 [v1.4.1] - Restyle UI Bento & Mobile Floating Notch, Concentric Corners & Isolasi Splash 1,3 Detik, Sliding Tabs & View Transitions, Tema Gelap Slate Charcoal + Layered Shadow WCAG AA, Validasi Formulir Global, & Navigasi `Home` - 2026-12-05
 Merangkum 5 commit GitHub pasca-`v1.4.0` (`867f63c`, `7d1ee38`, `c681ded`, `fafcf05`, `a49dc66`) serta sinkronisasi versi ke **`v1.4.1`**:
 - **1. Sistem Desain Baru, *Concentric Nested Rounded Corners*, & Isolasi Layar Pembuka (`867f63c`, `7d1ee38`, `a49dc66`)**:

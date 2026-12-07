@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { Jenis, Produk } from '../../services/catalogApi';
 import { useInventory } from '../../context/InventoryContext';
+import { Button, IconButton } from '../common/Button';
 import {
   CatalogDisplayToolbar,
   CatalogPaginationFooter,
@@ -343,13 +344,14 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 <span>
                   Pencarian aktif: <strong className="font-semibold">&ldquo;{globalSearchQuery}&rdquo;</strong>
                 </span>
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="xs"
                   onClick={() => setGlobalSearchQuery('')}
-                  className="px-2 py-0.5 font-semibold bg-white dark:bg-[#2d3748] border border-emerald-200 dark:border-emerald-700 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors"
+                  className="!px-2 !py-0.5"
                 >
                   Reset
-                </button>
+                </Button>
               </div>
             )}
 
@@ -369,22 +371,23 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
           {canManageCatalog && filteredProducts.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="md"
                 onClick={() => onToggleSelectAllProducts(filteredProductIds)}
-                className="px-3 py-2 font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                leftIcon={
+                  allFilteredProductsSelected ? (
+                    <CheckSquare className="w-4 h-4 text-emerald-500" />
+                  ) : (
+                    <Square className="w-4 h-4 text-slate-400" />
+                  )
+                }
+                className="!px-3"
               >
-                {allFilteredProductsSelected ? (
-                  <CheckSquare className="w-4 h-4 text-emerald-500" />
-                ) : (
-                  <Square className="w-4 h-4 text-slate-400" />
-                )}
-                <span>
-                  {allFilteredProductsSelected
-                    ? 'Batal Pilih Semua'
-                    : `Pilih Semua (${filteredProducts.length})`}
-                </span>
-              </button>
+                {allFilteredProductsSelected
+                  ? 'Batal Pilih Semua'
+                  : `Pilih Semua (${filteredProducts.length})`}
+              </Button>
 
               {selectedProductsList.length > 0 && (
                 <>
@@ -401,27 +404,28 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         </option>
                       ))}
                     </select>
-                    <button
-                      type="button"
-                      disabled={bulkMovingProducts || !bulkMoveTargetJenisId}
+                    <Button
+                      variant="emerald"
+                      size="md"
+                      loading={bulkMovingProducts}
+                      disabled={!bulkMoveTargetJenisId}
                       onClick={handleBulkMoveSubmit}
-                      className="px-3 py-2 font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+                      leftIcon={<ArrowRightLeft className="w-3.5 h-3.5" />}
+                      className="!px-3 !font-bold"
                     >
-                      <ArrowRightLeft className="w-3.5 h-3.5" />
-                      <span>
-                        {bulkMovingProducts ? 'Memindahkan...' : `Pindah (${selectedProductsList.length})`}
-                      </span>
-                    </button>
+                      {bulkMovingProducts ? 'Memindahkan...' : `Pindah (${selectedProductsList.length})`}
+                    </Button>
                   </div>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant="danger"
+                    size="md"
                     onClick={() => onDeleteProductsBulk(selectedProductsList)}
-                    className="px-3 py-2 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                    leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                    className="!px-3 !font-bold"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Hapus Produk ({selectedProductsList.length})</span>
-                  </button>
+                    Hapus Produk ({selectedProductsList.length})
+                  </Button>
                 </>
               )}
             </div>
@@ -497,30 +501,34 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       {canManageCatalog && (
                         <td className="py-2.5 px-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
+                            <Button
+                              variant="secondary"
+                              size="xs"
                               onClick={() => onEditProductAndIdRule(prod)}
-                              className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full inline-flex items-center gap-1"
+                              leftIcon={<Pencil className="w-3 h-3" />}
+                              className="!px-2 !font-medium"
                             >
-                              <Pencil className="w-3 h-3" />
-                              <span>Produk &amp; ID</span>
-                            </button>
-                            <button
-                              type="button"
+                              Produk &amp; ID
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="xs"
                               onClick={() => onMoveSingleProduct(prod)}
-                              className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full inline-flex items-center gap-1"
+                              leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                              className="!px-2 !font-medium"
                             >
-                              <ArrowRightLeft className="w-3 h-3" />
-                              <span>Pindah</span>
-                            </button>
-                            <button
-                              type="button"
+                              Pindah
+                            </Button>
+                            <IconButton
+                              variant="ghost"
+                              size="xs"
                               onClick={() => onDeleteSingleProduct(prod)}
-                              className="p-1 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
                               title={`Hapus Produk ${prod.nama}`}
+                              aria-label={`Hapus Produk ${prod.nama}`}
+                              className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            </IconButton>
                           </div>
                         </td>
                       )}
@@ -573,29 +581,34 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
                     {canManageCatalog && (
                       <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline"
+                          size="xs"
                           onClick={() => onEditProductAndIdRule(prod)}
-                          className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#2d3748] hover:bg-slate-50 dark:hover:bg-[#3a465c] border border-slate-200 dark:border-slate-600/60 rounded-full"
+                          className="!px-2 !font-medium"
                         >
                           ID
-                        </button>
-                        <button
-                          type="button"
+                        </Button>
+                        <IconButton
+                          variant="outline"
+                          size="xs"
                           onClick={() => onMoveSingleProduct(prod)}
-                          className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#2d3748] hover:bg-slate-50 dark:hover:bg-[#3a465c] border border-slate-200 dark:border-slate-600/60 rounded-full"
                           title="Pindah Kategori"
+                          aria-label="Pindah Kategori"
+                          className="!px-2"
                         >
                           <ArrowRightLeft className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
+                        </IconButton>
+                        <IconButton
+                          variant="ghost"
+                          size="xs"
                           onClick={() => onDeleteSingleProduct(prod)}
-                          className="p-1 text-rose-500 hover:text-rose-700 dark:text-rose-400 rounded-full"
                           title={`Hapus Produk ${prod.nama}`}
+                          aria-label={`Hapus Produk ${prod.nama}`}
+                          className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </IconButton>
                       </div>
                     )}
                   </div>
@@ -644,29 +657,33 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
                   {canManageCatalog && (
                     <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="xs"
                         onClick={() => onEditProductAndIdRule(prod)}
-                        className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full whitespace-nowrap"
+                        className="!font-medium"
                       >
                         Ubah Produk &amp; ID
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="xs"
                         onClick={() => onMoveSingleProduct(prod)}
-                        className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full flex items-center gap-1 whitespace-nowrap"
+                        leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                        className="!font-medium"
                       >
-                        <ArrowRightLeft className="w-3 h-3" />
-                        <span>Pindah Kategori</span>
-                      </button>
-                      <button
-                        type="button"
+                        Pindah Kategori
+                      </Button>
+                      <IconButton
+                        variant="ghost"
+                        size="sm"
                         onClick={() => onDeleteSingleProduct(prod)}
-                        className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full transition-colors"
                         title={`Hapus Produk ${prod.nama}`}
+                        aria-label={`Hapus Produk ${prod.nama}`}
+                        className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </IconButton>
                     </div>
                   )}
                 </div>
@@ -709,35 +726,37 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           {canManageCatalog && (
             <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs">
               {categories.length > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={onToggleSelectAllCategories}
-                  className="px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                  leftIcon={allCatsSelected ? <CheckSquare className="w-4 h-4 text-emerald-500" /> : <Square className="w-4 h-4 text-slate-400" />}
+                  className="!px-3"
                 >
-                  {allCatsSelected ? <CheckSquare className="w-4 h-4 text-emerald-500" /> : <Square className="w-4 h-4 text-slate-400" />}
-                  <span>{allCatsSelected ? 'Batal Pilih Kategori' : `Pilih Semua (${categories.length})`}</span>
-                </button>
+                  {allCatsSelected ? 'Batal Pilih Kategori' : `Pilih Semua (${categories.length})`}
+                </Button>
               )}
 
               {selectedCats.length > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="danger"
+                  size="sm"
                   onClick={() => onDeleteCategoriesBulk(selectedCats)}
-                  className="px-3 py-1.5 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                  leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                  className="!px-3 !font-bold"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Hapus Kategori Kosong ({selectedCats.length})</span>
-                </button>
+                  Hapus Kategori Kosong ({selectedCats.length})
+                </Button>
               )}
 
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={onOpenAddCategory}
-                className="px-3.5 py-1.5 font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full ui-shadow-1 flex items-center gap-1.5 whitespace-nowrap"
+                leftIcon={<Plus className="w-4 h-4" />}
               >
-                <Plus className="w-4 h-4" />
-                <span>Tambah Kategori</span>
-              </button>
+                Tambah Kategori
+              </Button>
             </div>
           )}
         </div>
@@ -814,22 +833,25 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                           {canManageCatalog && (
                             <td className="py-2 px-2.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                               <div className="inline-flex items-center gap-1">
-                                <button
-                                  type="button"
+                                <IconButton
+                                  variant="ghost"
+                                  size="xs"
                                   onClick={() => onEditCategory(cat)}
-                                  className="p-1 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded"
                                   title={`Ubah Kategori ${cat.nama}`}
+                                  aria-label={`Ubah Kategori ${cat.nama}`}
                                 >
                                   <Pencil className="w-3 h-3" />
-                                </button>
-                                <button
-                                  type="button"
+                                </IconButton>
+                                <IconButton
+                                  variant="ghost"
+                                  size="xs"
                                   onClick={() => onDeleteCategory(cat)}
-                                  className="p-1 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded"
                                   title={`Hapus Kategori ${cat.nama}`}
+                                  aria-label={`Hapus Kategori ${cat.nama}`}
+                                  className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                                 >
                                   <Trash2 className="w-3 h-3" />
-                                </button>
+                                </IconButton>
                               </div>
                             </td>
                           )}
@@ -879,22 +901,25 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         </div>
                         {canManageCatalog && (
                           <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                            <button
-                              type="button"
+                            <IconButton
+                              variant="ghost"
+                              size="xs"
                               onClick={() => onEditCategory(cat)}
-                              className="p-1 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded"
                               title={`Ubah Kategori ${cat.nama}`}
+                              aria-label={`Ubah Kategori ${cat.nama}`}
                             >
                               <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
+                            </IconButton>
+                            <IconButton
+                              variant="ghost"
+                              size="xs"
                               onClick={() => onDeleteCategory(cat)}
-                              className="p-1 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded"
                               title={`Hapus Kategori ${cat.nama}`}
+                              aria-label={`Hapus Kategori ${cat.nama}`}
+                              className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            </IconButton>
                           </div>
                         )}
                       </div>
@@ -946,22 +971,25 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
                       {canManageCatalog && (
                         <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            type="button"
+                          <IconButton
+                            variant="ghost"
+                            size="sm"
                             onClick={() => onEditCategory(cat)}
-                            className="p-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded transition-colors"
                             title={`Ubah Kategori ${cat.nama}`}
+                            aria-label={`Ubah Kategori ${cat.nama}`}
                           >
                             <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
+                          </IconButton>
+                          <IconButton
+                            variant="ghost"
+                            size="sm"
                             onClick={() => onDeleteCategory(cat)}
-                            className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded transition-colors"
                             title={`Hapus Kategori ${cat.nama}`}
+                            aria-label={`Hapus Kategori ${cat.nama}`}
+                            className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          </IconButton>
                         </div>
                       )}
                     </div>
@@ -1018,14 +1046,15 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                             </span>
                           </div>
                           {canManageCatalog && (
-                            <button
-                              type="button"
+                            <Button
+                              variant="secondary"
+                              size="xs"
                               onClick={() => onMoveSingleProduct(p)}
-                              className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded flex items-center gap-1 whitespace-nowrap shrink-0"
+                              leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                              className="!font-medium shrink-0"
                             >
-                              <ArrowRightLeft className="w-3 h-3" />
-                              <span>Keluarkan / Pindah</span>
-                            </button>
+                              Keluarkan / Pindah
+                            </Button>
                           )}
                         </div>
                       ))}
@@ -1039,19 +1068,18 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       Masukkan Produk dari Kategori Lain ke &quot;{activeMemberCategory.nama}&quot;:
                     </span>
                     {canManageCatalog && selectedToAssignProdIds.length > 0 && (
-                      <button
-                        type="button"
-                        disabled={assigningMembers}
+                      <Button
+                        variant="emerald"
+                        size="xs"
+                        loading={assigningMembers}
                         onClick={handleAssignToCategory}
-                        className="px-3 py-1.5 text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+                        leftIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                        className="!px-3 !py-1.5 !font-bold"
                       >
-                        <ArrowRight className="w-3.5 h-3.5" />
-                        <span>
-                          {assigningMembers
-                            ? 'Memasukkan...'
-                            : `Masukkan ${selectedToAssignProdIds.length} Produk ke Kategori Ini`}
-                        </span>
-                      </button>
+                        {assigningMembers
+                          ? 'Memasukkan...'
+                          : `Masukkan ${selectedToAssignProdIds.length} Produk ke Kategori Ini`}
+                      </Button>
                     )}
                   </div>
 
@@ -1141,35 +1169,37 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           {canManageCatalog && (
             <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs">
               {boxesList.length > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={onToggleSelectAllBoxes}
-                  className="px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                  leftIcon={allBoxesSelected ? <CheckSquare className="w-4 h-4 text-emerald-500" /> : <Square className="w-4 h-4 text-slate-400" />}
+                  className="!px-3"
                 >
-                  {allBoxesSelected ? <CheckSquare className="w-4 h-4 text-emerald-500" /> : <Square className="w-4 h-4 text-slate-400" />}
-                  <span>{allBoxesSelected ? 'Batal Pilih Box' : `Pilih Semua Box (${boxesList.length})`}</span>
-                </button>
+                  {allBoxesSelected ? 'Batal Pilih Box' : `Pilih Semua Box (${boxesList.length})`}
+                </Button>
               )}
 
               {selectedBoxes.length > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="danger"
+                  size="sm"
                   onClick={() => onDeleteBoxesBulk(selectedBoxes)}
-                  className="px-3 py-1.5 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                  leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                  className="!px-3 !font-bold"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Hapus Box Terpilih ({selectedBoxes.length})</span>
-                </button>
+                  Hapus Box Terpilih ({selectedBoxes.length})
+                </Button>
               )}
 
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={onOpenCreateBox}
-                className="px-3.5 py-1.5 font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full ui-shadow-1 flex items-center gap-1.5 whitespace-nowrap"
+                leftIcon={<Plus className="w-4 h-4" />}
               >
-                <Plus className="w-4 h-4" />
-                <span>Tambah Box Baru</span>
-              </button>
+                Tambah Box Baru
+              </Button>
             </div>
           )}
         </div>
@@ -1229,23 +1259,26 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       </td>
                       <td className="py-2 px-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
+                          <Button
+                            variant="emerald-soft"
+                            size="xs"
                             onClick={() => onOpenBoxContents(box.id)}
-                            className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 rounded-full inline-flex items-center gap-1"
+                            leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                            className="border-0"
                           >
-                            <ArrowRightLeft className="w-3 h-3" />
-                            <span>Isi Box</span>
-                          </button>
+                            Isi Box
+                          </Button>
                           {canManageCatalog && (
-                            <button
-                              type="button"
+                            <IconButton
+                              variant="ghost"
+                              size="sm"
                               onClick={() => onDeleteBox(box)}
-                              className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
                               title={`Hapus Box ${box.kode}`}
+                              aria-label={`Hapus Box ${box.kode}`}
+                              className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            </IconButton>
                           )}
                         </div>
                       </td>
@@ -1291,23 +1324,26 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-600/50">
-                    <button
-                      type="button"
+                    <Button
+                      variant="emerald-soft"
+                      size="xs"
                       onClick={() => onOpenBoxContents(box.id)}
-                      className="flex-1 py-1.5 px-2.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 rounded-full inline-flex items-center justify-center gap-1"
+                      leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                      className="flex-1 !py-1.5 border-0"
                     >
-                      <ArrowRightLeft className="w-3 h-3" />
-                      <span>Kelola Isi</span>
-                    </button>
+                      Kelola Isi
+                    </Button>
                     {canManageCatalog && (
-                      <button
-                        type="button"
+                      <IconButton
+                        variant="ghost"
+                        size="sm"
                         onClick={() => onDeleteBox(box)}
-                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
                         title={`Hapus Box ${box.kode}`}
+                        aria-label={`Hapus Box ${box.kode}`}
+                        className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </IconButton>
                     )}
                   </div>
                 </div>
@@ -1346,23 +1382,26 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
-                    <button
-                      type="button"
+                    <Button
+                      variant="emerald-soft"
+                      size="xs"
                       onClick={() => onOpenBoxContents(box.id)}
-                      className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-full flex items-center gap-1 whitespace-nowrap"
+                      leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                      className="border-0"
                     >
-                      <ArrowRightLeft className="w-3 h-3" />
-                      <span>Kelola &amp; Pindah Isi</span>
-                    </button>
+                      Kelola &amp; Pindah Isi
+                    </Button>
                     {canManageCatalog && (
-                      <button
-                        type="button"
+                      <IconButton
+                        variant="ghost"
+                        size="sm"
                         onClick={() => onDeleteBox(box)}
-                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full transition-colors"
                         title={`Hapus Box ${box.kode}`}
+                        aria-label={`Hapus Box ${box.kode}`}
+                        className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </IconButton>
                     )}
                   </div>
                 </div>
@@ -1403,50 +1442,54 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
           {canImportCatalog && onOpenImportModal && (
-            <button
-              type="button"
+            <Button
+              variant="emerald"
+              size="md"
               onClick={onOpenImportModal}
-              className="px-4 py-2 font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full ui-shadow-1 transition-colors flex items-center gap-2 whitespace-nowrap"
+              leftIcon={<FileSpreadsheet className="w-4 h-4" />}
+              className="gap-2"
             >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Impor Excel / Google Sheets</span>
-            </button>
+              Impor Excel / Google Sheets
+            </Button>
           )}
 
           {onOpenSNPatterns && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="md"
               onClick={onOpenSNPatterns}
-              className="px-4 py-2 font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full transition-colors flex items-center gap-2 whitespace-nowrap"
+              leftIcon={<Settings className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
+              className="gap-2"
             >
-              <Settings className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-              <span>Aturan Pola Nomor Seri (SN)</span>
-            </button>
+              Aturan Pola Nomor Seri (SN)
+            </Button>
           )}
 
           {onOpenRestore && (
-            <button
-              type="button"
+            <Button
+              variant="emerald-soft"
+              size="md"
               onClick={onOpenRestore}
-              className="px-4 py-2 font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 rounded-full transition-colors flex items-center gap-2 whitespace-nowrap"
+              leftIcon={<RotateCcw className="w-4 h-4" />}
+              className="gap-2"
             >
-              <RotateCcw className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Pulihkan Data Cadangan</span>
-            </button>
+              Pulihkan Data Cadangan
+            </Button>
           )}
 
           {onOpenTrash && (
-            <button
-              type="button"
+            <Button
+              variant="amber-soft"
+              size="md"
               onClick={onOpenTrash}
-              className="px-4 py-2 font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800/80 rounded-full transition-colors flex items-center gap-2 whitespace-nowrap"
+              leftIcon={<Trash2 className="w-4 h-4" />}
+              className="gap-2"
             >
-              <Trash2 className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Kotak Sampah (14 Hari)</span>
               <span className="font-mono tabular-nums text-[11px] font-bold">
                 · {trashCount}
               </span>
-            </button>
+            </Button>
           )}
         </div>
       </section>

@@ -36,6 +36,7 @@ import {
   PageHeroCard,
   StatusPill
 } from './common/CardKit';
+import { Button, IconButton } from './common/Button';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 import { shakeFormInvalidFields, triggerFieldShake } from '../utils/formValidation';
 
@@ -540,17 +541,18 @@ export const ChecklistView: React.FC = () => {
           </HeroTabsTrack>
         }
         actions={
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus className="w-4 h-4" />}
             onClick={() => {
               setActiveView('BAGS');
               openCreateBagForm();
             }}
-            className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full transition-all flex items-center gap-1.5 ui-shadow-1 active:scale-95 whitespace-nowrap shrink-0"
+            className="min-h-[40px]"
           >
-            <Plus className="w-4 h-4" />
             <span>Buat Tas Baru</span>
-          </button>
+          </Button>
         }
       />
 
@@ -621,14 +623,14 @@ export const ChecklistView: React.FC = () => {
             subtitle="Kelompokkan daftar alat per tas (contoh: Tas FO 1, Tas Maintenance) untuk mempermudah pengecekan isi tas sebelum dan sesudah tugas."
             right={
               !bagFormOpen ? (
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<Plus className="w-3.5 h-3.5" />}
                   onClick={openCreateBagForm}
-                  className="px-3.5 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white font-semibold flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <Plus className="w-3.5 h-3.5" />
                   <span>Buat Tas Baru</span>
-                </button>
+                </Button>
               ) : undefined
             }
           />
@@ -642,13 +644,14 @@ export const ChecklistView: React.FC = () => {
                 <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
                   {editingBagId ? 'Ubah Isi & Info Tas Kerja' : 'Buat Tas Kerja Baru'}
                 </span>
-                <button
-                  type="button"
+                <IconButton
+                  variant="ghost"
+                  size="xs"
+                  aria-label="Tutup formulir tas"
                   onClick={() => setBagFormOpen(false)}
-                  className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   <X className="w-4 h-4" />
-                </button>
+                </IconButton>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -761,13 +764,14 @@ export const ChecklistView: React.FC = () => {
                         className="w-full px-4 py-2 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-slate-100"
                       />
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      variant="primary"
+                      size="sm"
                       onClick={handleAddCatalogToolToBag}
-                      className="px-3 py-2 self-end rounded-full bg-slate-900 dark:bg-emerald-600 text-white font-bold whitespace-nowrap"
+                      className="self-end py-2"
                     >
                       + Tambah
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -793,14 +797,16 @@ export const ChecklistView: React.FC = () => {
                             {it.kode_id ? ` · SN: ${it.kode_id}` : ''}
                           </div>
                         </div>
-                        <button
-                          type="button"
+                        <IconButton
+                          variant="ghost"
+                          size="xs"
                           onClick={() => setBagDraftItems(prev => prev.filter((_, i) => i !== idx))}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-full"
+                          className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-400"
                           title="Keluarkan dari tas"
+                          aria-label="Keluarkan dari tas"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </IconButton>
                       </div>
                     ))}
                   </div>
@@ -808,20 +814,21 @@ export const ChecklistView: React.FC = () => {
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-600/50">
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="md"
                   onClick={() => setBagFormOpen(false)}
-                  className="px-4 py-2 rounded-full bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200 font-semibold"
                 >
                   Batal
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  disabled={savingBag}
-                  className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold disabled:opacity-50 ui-shadow-1"
+                  variant="emerald"
+                  size="md"
+                  loading={savingBag}
                 >
                   {savingBag ? 'Menyimpan...' : editingBagId ? 'Simpan Perubahan Tas' : 'Simpan Tas Baru'}
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -862,51 +869,56 @@ export const ChecklistView: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
+                      <Button
+                        variant="emerald"
+                        size="xs"
                         onClick={() => {
                           handleSelectInspectionBag(bag.id);
                           setActiveView('INSPECTION');
                         }}
-                        className="px-2.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold whitespace-nowrap"
+                        className="py-1.5"
                       >
                         Cek Tas Ini
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        leftIcon={<Pencil className="w-3 h-3" />}
                         onClick={() => openEditBagForm(bag)}
-                        className="px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2d3748] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#3a465c] font-semibold flex items-center gap-1"
+                        className="py-1.5"
                       >
-                        <Pencil className="w-3 h-3" />
                         <span>Ubah</span>
-                      </button>
+                      </Button>
                       {confirmDeleteBagId === bag.id ? (
                         <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            disabled={deletingBag}
+                          <Button
+                            variant="danger"
+                            size="xs"
+                            loading={deletingBag}
                             onClick={() => handleConfirmDeleteBag(bag.id)}
-                            className="px-2.5 py-1.5 rounded-full bg-rose-600 text-white font-bold disabled:opacity-50"
+                            className="py-1.5"
                           >
                             {deletingBag ? 'Menghapus...' : 'Hapus Tas'}
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="xs"
                             onClick={() => setConfirmDeleteBagId(null)}
-                            className="px-2 py-1.5 rounded-full bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200"
+                            className="py-1.5"
                           >
                             Batal
-                          </button>
+                          </Button>
                         </div>
                       ) : (
-                        <button
-                          type="button"
+                        <IconButton
+                          variant="danger-soft"
+                          size="sm"
                           onClick={() => setConfirmDeleteBagId(bag.id)}
-                          className="p-1.5 rounded-full border border-slate-200 dark:border-slate-600/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                           title="Hapus Tas"
+                          aria-label="Hapus Tas"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </IconButton>
                       )}
                     </div>
                   </div>
@@ -942,13 +954,13 @@ export const ChecklistView: React.FC = () => {
             title="Riwayat Audit Pengecekan Isi Tas"
             subtitle="Catatan pemeriksaan keberangkatan dan kepulangan tiap tas kerja teknisi."
             right={
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setActiveView('INSPECTION')}
-                className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-[#2d3748] text-slate-800 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#3a465c] whitespace-nowrap"
               >
                 + Buka Pengecekan Baru
-              </button>
+              </Button>
             }
           />
 
@@ -1059,17 +1071,18 @@ export const ChecklistView: React.FC = () => {
             </div>
 
             <div className="md:col-span-2 flex justify-end">
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="md"
+                fullWidth
+                leftIcon={<Plus className="w-3.5 h-3.5" />}
                 onClick={() => {
                   setActiveView('BAGS');
                   openCreateBagForm();
                 }}
-                className="w-full px-3 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2c3648] hover:bg-slate-100 dark:hover:bg-[#354053] text-slate-700 dark:text-slate-200 font-semibold flex items-center justify-center gap-1 whitespace-nowrap"
               >
-                <Plus className="w-3.5 h-3.5" />
                 <span>Buat Tas</span>
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -1132,14 +1145,15 @@ export const ChecklistView: React.FC = () => {
                 </div>
               </div>
 
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="xs"
+                leftIcon={<Plus className="w-3 h-3" />}
                 onClick={() => setIsAddingCustomTool(v => !v)}
-                className="px-2.5 py-1.5 text-xs font-semibold bg-white dark:bg-[#2d3748] hover:bg-slate-50 dark:hover:bg-[#3a465c] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-700 dark:text-slate-200 flex items-center gap-1 shrink-0"
+                className="py-1.5"
               >
-                <Plus className="w-3 h-3" />
                 <span>Tambah Item Cek</span>
-              </button>
+              </Button>
             </div>
           ) : (
             <div
@@ -1179,12 +1193,13 @@ export const ChecklistView: React.FC = () => {
                 placeholder="Nama alat/perlengkapan tambahan yang ikut dicek..."
                 className="flex-1 py-1.5 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-white"
               />
-              <button
+              <Button
                 type="submit"
-                className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 rounded-full ui-shadow-1"
+                variant="primary"
+                size="sm"
               >
                 Tambahkan
-              </button>
+              </Button>
             </form>
           )}
 
@@ -1218,9 +1233,28 @@ export const ChecklistView: React.FC = () => {
 
                     <div className="flex items-center gap-1 shrink-0">
                       {(['LENGKAP', 'KETINGGALAN', 'RUSAK'] as const).map(st => (
-                        <button
+                        <Button
                           key={st}
-                          type="button"
+                          variant={
+                            currentStatus === st
+                              ? st === 'LENGKAP'
+                                ? 'emerald'
+                                : st === 'KETINGGALAN'
+                                ? 'danger'
+                                : 'amber'
+                              : 'secondary'
+                          }
+                          size="xs"
+                          aria-pressed={currentStatus === st}
+                          leftIcon={
+                            st === 'LENGKAP' ? (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            ) : st === 'KETINGGALAN' ? (
+                              <XCircle className="w-3.5 h-3.5" />
+                            ) : (
+                              <Wrench className="w-3.5 h-3.5" />
+                            )
+                          }
                           onClick={() =>
                             handleUpdateToolStatus(
                               tool.id,
@@ -1228,21 +1262,9 @@ export const ChecklistView: React.FC = () => {
                               st
                             )
                           }
-                          className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1 ${
-                            currentStatus === st
-                              ? st === 'LENGKAP'
-                                ? 'bg-emerald-600 text-white shadow-2xs'
-                                : st === 'KETINGGALAN'
-                                ? 'bg-rose-600 text-white shadow-2xs'
-                                : 'bg-amber-600 text-white shadow-2xs'
-                              : 'bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] text-slate-700 dark:text-slate-200'
-                          }`}
                         >
-                          {st === 'LENGKAP' && <CheckCircle2 className="w-3.5 h-3.5" />}
-                          {st === 'KETINGGALAN' && <XCircle className="w-3.5 h-3.5" />}
-                          {st === 'RUSAK' && <Wrench className="w-3.5 h-3.5" />}
                           <span>{st === 'LENGKAP' ? 'Lengkap' : st === 'KETINGGALAN' ? 'Ketinggalan' : 'Rusak'}</span>
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>
@@ -1254,25 +1276,27 @@ export const ChecklistView: React.FC = () => {
           {/* Submit Footer Bar */}
           <div className="pt-4 border-t border-slate-100 dark:border-slate-600/50 flex flex-wrap items-center justify-end gap-2">
             {inspectionPhase === 'KEBERANGKATAN' ? (
-              <button
-                type="button"
-                disabled={submitting}
+              <Button
+                variant="primary"
+                size="md"
+                loading={submitting}
+                leftIcon={<Send className="w-4 h-4" />}
                 onClick={handleSaveDepartureInspection}
-                className="px-5 py-2.5 text-xs font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:bg-slate-400 rounded-full flex items-center gap-1.5 ui-shadow-1"
+                className="px-5 py-2.5 font-bold"
               >
-                <Send className="w-4 h-4" />
                 <span>{submitting ? 'Menyimpan...' : 'Simpan Pengecekan Keberangkatan'}</span>
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
-                disabled={submitting}
+              <Button
+                variant="emerald"
+                size="md"
+                loading={submitting}
+                leftIcon={<ShieldCheck className="w-4 h-4" />}
                 onClick={handleSaveReturnInspection}
-                className="px-5 py-2.5 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 rounded-full flex items-center gap-1.5 ui-shadow-1"
+                className="px-5 py-2.5 font-bold"
               >
-                <ShieldCheck className="w-4 h-4 text-white" />
                 <span>{submitting ? 'Menyimpan...' : 'Simpan & Selesaikan Verifikasi Kepulangan'}</span>
-              </button>
+              </Button>
             )}
           </div>
         </div>

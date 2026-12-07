@@ -8,6 +8,7 @@ import { X, Printer } from 'lucide-react';
 import { activityApi, DEFAULT_REPORT_APPROVAL_CONFIG, ReportApprovalConfig } from '../services/activityApi';
 import { useAuth } from '../context/AuthContext';
 import { formatWibDateTime } from '../utils/timezone';
+import { Button, IconButton } from './common/Button';
 
 export interface PrintDocumentData {
   type: 'IN' | 'OUT';
@@ -72,19 +73,21 @@ export const PrintDocumentModal: React.FC<PrintDocumentModalProps> = ({
             Preview Dokumen Serah Terima Data Barang IT Lapangan
           </span>
           <div className="flex items-center gap-2">
-            <button
+            <Button
+              variant="primary"
+              size="sm"
               onClick={handlePrint}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 rounded-full flex items-center gap-1.5 ui-shadow-1"
+              leftIcon={<Printer className="w-3.5 h-3.5" />}
             >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Cetak Sekarang</span>
-            </button>
-            <button
+              Cetak Sekarang
+            </Button>
+            <IconButton
+              size="xs"
               onClick={onClose}
-              className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#3a465c] rounded-full transition-colors"
+              aria-label="Tutup"
             >
               <X className="w-4 h-4" />
-            </button>
+            </IconButton>
           </div>
         </div>
 

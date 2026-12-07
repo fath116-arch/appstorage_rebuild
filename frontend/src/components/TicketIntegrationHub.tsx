@@ -5,6 +5,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { TabSlideView } from './common/TabSlideView';
+import { Button, IconButton } from './common/Button';
 import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import { HeroTab, HeroTabsTrack, PageHeroCard } from './common/CardKit';
 import { useInventory } from '../context/InventoryContext';
@@ -1208,14 +1209,15 @@ $data = json_decode($response, true);
                       ? 'Produk Data Barang & Box Asal Opsional'
                       : 'Data Barang Dikembalikan, Box Tujuan & Kondisi'}
                   </label>
-                  <button
+                  <Button
                     type="button"
+                    variant="secondary"
+                    size="xs"
+                    leftIcon={<Plus className="w-3 h-3" />}
                     onClick={handleAddItemToSim}
-                    className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] px-2.5 py-1 rounded whitespace-nowrap"
                   >
-                    <Plus className="w-3 h-3" />
-                    <span>Tambah Barang</span>
-                  </button>
+                    Tambah Barang
+                  </Button>
                 </div>
 
                 <div className="space-y-2 max-h-64 overflow-y-auto p-2 ui-inset rounded-[0.75rem]">
@@ -1294,14 +1296,15 @@ $data = json_decode($response, true);
                             </span>
 
                             {simSelectedItems.length > 1 && (
-                              <button
-                                type="button"
+                              <IconButton
+                                variant="ghost"
+                                size="xs"
                                 onClick={() => handleRemoveItemFromSim(idx)}
                                 aria-label="Hapus baris simulasi"
-                                className="p-1 text-slate-500 dark:text-slate-400 hover:text-rose-600 rounded"
+                                className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-400"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              </IconButton>
                             )}
                           </div>
 
@@ -1385,15 +1388,17 @@ $data = json_decode($response, true);
                               </select>
                             )}
 
-                            <button
+                            <Button
                               type="button"
+                              variant="link"
+                              size="xs"
                               onClick={() =>
                                 handleUpdateSimItem(idx, 'useCustomSku', !selected.useCustomSku)
                               }
-                              className="text-[11px] text-slate-600 dark:text-slate-300 hover:underline px-1.5 py-0.5 whitespace-nowrap"
+                              className="!text-slate-600 dark:!text-slate-300 font-normal"
                             >
                               {selected.useCustomSku ? 'Pilih dari daftar' : 'Input SN/SKU manual'}
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       );
@@ -1402,24 +1407,27 @@ $data = json_decode($response, true);
                 </div>
               </div>
 
-              <button
+              <Button
                 type="submit"
-                disabled={produkOptions.length === 0 || simSubmitting}
-                className={`w-full py-2.5 px-4 text-xs font-semibold text-white rounded-full transition-colors flex items-center justify-center gap-2 ui-shadow-1 whitespace-nowrap disabled:bg-slate-400 dark:disabled:bg-slate-700 ${
-                  simMode === 'consume'
-                    ? 'bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500'
-                    : 'bg-amber-700 hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500'
-                }`}
+                variant={simMode === 'consume' ? 'primary' : 'amber'}
+                size="md"
+                fullWidth
+                loading={simSubmitting}
+                disabled={produkOptions.length === 0}
+                leftIcon={
+                  simMode === 'consume' ? (
+                    <Send className="w-4 h-4" />
+                  ) : (
+                    <RotateCcw className="w-4 h-4" />
+                  )
+                }
               >
-                {simMode === 'consume' ? <Send className="w-4 h-4" /> : <RotateCcw className="w-4 h-4" />}
-                <span>
-                  {simSubmitting
-                    ? 'Memproses Simulasi...'
-                    : simMode === 'consume'
-                      ? 'Kirim Sinyal Tiket & Potong Stok'
-                      : 'Kirim Simulasi Pengembalian Stok Tiket'}
-                </span>
-              </button>
+                {simSubmitting
+                  ? 'Memproses Simulasi...'
+                  : simMode === 'consume'
+                    ? 'Kirim Sinyal Tiket & Potong Stok'
+                    : 'Kirim Simulasi Pengembalian Stok Tiket'}
+              </Button>
             </form>
           </div>
 
@@ -1474,15 +1482,18 @@ $data = json_decode($response, true);
                   </pre>
 
                   {lastSimResponse.status === 'SUCCESS' && lastSubmittedSim && (
-                    <button
+                    <Button
                       type="button"
-                      disabled={simSubmitting}
+                      variant="secondary"
+                      size="md"
+                      fullWidth
+                      loading={simSubmitting}
                       onClick={handleTestIdempotentReplay}
-                      className="w-full py-2 px-3 rounded-full bg-slate-700/80 hover:bg-slate-600/80 text-slate-100 border border-slate-600/70 text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                      className="!bg-slate-700/80 !text-slate-100 border border-slate-600/70 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-slate-600/80"
                     >
-                      <RefreshCw className={`w-3.5 h-3.5 ${simSubmitting ? 'animate-spin' : ''}`} />
-                      <span>Kirim Ulang Ticket ID Sama (Uji Retry Idempoten)</span>
-                    </button>
+                      Kirim Ulang Ticket ID Sama (Uji Retry Idempoten)
+                    </Button>
                   )}
                 </div>
               ) : (
@@ -1513,23 +1524,25 @@ $data = json_decode($response, true);
             </div>
             {canManageKeys && (
               <div className="flex items-center gap-2 shrink-0">
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={fetchApiKeys}
-                  disabled={keysLoading}
-                  className="px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                  loading={keysLoading}
+                  leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${keysLoading ? 'animate-spin' : ''}`} />
-                  <span>Muat Ulang</span>
-                </button>
-                <button
+                  Muat Ulang
+                </Button>
+                <Button
                   type="button"
+                  variant="primary"
+                  size="sm"
                   onClick={() => setIsAddingKey(true)}
-                  className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full ui-shadow-1 flex items-center gap-1.5 whitespace-nowrap"
+                  leftIcon={<Plus className="w-4 h-4" />}
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Buat API Key Baru</span>
-                </button>
+                  Buat API Key Baru
+                </Button>
               </div>
             )}
           </div>
@@ -1541,13 +1554,14 @@ $data = json_decode($response, true);
                   <KeyRound className="w-4 h-4 shrink-0" />
                   <span>API Key Baru Berhasil Dibuat — Simpan Token Ini Sekarang</span>
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="xs"
                   onClick={() => setNewlyCreatedKey(null)}
-                  className="text-emerald-700 dark:text-emerald-300 hover:underline font-medium whitespace-nowrap"
                 >
                   Tutup
-                </button>
+                </Button>
               </div>
               <p className="text-emerald-800 dark:text-emerald-300">
                 Demi keamanan, server hanya menyimpan hash SHA-256 dan tidak dapat menampilkan kembali token asli setelah jendela ini ditutup.
@@ -1556,23 +1570,21 @@ $data = json_decode($response, true);
                 <code className="flex-1 px-3 py-2 rounded-[0.25rem] bg-white dark:bg-[#252e3c] border border-emerald-300 dark:border-emerald-800 font-mono text-xs text-slate-900 dark:text-emerald-300 break-all">
                   {newlyCreatedKey}
                 </code>
-                <button
+                <Button
                   type="button"
+                  variant="emerald"
+                  size="sm"
                   onClick={() => handleCopyKey(newlyCreatedKey, 'new-created')}
-                  className="px-3.5 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold ui-shadow-1 flex items-center justify-center gap-1.5 whitespace-nowrap"
-                >
-                  {copiedKeyId === 'new-created' ? (
-                    <>
+                  leftIcon={
+                    copiedKeyId === 'new-created' ? (
                       <Check className="w-3.5 h-3.5" />
-                      <span>Tersalin</span>
-                    </>
-                  ) : (
-                    <>
+                    ) : (
                       <Copy className="w-3.5 h-3.5" />
-                      <span>Salin Token</span>
-                    </>
-                  )}
-                </button>
+                    )
+                  }
+                >
+                  {copiedKeyId === 'new-created' ? 'Tersalin' : 'Salin Token'}
+                </Button>
               </div>
             </div>
           )}
@@ -1708,20 +1720,22 @@ $data = json_decode($response, true);
               </div>
 
               <div className="flex justify-end gap-2">
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => setIsAddingKey(false)}
-                  className="px-3 py-1.5 bg-white dark:bg-[#2c3648] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-700 dark:text-slate-200 whitespace-nowrap"
                 >
                   Batal
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  disabled={creatingKey}
-                  className="px-4 py-1.5 text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 disabled:opacity-50 rounded-full ui-shadow-1 font-semibold whitespace-nowrap"
+                  variant="primary"
+                  size="sm"
+                  loading={creatingKey}
                 >
                   {creatingKey ? 'Membuat...' : 'Buat Kunci Sekarang'}
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -1785,17 +1799,13 @@ $data = json_decode($response, true);
                             {key.lastUsedAt ? formatWibDateTime(key.lastUsedAt) : 'Belum dipakai'}
                           </td>
                           <td className="py-3 px-4 text-center">
-                            <button
+                            <Button
                               type="button"
-                              disabled={!canManageKeys || togglingKeyId === key.id}
+                              variant={expired ? 'danger-soft' : key.isActive ? 'emerald-soft' : 'secondary'}
+                              size="xs"
+                              disabled={!canManageKeys}
+                              loading={togglingKeyId === key.id}
                               onClick={() => toggleApiKey(key)}
-                              className={`text-[11px] font-semibold px-2.5 py-1 rounded transition-colors whitespace-nowrap ${
-                                expired
-                                  ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-                                  : key.isActive
-                                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60'
-                                    : 'bg-slate-100 dark:bg-[#252e3c] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-600/70 hover:text-slate-900 dark:hover:text-slate-200'
-                              }`}
                             >
                               {togglingKeyId === key.id
                                 ? 'Menyimpan...'
@@ -1804,47 +1814,52 @@ $data = json_decode($response, true);
                                   : key.isActive
                                     ? 'AKTIF'
                                     : 'NONAKTIF'}
-                            </button>
+                            </Button>
                           </td>
                           <td className="py-3 px-4 text-right whitespace-nowrap">
                             {isConfirming ? (
                               <div className="inline-flex items-center gap-1.5">
-                                <button
+                                <Button
                                   type="button"
-                                  disabled={deletingKeyId === key.id}
+                                  variant="danger"
+                                  size="xs"
+                                  loading={deletingKeyId === key.id}
                                   onClick={() => confirmDeleteApiKey(key)}
-                                  className="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold whitespace-nowrap"
                                 >
                                   {deletingKeyId === key.id ? 'Menghapus...' : 'Konfirmasi Hapus'}
-                                </button>
-                                <button
+                                </Button>
+                                <Button
                                   type="button"
+                                  variant="outline"
+                                  size="xs"
                                   onClick={() => setConfirmDeleteKeyId(null)}
-                                  className="px-2 py-1 rounded border border-slate-200 dark:border-slate-600/70 text-slate-600 dark:text-slate-300 text-[11px] whitespace-nowrap"
                                 >
                                   Batal
-                                </button>
+                                </Button>
                               </div>
                             ) : (
                               <div className="inline-flex items-center gap-1">
-                                <button
-                                  type="button"
+                                <IconButton
+                                  variant="ghost"
+                                  size="xs"
                                   disabled={!canManageKeys}
                                   onClick={() => openEditKeyConfig(key)}
                                   title="Atur masa berlaku & rate limit"
-                                  className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 rounded transition-colors"
+                                  aria-label="Atur masa berlaku & rate limit"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
-                                </button>
-                                <button
-                                  type="button"
+                                </IconButton>
+                                <IconButton
+                                  variant="ghost"
+                                  size="xs"
                                   disabled={!canManageKeys}
                                   onClick={() => setConfirmDeleteKeyId(key.id)}
                                   title="Hapus permanen API Key"
-                                  className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-600 rounded transition-colors"
+                                  aria-label="Hapus permanen API Key"
+                                  className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-400"
                                 >
                                   <Trash2 className="w-4 h-4" />
-                                </button>
+                                </IconButton>
                               </div>
                             )}
                           </td>
@@ -1900,21 +1915,23 @@ $data = json_decode($response, true);
                                   </div>
                                 )}
                                 <div className="flex items-center gap-2 ml-auto">
-                                  <button
+                                  <Button
                                     type="button"
+                                    variant="outline"
+                                    size="sm"
                                     onClick={() => setEditingKeyId(null)}
-                                    className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#2c3648] text-slate-700 dark:text-slate-200 whitespace-nowrap"
                                   >
                                     Batal
-                                  </button>
-                                  <button
+                                  </Button>
+                                  <Button
                                     type="button"
-                                    disabled={savingKeyEdit}
+                                    variant="primary"
+                                    size="sm"
+                                    loading={savingKeyEdit}
                                     onClick={() => handleSaveKeyConfig(key)}
-                                    className="px-3.5 py-1.5 rounded-full bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white ui-shadow-1 font-semibold whitespace-nowrap disabled:opacity-50"
                                   >
                                     {savingKeyEdit ? 'Menyimpan...' : 'Simpan Pengaturan'}
-                                  </button>
+                                  </Button>
                                 </div>
                               </div>
                             </td>
@@ -2065,14 +2082,21 @@ $data = json_decode($response, true);
                   </button>
                 ))}
               </div>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="xs"
                 onClick={handleCopyDocsSnippet}
-                className="px-2.5 py-1 rounded bg-white dark:bg-[#2c3648] border border-slate-200 dark:border-slate-600/70 text-slate-700 dark:text-slate-200 text-[11px] font-medium flex items-center gap-1.5 whitespace-nowrap"
+                leftIcon={
+                  copiedSnippet ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )
+                }
               >
-                {copiedSnippet ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedSnippet ? 'Tersalin' : 'Salin Contoh Kode'}</span>
-              </button>
+                {copiedSnippet ? 'Tersalin' : 'Salin Contoh Kode'}
+              </Button>
             </div>
 
             <pre className="p-3.5 bg-[#212834] dark:bg-[#2c3648] text-slate-100 rounded-[0.25rem] font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-700/60">
@@ -2161,15 +2185,17 @@ $data = json_decode($response, true);
                   Rekam jejak persisten Webhook (potong, refund, retry idempoten, cek stok, rate limit 429), simulasi UI, dan manajemen API Key (hingga 1.000 baris terbaru).
                 </p>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={fetchIntegrationLogs}
-                disabled={logsLoading}
-                className="px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap"
+                loading={logsLoading}
+                leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                className="self-start sm:self-auto"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${logsLoading ? 'animate-spin' : ''}`} />
-                <span>Muat Ulang Log</span>
-              </button>
+                Muat Ulang Log
+              </Button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">

@@ -5,6 +5,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { Button } from '../common/Button';
 import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
 import {
   LayoutGrid,
@@ -274,15 +275,16 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
 
       {totalPages > 1 && (
         <div className="flex items-center gap-1 flex-wrap">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="xs"
             disabled={currentPage <= 1}
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-            className="px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#2c3648] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#354053] disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 whitespace-nowrap"
+            leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}
+            className="!py-1.5"
           >
-            <ChevronLeft className="w-3.5 h-3.5" />
-            <span>Sebelumnya</span>
-          </button>
+            Sebelumnya
+          </Button>
 
           {pageNumbers.map((p, idx) =>
             p === 'ellipsis' ? (
@@ -290,30 +292,28 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
                 …
               </span>
             ) : (
-              <button
+              <Button
                 key={p}
-                type="button"
+                variant={p === currentPage ? 'primary' : 'outline'}
+                size="xs"
                 onClick={() => onPageChange(p)}
-                className={`min-w-[32px] px-2 py-1.5 rounded-full tabular-nums font-semibold transition-colors whitespace-nowrap ${
-                  p === currentPage
-                    ? 'bg-slate-900 dark:bg-emerald-600 text-white ui-shadow-1'
-                    : 'bg-white dark:bg-[#2c3648] border border-slate-200 dark:border-slate-600/70 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#354053]'
-                }`}
+                className="min-w-[32px] tabular-nums !px-2 !py-1.5"
               >
                 {p}
-              </button>
+              </Button>
             )
           )}
 
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="xs"
             disabled={currentPage >= totalPages}
             onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-            className="px-2.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#2c3648] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#354053] disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 whitespace-nowrap"
+            rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
+            className="!py-1.5"
           >
-            <span>Berikutnya</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
+            Berikutnya
+          </Button>
         </div>
       )}
     </div>

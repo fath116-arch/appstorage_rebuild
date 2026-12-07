@@ -4,9 +4,10 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Trash2, AlertTriangle, Lock, X, RefreshCw } from 'lucide-react';
+import { Trash2, AlertTriangle, Lock, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { triggerFieldShake } from '../../utils/formValidation';
+import { Button, IconButton } from './Button';
 
 export interface DeleteConfirmTarget {
   actionType: 'delete_kind' | 'delete_product' | 'delete_type' | 'delete_box' | 'delete_attribute' | 'delete_item' | 'delete_stok_jumlah';
@@ -123,13 +124,13 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
             onClick={onClose}
-            className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+            aria-label="Tutup"
+            size="xs"
           >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         </div>
 
         {target.blockerMessage ? (
@@ -141,13 +142,9 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
               Kosongkan stok / selesaikan atau pindahkan data terkait terlebih dahulu sebelum menghapus {target.entityLabel.toLowerCase()} ini.
             </p>
             <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-600/50">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 font-semibold text-white bg-slate-900 dark:bg-[#3a465c] hover:bg-slate-800 dark:hover:bg-[#44526b] rounded-full ui-shadow-1"
-              >
+              <Button variant="secondary" onClick={onClose}>
                 Mengerti
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -213,21 +210,18 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
             )}
 
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-600/50">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-[#3a465c] hover:bg-slate-200 dark:hover:bg-[#44526b] rounded-full"
-              >
+              <Button variant="secondary" onClick={onClose}>
                 Batal
-              </button>
-              <button
+              </Button>
+              <Button
                 type="submit"
-                disabled={submitting}
-                className="px-4 py-2 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-full flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0 ui-shadow-1"
+                variant="danger"
+                loading={submitting}
+                leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                className="font-bold"
               >
-                {submitting ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-                <span>{submitting ? 'Menghapus...' : `Hapus ${target.entityLabel}`}</span>
-              </button>
+                {submitting ? 'Menghapus...' : `Hapus ${target.entityLabel}`}
+              </Button>
             </div>
           </form>
         )}

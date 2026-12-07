@@ -26,6 +26,7 @@ import {
   Clock,
   Activity
 } from 'lucide-react';
+import { Button, IconButton } from './common/Button';
 
 interface UserRoleSwitcherProps {
   isOpen: boolean;
@@ -190,12 +191,13 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
           </div>
         </div>
         {!embedded && (
-          <button
+          <IconButton
+            size="sm"
             onClick={onClose}
-            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-full hover:bg-slate-100 dark:hover:bg-[#3a465c] transition-colors cursor-pointer"
+            aria-label="Tutup"
           >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         )}
       </div>
 
@@ -217,20 +219,16 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
             />
           )}
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleConfirmPendingAction}
-              className="px-3 py-1.5 rounded-full bg-slate-900 dark:bg-emerald-600 text-white font-semibold hover:bg-slate-800 ui-shadow-1"
-            >
+            <Button variant="primary" size="sm" onClick={handleConfirmPendingAction}>
               Konfirmasi
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => { setPendingAction(null); setResetPasswordValue(''); }}
-              className="px-3 py-1.5 rounded-full bg-white dark:bg-[#3a465c] border border-slate-200 dark:border-slate-600/60 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-100 dark:hover:bg-[#44526b]"
             >
               Batal
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -279,16 +277,17 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               </div>
             </div>
 
-            <button
+            <Button
+              variant="danger-soft"
+              size="sm"
               onClick={() => {
                 onClose();
                 logout();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-950/60 hover:bg-rose-200 dark:hover:bg-rose-900/60 rounded-full transition-colors shrink-0 cursor-pointer"
+              leftIcon={<LogOut className="w-3.5 h-3.5" />}
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Logout</span>
-            </button>
+              Logout
+            </Button>
           </div>
         )}
 
@@ -425,12 +424,9 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
         {!embedded && (
           <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-600/50 bg-slate-50 dark:bg-[#2c3648] flex items-center justify-end text-xs text-slate-500 dark:text-slate-400">
-            <button
-              onClick={onClose}
-              className="px-4 py-1.5 rounded-full bg-slate-900 text-white dark:bg-[#3a465c] dark:hover:bg-[#44526b] hover:bg-slate-800 transition-colors font-medium ui-shadow-1 cursor-pointer"
-            >
+            <Button variant="secondary" size="sm" onClick={onClose}>
               Tutup
-            </button>
+            </Button>
           </div>
         )}
     </div>

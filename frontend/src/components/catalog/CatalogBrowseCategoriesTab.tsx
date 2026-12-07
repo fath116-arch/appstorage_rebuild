@@ -20,6 +20,7 @@ import {
 import { Jenis, Produk } from '../../services/catalogApi';
 import { ConditionGroupTab } from '../../services/stockApi';
 import { useInventory } from '../../context/InventoryContext';
+import { Button, IconButton } from '../common/Button';
 import {
   CatalogDisplayToolbar,
   CatalogPaginationFooter,
@@ -181,23 +182,25 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
           </div>
           <div className="flex items-center gap-2">
             {searchQuery.trim() !== '' && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setGlobalSearchQuery('')}
-                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full"
+                className="!px-2.5 !font-medium"
               >
                 Reset Pencarian
-              </button>
+              </Button>
             )}
             {selectedCategoryId !== null && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setSelectedCategoryId(null)}
-                className="px-3.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full transition-colors flex items-center gap-1.5 shrink-0 whitespace-nowrap"
+                leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
+                className="!font-medium shrink-0"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Kembali ke Semua Kategori</span>
-              </button>
+                Kembali ke Semua Kategori
+              </Button>
             )}
           </div>
         </div>
@@ -257,22 +260,25 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                         <td className="py-2.5 px-3.5">{renderStatusText(cat.status)}</td>
                         <td className="py-2.5 px-3.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                           <div className="inline-flex items-center gap-1.5">
-                            <button
-                              type="button"
+                            <Button
+                              variant="secondary"
+                              size="xs"
                               onClick={() => setSelectedCategoryId(cat.id)}
-                              className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 dark:bg-[#2d3748] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full"
+                              className="!font-medium"
                             >
                               Buka
-                            </button>
+                            </Button>
                             {canManageCatalog && onDeleteCategory && (
-                              <button
-                                type="button"
+                              <IconButton
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => onDeleteCategory(cat)}
-                                className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
                                 title={`Hapus Kategori ${cat.nama}`}
+                                aria-label={`Hapus Kategori ${cat.nama}`}
+                                className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              </IconButton>
                             )}
                           </div>
                         </td>
@@ -313,23 +319,26 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                     {canManageCatalog && onDeleteCategory && (
-                      <button
-                        type="button"
+                      <IconButton
+                        variant="ghost"
+                        size="sm"
                         onClick={() => onDeleteCategory(cat)}
-                        className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full"
                         title={`Hapus Kategori ${cat.nama}`}
+                        aria-label={`Hapus Kategori ${cat.nama}`}
+                        className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      </IconButton>
                     )}
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="xs"
                       onClick={() => setSelectedCategoryId(cat.id)}
-                      className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full flex items-center gap-1"
+                      rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
+                      className="!text-xs !font-medium"
                     >
-                      <span>Jelajah</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
+                      Jelajah
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -367,18 +376,19 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
 
                     <div className="flex items-center gap-1 shrink-0">
                       {canManageCatalog && onDeleteCategory && (
-                        <button
-                          type="button"
+                        <IconButton
+                          variant="ghost"
+                          size="sm"
                           onClick={(e) => {
                             e.stopPropagation();
                             onDeleteCategory(cat);
                           }}
-                          className="p-1.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 rounded-full transition-colors"
                           title={`Hapus Kategori ${cat.nama}`}
                           aria-label={`Hapus Kategori ${cat.nama}`}
+                          className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </IconButton>
                       )}
                       <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-400 group-hover:translate-x-0.5 transition-transform" />
                     </div>
@@ -441,25 +451,27 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               </div>
 
               {canManageCatalog && activeCategory && onOpenManageCategoryMembers && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => onOpenManageCategoryMembers(activeCategory)}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                  leftIcon={<Sliders className="w-3.5 h-3.5" />}
+                  className="!px-3"
                 >
-                  <Sliders className="w-3.5 h-3.5" />
-                  <span>Atur Produk Kategori</span>
-                </button>
+                  Atur Produk Kategori
+                </Button>
               )}
 
               {canManageCatalog && activeCategory && onDeleteCategory && (
-                <button
-                  type="button"
+                <Button
+                  variant="danger-soft"
+                  size="sm"
                   onClick={() => onDeleteCategory(activeCategory)}
-                  className="px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 border border-rose-200 dark:border-rose-800 rounded-full flex items-center gap-1.5 whitespace-nowrap"
+                  leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                  className="!px-3"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Hapus Kategori</span>
-                </button>
+                  Hapus Kategori
+                </Button>
               )}
             </div>
           </div>
@@ -515,32 +527,34 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                           </td>
                           <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
                             <div className="inline-flex items-center gap-1.5">
-                              <button
-                                type="button"
+                              <Button
+                                variant="secondary"
+                                size="xs"
                                 onClick={() => onOpenProductDetail(prod, 'all')}
-                                className="px-2.5 py-1 text-[11px] bg-slate-100 dark:bg-[#2d3748] rounded text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#3a465c]"
+                                className="!font-medium"
                               >
                                 Rincian
-                              </button>
+                              </Button>
                               {onOpenStockOut && (
-                                <button
-                                  type="button"
+                                <Button
+                                  variant="emerald"
+                                  size="xs"
                                   disabled={isOut}
                                   onClick={() => onOpenStockOut(prod)}
-                                  className="px-2.5 py-1 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded disabled:opacity-40"
                                 >
                                   Pakai
-                                </button>
+                                </Button>
                               )}
                               {canManageCatalog && onMoveProduct && (
-                                <button
-                                  type="button"
+                                <IconButton
+                                  variant="secondary"
+                                  size="xs"
                                   onClick={() => onMoveProduct(prod)}
-                                  className="p-1 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded"
                                   title="Pindah Kategori"
+                                  aria-label="Pindah Kategori"
                                 >
                                   <ArrowRightLeft className="w-3.5 h-3.5" />
-                                </button>
+                                </IconButton>
                               )}
                             </div>
                           </td>
@@ -570,32 +584,34 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                     </div>
 
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="xs"
                         onClick={() => onOpenProductDetail(prod, 'all')}
-                        className="px-2.5 py-1 text-[11px] bg-slate-100 dark:bg-[#2d3748] rounded text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#3a465c]"
+                        className="!font-medium"
                       >
                         Rincian
-                      </button>
+                      </Button>
                       {onOpenStockOut && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="emerald"
+                          size="xs"
                           disabled={isOut}
                           onClick={() => onOpenStockOut(prod)}
-                          className="px-2.5 py-1 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded disabled:opacity-40"
                         >
                           Pakai
-                        </button>
+                        </Button>
                       )}
                       {canManageCatalog && onMoveProduct && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="secondary"
+                          size="xs"
                           onClick={() => onMoveProduct(prod)}
-                          className="px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded flex items-center gap-1"
+                          leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                          className="!font-medium"
                         >
-                          <ArrowRightLeft className="w-3 h-3" />
-                          <span>Pindah</span>
-                        </button>
+                          Pindah
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -676,29 +692,27 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {canManageCatalog && onMoveProduct && (
-                          <button
-                            type="button"
+                          <Button
+                            variant="secondary"
+                            size="xs"
                             onClick={() => onMoveProduct(prod)}
-                            className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full"
                             title="Pindah Kategori"
+                            className="!px-2 !font-medium"
                           >
                             Pindah
-                          </button>
+                          </Button>
                         )}
                         {onOpenStockOut && (
-                          <button
-                            type="button"
+                          <Button
+                            variant="emerald"
+                            size="xs"
                             onClick={() => onOpenStockOut(prod)}
                             disabled={isOut}
-                            className={`px-2.5 py-1 text-[11px] font-bold rounded-full transition-colors flex items-center gap-1 ${
-                              isOut
-                                ? 'bg-slate-200 dark:bg-[#2d3748] text-slate-500 dark:text-slate-400 cursor-not-allowed'
-                                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                            }`}
+                            leftIcon={<Ticket className="w-3 h-3" />}
+                            className="!font-bold"
                           >
-                            <Ticket className="w-3 h-3" />
-                            <span>Pakai</span>
-                          </button>
+                            Pakai
+                          </Button>
                         )}
                       </div>
                     </div>

@@ -12,6 +12,7 @@ import {
   WhatsAppConfigData
 } from '../../services/whatsappService';
 import { useToast } from '../../context/ToastContext';
+import { Button, IconButton } from '../common/Button';
 
 interface WaConfigTabProps {
   config: WhatsAppConfigData;
@@ -355,14 +356,16 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                       className="w-full py-1.5 pl-2.5 pr-8 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono tabular-nums text-slate-900 dark:text-white disabled:opacity-60"
                     />
                     {canEdit && (hasNumber || slot.label) && (
-                      <button
-                        type="button"
+                      <IconButton
+                        variant="ghost"
+                        size="xs"
                         onClick={() => handleClearSlot(idx)}
                         title={`Kosongkan Slot ${slot.slot}`}
-                        className="absolute right-2 text-slate-400 hover:text-rose-500"
+                        aria-label={`Kosongkan Slot ${slot.slot}`}
+                        className="absolute right-1.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-500"
                       >
                         <X className="w-3.5 h-3.5" />
-                      </button>
+                      </IconButton>
                     )}
                   </div>
                 </div>
@@ -522,15 +525,17 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
 
                   {onTestGateway && (
                     <div className="pt-1 flex justify-end">
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="xs"
                         onClick={() => onTestGateway(gwId)}
-                        disabled={isTestingThis || !gw.enabled}
-                        className="px-3 py-1.5 rounded-full text-[11px] font-semibold bg-slate-900 dark:bg-[#3a465c] hover:bg-slate-800 dark:hover:bg-[#44526b] text-white border border-slate-700 dark:border-slate-600/60 ui-shadow-1 flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                        disabled={!gw.enabled}
+                        loading={isTestingThis}
+                        leftIcon={<Send className="w-3 h-3" />}
+                        className="py-1.5"
                       >
-                        <Send className="w-3 h-3" />
                         <span>{isTestingThis ? 'Menguji...' : `Uji Gateway ${idx + 1}`}</span>
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -544,27 +549,27 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
         <div className="flex flex-wrap items-center gap-2">
           {canEdit && (
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="md"
               onClick={onTestConnection}
-              disabled={testing}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#2d3748] hover:bg-slate-200 dark:hover:bg-[#3a465c] rounded-full flex items-center gap-1.5 transition-colors border border-slate-200 dark:border-slate-600/60"
+              loading={testing}
+              leftIcon={<Send className="w-3.5 h-3.5" />}
             >
-              <Send className="w-3.5 h-3.5" />
               <span>{testing ? 'Menguji...' : 'Kirim Pesan Uji'}</span>
-            </button>
+            </Button>
           )}
 
           {canEdit && (
-            <button
-              type="button"
+            <Button
+              variant="emerald-soft"
+              size="md"
               onClick={onDispatchAlert}
               disabled={loading}
-              className="px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-full flex items-center gap-1.5 transition-colors border border-emerald-200 dark:border-emerald-800"
+              leftIcon={<BellRing className="w-3.5 h-3.5" />}
             >
-              <BellRing className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Kirim Ringkasan Sekarang</span>
-            </button>
+            </Button>
           )}
 
           {testResult && (
@@ -575,13 +580,15 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
         </div>
 
         {canEdit && (
-          <button
+          <Button
             type="submit"
-            disabled={loading}
-            className="px-5 py-2 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full ui-shadow-1 transition-colors"
+            variant="primary"
+            size="md"
+            loading={loading}
+            className="px-5 font-bold"
           >
             {loading ? 'Menyimpan...' : 'Simpan Pengaturan'}
-          </button>
+          </Button>
         )}
       </div>
     </form>

@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
+import { Button, IconButton } from '../common/Button';
 import {
   X,
   RefreshCw,
@@ -341,22 +342,24 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <IconButton
+              variant="outline"
+              size="md"
               onClick={loadRolls}
-              disabled={loading}
-              className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-full border border-slate-200 dark:border-slate-600/60 hover:bg-slate-50 dark:hover:bg-[#3a465c]"
+              loading={loading}
               title="Muat ulang data roll"
+              aria-label="Muat ulang data roll"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-            <button
-              type="button"
+              <RefreshCw className="w-4 h-4" />
+            </IconButton>
+            <IconButton
+              variant="ghost"
+              size="md"
               onClick={onClose}
-              className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 rounded-full hover:bg-slate-100 dark:hover:bg-[#3a465c]"
+              aria-label="Tutup"
             >
               <X className="w-5 h-5" />
-            </button>
+            </IconButton>
           </div>
         </div>
 
@@ -492,18 +495,20 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                             >
                               {canManage && (
                                 <td className="py-2.5 px-3">
-                                  <button
-                                    type="button"
+                                  <IconButton
+                                    variant="ghost"
+                                    size="xs"
                                     onClick={() => toggleCheckRoll(roll.id)}
-                                    className="text-slate-500 hover:text-cyan-600 dark:text-slate-400 dark:hover:text-cyan-400"
+                                    className="!p-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-cyan-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-cyan-400"
                                     title="Pilih untuk penyesuaian massal / multi-roll"
+                                    aria-label={`Pilih roll ${roll.kode_id}`}
                                   >
                                     {isChecked ? (
                                       <CheckSquare className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                                     ) : (
                                       <Square className="w-4 h-4" />
                                     )}
-                                  </button>
+                                  </IconButton>
                                 </td>
                               )}
                               <td className="py-2.5 px-3 font-mono font-semibold text-slate-900 dark:text-slate-100">
@@ -553,22 +558,24 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                               </td>
                               <td className="py-2.5 px-3 text-right">
                                 <div className="inline-flex items-center gap-1.5">
-                                  <button
+                                  <Button
                                     type="button"
+                                    variant="outline"
+                                    size="xs"
                                     onClick={() => loadHistory(roll.id)}
-                                    className="px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600/60 rounded-full hover:bg-slate-100 dark:hover:bg-[#3a465c] inline-flex items-center gap-1"
+                                    leftIcon={<History className="w-3 h-3" />}
                                   >
-                                    <History className="w-3 h-3" />
-                                    <span>Riwayat</span>
-                                  </button>
+                                    Riwayat
+                                  </Button>
                                   {canManage && (
-                                    <button
+                                    <Button
                                       type="button"
+                                      variant="info-soft"
+                                      size="xs"
                                       onClick={() => openQuickAdjustForRoll(roll)}
-                                      className="px-2 py-1 text-[11px] font-medium text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800 rounded-full hover:bg-cyan-50 dark:hover:bg-cyan-950/50"
                                     >
                                       Koreksi
-                                    </button>
+                                    </Button>
                                   )}
                                 </div>
                               </td>
@@ -585,14 +592,15 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                     <span className="text-xs font-medium text-cyan-900 dark:text-cyan-200">
                       {checkedRollIds.length} roll dipilih untuk penyesuaian simultan.
                     </span>
-                    <button
+                    <Button
                       type="button"
+                      variant="info"
+                      size="sm"
                       onClick={() => setActiveTab('adjust')}
-                      className="px-3 py-1.5 text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-500 rounded-full inline-flex items-center gap-1.5 ui-shadow-1"
+                      rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
                     >
-                      <span>Sesuaikan {checkedRollIds.length} Roll</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                      Sesuaikan {checkedRollIds.length} Roll
+                    </Button>
                   </div>
                 )}
               </div>
@@ -609,13 +617,14 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                         Sisa {selectedDetailRoll.length_remaining} m dari {selectedDetailRoll.length_initial} m
                       </p>
                     </div>
-                    <button
-                      type="button"
+                    <IconButton
+                      variant="ghost"
+                      size="xs"
                       onClick={() => setSelectedRollId(null)}
-                      className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                      aria-label="Tutup riwayat roll"
                     >
                       <X className="w-4 h-4" />
-                    </button>
+                    </IconButton>
                   </div>
 
                   <div className="flex-1 overflow-y-auto pt-3 space-y-2.5">
@@ -770,18 +779,19 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                                   className="w-28 px-2.5 py-1.5 text-right font-mono tabular-nums bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                                 />
                                 <span className="text-slate-500 dark:text-slate-400">m</span>
-                                <button
+                                <Button
                                   type="button"
+                                  variant="outline"
+                                  size="xs"
                                   onClick={() =>
                                     setRemainingInputs((prev) => ({
                                       ...prev,
                                       [item.roll.id]: '0'
                                     }))
                                   }
-                                  className="px-2 py-1.5 text-[11px] font-medium border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#3a465c]"
                                 >
                                   Habis (0m)
-                                </button>
+                                </Button>
                               </div>
                             </div>
                           ))}
@@ -827,30 +837,24 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                       )}
 
                       <div className="flex justify-end gap-2 pt-2">
-                        <button
+                        <Button
                           type="button"
+                          variant="secondary"
+                          size="md"
                           onClick={() => setActiveTab('rolls')}
-                          className="px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-[#3a465c] hover:bg-slate-200 dark:hover:bg-[#44526b] rounded-full"
                         >
                           Batal
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="submit"
-                          disabled={
-                            submittingAdjust ||
-                            adjustmentPreview.items.length === 0
-                          }
-                          className="px-4 py-2 text-xs font-semibold text-white bg-cyan-600 hover:bg-cyan-500 rounded-full inline-flex items-center gap-1.5 disabled:opacity-50 ui-shadow-1"
+                          variant="info"
+                          size="md"
+                          loading={submittingAdjust}
+                          disabled={adjustmentPreview.items.length === 0}
+                          leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
                         >
-                          {submittingAdjust ? (
-                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                          )}
-                          <span>
-                            Simpan Penyesuaian ({adjustmentPreview.items.length} Roll)
-                          </span>
-                        </button>
+                          Simpan Penyesuaian ({adjustmentPreview.items.length} Roll)
+                        </Button>
                       </div>
                     </>
                   )}

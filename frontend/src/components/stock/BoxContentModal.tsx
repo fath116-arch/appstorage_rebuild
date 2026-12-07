@@ -23,6 +23,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { isFeatureEnabled } from '../../utils/permissions';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
+import { Button, IconButton } from '../common/Button';
 
 interface BoxContentModalProps {
   isOpen: boolean;
@@ -328,9 +329,14 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
             </div>
           </div>
 
-          <button type="button" onClick={onClose} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+          <IconButton
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            aria-label="Tutup"
+          >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Content Loading / Error State */}
@@ -342,14 +348,15 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
         ) : loadError ? (
           <div className="p-8 text-center space-y-3 text-xs">
             <p className="text-rose-600 dark:text-rose-400 font-semibold">{loadError}</p>
-            <button
+            <Button
               type="button"
+              variant="emerald"
+              size="md"
               onClick={loadContents}
-              className="px-4 py-2 font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full inline-flex items-center gap-1.5 ui-shadow-1"
+              leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Muat Ulang Isi Box</span>
-            </button>
+              Muat Ulang Isi Box
+            </Button>
           </div>
         ) : !data ? (
           <div className="p-6 text-center text-slate-500 dark:text-slate-400">
@@ -397,8 +404,10 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
             {/* Bulk Selection Toolbar for Physical Items */}
             {canMove && data.raw_items.length > 0 && (
               <div className="p-2.5 rounded-[0.75rem] bg-slate-50 ui-surface-modal-sub border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="xs"
                   onClick={() => {
                     if (selectedItemIds.length === data.raw_items.length) {
                       setSelectedItemIds([]);
@@ -406,24 +415,25 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                       setSelectedItemIds(data.raw_items.map((it) => it.id));
                     }
                   }}
-                  className="px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 hover:bg-slate-100 dark:hover:bg-[#44526b] rounded-full flex items-center gap-1.5"
+                  leftIcon={
+                    selectedItemIds.length === data.raw_items.length ? (
+                      <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
+                    ) : (
+                      <Square className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                    )
+                  }
                 >
-                  {selectedItemIds.length === data.raw_items.length ? (
-                    <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : (
-                    <Square className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                  )}
-                  <span>
-                    {selectedItemIds.length === data.raw_items.length
-                      ? 'Batal Pilih Item Ber-ID'
-                      : `Pilih Semua Item Ber-ID (${data.raw_items.length})`}
-                  </span>
-                </button>
+                  {selectedItemIds.length === data.raw_items.length
+                    ? 'Batal Pilih Item Ber-ID'
+                    : `Pilih Semua Item Ber-ID (${data.raw_items.length})`}
+                </Button>
 
                 {selectedItemIds.length > 0 && (
                   <div className="flex items-center gap-2 flex-wrap">
-                    <button
+                    <Button
                       type="button"
+                      variant="emerald"
+                      size="xs"
                       onClick={() => {
                         const chosen = data.raw_items.filter((it) => selectedItemIds.includes(it.id));
                         const distinctProducts = Array.from(new Set(chosen.map((c) => c.produk_id)));
@@ -438,15 +448,17 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                             : `${distinctProducts.length} produk berbeda`
                         });
                       }}
-                      className="px-3 py-1 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full flex items-center gap-1.5 ui-shadow-1"
+                      leftIcon={<ArrowRightLeft className="w-3.5 h-3.5" />}
+                      className="font-bold"
                     >
-                      <ArrowRightLeft className="w-3.5 h-3.5" />
-                      <span>Pindah Box / Produk ({selectedItemIds.length})</span>
-                    </button>
+                      Pindah Box / Produk ({selectedItemIds.length})
+                    </Button>
 
                     {canManageCatalog && (
-                      <button
+                      <Button
                         type="button"
+                        variant="danger"
+                        size="xs"
                         onClick={() => {
                           const chosen = data.raw_items.filter((it) => selectedItemIds.includes(it.id));
                           const nonActive = chosen.filter((it) => it.status !== 'aktif');
@@ -470,11 +482,11 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                             }
                           });
                         }}
-                        className="px-3 py-1 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-full flex items-center gap-1.5 ui-shadow-1"
+                        leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                        className="font-bold"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Hapus Item ({selectedItemIds.length})</span>
-                      </button>
+                        Hapus Item ({selectedItemIds.length})
+                      </Button>
                     )}
                   </div>
                 )}
@@ -484,8 +496,10 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
             {/* Bulk Selection Toolbar for Non-SN (stok_jumlah) */}
             {canManageCatalog && data.raw_stok_jumlah.length > 0 && (
               <div className="p-2.5 rounded-[0.75rem] bg-slate-50 ui-surface-modal-sub border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="xs"
                   onClick={() => {
                     if (selectedSjProdukIds.length === data.raw_stok_jumlah.length) {
                       setSelectedSjProdukIds([]);
@@ -493,29 +507,30 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                       setSelectedSjProdukIds(data.raw_stok_jumlah.map((s) => s.produk_id));
                     }
                   }}
-                  className="px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 hover:bg-slate-100 dark:hover:bg-[#44526b] rounded-full flex items-center gap-1.5"
+                  leftIcon={
+                    selectedSjProdukIds.length === data.raw_stok_jumlah.length ? (
+                      <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
+                    ) : (
+                      <Square className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                    )
+                  }
                 >
-                  {selectedSjProdukIds.length === data.raw_stok_jumlah.length ? (
-                    <CheckSquare className="w-3.5 h-3.5 text-emerald-500" />
-                  ) : (
-                    <Square className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                  )}
-                  <span>
-                    {selectedSjProdukIds.length === data.raw_stok_jumlah.length
-                      ? 'Batal Pilih Stok Non-SN'
-                      : `Pilih Semua Stok Non-SN (${data.raw_stok_jumlah.length})`}
-                  </span>
-                </button>
+                  {selectedSjProdukIds.length === data.raw_stok_jumlah.length
+                    ? 'Batal Pilih Stok Non-SN'
+                    : `Pilih Semua Stok Non-SN (${data.raw_stok_jumlah.length})`}
+                </Button>
 
                 {selectedSjProdukIds.length > 0 && (
-                  <button
+                  <Button
                     type="button"
+                    variant="danger"
+                    size="xs"
                     onClick={handleConfirmBulkStokDelete}
-                    className="px-3 py-1 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-full flex items-center gap-1.5 ui-shadow-1"
+                    leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                    className="font-bold"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Hapus Stok Non-SN ({selectedSjProdukIds.length})</span>
-                  </button>
+                    Hapus Stok Non-SN ({selectedSjProdukIds.length})
+                  </Button>
                 )}
               </div>
             )}
@@ -639,8 +654,9 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                     {kondisi}
                                   </button>
                                   {canMove && (
-                                    <button
-                                      type="button"
+                                    <IconButton
+                                      variant="ghost"
+                                      size="xs"
                                       onClick={() => openMoveDialog({
                                         mode: 'per_id',
                                         itemIds: [it.id],
@@ -648,15 +664,17 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                         produkAsalId: it.produk_id,
                                         sourceProdukLabel: it.nama_produk
                                       })}
-                                      className="p-0.5 text-slate-500 dark:text-slate-400 hover:text-emerald-500 transition-colors"
+                                      className="!p-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-500"
                                       title="Pindahkan item ini ke box atau produk lain"
+                                      aria-label={`Pindahkan item ${it.kode_id}`}
                                     >
                                       <ArrowRightLeft className="w-3 h-3" />
-                                    </button>
+                                    </IconButton>
                                   )}
                                   {canManageCatalog && (
-                                    <button
-                                      type="button"
+                                    <IconButton
+                                      variant="ghost"
+                                      size="xs"
                                       onClick={() => {
                                         setDeleteTarget({
                                           actionType: 'delete_item',
@@ -675,12 +693,12 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                           }
                                         });
                                       }}
-                                      className="p-0.5 text-rose-500 hover:text-rose-700 dark:text-rose-400 transition-colors"
+                                      className="!p-0.5 !text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700"
                                       title={`Hapus item ${it.kode_id}`}
                                       aria-label={`Hapus item ${it.kode_id}`}
                                     >
                                       <Trash2 className="w-3 h-3" />
-                                    </button>
+                                    </IconButton>
                                   )}
                                 </div>
                               );
@@ -723,8 +741,10 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
                             <div className="flex items-center gap-1.5">
                               {canMove && (
-                                <button
+                                <Button
                                   type="button"
+                                  variant="emerald-soft"
+                                  size="xs"
                                   onClick={() => openMoveDialog({
                                     mode: 'jumlah',
                                     produkAsalId: rawSj.produk_id,
@@ -732,16 +752,18 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                     jumlahAvailable: sjFree
                                   })}
                                   disabled={sjFree <= 0}
-                                  className="px-2.5 py-1 text-[10px] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 hover:bg-emerald-200 rounded-full transition-colors flex items-center gap-1 disabled:opacity-50"
+                                  leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                                  className="border-0 font-bold"
                                 >
-                                  <ArrowRightLeft className="w-3 h-3" />
-                                  <span>Pindah Box / Produk</span>
-                                </button>
+                                  Pindah Box / Produk
+                                </Button>
                               )}
 
                               {canManageCatalog && (
-                                <button
+                                <Button
                                   type="button"
+                                  variant="danger-soft"
+                                  size="xs"
                                   onClick={() => handleOpenSingleStokDelete({
                                     produkId: rawSj.produk_id,
                                     boxId: rawSj.box_id,
@@ -750,11 +772,11 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                     reservedQty: sjReserved,
                                     freeQty: sjFree
                                   })}
-                                  className="px-2.5 py-1 text-[10px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 rounded-full transition-colors flex items-center gap-1"
+                                  leftIcon={<Trash2 className="w-3 h-3" />}
+                                  className="font-bold"
                                 >
-                                  <Trash2 className="w-3 h-3" />
-                                  <span>Hapus Stok</span>
-                                </button>
+                                  Hapus Stok
+                                </Button>
                               )}
                             </div>
                           </div>
@@ -774,9 +796,15 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     <ArrowRightLeft className="w-4 h-4" />
                     Pindah Box / Produk: {movingTarget.kodeIdLabel || movingTarget.sourceProdukLabel}
                   </span>
-                  <button type="button" onClick={() => setMovingTarget(null)} className="text-emerald-700 hover:text-emerald-900 dark:text-emerald-300">
+                  <IconButton
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => setMovingTarget(null)}
+                    aria-label="Tutup dialog pemindahan"
+                    className="!text-emerald-700 dark:!text-emerald-300"
+                  >
                     <X className="w-4 h-4" />
-                  </button>
+                  </IconButton>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -848,20 +876,23 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                 </div>
 
                 <div className="flex justify-end gap-2 pt-1">
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => setMovingTarget(null)}
-                    className="px-3 py-1.5 text-slate-600 dark:text-slate-300 bg-white dark:bg-[#3a465c] rounded-full"
                   >
                     Batal
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="submit"
-                    disabled={movingSubmitting}
-                    className="px-4 py-1.5 font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-full disabled:opacity-50 ui-shadow-1"
+                    variant="emerald"
+                    size="sm"
+                    loading={movingSubmitting}
+                    className="font-bold"
                   >
                     {movingSubmitting ? 'Memindahkan...' : 'Eksekusi Pemindahan'}
-                  </button>
+                  </Button>
                 </div>
               </form>
             )}
@@ -874,9 +905,15 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     <Trash2 className="w-4 h-4" />
                     Hapus Stok Non-SN: {deletingStokTarget.label}
                   </span>
-                  <button type="button" onClick={() => setDeletingStokTarget(null)} className="text-rose-700 hover:text-rose-900 dark:text-rose-300">
+                  <IconButton
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => setDeletingStokTarget(null)}
+                    aria-label="Tutup dialog hapus stok"
+                    className="!text-rose-700 dark:!text-rose-300"
+                  >
                     <X className="w-4 h-4" />
-                  </button>
+                  </IconButton>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
@@ -896,19 +933,22 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     />
                   </div>
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="xs"
                       onClick={() => setDeleteStokQty(String(Math.max(1, deletingStokTarget.freeQty)))}
-                      className="px-2.5 py-1.5 text-[11px] font-semibold bg-white dark:bg-[#3a465c] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-700 dark:text-slate-200"
                     >
                       Pilih Semua ({deletingStokTarget.freeQty})
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="submit"
-                      className="px-4 py-1.5 font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-full ui-shadow-1"
+                      variant="danger"
+                      size="sm"
+                      className="font-bold"
                     >
                       Lanjut Konfirmasi
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </form>
@@ -922,9 +962,14 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     <Tag className="w-4 h-4 text-emerald-500" />
                     Ubah Kondisi Item: <span className="font-mono">{editingConditionItem.kode_id}</span>
                   </span>
-                  <button type="button" onClick={() => setEditingConditionItem(null)} className="text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+                  <IconButton
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => setEditingConditionItem(null)}
+                    aria-label="Tutup ubah kondisi"
+                  >
                     <X className="w-4 h-4" />
-                  </button>
+                  </IconButton>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -960,19 +1005,22 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                 </div>
 
                 <div className="flex justify-end gap-2 pt-1">
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => setEditingConditionItem(null)}
-                    className="px-3 py-1.5 text-slate-600 dark:text-slate-300 bg-white dark:bg-[#2a3445] rounded-full"
                   >
                     Batal
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="submit"
-                    className="px-4 py-1.5 font-bold text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full ui-shadow-1"
+                    variant="primary"
+                    size="sm"
+                    className="font-bold"
                   >
                     Simpan Kondisi
-                  </button>
+                  </Button>
                 </div>
               </form>
             )}

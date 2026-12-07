@@ -37,6 +37,7 @@ import {
 import { PrintReportModal } from './reports/PrintReportModal';
 import { Skeleton } from './common/Skeleton';
 import { BentoKpiTile, CardHeader, StatusPill } from './common/CardKit';
+import { Button } from './common/Button';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 
 interface WeeklyRow {
@@ -504,13 +505,13 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
             right={
               <div className="flex items-center gap-2 flex-wrap">
                 {globalSearchQuery.trim() !== '' && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="link"
+                    size="xs"
                     onClick={() => setGlobalSearchQuery('')}
-                    className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
                   >
                     Reset filter &ldquo;{globalSearchQuery}&rdquo;
-                  </button>
+                  </Button>
                 )}
                 <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                   {globalSearchQuery.trim() !== ''
@@ -634,14 +635,15 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
               </div>
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="md"
+              leftIcon={<SlidersHorizontal className="w-3.5 h-3.5" />}
               onClick={() => setIsEditingApproval((v) => !v)}
-              className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#2c3648] hover:bg-slate-100 dark:hover:bg-[#354053] text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1.5 self-start sm:self-center shrink-0"
+              className="self-start sm:self-center"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>{isEditingApproval ? 'Tutup Pengaturan Pengesahan' : 'Sesuaikan Kop & Penandatangan'}</span>
-            </button>
+            </Button>
           </div>
 
           {isEditingApproval && (
@@ -656,15 +658,15 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                   </p>
                 </div>
                 {canSaveApprovalConfig && (
-                  <button
-                    type="button"
-                    disabled={savingApprovalConfig}
+                  <Button
+                    variant="primary"
+                    size="md"
+                    loading={savingApprovalConfig}
+                    leftIcon={<Save className="w-3.5 h-3.5" />}
                     onClick={handleSaveApprovalConfig}
-                    className="px-3.5 py-2 rounded-full bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 text-white ui-shadow-1 font-bold flex items-center gap-1.5 shrink-0 disabled:opacity-50"
                   >
-                    <Save className="w-3.5 h-3.5" />
                     <span>{savingApprovalConfig ? 'Menyimpan...' : 'Simpan Permanen'}</span>
-                  </button>
+                  </Button>
                 )}
               </div>
 

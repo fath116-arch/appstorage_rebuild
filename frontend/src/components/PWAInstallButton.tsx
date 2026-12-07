@@ -10,9 +10,9 @@ import {
   Smartphone, 
   WifiOff, 
   X, 
-  Share, 
-  CheckCircle2 
+  Share
 } from 'lucide-react';
+import { Button, IconButton } from './common/Button';
 
 export const PWAInstallButton: React.FC = () => {
   const { isInstallable, isInstalled, isIOS, isOnline, install } = usePWAInstall();
@@ -34,25 +34,29 @@ export const PWAInstallButton: React.FC = () => {
 
         {/* PWA Install Button */}
         {isInstallable && (
-          <button
+          <Button
+            variant="primary"
+            size="sm"
             onClick={install}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 ui-shadow-1 transition-all animate-pulse"
+            leftIcon={<Download className="w-3.5 h-3.5" />}
+            className="font-bold animate-pulse"
             title="Pasang FieldOps IT di HP / PC sebagai Aplikasi PWA Native"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>Install App</span>
-          </button>
+            Install App
+          </Button>
         )}
 
         {/* iOS PWA Guide Trigger */}
         {isIOS && !isInstalled && (
-          <button
+          <Button
+            variant="outline"
+            size="xs"
             onClick={() => setShowIOSGuide(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-[#28303f] hover:bg-slate-200 dark:hover:bg-[#323c4e] border border-slate-200/70 dark:border-slate-600/50 ui-shadow-1 transition-colors"
+            leftIcon={<Smartphone className="w-3.5 h-3.5 text-blue-500" />}
+            className="text-xs ui-shadow-1"
           >
-            <Smartphone className="w-3.5 h-3.5 text-blue-500" />
             <span className="hidden sm:inline">Install iOS</span>
-          </button>
+          </Button>
         )}
       </div>
 
@@ -65,12 +69,13 @@ export const PWAInstallButton: React.FC = () => {
                 <Smartphone className="w-4 h-4 text-blue-500" />
                 <span>Pasang di iPhone / iPad</span>
               </h3>
-              <button 
+              <IconButton
+                size="xs"
                 onClick={() => setShowIOSGuide(false)}
-                className="p-1 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#3a465c]"
+                aria-label="Tutup"
               >
                 <X className="w-4 h-4" />
-              </button>
+              </IconButton>
             </div>
 
             <ol className="text-xs text-slate-600 dark:text-slate-300 space-y-2.5 list-decimal list-inside">
@@ -80,12 +85,14 @@ export const PWAInstallButton: React.FC = () => {
               <li>Ketuk <strong>Tambah</strong> di sudut kanan atas.</li>
             </ol>
 
-            <button
+            <Button
+              variant="secondary"
+              fullWidth
               onClick={() => setShowIOSGuide(false)}
-              className="w-full py-2 bg-slate-900 text-white dark:bg-[#3a465c] dark:hover:bg-[#44526b] rounded-full text-xs font-bold ui-shadow-1 transition-colors"
+              className="font-bold"
             >
               Mengerti
-            </button>
+            </Button>
           </div>
         </div>
       )}

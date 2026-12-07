@@ -26,6 +26,7 @@ import { WaConfigTab } from './whatsapp/WaConfigTab';
 import { WaThresholdsTab } from './whatsapp/WaThresholdsTab';
 import { WaLogsTab } from './whatsapp/WaLogsTab';
 import { X, Settings, History, ListFilter, BellRing, Lock } from 'lucide-react';
+import { Button, IconButton } from './common/Button';
 
 interface WhatsAppConfigModalProps {
   isOpen: boolean;
@@ -268,12 +269,13 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
         </div>
 
         {!embedded && (
-          <button
+          <IconButton
+            size="sm"
             onClick={onClose}
-            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-full hover:bg-slate-200 dark:hover:bg-[#3a465c] transition-colors"
+            aria-label="Tutup"
           >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         )}
       </div>
 
@@ -376,13 +378,9 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
       {!embedded && (
         <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-600/50 bg-slate-50 dark:bg-[#2c3648] flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 shrink-0">
           <span>FieldOps IT WhatsApp Alert Integration</span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#3a465c] border border-slate-200 dark:border-slate-600/60 rounded-full hover:bg-slate-100 dark:hover:bg-[#44526b] transition-colors"
-          >
+          <Button variant="secondary" size="sm" onClick={onClose}>
             Tutup
-          </button>
+          </Button>
         </div>
       )}
     </div>

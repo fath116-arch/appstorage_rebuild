@@ -32,6 +32,7 @@ import {
   generateSimplePatternFromSample, 
   validatePatternMatch 
 } from '../utils/snPatternUtils';
+import { Button, IconButton } from './common/Button';
 
 interface SNPatternSettingsModalProps {
   isOpen: boolean;
@@ -248,12 +249,14 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
           </div>
         </div>
         {!embedded && (
-          <button
+          <IconButton
+            size="sm"
             onClick={onClose}
-            className="p-1.5 rounded-full text-slate-300 hover:text-white hover:bg-slate-800 dark:hover:bg-[#3a465c] transition-colors"
+            aria-label="Tutup"
+            className="!text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-white/10"
           >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         )}
       </div>
 
@@ -274,14 +277,16 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
               <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                 <span>Daftar Pola SN Aktif ({patterns.length})</span>
               </span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="xs"
+                loading={loading}
                 onClick={loadPatterns}
-                className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center gap-1 transition-colors"
+                leftIcon={<RefreshCw className="w-3 h-3" />}
+                className="text-[10px]"
               >
-                <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
-                <span>Muat Ulang</span>
-              </button>
+                Muat Ulang
+              </Button>
             </div>
 
             <div className="border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] rounded-[0.75rem] overflow-hidden">
@@ -315,56 +320,54 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                         {pat.contoh_sn}
                       </td>
                       <td className="p-2.5 text-center">
-                        <button
-                          type="button"
+                        <Button
+                          variant={pat.aktif ? 'emerald-soft' : 'secondary'}
+                          size="xs"
                           onClick={() => handleToggleAktif(pat)}
                           disabled={!canManagePatterns}
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
-                            pat.aktif
-                              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60'
-                              : 'bg-slate-100 dark:bg-[#3a465c] text-slate-500 dark:text-slate-300 border border-slate-300 dark:border-slate-600/60'
-                          }`}
+                          className="text-[10px] font-bold"
                         >
                           {pat.aktif ? 'Aktif' : 'Nonaktif'}
-                        </button>
+                        </Button>
                       </td>
                       {canManagePatterns && (
                         <td className="p-2.5 text-right font-sans">
                           <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
+                            <IconButton
+                              size="xs"
                               onClick={() => handleStartEdit(pat)}
-                              className="p-1 text-slate-600 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 rounded hover:bg-slate-100 dark:hover:bg-[#3a465c] transition-colors"
+                              aria-label="Edit Pola"
                               title="Edit Pola"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
-                            </button>
+                            </IconButton>
                             {confirmDeleteId === pat.id ? (
                               <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
+                                <Button
+                                  variant="danger"
+                                  size="xs"
                                   onClick={() => handleDeletePattern(pat.id, pat.nama)}
-                                  className="px-2 py-0.5 text-[10px] font-bold bg-rose-600 text-white rounded hover:bg-rose-700"
                                 >
                                   Hapus
-                                </button>
-                                <button
-                                  type="button"
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="xs"
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="px-1.5 py-0.5 text-[10px] text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                                 >
                                   Batal
-                                </button>
+                                </Button>
                               </div>
                             ) : (
-                              <button
-                                type="button"
+                              <IconButton
+                                variant="danger-soft"
+                                size="xs"
                                 onClick={() => setConfirmDeleteId(pat.id)}
-                                className="p-1 text-rose-500 dark:text-rose-400 hover:text-rose-700 rounded hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                                aria-label="Hapus Pola"
                                 title="Hapus Pola"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              </IconButton>
                             )}
                           </div>
                         </td>
@@ -406,13 +409,9 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   <span>{editingId ? 'Edit Pola SN' : 'Tambah Pola SN Baru'}</span>
                 </span>
                 {editingId && (
-                  <button
-                    type="button"
-                    onClick={resetForm}
-                    className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-                  >
+                  <Button variant="ghost" size="xs" onClick={resetForm}>
                     Batal Edit
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -448,15 +447,15 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                       required
                       className="flex-1 py-1.5 px-4 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono font-bold text-slate-900 dark:text-white"
                     />
-                    <button
-                      type="button"
+                    <Button
+                      variant="emerald"
+                      size="xs"
                       onClick={handleAutoGeneratePattern}
-                      className="px-2.5 py-1.5 text-[10px] font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-full transition-colors ui-shadow-1 shrink-0 flex items-center gap-1"
+                      leftIcon={<Sparkles className="w-3 h-3" />}
                       title="Buat pola otomatis dari contoh SN"
                     >
-                      <Sparkles className="w-3 h-3" />
-                      <span>Buat Pola</span>
-                    </button>
+                      Buat Pola
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -581,20 +580,18 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
 
               {/* Submit Buttons */}
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-600/50">
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="px-3.5 py-1.5 text-slate-600 dark:text-slate-200 bg-slate-200 dark:bg-[#3a465c] hover:bg-slate-300 dark:hover:bg-[#44526b] rounded-full font-semibold transition-colors"
-                >
+                <Button variant="secondary" size="sm" onClick={resetForm}>
                   Reset Formulir
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
-                  className="px-4 py-1.5 text-white bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 dark:hover:bg-emerald-500 rounded-full font-bold ui-shadow-1 flex items-center gap-1.5 transition-colors"
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<Check className="w-3.5 h-3.5" />}
+                  className="font-bold"
                 >
-                  <Check className="w-3.5 h-3.5" />
-                  <span>{editingId ? 'Simpan Perubahan' : 'Tambah Pola Baru'}</span>
-                </button>
+                  {editingId ? 'Simpan Perubahan' : 'Tambah Pola Baru'}
+                </Button>
               </div>
             </form>
           )}
@@ -602,13 +599,9 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
 
       {!embedded && (
         <div className="px-5 py-3 bg-slate-100 dark:bg-[#2c3648] border-t border-slate-200 dark:border-slate-600/50 flex justify-end shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-[#3a465c] hover:bg-slate-50 dark:hover:bg-[#44526b] rounded-full border border-slate-300 dark:border-slate-600/60 transition-colors"
-          >
+          <Button variant="secondary" onClick={onClose}>
             Tutup
-          </button>
+          </Button>
         </div>
       )}
     </div>

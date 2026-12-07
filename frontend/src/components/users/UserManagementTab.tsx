@@ -25,6 +25,7 @@ import {
   parseFeaturePermissions
 } from '../../utils/permissions';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { Button, IconButton } from '../common/Button';
 
 interface UserManagementTabProps {
   currentUserId?: string;
@@ -147,14 +148,14 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
               : 'Admin hanya dapat mengelola akun Admin & Teknisi. Akun Developer dilindungi.'}
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="emerald"
+          size="sm"
+          leftIcon={<UserPlus className="w-3.5 h-3.5" />}
           onClick={onAddUserClick}
-          className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
         >
-          <UserPlus className="w-3.5 h-3.5" />
           <span>+ Tambah Akun</span>
-        </button>
+        </Button>
       </div>
 
       <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] overflow-hidden">
@@ -223,59 +224,57 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
 
                   {/* Developer-only per-account Feature Sliders button for non-developer users */}
                   {isDeveloper && normRole !== 'developer' && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="info-soft"
+                      size="xs"
+                      leftIcon={<Sliders className="w-3 h-3" />}
                       onClick={() => openFeatureModal(u)}
-                      className="px-3 py-1 rounded-full bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white font-semibold text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
                       title="Atur fitur yang dapat diakses akun ini (Developer Only)"
                     >
-                      <Sliders className="w-3 h-3" />
                       <span>Atur Fitur</span>
-                    </button>
+                    </Button>
                   )}
 
                   {canManageTarget && (
                     <>
                       {u.status === 'PENDING_APPROVAL' ? (
-                        <button
-                          type="button"
+                        <Button
+                          variant="emerald"
+                          size="xs"
                           onClick={() => onApprove(u.id, u.username)}
-                          className="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-[11px] cursor-pointer"
                         >
                           Setujui
-                        </button>
+                        </Button>
                       ) : !isSelf && (
-                        <button
-                          type="button"
+                        <Button
+                          variant={u.status === 'ACTIVE' ? 'secondary' : 'emerald-soft'}
+                          size="xs"
                           onClick={() => onToggleStatus(u.id, u.status, u.username)}
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer ${
-                            u.status === 'ACTIVE'
-                              ? 'bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200'
-                              : 'bg-emerald-100 dark:bg-emerald-950 hover:bg-emerald-200 text-emerald-800 dark:text-emerald-300'
-                          }`}
                         >
                           {u.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan'}
-                        </button>
+                        </Button>
                       )}
 
-                      <button
-                        type="button"
+                      <IconButton
+                        variant="amber-soft"
+                        size="xs"
                         onClick={() => onResetPassword(u.id, u.username)}
-                        className="p-1.5 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/50 rounded-full transition-colors cursor-pointer"
                         title="Reset Kata Sandi"
+                        aria-label="Reset Kata Sandi"
                       >
                         <KeyRound className="w-3.5 h-3.5" />
-                      </button>
+                      </IconButton>
 
                       {!isSelf && (
-                        <button
-                          type="button"
+                        <IconButton
+                          variant="danger-soft"
+                          size="xs"
                           onClick={() => onDeleteUser(u.id, u.username)}
-                          className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-full transition-colors cursor-pointer"
                           title="Hapus Akun"
+                          aria-label="Hapus Akun"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        </IconButton>
                       )}
                     </>
                   )}
@@ -305,13 +304,14 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
+              <IconButton
+                variant="ghost"
+                size="sm"
                 onClick={closeFeatureModal}
-                className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800"
+                aria-label="Tutup"
               >
                 <X className="w-5 h-5" />
-              </button>
+              </IconButton>
             </div>
 
             {modalError && (
@@ -369,34 +369,34 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
 
             {/* Footer */}
             <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-600/40 bg-slate-50 dark:bg-[#2c3648]/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="md"
                 onClick={handleResetToRoleDefaults}
                 disabled={isSavingFeatures}
-                className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#3a465c] hover:bg-slate-100 dark:hover:bg-[#445169] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
               >
-                <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset ke Bawaan Peran</span>
-              </button>
+              </Button>
 
               <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="md"
                   onClick={closeFeatureModal}
                   disabled={isSavingFeatures}
-                  className="px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-100 dark:hover:bg-[#3a465c] cursor-pointer"
                 >
                   Batal
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="emerald"
+                  size="md"
                   onClick={handleSaveFeatures}
-                  disabled={isSavingFeatures}
-                  className="px-4 py-2 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer ui-shadow-1"
+                  loading={isSavingFeatures}
+                  leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{isSavingFeatures ? 'Menyimpan...' : 'Simpan Pengaturan Fitur'}</span>
-                </button>
+                </Button>
               </div>
             </div>
           </div>

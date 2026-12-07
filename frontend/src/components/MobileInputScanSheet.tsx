@@ -19,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { isFeatureEnabled } from '../utils/permissions';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
+import { Button, IconButton } from './common/Button';
 
 interface MobileInputScanSheetProps {
   isOpen: boolean;
@@ -171,14 +172,13 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
               Catat mutasi barang atau pindai barcode SN &amp; Box
             </p>
           </div>
-          <button
-            type="button"
+          <IconButton
             onClick={onClose}
             aria-label="Tutup panel input"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#3a465c] transition-colors shrink-0"
+            className="min-w-[44px] min-h-[44px] shrink-0"
           >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Body */}
@@ -260,18 +260,15 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
             {scanPanelOpen && (
               <div className="px-3.5 pb-3.5 pt-2 border-t border-slate-200 dark:border-slate-600/50 space-y-3">
                 <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant={isCameraActive ? 'danger' : 'primary'}
+                    size="md"
                     onClick={() => (isCameraActive ? stopCamera() : void startCamera())}
-                    className={`min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors ui-shadow-1 ${
-                      isCameraActive
-                        ? 'bg-rose-600 text-white border-rose-600'
-                        : 'bg-slate-900 dark:bg-emerald-600 text-white border-slate-900 dark:border-emerald-600'
-                    }`}
+                    leftIcon={<Camera className="w-4 h-4" />}
+                    className="min-h-[44px]"
                   >
-                    <Camera className="w-4 h-4" />
-                    <span>{isCameraActive ? 'Matikan Kamera' : 'Buka Kamera'}</span>
-                  </button>
+                    {isCameraActive ? 'Matikan Kamera' : 'Buka Kamera'}
+                  </Button>
 
                   <label className="min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-300 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] text-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-100 dark:hover:bg-[#44526b] transition-colors">
                     <Upload className="w-4 h-4" />

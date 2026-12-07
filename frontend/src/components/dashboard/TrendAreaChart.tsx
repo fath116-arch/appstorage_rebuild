@@ -16,6 +16,7 @@ import {
 import { Activity, ArrowRight } from 'lucide-react';
 import { formatWibDate } from '../../utils/timezone';
 import { CardHeader, StatusPill } from '../common/CardKit';
+import { Button } from '../common/Button';
 
 interface TrendAreaChartProps {
   trendData: Array<{
@@ -173,13 +174,14 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
           <Activity className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
           <span>Aktivitas terekam dari tiket Jira, Zendesk, dan form manual lapangan.</span>
         </span>
-        <button
+        <Button
+          variant="contrast"
+          size="sm"
           onClick={onViewDetails}
-          className="px-3.5 py-1.5 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 hover:opacity-90 font-semibold flex items-center gap-1.5 transition-opacity ui-shadow-1"
+          rightIcon={<ArrowRight className="w-3 h-3" />}
         >
-          <span>Lihat Detail Mutasi</span>
-          <ArrowRight className="w-3 h-3" />
-        </button>
+          Lihat Detail Mutasi
+        </Button>
       </div>
     </div>
   );

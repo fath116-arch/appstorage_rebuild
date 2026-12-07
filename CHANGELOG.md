@@ -4,6 +4,14 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage2] - Migrasi Menyeluruh Komponen Bersama `Button` & `IconButton` (Tahap 2) - 2026-12-07
+- **Perluasan Varian & Token `Button` / `IconButton` (`frontend/src/components/common/Button.tsx`, `frontend/src/index.css`)**:
+  - Menambahkan varian semantik & kontras pada `Button`: `emerald-soft`, `amber`, `amber-soft`, `info`, `info-soft`, dan `contrast`, serta pada `IconButton`: `emerald-soft`, `amber-soft`, dan `info-soft` dengan kontrol border halus bebas hex hardcoded di tema gelap.
+  - Menambahkan token CSS semantik `--color-warning-hover`, `--color-warning-border`, serta `--color-info-bg/fg/hover/border` pada mode terang dan gelap *Slate Charcoal* (`frontend/src/index.css`).
+- **Migrasi 47 Berkas Fitur Lanjutan (`frontend/src/components/**`, `App.tsx`)**:
+  - Memigrasikan seluruh tombol aksi, tombol modal/batal/simpan, dan tombol ikon di layar utama, navbar, laporan, checklist tas, manajemen user, konfigurasi WhatsApp, integrasi tiket, form stok masuk/keluar, manajemen roll kabel, serta seluruh layar/tab katalog (`CatalogV2Manager.tsx`, `CatalogManageTab.tsx`, `CatalogBrowseCategoriesTab.tsx`, `ProductStockDetailScreen.tsx`, `CatalogBoxesTab.tsx`, `CatalogDisplayControls.tsx`, `CatalogImportModal.tsx`) ke `Button` dan `IconButton`.
+  - Pengecualian disengaja dipertahankan pada kontrol non-tombol aksi standar: tab segmen pill (`SlidingTabs`, filter pill inline), kartu opsi/metrik/mode besar, selector baris daftar roll kiri, mikro-chip sugesti teks, tombol tengah navigasi bawah mobile (`MobileBottomNav.tsx`), dan tautan `<a>` eksternal.
+
 ## 🛠️ [v1.4.1-ui-stage1] - Komponen Bersama `Button` & `IconButton` (Tahap 1) - 2026-12-06
 - **Komponen Bersama `Button` & `IconButton` (`frontend/src/components/common/Button.tsx`)**:
   - Menyatukan komponen tombol kapsul (`rounded-full`) dengan varian `primary` (`bg-slate-900 dark:bg-emerald-600`), `emerald` (`bg-emerald-600`), `secondary`, `outline`, `ghost`, `link`, `danger`, dan `danger-soft`, ukuran (`xs`/`sm`/`md`/`lg`), `leftIcon`, `rightIcon`, `fullWidth`, status `loading` dengan spinner kecil `animate-spin` + `disabled` otomatis, serta `IconButton` dengan prop wajib `aria-label`.

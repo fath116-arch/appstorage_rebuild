@@ -5,6 +5,7 @@
 import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { WaLogItem } from '../../services/whatsappService';
+import { Button } from '../common/Button';
 
 interface WaLogsTabProps {
   logs: WaLogItem[];
@@ -23,13 +24,14 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
             Catatan pengiriman riil via Fonnte Gateway beserta pemicu dan status pengiriman.
           </p>
         </div>
-        <button
+        <Button
+          variant="secondary"
+          size="sm"
+          leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
           onClick={onRefreshLogs}
-          className="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-200 bg-slate-100 dark:bg-[#2c3648] hover:bg-slate-200 dark:hover:bg-[#354053] rounded-full flex items-center gap-1"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
           <span>Segarkan Log</span>
-        </button>
+        </Button>
       </div>
 
       <div className="border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] overflow-hidden">

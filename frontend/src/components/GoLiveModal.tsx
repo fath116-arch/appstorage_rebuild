@@ -39,6 +39,7 @@ interface GoLiveModalProps {
 }
 
 import { useAuth } from '../context/AuthContext';
+import { Button, IconButton } from './common/Button';
 
 export const GoLiveModal: React.FC<GoLiveModalProps> = ({
   isOpen,
@@ -99,12 +100,14 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <IconButton
+            size="sm"
             onClick={onClose}
-            className="p-1.5 text-slate-300 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+            aria-label="Tutup"
+            className="!text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-white/10"
           >
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Tab switcher inside modal */}
@@ -186,28 +189,32 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
 
               {/* Step 1 */}
               <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] hover:border-slate-300 dark:hover:border-slate-500 transition-all flex items-start gap-3">
-                <button
+                <IconButton
+                  size="xs"
                   onClick={() => toggleStep('step-1')}
-                  className="mt-0.5 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                  aria-label="Tandai langkah 1 selesai"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
                 >
                   {completedSteps['step-1'] ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
-                </button>
+                </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <h3 className="font-bold text-slate-900 dark:text-white text-xs">
                       1. Uji UI Smartphone & Navigasi Menu Dropdown Compact
                     </h3>
-                    <button
+                    <Button
+                      variant="link"
+                      size="xs"
                       onClick={() => { onClose(); onNavigateTab('catalog'); }}
-                      className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold text-[11px] flex items-center gap-1"
+                      rightIcon={<ChevronRight className="w-3 h-3" />}
+                      className="!text-blue-600 dark:!text-blue-400"
                     >
-                      <span>Uji Katalog HP</span>
-                      <ChevronRight className="w-3 h-3" />
-                    </button>
+                      Uji Katalog HP
+                    </Button>
                   </div>
                   <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
                     Pastikan navigasi dropdown di header seluler & menu drawer slide-over berjalan responsif pada layar smartphone (320px–480px).
@@ -217,28 +224,31 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
 
               {/* Step 2 */}
               <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] hover:border-slate-300 dark:hover:border-slate-500 transition-all flex items-start gap-3">
-                <button
+                <IconButton
+                  size="xs"
                   onClick={() => toggleStep('step-2')}
-                  className="mt-0.5 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                  aria-label="Tandai langkah 2 selesai"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
                 >
                   {completedSteps['step-2'] ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
-                </button>
+                </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <h3 className="font-bold text-slate-900 dark:text-white text-xs">
                       2. Uji Ekspor Data Katalog & Laporan ke Format Excel (.xlsx)
                     </h3>
-                    <button
+                    <Button
+                      variant="link"
+                      size="xs"
                       onClick={() => { onClose(); onNavigateTab('reports-activity'); }}
-                      className="text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 font-semibold text-[11px] flex items-center gap-1"
+                      rightIcon={<ChevronRight className="w-3 h-3" />}
                     >
-                      <span>Uji Ekspor Excel</span>
-                      <ChevronRight className="w-3 h-3" />
-                    </button>
+                      Uji Ekspor Excel
+                    </Button>
                   </div>
                   <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
                     Unduh file Excel <code>.xlsx</code> untuk katalog dan laporan mingguan. Verifikasi header berwarna, autowidth, dan formula total nilai aset.
@@ -248,16 +258,18 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
 
               {/* Step 3 */}
               <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] hover:border-slate-300 dark:hover:border-slate-500 transition-all flex items-start gap-3">
-                <button
+                <IconButton
+                  size="xs"
                   onClick={() => toggleStep('step-3')}
-                  className="mt-0.5 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                  aria-label="Tandai langkah 3 selesai"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
                 >
                   {completedSteps['step-3'] ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
-                </button>
+                </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <h3 className="font-bold text-slate-900 dark:text-white text-xs">
@@ -275,28 +287,32 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
 
               {/* Step 4 */}
               <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] hover:border-slate-300 dark:hover:border-slate-500 transition-all flex items-start gap-3">
-                <button
+                <IconButton
+                  size="xs"
                   onClick={() => toggleStep('step-4')}
-                  className="mt-0.5 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                  aria-label="Tandai langkah 4 selesai"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
                 >
                   {completedSteps['step-4'] ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
-                </button>
+                </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <h3 className="font-bold text-slate-900 dark:text-white text-xs">
                       4. Uji Pengambilan Data Barang Lapangan via Barcode HP
                     </h3>
-                    <button
+                    <Button
+                      variant="link"
+                      size="xs"
                       onClick={() => { onClose(); onNavigateTab('catalog'); }}
-                      className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold text-[11px] flex items-center gap-1"
+                      rightIcon={<ChevronRight className="w-3 h-3" />}
+                      className="!text-blue-600 dark:!text-blue-400"
                     >
-                      <span>Uji Ambil Barang</span>
-                      <ChevronRight className="w-3 h-3" />
-                    </button>
+                      Uji Ambil Barang
+                    </Button>
                   </div>
                   <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
                     Uji pemakaian barang langsung dari smartphone dengan scanning barcode 899.. untuk tiket insiden lapangan.
@@ -306,28 +322,32 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
 
               {/* Step 5 */}
               <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] hover:border-slate-300 dark:hover:border-slate-500 transition-all flex items-start gap-3">
-                <button
+                <IconButton
+                  size="xs"
                   onClick={() => toggleStep('step-5')}
-                  className="mt-0.5 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                  aria-label="Tandai langkah 5 selesai"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
                 >
                   {completedSteps['step-5'] ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
-                </button>
+                </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <h3 className="font-bold text-slate-900 dark:text-white text-xs">
                       5. Uji Sambung Cloudflare Tunnel Remote (`cloudflared`)
                     </h3>
-                    <button
+                    <Button
+                      variant="link"
+                      size="xs"
                       onClick={() => setActiveTabSection('cloudflare')}
-                      className="text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-300 font-semibold text-[11px] flex items-center gap-1"
+                      rightIcon={<ChevronRight className="w-3 h-3" />}
+                      className="!text-teal-700 dark:!text-teal-400"
                     >
-                      <span>Panduan Tunnel</span>
-                      <ChevronRight className="w-3 h-3" />
-                    </button>
+                      Panduan Tunnel
+                    </Button>
                   </div>
                   <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
                     Verifikasi rute tunnel HTTPS aman dari Cloudflare menuju <code>http://localhost:3000</code> agar aplikasi dapat diakses teknisi di luar kantor.
@@ -337,28 +357,32 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
 
               {/* Step 6 */}
               <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] hover:border-slate-300 dark:hover:border-slate-500 transition-all flex items-start gap-3">
-                <button
+                <IconButton
+                  size="xs"
                   onClick={() => toggleStep('step-6')}
-                  className="mt-0.5 text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                  aria-label="Tandai langkah 6 selesai"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
                 >
                   {completedSteps['step-6'] ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
-                </button>
+                </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <h3 className="font-bold text-slate-900 dark:text-white text-xs">
                       6. Uji Integrasi Tiket Jira / Webhook Auto-Deduct
                     </h3>
-                    <button
+                    <Button
+                      variant="link"
+                      size="xs"
                       onClick={() => { onClose(); onNavigateTab('settings'); }}
-                      className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold text-[11px] flex items-center gap-1"
+                      rightIcon={<ChevronRight className="w-3 h-3" />}
+                      className="!text-blue-600 dark:!text-blue-400"
                     >
-                      <span>Uji Webhook</span>
-                      <ChevronRight className="w-3 h-3" />
-                    </button>
+                      Uji Webhook
+                    </Button>
                   </div>
                   <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
                     Verifikasi pengurangan stok otomatis saat tiket diselesaikan melalui API Key yang terenkripsi.
@@ -603,12 +627,9 @@ npm run build
           <span className="text-slate-500 dark:text-slate-400 text-xs">
             Versi Rilis Saat Ini: <strong className="text-slate-900 dark:text-white font-mono">v{APP_VERSION} (Security Remediation & Hardening Release)</strong>
           </span>
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 dark:bg-[#3a465c] dark:hover:bg-[#44526b] rounded-full ui-shadow-1 transition-colors"
-          >
-            Tutup & Lanjutkan Pengujian
-          </button>
+          <Button variant="secondary" onClick={onClose}>
+            Tutup &amp; Lanjutkan Pengujian
+          </Button>
         </div>
       </div>
     </div>
