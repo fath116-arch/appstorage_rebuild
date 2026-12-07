@@ -878,7 +878,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                 <div className="flex justify-end gap-2 pt-1">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={() => setMovingTarget(null)}
                   >
@@ -1007,7 +1007,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                 <div className="flex justify-end gap-2 pt-1">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={() => setEditingConditionItem(null)}
                   >

@@ -171,7 +171,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             <div className="flex justify-end gap-2 pt-1">
               <Button
                 type="button"
-                variant="ghost"
+                variant="secondary"
                 size="sm"
                 onClick={() => setIsAdding(false)}
               >

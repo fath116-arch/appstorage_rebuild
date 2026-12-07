@@ -4,6 +4,11 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage2b] - Penyelarasan & Migrasi `Button` Batch 2B (`stock/`, `reports/`) - 2026-12-07
+- **Konsistensi Tombol Footer Modal & Penyelarasan Batch 2B**:
+  - Menyeragamkan seluruh tombol `Batal` pada footer form/sub-modal ke `variant="secondary"` di `BoxManagerModal.tsx` dan `BoxContentModal.tsx`, dengan mempertahankan seluruh handler mutasi stok, urutan pemanggilan, dan guard `submitting` / `movingSubmitting` (prop `loading` pada `Button` otomatis menonaktifkan tombol saat proses berlangsung).
+  - Total cakupan Batch 2B (`stock/`, `reports/`): 34 tombol `Button`/`IconButton` di 4 berkas (`BoxManagerModal.tsx`, `BoxContentModal.tsx`, `StockInputModal.tsx`, `PrintReportModal.tsx`) + `TransactionAttributionFields.tsx` tanpa tombol; sengaja melewati 4 tombol segmen mode input (`StockInputModal.tsx:514-561`) dan 1 badge kondisi mini (`BoxContentModal.tsx:648-655`).
+
 ## 🛠️ [v1.4.1-ui-stage2a] - Penyelarasan & Migrasi `Button` Batch 2A (`users/`, `whatsapp/`, `settings/`) - 2026-12-07
 - **Varian `warning` (`Button.tsx`) & Penyelarasan Batch 2A**:
   - Menambahkan varian `warning` (`bg-amber-600 text-white`) pada `frontend/src/components/common/Button.tsx` dan menerapkannya pada tombol toggle `DEMO_MODE` di `SystemCheckPanel.tsx`.
