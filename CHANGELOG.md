@@ -4,6 +4,12 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage2c1] - Penyelarasan & Migrasi `Button` Batch 2C-1 (`CatalogBoxesTab`, `CatalogBrowseCategoriesTab`, `CatalogImportModal`, `CableRollsModal`) - 2026-12-07
+- **Penyelarasan Tombol `cyan-600` (`CableRollsModal.tsx`) & Verifikasi Batch 2C-1**:
+  - Memetakan tombol CTA `Sesuaikan N Roll` dan submit `Simpan Penyesuaian (N Roll)` di `CableRollsModal.tsx` dari varian `info` (`bg-cyan-600`) ke `variant="primary"` (`bg-slate-900 dark:bg-emerald-600`), serta tombol baris `Koreksi` dari `variant="info-soft"` ke `variant="secondary"`, sambil mempertahankan penuh alur koreksi multi-roll, guard `submittingAdjust`, validasi alasan, dan konfirmasi kata `"approve"`.
+  - Memastikan handler atomik dan guard `loading`/`disabled` pada `CatalogImportModal.tsx` (`handlePreview` dan `handleCommit`) tetap utuh, serta seluruh `IconButton` di keempat berkas memiliki `aria-label`.
+  - Total cakupan Batch 2C-1: 42 tombol `Button`/`IconButton` di 4 berkas (`CatalogBoxesTab.tsx` 9, `CatalogBrowseCategoriesTab.tsx` 17, `CatalogImportModal.tsx` 6, `CableRollsModal.tsx` 10); sengaja melewati 3 kartu metrik kondisi (`CatalogBrowseCategoriesTab.tsx:655-685`), 2 segmen tab sumber impor (`CatalogImportModal.tsx:247-278`), dan baris pemilih roll kiri (`CableRollsModal.tsx:697-725`).
+
 ## 🛠️ [v1.4.1-ui-stage2b] - Penyelarasan & Migrasi `Button` Batch 2B (`stock/`, `reports/`) - 2026-12-07
 - **Konsistensi Tombol Footer Modal & Penyelarasan Batch 2B**:
   - Menyeragamkan seluruh tombol `Batal` pada footer form/sub-modal ke `variant="secondary"` di `BoxManagerModal.tsx` dan `BoxContentModal.tsx`, dengan mempertahankan seluruh handler mutasi stok, urutan pemanggilan, dan guard `submitting` / `movingSubmitting` (prop `loading` pada `Button` otomatis menonaktifkan tombol saat proses berlangsung).

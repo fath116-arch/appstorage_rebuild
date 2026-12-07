@@ -570,7 +570,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                                   {canManage && (
                                     <Button
                                       type="button"
-                                      variant="info-soft"
+                                      variant="secondary"
                                       size="xs"
                                       onClick={() => openQuickAdjustForRoll(roll)}
                                     >
@@ -594,7 +594,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                     </span>
                     <Button
                       type="button"
-                      variant="info"
+                      variant="primary"
                       size="sm"
                       onClick={() => setActiveTab('adjust')}
                       rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
@@ -847,7 +847,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                         </Button>
                         <Button
                           type="submit"
-                          variant="info"
+                          variant="primary"
                           size="md"
                           loading={submittingAdjust}
                           disabled={adjustmentPreview.items.length === 0}
