@@ -4,6 +4,13 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage1] - Komponen Bersama `Button` & `IconButton` (Tahap 1) - 2026-12-06
+- **Komponen Bersama `Button` & `IconButton` (`frontend/src/components/common/Button.tsx`)**:
+  - Menyatukan komponen tombol kapsul (`rounded-full`) dengan varian `primary` (`bg-slate-900 dark:bg-emerald-600`), `emerald` (`bg-emerald-600`), `secondary`, `outline`, `ghost`, `link`, `danger`, dan `danger-soft`, ukuran (`xs`/`sm`/`md`/`lg`), `leftIcon`, `rightIcon`, `fullWidth`, status `loading` dengan spinner kecil `animate-spin` + `disabled` otomatis, serta `IconButton` dengan prop wajib `aria-label`.
+  - Efek hover dikunci khusus perangkat penunjuk mouse (`@media (hover: hover) and (pointer: fine)`), mematuhi aturan *zero-pill border* di tema gelap, dan membaca token CSS baru pada `frontend/src/index.css` (`--color-btn-secondary-bg/hover/fg`, `--color-btn-outline-bg/hover`, `--color-btn-ghost-hover`, `--color-success-hover/border`, `--color-danger-hover/border`).
+- **Migrasi Sampel Tahap 1 (`LoginScreen.tsx`, `DownloadModal.tsx`, `TrashModal.tsx`)**:
+  - Memigrasikan seluruh tombol pada ketiga berkas contoh ke `Button` dan `IconButton` tanpa mengubah perilaku fungsional aplikasi.
+
 ## 🚀 [v1.4.1] - Restyle UI Bento & Mobile Floating Notch, Concentric Corners & Isolasi Splash 1,3 Detik, Sliding Tabs & View Transitions, Tema Gelap Slate Charcoal + Layered Shadow WCAG AA, Validasi Formulir Global, & Navigasi `Home` - 2026-12-05
 Rilis pemeliharaan & penyempurnaan antarmuka **v1.4.1** yang mengonsolidasikan 5 commit pasca-`v1.4.0` (`867f63c`, `7d1ee38`, `c681ded`, `fafcf05`, `a49dc66`) serta menyelaraskan versi seluruh paket, API `/api/health`, cadangan JSON, dan dokumentasi:
 - **1. Restyle UI Kartu Bento & Navigasi Bawah Mobile *Floating Notch* (`867f63c`)**:

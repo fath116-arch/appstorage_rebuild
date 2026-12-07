@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { Lock, User, AlertCircle, ArrowRight, CheckCircle2, KeyRound, Mail, ArrowLeft } from 'lucide-react';
 import { shakeFormInvalidFields, triggerFieldShake } from '../utils/formValidation';
+import { Button } from './common/Button';
 
 interface LoginScreenProps {
   onLoginSuccess?: () => void;
@@ -139,18 +140,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
               <KeyRound className="w-4 h-4 text-amber-500" />
               <span>Reset / Pemulihan Kata Sandi</span>
             </div>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="xs"
+              leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
               onClick={() => {
                 setMode('login');
                 setErrorMsg('');
                 setSuccessMsg('');
               }}
-              className="text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1 font-medium cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Kembali</span>
-            </button>
+              Kembali
+            </Button>
           </div>
         )}
 
@@ -214,17 +216,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                 {mode === 'forgot' ? 'Kata Sandi Baru' : 'Kata Sandi'}
               </label>
               {mode === 'login' && (
-                <button
+                <Button
                   type="button"
+                  variant="link"
+                  size="xs"
                   onClick={() => {
                     setMode('forgot');
                     setErrorMsg('');
                     setSuccessMsg('');
                   }}
-                  className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer font-medium"
                 >
                   Lupa Kata Sandi?
-                </button>
+                </Button>
               )}
             </div>
             <div className="relative">
@@ -261,25 +264,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             </div>
           )}
 
-          <button
+          <Button
             type="submit"
-            disabled={isLoading}
-            className="w-full py-3 px-4 rounded-full ui-shadow-1 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer mt-3"
+            variant="emerald"
+            size="lg"
+            fullWidth
+            loading={isLoading}
+            leftIcon={mode === 'forgot' ? <KeyRound className="w-4 h-4" /> : undefined}
+            rightIcon={mode === 'login' ? <ArrowRight className="w-4 h-4" /> : undefined}
+            className="mt-3"
           >
-            {isLoading ? (
-              <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-            ) : mode === 'login' ? (
-              <>
-                <span>Masuk ke Sistem</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            ) : (
-              <>
-                <KeyRound className="w-4 h-4" />
-                <span>Simpan Kata Sandi Baru</span>
-              </>
-            )}
-          </button>
+            {mode === 'login' ? 'Masuk ke Sistem' : 'Simpan Kata Sandi Baru'}
+          </Button>
         </form>
 
         {/* Footer Security Notice */}

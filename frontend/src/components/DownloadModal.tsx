@@ -24,6 +24,7 @@ interface DownloadModalProps {
 }
 
 import { useAuth } from '../context/AuthContext';
+import { Button, IconButton } from './common/Button';
 
 export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose }) => {
   const { user } = useAuth();
@@ -84,12 +85,9 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-[#3a465c] rounded-full transition-colors"
-          >
+          <IconButton aria-label="Tutup" variant="ghost" size="sm" onClick={onClose}>
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Content */}
@@ -116,14 +114,15 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                 fieldops-it-inventory.zip
               </span>
-              <button
+              <Button
+                variant="primary"
+                size="md"
+                loading={isZipping}
+                leftIcon={<Download className="w-3.5 h-3.5" />}
                 onClick={handleDownloadZip}
-                disabled={isZipping}
-                className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 dark:bg-[#3a465c] hover:bg-slate-800 dark:hover:bg-[#44526b] disabled:bg-slate-400 rounded-full transition-colors flex items-center gap-1.5 ui-shadow-1"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>{isZipping ? 'Membundel...' : 'Unduh Kode Sumber (.ZIP)'}</span>
-              </button>
+                {isZipping ? 'Membundel...' : 'Unduh Kode Sumber (.ZIP)'}
+              </Button>
             </div>
           </div>
 
@@ -149,13 +148,14 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
               <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                 data-cadangan.json
               </span>
-              <button
+              <Button
+                variant="outline"
+                size="md"
+                leftIcon={<Download className="w-3.5 h-3.5" />}
                 onClick={handleDownloadBackup}
-                className="px-4 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-700/60 rounded-full transition-colors flex items-center gap-1.5"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Unduh Cadangan Data (.JSON)</span>
-              </button>
+                Unduh Cadangan Data (.JSON)
+              </Button>
             </div>
           </div>
 
@@ -182,7 +182,10 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
               <span className="text-[11px] font-mono text-blue-600 dark:text-blue-400">
                 /api/backup/download
               </span>
-              <button
+              <Button
+                variant="secondary"
+                size="md"
+                leftIcon={<Download className="w-3.5 h-3.5" />}
                 onClick={async () => {
                   try {
                     showToast('Mengunduh cadangan dari server...', 'info');
@@ -192,11 +195,9 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
                     showToast('Cadangan dari server belum terunduh. Coba lagi.', 'error');
                   }
                 }}
-                className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-full transition-colors flex items-center gap-1.5 ui-shadow-1"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Unduh Cadangan Server (.JSON)</span>
-              </button>
+                Unduh Cadangan Server (.JSON)
+              </Button>
             </div>
           </div>
 
@@ -221,12 +222,9 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
 
         {/* Footer */}
         <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-600/50 bg-slate-50 dark:bg-[#2c3648] flex items-center justify-end">
-          <button
-            onClick={onClose}
-            className="px-4 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-200 dark:bg-[#3a465c] hover:bg-slate-300 dark:hover:bg-[#44526b] rounded-full transition-colors"
-          >
+          <Button variant="secondary" size="sm" onClick={onClose}>
             Tutup
-          </button>
+          </Button>
         </div>
       </div>
     </div>

@@ -62,10 +62,22 @@
   /* Semantic State Tokens */
   --color-success-bg: #f1f7f4;
   --color-success-fg: #286049;
+  --color-success-hover: #dcebe3;
+  --color-success-border: #bad7c8;
   --color-warning-bg: #fffbeb;
   --color-warning-fg: #a14d08;
   --color-danger-bg: #fef2f2;
   --color-danger-fg: #b91c1c;
+  --color-danger-hover: #fee2e2;
+  --color-danger-border: #fecaca;
+
+  /* Button Surface Tokens */
+  --color-btn-secondary-bg: #e2e8f0;
+  --color-btn-secondary-hover: #cbd5e1;
+  --color-btn-secondary-fg: #1e293b;
+  --color-btn-outline-bg: #ffffff;
+  --color-btn-outline-hover: #f1f5f9;
+  --color-btn-ghost-hover: #f1f5f9;
 
   /* Scrollbar Track & Thumb */
   --color-scrollbar-track: #f1f5f9;
@@ -165,10 +177,22 @@
   /* Semantic State Tokens */
   --color-success-bg: rgba(51, 121, 92, 0.26);
   --color-success-fg: #93c3ab;
+  --color-success-hover: rgba(51, 121, 92, 0.38);
+  --color-success-border: rgba(131, 193, 164, 0.30);
   --color-warning-bg: rgba(161, 98, 7, 0.24);
   --color-warning-fg: #ebd08b;
   --color-danger-bg: rgba(159, 18, 57, 0.24);
   --color-danger-fg: #f3aeb7;
+  --color-danger-hover: rgba(159, 18, 57, 0.36);
+  --color-danger-border: rgba(242, 156, 167, 0.30);
+
+  /* Button Surface Tokens (Slate Charcoal Layer 4+, tanpa border putih) */
+  --color-btn-secondary-bg: #3a465c;
+  --color-btn-secondary-hover: #44526b;
+  --color-btn-secondary-fg: #e4e9f0;
+  --color-btn-outline-bg: rgba(40, 48, 63, 0.55);
+  --color-btn-outline-hover: #323c4e;
+  --color-btn-ghost-hover: #3a465c;
 
   /* Scrollbar Track & Thumb */
   --color-scrollbar-track: #1d232e;

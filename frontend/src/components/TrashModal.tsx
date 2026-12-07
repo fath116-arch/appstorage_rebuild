@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { Trash2, X, Search, AlertTriangle, PackageOpen, Clock } from 'lucide-react';
 import { formatWibDateTime } from '../utils/timezone';
 import { isAdminOrDev } from '../utils/permissions';
+import { Button, IconButton } from './common/Button';
 
 interface TrashModalProps {
   isOpen: boolean;
@@ -87,12 +88,9 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-full hover:bg-slate-200/70 dark:hover:bg-[#3a465c] transition-colors"
-          >
+          <IconButton aria-label="Tutup" variant="ghost" size="sm" onClick={onClose}>
             <X className="w-5 h-5" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Toolbar */}
@@ -108,14 +106,14 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
             />
           </div>
           {canPurge && (
-            <button
-              type="button"
-              disabled={purging}
+            <Button
+              variant="danger-soft"
+              size="md"
+              loading={purging}
               onClick={handlePurge}
-              className="px-3 py-2 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-700/50 hover:bg-rose-100 dark:hover:bg-rose-900/60 disabled:opacity-50 transition-colors"
             >
               {purging ? 'Membersihkan...' : 'Bersihkan Entri Kedaluwarsa'}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -183,13 +181,9 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
             <AlertTriangle className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
             Pemulihan arsip snapshot permanen dijalankan oleh administrator via skrip retensi server.
           </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-full bg-slate-200 dark:bg-[#3a465c] hover:bg-slate-300 dark:hover:bg-[#44526b] font-medium text-xs text-slate-800 dark:text-slate-200 transition-colors"
-          >
+          <Button variant="secondary" size="sm" onClick={onClose}>
             Tutup
-          </button>
+          </Button>
         </div>
       </div>
     </div>
