@@ -86,7 +86,7 @@ export const PWAInstallButton: React.FC = () => {
             </ol>
 
             <Button
-              variant="secondary"
+              variant="primary"
               fullWidth
               onClick={() => setShowIOSGuide(false)}
               className="font-bold"

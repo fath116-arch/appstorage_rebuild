@@ -78,6 +78,7 @@ export const PrintDocumentModal: React.FC<PrintDocumentModalProps> = ({
               size="sm"
               onClick={handlePrint}
               leftIcon={<Printer className="w-3.5 h-3.5" />}
+              className="no-print"
             >
               Cetak Sekarang
             </Button>
@@ -85,6 +86,7 @@ export const PrintDocumentModal: React.FC<PrintDocumentModalProps> = ({
               size="xs"
               onClick={onClose}
               aria-label="Tutup"
+              className="no-print"
             >
               <X className="w-4 h-4" />
             </IconButton>

@@ -4,6 +4,20 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage2d2] - Penyelarasan & Migrasi `Button` Batch 2D-2 (`StockInOutModal`, `UserRoleSwitcher`, `SettingsHub`, `TransactionHistory`, `ReportsAndActivityView`, `WeeklyReport`) - 2026-12-08
+- **Penyelarasan Varian, Konfirmasi Destruktif, & Kelas Cetak Batch 2D-2**:
+  - Memetakan tombol `+ Keranjang` (mode Tanpa SN / sebelumnya `sky-600` / `info`) di `StockInOutModal.tsx:793` ke `variant="primary"`, serta mempertahankan penuh seluruh *handler* Barang Keluar (Keranjang Keluar, Meter FIFO, Keluar Roll Utuh), perhitungan stok, dan guard `submitting`/`disabled`.
+  - Memperkuat tombol konfirmasi akhir hapus akun di `UserRoleSwitcher.tsx:222` memakai `variant={pendingAction.type === 'delete' ? 'danger' : 'primary'}` dan menyeragamkan tombol `Batal` di `UserRoleSwitcher.tsx:229` serta `TransactionHistory.tsx:633` ke `variant="secondary"`.
+  - Menambahkan kelas `no-print` secara eksplisit pada 3 tombol kontrol `Button` di `WeeklyReport.tsx` (`:508, :638, :662`) sambil mempertahankan isolasi cetak A4 dan alur validasi koreksi audit `minLength={5}` di `TransactionHistory.tsx`.
+  - Total cakupan Batch 2D-2: 38 komponen `Button`/`IconButton` (32 `Button`, 6 `IconButton` seluruhnya ber-`aria-label`) di 6 berkas, dengan sengaja melewati 16 tab/segmen (`SlidingTab`, `HeroTab`, `HeroSegmentedButton`) dan kartu `<button>` di `SettingsHub.tsx` (`:374, :417`).
+
+## 🛠️ [v1.4.1-ui-stage2d1] - Penyelarasan & Migrasi `Button` Batch 2D-1 (`DataRestoreModal`, `GoLiveModal`, `MobileAccessModal`, `BatchLabelPrintModal`, `SecurityReportModal`, `PrintDocumentModal`, `SNPatternSettingsModal`, `PWAInstallButton`, `ConfirmDeleteModal`) - 2026-12-07
+- **Penyelarasan Cetak, PWA, & Konsistensi Footer/Inline Batch 2D-1**:
+  - Menempelkan kelas `no-print` secara eksplisit pada `className` seluruh komponen `Button`/`IconButton` di `BatchLabelPrintModal.tsx` (`:324, :333, :356, :639`) dan `PrintDocumentModal.tsx` (`:76, :85`) sambil mempertahankan wadah `.no-print` dan isolasi layout cetak A4.
+  - Menyatukan tombol `Mengerti` di modal panduan iOS `PWAInstallButton.tsx:88` ke `variant="primary"` (`bg-slate-900 dark:bg-emerald-600`, bebas hex `dark:bg-[#3a465c]`) serta menyeragamkan tombol `Batal` hapus baris di `SNPatternSettingsModal.tsx:353` menjadi `variant="secondary"`.
+  - Memverifikasi seluruh handler, urutan pemanggilan, logika `disabled`, guard `loading`/`submitting`, serta alur konfirmasi Tier 3 (`"delete"` + re-autentikasi) pada `DataRestoreModal.tsx`, `GoLiveModal.tsx`, dan `ConfirmDeleteModal.tsx`, serta memastikan `SecurityReportModal.tsx` tidak menyisakan tombol `dark:bg-blue-600` (dipetakan ke `secondary` dan `emerald`).
+  - Total cakupan Batch 2D-1: 51 komponen `Button`/`IconButton` (35 `Button`, 16 `IconButton` seluruhnya ber-`aria-label`) di 9 berkas, serta sengaja melewati 8 `SlidingTab` (`GoLiveModal.tsx:116-170`, `SecurityReportModal.tsx:314-351`) dan 12 `<button>` terender non-aksi (kartu pilih URL & tab OS `MobileAccessModal.tsx`, pemilih jumlah label per lembar `BatchLabelPrintModal.tsx`, dan pill filter keparahan `SecurityReportModal.tsx`).
+
 ## 🛠️ [v1.4.1-ui-stage2c3] - Penyelarasan & Migrasi `Button` Batch 2C-3 (`CatalogV2Manager.tsx`) - 2026-12-07
 - **Penyelarasan Tombol `info-soft` & Verifikasi `CatalogV2Manager.tsx` (2.749 baris)**:
   - Memetakan tombol `Kelola Roll Kabel` di panel dropdown 3 kartu produk (`CatalogV2Manager.tsx:939`) dari `variant="info-soft"` (cyan-soft) ke `variant="secondary"`, selaras dengan Batch 2C-1 & 2C-2 (total diff kode komponen: 1 baris di `CatalogV2Manager.tsx`).

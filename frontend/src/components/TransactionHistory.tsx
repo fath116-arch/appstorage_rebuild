@@ -631,7 +631,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   </div>
                   <div className="flex justify-end gap-2">
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       onClick={() => setCorrectionOpen(false)}
                     >

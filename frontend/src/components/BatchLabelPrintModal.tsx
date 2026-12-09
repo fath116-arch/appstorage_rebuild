@@ -326,7 +326,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
               onClick={handlePrint}
               disabled={pages.length === 0}
               leftIcon={<Printer className="w-4 h-4" />}
-              className="font-bold"
+              className="font-bold no-print"
             >
               Cetak Sekarang (Ctrl+P)
             </Button>
@@ -334,7 +334,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
               size="md"
               onClick={onClose}
               aria-label="Tutup"
-              className="!text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-white/10"
+              className="no-print !text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-white/10"
             >
               <X className="w-5 h-5" />
             </IconButton>
@@ -353,7 +353,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                 <label className="font-extrabold text-slate-200 uppercase tracking-wider text-[11px]">
                   Pilih Katalog Barang
                 </label>
-                <Button variant="link" size="xs" onClick={toggleSelectAll}>
+                <Button variant="link" size="xs" onClick={toggleSelectAll} className="no-print">
                   {selectedIds.size === data.length ? 'Kosongkan' : 'Pilih Semua'}
                 </Button>
               </div>
@@ -636,7 +636,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
         {/* Footer */}
         <div className="no-print px-5 py-3 border-t border-slate-600/50 bg-[#2c3648] flex justify-between items-center text-xs text-slate-300">
           <span>Skala Cetak: 100% (A4 Portrait) · Celah antar titik potong: 195 × 94 mm</span>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} className="no-print">
             Tutup
           </Button>
         </div>

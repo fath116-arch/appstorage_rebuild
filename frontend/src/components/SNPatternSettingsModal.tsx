@@ -351,7 +351,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                                   Hapus
                                 </Button>
                                 <Button
-                                  variant="ghost"
+                                  variant="secondary"
                                   size="xs"
                                   onClick={() => setConfirmDeleteId(null)}
                                 >

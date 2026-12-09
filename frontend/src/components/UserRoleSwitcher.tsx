@@ -219,11 +219,15 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
             />
           )}
           <div className="flex items-center gap-2">
-            <Button variant="primary" size="sm" onClick={handleConfirmPendingAction}>
+            <Button
+              variant={pendingAction.type === 'delete' ? 'danger' : 'primary'}
+              size="sm"
+              onClick={handleConfirmPendingAction}
+            >
               Konfirmasi
             </Button>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => { setPendingAction(null); setResetPasswordValue(''); }}
             >

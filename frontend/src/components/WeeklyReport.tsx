@@ -509,6 +509,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                     variant="link"
                     size="xs"
                     onClick={() => setGlobalSearchQuery('')}
+                    className="no-print"
                   >
                     Reset filter &ldquo;{globalSearchQuery}&rdquo;
                   </Button>
@@ -640,7 +641,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
               size="md"
               leftIcon={<SlidersHorizontal className="w-3.5 h-3.5" />}
               onClick={() => setIsEditingApproval((v) => !v)}
-              className="self-start sm:self-center"
+              className="self-start sm:self-center no-print"
             >
               <span>{isEditingApproval ? 'Tutup Pengaturan Pengesahan' : 'Sesuaikan Kop & Penandatangan'}</span>
             </Button>
@@ -664,6 +665,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                     loading={savingApprovalConfig}
                     leftIcon={<Save className="w-3.5 h-3.5" />}
                     onClick={handleSaveApprovalConfig}
+                    className="no-print"
                   >
                     <span>{savingApprovalConfig ? 'Menyimpan...' : 'Simpan Permanen'}</span>
                   </Button>

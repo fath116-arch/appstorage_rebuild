@@ -792,7 +792,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                   </div>
                   <Button
                     type="button"
-                    variant="info"
+                    variant="primary"
                     size="sm"
                     onClick={handleAddNonSnToCart}
                     disabled={maxAvailNonSnBox <= 0}
