@@ -38,6 +38,7 @@ import { PrintReportModal } from './reports/PrintReportModal';
 import { Skeleton } from './common/Skeleton';
 import { BentoKpiTile, CardHeader, StatusPill } from './common/CardKit';
 import { Button } from './common/Button';
+import { Card, CardInset } from './common/Card';
 import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
 import { useStaggerIn } from '../hooks/useStaggerIn';
@@ -418,7 +419,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
       </div>
 
       {/* Server Clock Verification Panel (UTC vs WIB vs Browser) */}
-      <div data-anim-card className="glass p-5 sm:p-6 space-y-4 text-xs">
+      <Card data-anim-card padding="xl" className="space-y-4 text-xs">
         <CardHeader
           eyebrow="Sinkronisasi Zona Waktu"
           title={
@@ -434,30 +435,30 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
           }
         />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-[11px]">
-          <div className="ui-inset p-3.5">
+          <CardInset padding="sm">
             <div className="text-slate-500 dark:text-slate-400 font-sans">Waktu Server (UTC Penyimpanan):</div>
             <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
               {clockInfo?.serverUtcIso || new Date().toISOString()}
             </div>
-          </div>
-          <div className="ui-inset p-3.5">
+          </CardInset>
+          <CardInset padding="sm">
             <div className="text-slate-500 dark:text-slate-400 font-sans">Waktu Server (WIB Tampilan):</div>
             <div className="font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 tabular-nums">
               {clockInfo?.serverWibFormatted || formatWibDateTime(new Date())}
             </div>
-          </div>
-          <div className="ui-inset p-3.5">
+          </CardInset>
+          <CardInset padding="sm">
             <div className="text-slate-500 dark:text-slate-400 font-sans">Browser Lokal ({browserTz}) -&gt; WIB:</div>
             <div className="font-bold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
               {formatWibDateTime(new Date())}
             </div>
-          </div>
+          </CardInset>
         </div>
-      </div>
+      </Card>
 
       {/* Top Consumed Items Panel */}
       {topConsumedItems.length > 0 && (
-        <div data-anim-card className="glass p-5 sm:p-6 space-y-4">
+        <Card data-anim-card padding="xl" className="space-y-4">
           <CardHeader
             eyebrow="Permintaan Tertinggi"
             title={`5 Produk Paling Banyak Keluar (${periodLabel})`}
@@ -467,9 +468,10 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
             {topConsumedItems.map((top, idx) => (
-              <div
+              <CardInset
                 key={top.rowKey}
-                className="ui-inset p-3.5 text-xs flex flex-col justify-between gap-2"
+                padding="sm"
+                className="text-xs flex flex-col justify-between gap-2"
               >
                 <div>
                   <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
@@ -491,14 +493,14 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                     Sisa: {top.endStock} {top.unit}
                   </div>
                 </div>
-              </div>
+              </CardInset>
             ))}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Comprehensive Movement Table */}
-      <div data-anim-card className="glass overflow-hidden">
+      <Card data-anim-card padding="none" className="overflow-hidden">
         <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-700">
           <CardHeader
             eyebrow="Rekapitulasi Pergerakan"
@@ -656,7 +658,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
           </div>
 
           {isEditingApproval && (
-            <div className="ui-inset p-4 space-y-4 text-xs">
+            <CardInset padding="md" className="space-y-4 text-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white">
@@ -775,7 +777,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                   );
                 })}
               </div>
-            </div>
+            </CardInset>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center text-xs text-slate-700 dark:text-slate-300">
@@ -784,9 +786,9 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                 ? (user?.name || signer.name)
                 : signer.name;
               return (
-                <div
+                <CardInset
                   key={idx}
-                  className="ui-inset p-4"
+                  padding="md"
                 >
                   <p className="font-semibold text-slate-800 dark:text-slate-200">
                     {idx + 1}. {signer.roleLabel}:
@@ -798,12 +800,12 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                   </div>
                   <p className="font-bold text-slate-900 dark:text-slate-100 underline">{resolvedName}</p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">{signer.title}</p>
-                </div>
+                </CardInset>
               );
             })}
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Formal A4 Print Report Modal */}
       <PrintReportModal

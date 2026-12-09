@@ -36,6 +36,7 @@ import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
+import { Card, CardInset } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 import { Spinner } from '../common/Spinner';
@@ -358,7 +359,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
   return (
     <div className="space-y-4">
       {/* Breadcrumb & Back Bar */}
-      <div className="glass p-4 sm:p-5 space-y-4">
+      <Card padding="md" className="sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
             <Button
@@ -474,7 +475,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           </div>
 
           {liveProduk.mode_stok === 'roll_meter' && liveProduk.cable_summary && (
-            <div className="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200 ui-inset rounded-[1rem] sm:rounded-[0.75rem] px-3.5 py-2.5 shrink-0">
+            <CardInset padding="none" className="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200 px-3.5 py-2.5 shrink-0">
               <div className="text-[11px] font-sans text-slate-500 dark:text-slate-400">
                 Ringkasan Roll Kabel
               </div>
@@ -485,13 +486,13 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 {liveProduk.cable_summary.roll_utuh} Utuh · {liveProduk.cable_summary.roll_terbuka} Terbuka ·{' '}
                 {liveProduk.cable_summary.total_meter.toLocaleString('id-ID')} m sisa
               </div>
-            </div>
+            </CardInset>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* 3 Tabs + Controls + Data List */}
-      <div className="glass overflow-hidden">
+      <Card padding="none" className="overflow-hidden">
         {/* 3 Condition Tabs */}
         <div className="border-b border-slate-200 dark:border-slate-600/50 px-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
           <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Kondisi stok" className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
@@ -611,9 +612,11 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
         {/* Inline Drawers: Condition Edit, Move Unit, Delete Stok Jumlah */}
         <div className="p-4 space-y-4">
           {editingItem && (
-            <form
+            <CardInset
+              as="form"
               onSubmit={handleSaveCondition}
-              className="p-4 rounded-[1rem] ui-inset flex flex-col sm:flex-row items-stretch sm:items-end gap-3 text-xs"
+              padding="md"
+              className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 text-xs"
             >
               <div className="flex-1">
                 <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
@@ -664,7 +667,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   {savingCondition ? 'Menyimpan...' : 'Simpan Kondisi'}
                 </Button>
               </div>
-            </form>
+            </CardInset>
           )}
 
           {moveTarget && (
@@ -1203,7 +1206,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
             </div>
           )}
         </div>
-      </div>
+      </Card>
 
       <ConfirmDeleteModal target={deleteTarget} onClose={() => setDeleteTarget(null)} />
     </div>

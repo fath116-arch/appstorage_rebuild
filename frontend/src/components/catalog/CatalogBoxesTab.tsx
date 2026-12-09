@@ -15,6 +15,7 @@ import {
 } from './CatalogDisplayControls';
 import { CardHeader } from '../common/CardKit';
 import { Button, IconButton } from '../common/Button';
+import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import { Spinner } from '../common/Spinner';
 
@@ -59,7 +60,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="glass p-5 sm:p-6 space-y-3">
+      <Card padding="xl" className="space-y-3">
         <CardHeader
           eyebrow="Lokasi Penyimpanan Gudang"
           title="Pusat Penyimpanan Storage Box"
@@ -94,7 +95,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
             </Button>
           </div>
         )}
-      </div>
+      </Card>
 
       {!loading && (
         <CatalogDisplayToolbar
@@ -110,10 +111,10 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
       )}
 
       {loading ? (
-        <div className="glass p-12 text-center text-slate-500 dark:text-slate-400">
+        <Card padding="none" className="p-12 text-center text-slate-500 dark:text-slate-400">
           <Spinner size="lg" className="mx-auto mb-2 text-emerald-500" label="" />
           <span>Memuat data Storage Box...</span>
-        </div>
+        </Card>
       ) : filteredBoxes.length === 0 ? (
         <EmptyState
           size="lg"
@@ -140,7 +141,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           }
         />
       ) : boxDisplay.displayMode === 'table' ? (
-        <div className="glass overflow-hidden">
+        <Card padding="none" className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
@@ -194,9 +195,9 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       ) : boxDisplay.displayMode === 'list' ? (
-        <div className="glass divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
+        <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
           {boxPagination.pagedItems.map((box: any) => (
             <div
               key={box.id}
@@ -239,13 +240,15 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
               </div>
             </div>
           ))}
-        </div>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {boxPagination.pagedItems.map((box: any) => (
-            <div
+            <Card
               key={box.id}
-              className="glass ui-card-interactive hover:border-emerald-500/50 p-4 flex flex-col justify-between space-y-3 group"
+              padding="md"
+              interactive
+              className="hover:border-emerald-500/50 flex flex-col justify-between space-y-3 group"
             >
               <div>
                 <div className="flex items-center justify-between">
@@ -289,7 +292,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                   </IconButton>
                 )}
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}

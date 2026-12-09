@@ -4,6 +4,19 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage7a] - Komponen `Card` & `CardInset` Bersama (Tahap 7A) - 2026-12-09
+- **Komponen Baru `Card` & `CardInset` (`frontend/src/components/common/Card.tsx`)**:
+  - Menstandarkan kartu permukaan dasar (`variant`: `'default' | 'inset' | 'flat'`) dengan satu node DOM root agar utilitas padding statis (`none`, `xs`, `sm`, `md`, `lg`, `xl`) berada di elemen yang sama dengan `.glass` / `.ui-concentric` dan penyelarasan `--r-pad` → `--radius-inner` di `index.css` bekerja konsisten.
+  - Mendukung prop polimorfik `as` (`div`, `section`, `form`, dll.), penerusan `ref` dan atribut `data-anim-*` untuk animasi GSAP/Motion tanpa `transition-all`, serta `interactive` yang hanya menerapkan angkat hover pada perangkat pointer presisi (`@media(hover:hover) and (pointer:fine)`).
+- **Migrasi Grup A (`settings/`, `whatsapp/`)**:
+  - `settings/TunnelSetupPanel.tsx`, `settings/DatabaseSetupPanel.tsx`, `settings/SystemCheckPanel.tsx` (4 `Card`, 4 `CardInset`), dan `whatsapp/WaConfigTab.tsx` (4 `CardInset`).
+- **Migrasi Grup B (`dashboard/`, `catalog/`, root `components/`, & 6 wrapper `embedded`)**:
+  - **Dashboard & Laporan**: `Dashboard.tsx`, `dashboard/TrendAreaChart.tsx`, `dashboard/CategoryDonutChart.tsx`, `dashboard/TopMovingBarChart.tsx`, dan `WeeklyReport.tsx`.
+  - **Operasional & Pengaturan**: `TransactionHistory.tsx`, `ChecklistView.tsx`, `SettingsHub.tsx`, dan `TicketIntegrationHub.tsx` (mempertahankan panel gelap *Live Response Inspector*).
+  - **Katalog**: `catalog/ProductStockDetailScreen.tsx`, `catalog/CatalogBoxesTab.tsx`, `catalog/CatalogDisplayControls.tsx`, `catalog/CatalogManageTab.tsx`, `catalog/CatalogBrowseCategoriesTab.tsx`, dan `catalog/CatalogV2Manager.tsx`.
+  - **Mode `embedded` Pengaturan**: `DataRestoreModal.tsx`, `SecurityReportModal.tsx`, `MobileAccessModal.tsx`, `SNPatternSettingsModal.tsx`, `UserRoleSwitcher.tsx`, dan `WhatsAppConfigModal.tsx`.
+  - Menghapus radius hardcoded yang tidak perlu pada `.ui-inset` (seperti `rounded-2xl`, `rounded-[1rem]`, `rounded-[0.75rem]`) sehingga seluruh sudut dalam otomatis konsentris via `--radius-inner`, dan memastikan tidak ada sisa kartu manual yang terlewat di luar daftar pengecualian yang disetujui.
+
 ## 🛠️ [v1.4.1-ui-stage6] - Penyatuan `StatusPill` & `Spinner` Bersama (Tahap 6) - 2026-12-09
 - **Perluasan `StatusPill` (`components/common/CardKit.tsx`)**:
   - Memperluas varian `StatusPillTone` (`emerald`/`success`, `amber`/`warning`, `rose`/`danger`, `info`/`cyan`, `blue`, `indigo`, `slate`, `dark`) berbasis token CSS semantik `--color-{success,warning,danger,info}-*` agar kontras mode terang & gelap memenuhi WCAG AA tanpa border putih.

@@ -31,6 +31,7 @@ import {
 } from './common/CardKit';
 import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
+import { Card } from './common/Card';
 import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
@@ -236,7 +237,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
       </div>
 
       {/* Filter Bar */}
-      <div data-anim-card className="glass p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors">
+      <Card data-anim-card padding="md" className="sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors">
         <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 flex-wrap">
           {searchQuery.trim() !== '' ? (
             <>
@@ -285,10 +286,10 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
             <span>Transfer</span>
           </HeroSegmentedButton>
         </HeroSegmentedTrack>
-      </div>
+      </Card>
 
       {/* Transactions Table */}
-      <div data-anim-card className="glass overflow-hidden transition-colors">
+      <Card data-anim-card padding="none" className="overflow-hidden transition-colors">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-medium">
@@ -452,7 +453,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
 
       {/* Transaction Detail Modal */}
       {selectedTx && (

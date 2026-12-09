@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '../common/Button';
+import { Card } from '../common/Card';
 import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
 import {
   LayoutGrid,
@@ -152,14 +153,8 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
 
   const showingFrom = totalItems === 0 ? 0 : startIndex + 1;
 
-  return (
-    <div
-      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
-        compact
-          ? 'py-2 px-1'
-          : 'glass px-3.5 py-2.5'
-      }`}
-    >
+  const content = (
+    <>
       <div className="flex flex-wrap items-center gap-2.5">
         {!hideModeSwitch && (
           <SlidingTabsTrack
@@ -214,7 +209,24 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
           ))}
         </select>
       </div>
-    </div>
+    </>
+  );
+
+  if (compact) {
+    return (
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs py-2 px-1">
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Card
+      padding="none"
+      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs px-3.5 py-2.5"
+    >
+      {content}
+    </Card>
   );
 };
 
@@ -260,14 +272,8 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
     pageNumbers.push(totalPages);
   }
 
-  return (
-    <div
-      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs ${
-        compact
-          ? 'pt-2.5 border-t border-slate-100 dark:border-slate-700/60'
-          : 'glass px-3.5 py-2.5'
-      }`}
-    >
+  const content = (
+    <>
       <div className="text-slate-500 dark:text-slate-400 tabular-nums">
         Halaman <strong className="text-slate-900 dark:text-slate-100">{currentPage}</strong> / {totalPages}{' '}
         <span aria-hidden="true">·</span> {startIndex + 1}–{endIndex} dari {totalItems} {itemLabel}
@@ -316,6 +322,23 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
           </Button>
         </div>
       )}
-    </div>
+    </>
+  );
+
+  if (compact) {
+    return (
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs pt-2.5 border-t border-slate-100 dark:border-slate-700/60">
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Card
+      padding="none"
+      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs px-3.5 py-2.5"
+    >
+      {content}
+    </Card>
   );
 };

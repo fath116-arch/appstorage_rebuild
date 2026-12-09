@@ -21,6 +21,7 @@ import { Jenis, Produk } from '../../services/catalogApi';
 import { ConditionGroupTab } from '../../services/stockApi';
 import { useInventory } from '../../context/InventoryContext';
 import { Button, IconButton } from '../common/Button';
+import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import {
   CatalogDisplayToolbar,
@@ -171,7 +172,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
   return (
     <div className="space-y-4">
       {(selectedCategoryId !== null || searchQuery.trim() !== '') && (
-        <div className="glass p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <Card padding="sm" className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="text-slate-600 dark:text-slate-300">
             {searchQuery.trim() !== '' ? (
               <span>
@@ -204,7 +205,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               </Button>
             )}
           </div>
-        </div>
+        </Card>
       )}
 
       {selectedCategoryId === null ? (
@@ -228,7 +229,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               description={<span className="text-sm">Kategori tidak ditemukan. Coba kata kunci lain.</span>}
             />
           ) : catDisplay.displayMode === 'table' ? (
-            <div className="glass overflow-hidden">
+            <Card padding="none" className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
@@ -290,9 +291,9 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Card>
           ) : catDisplay.displayMode === 'list' ? (
-            <div className="glass divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
+            <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
               {catPagination.pagedItems.map((cat) => (
                 <div
                   key={cat.id}
@@ -345,12 +346,14 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                   </div>
                 </div>
               ))}
-            </div>
+            </Card>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {catPagination.pagedItems.map((cat) => (
-                <div
+                <Card
                   key={cat.id}
+                  padding="md"
+                  interactive
                   onClick={() => setSelectedCategoryId(cat.id)}
                   role="button"
                   tabIndex={0}
@@ -360,7 +363,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       setSelectedCategoryId(cat.id);
                     }
                   }}
-                  className="glass ui-card-interactive p-4 text-left hover:border-slate-400 dark:hover:border-slate-500 flex flex-col justify-between group cursor-pointer"
+                  className="text-left hover:border-slate-400 dark:hover:border-slate-500 flex flex-col justify-between group cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -412,7 +415,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
 
                     <div>{renderStatusText(cat.status)}</div>
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           )}
@@ -429,7 +432,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 glass p-4 sm:p-5">
+          <Card padding="md" className="sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
                 <span>Kategori</span>
@@ -477,7 +480,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                 </Button>
               )}
             </div>
-          </div>
+          </Card>
 
           <CatalogDisplayToolbar
             displayMode={prodDisplay.displayMode}
@@ -498,7 +501,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               description={<>Pindahkan produk ke kategori ini atau tambahkan produk baru melalui tab Manage &amp; Settings.</>}
             />
           ) : prodDisplay.displayMode === 'table' ? (
-            <div className="glass overflow-hidden">
+            <Card padding="none" className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
@@ -569,9 +572,9 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Card>
           ) : prodDisplay.displayMode === 'list' ? (
-            <div className="glass divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
+            <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
               {prodPagination.pagedItems.map((prod) => {
                 const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
                 const isOut = avail <= 0;
@@ -622,7 +625,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                   </div>
                 );
               })}
-            </div>
+            </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {prodPagination.pagedItems.map((prod) => {
@@ -631,9 +634,11 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                 const isLow = prod.status_stok === 'menipis';
 
                 return (
-                  <div
+                  <Card
                     key={prod.id}
-                    className="glass ui-card-interactive p-4 space-y-3"
+                    padding="md"
+                    interactive
+                    className="space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -721,7 +726,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                         )}
                       </div>
                     </div>
-                  </div>
+                  </Card>
                 );
               })}
             </div>

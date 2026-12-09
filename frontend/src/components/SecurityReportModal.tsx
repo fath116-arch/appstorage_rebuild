@@ -129,6 +129,7 @@ const auditFindings: FindingItem[] = [
 
 import { useAuth } from '../context/AuthContext';
 import { Button, IconButton } from './common/Button';
+import { Card } from './common/Card';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
 
 export const SecurityReportModal: React.FC<SecurityReportModalProps> = ({
@@ -662,9 +663,9 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
 
   if (embedded) {
     return (
-      <div className="glass w-full flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 transition-colors">
+      <Card padding="none" className="w-full flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 transition-colors">
         {innerContent}
-      </div>
+      </Card>
     );
   }
 

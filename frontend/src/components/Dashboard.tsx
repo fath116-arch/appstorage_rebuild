@@ -29,6 +29,7 @@ import {
   PageHeroCard
 } from './common/CardKit';
 import { Button } from './common/Button';
+import { Card, CardInset } from './common/Card';
 import { EmptyState } from './common/EmptyState';
 
 interface DashboardProps {
@@ -418,7 +419,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* Deficit Cable Correction Alert (Admin / Developer Only) */}
       {canResolveDeficit && deficitAlerts.length > 0 && (
-        <div data-anim-card className="glass p-5 sm:p-6 border-amber-300 dark:border-amber-400/35 space-y-4">
+        <Card data-anim-card padding="xl" className="border-amber-300 dark:border-amber-400/35 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="p-2.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300">
@@ -443,7 +444,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </Button>
           </div>
 
-          <div className="ui-inset divide-y divide-slate-200/70 dark:divide-slate-600/35 !border-slate-200 dark:!border-slate-600/35 overflow-hidden">
+          <CardInset padding="none" className="divide-y divide-slate-200/70 dark:divide-slate-600/35 !border-slate-200 dark:!border-slate-600/35 overflow-hidden">
             {deficitAlerts.map((alert) => (
               <div
                 key={alert.id}
@@ -478,8 +479,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </Button>
               </div>
             ))}
-          </div>
-        </div>
+          </CardInset>
+        </Card>
       )}
 
       {/* 4 KPI Summary Cards */}
@@ -513,7 +514,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <CategoryDonutChart categoryData={categoryData} />
 
-        <div data-anim-card className="lg:col-span-7 glass p-5 sm:p-6 flex flex-col justify-between transition-colors">
+        <Card data-anim-card padding="xl" className="lg:col-span-7 flex flex-col justify-between transition-colors">
           <div>
             <div className="mb-3">
               <CardHeader
@@ -545,9 +546,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     .filter(t => t.type === 'OUT')
                     .slice(0, 4)
                     .map(tx => (
-                      <div
+                      <CardInset
                         key={tx.id_aktivitas}
-                        className="ui-inset ui-card-interactive p-3 flex items-center justify-between text-xs hover:bg-slate-100/70 transition-all"
+                        padding="xs"
+                        interactive
+                        className="flex items-center justify-between text-xs hover:bg-slate-100/70"
                       >
                       <div className="flex items-center gap-3 truncate">
                         <div className="min-w-10 h-10 px-2 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 flex items-center justify-center font-semibold tabular-nums text-xs shrink-0">
@@ -584,7 +587,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           {formatWibShortDate(tx.occurred_at || tx.waktu)} WIB
                         </div>
                       </div>
-                    </div>
+                    </CardInset>
                   ))
               )}
             </div>
@@ -600,7 +603,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               Semua Riwayat &rarr;
             </Button>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

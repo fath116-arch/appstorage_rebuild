@@ -39,6 +39,7 @@ import { SNPatternSettingsModal } from './SNPatternSettingsModal';
 import { SecurityReportModal } from './SecurityReportModal';
 import { IconCircle, PageHeroCard, StatusPill, Tone } from './common/CardKit';
 import { Button } from './common/Button';
+import { Card, CardInset } from './common/Card';
 import { EmptyState } from './common/EmptyState';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 
@@ -211,7 +212,7 @@ export const SettingsHub: React.FC = () => {
   if (activeSettingsSection) {
     if (!activeCard) {
       return (
-        <div className="glass p-6 space-y-4">
+        <Card padding="none" className="p-6 space-y-4">
           <Button
             variant="outline"
             size="sm"
@@ -223,14 +224,14 @@ export const SettingsHub: React.FC = () => {
           <div className="text-xs text-amber-700 dark:text-amber-300">
             Modul pengaturan ini tidak aktif pada hak akses akun Anda saat ini.
           </div>
-        </div>
+        </Card>
       );
     }
 
     return (
       <div ref={rootRef} className="space-y-4">
         {/* Top Workspace Navigation Bar with Back Button */}
-        <div className="glass px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <Card padding="none" className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Button
               variant="secondary"
@@ -257,7 +258,7 @@ export const SettingsHub: React.FC = () => {
           <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
             {activeCard.metaLabel}
           </div>
-        </div>
+        </Card>
 
         {/* Full-Width Inline Module Content */}
         <div>
@@ -395,14 +396,14 @@ export const SettingsHub: React.FC = () => {
                   </div>
                   <StatusPill tone={statusTone(chk.status)}>{statusLabel(chk.status)}</StatusPill>
                 </div>
-                <div className="ui-inset p-3.5 flex items-center gap-3 w-full">
+                <CardInset padding="sm" className="flex items-center gap-3 w-full">
                   <IconCircle tone={statusTone(chk.status)} size="sm">
                     <Activity className="w-4 h-4" />
                   </IconCircle>
                   <div className="min-w-0 text-xs font-semibold text-slate-900 dark:text-slate-100 truncate font-mono tabular-nums">
                     {chk.summary}
                   </div>
-                </div>
+                </CardInset>
               </button>
             ))}
         </div>
@@ -431,7 +432,7 @@ export const SettingsHub: React.FC = () => {
                 </StatusPill>
               </div>
 
-              <div className="ui-inset p-3.5 flex items-start gap-3 w-full">
+              <CardInset padding="sm" className="flex items-start gap-3 w-full">
                 <IconCircle tone={card.tone}>
                   <Icon className="w-4 h-4" />
                 </IconCircle>
@@ -443,7 +444,7 @@ export const SettingsHub: React.FC = () => {
                     {card.description}
                   </p>
                 </div>
-              </div>
+              </CardInset>
 
               <div className="flex items-center justify-between gap-2 w-full text-xs">
                 <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">

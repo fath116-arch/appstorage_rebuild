@@ -20,6 +20,7 @@ import { MobileAccessModal } from '../MobileAccessModal';
 import { useToast } from '../../context/ToastContext';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
+import { Card } from '../common/Card';
 import { Input } from '../common/FormControls';
 
 interface TunnelSetupPanelProps {
@@ -100,9 +101,11 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      <form
+      <Card
+        as="form"
+        padding="xl"
         onSubmit={handleSave}
-        className="glass p-5 sm:p-6 space-y-5"
+        className="space-y-5"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-600/50 pb-4">
           <div className="flex items-center gap-3">
@@ -240,7 +243,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
             </div>
           </AlertBanner>
         )}
-      </form>
+      </Card>
 
       {/* Embedded Mobile Access & QR Code Guide */}
       <MobileAccessModal

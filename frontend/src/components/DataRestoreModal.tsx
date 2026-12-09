@@ -17,6 +17,7 @@ import {
 import { getAuthHeaders } from '../services/httpClient';
 import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
+import { Card } from './common/Card';
 import { StatusPill } from './common/CardKit';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
@@ -145,14 +146,14 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
 
   if (embedded) {
     return (
-      <div className="glass w-full flex flex-col rounded-3xl overflow-hidden text-slate-800 dark:text-slate-200">
+      <Card padding="none" className="w-full flex flex-col overflow-hidden text-slate-800 dark:text-slate-200">
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)]">
           {headerTitleContent}
         </div>
         <div className="p-5 space-y-5">
           {bodySections}
         </div>
-      </div>
+      </Card>
     );
   }
 

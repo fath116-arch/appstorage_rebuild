@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { Package } from 'lucide-react';
 import { CardHeader, IconCircle } from '../common/CardKit';
+import { Card, CardInset } from '../common/Card';
 
 interface CategoryVolumeItem {
   name: string;
@@ -55,7 +56,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
   const totalStock = categoryData.reduce((sum, c) => sum + c.value, 0);
 
   return (
-    <div data-anim-card className="lg:col-span-5 glass p-5 sm:p-6 flex flex-col gap-4 transition-colors">
+    <Card data-anim-card padding="xl" className="lg:col-span-5 flex flex-col gap-4 transition-colors">
       <CardHeader
         eyebrow="Komposisi stok"
         title="Porsi Kuantitas Fisik per Kategori"
@@ -107,19 +108,21 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
 
         <div className="flex-1 space-y-1.5 text-xs w-full">
           {categoryData.map(cat => (
-            <div
+            <CardInset
               key={cat.code}
-              className="ui-inset ui-card-interactive flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300 px-3 py-2"
+              padding="none"
+              interactive
+              className="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300 px-3 py-2"
             >
               <div className="flex items-center gap-2 truncate">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }}></span>
                 <span className="truncate font-medium">{cat.name}</span>
               </div>
               <span className="font-semibold text-slate-900 dark:text-white tabular-nums">{cat.value}</span>
-            </div>
+            </CardInset>
           ))}
         </div>
       </div>
-    </div>
+    </Card>
   );
 };

@@ -32,6 +32,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
+import { Card, CardInset } from '../common/Card';
 import { Input } from '../common/FormControls';
 
 interface SystemCheckPanelProps {
@@ -172,7 +173,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
   return (
     <div className="space-y-6">
       {/* Live Diagnostics Trigger */}
-      <div className="glass p-5 sm:p-6 space-y-4">
+      <Card padding="xl" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
@@ -298,10 +299,10 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
 
       {/* Mode Data Demo (DEMO_MODE) Isolation Control */}
-      <div className="glass p-5 sm:p-6 space-y-4">
+      <Card padding="xl" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <Layers className="w-4 h-4 text-sky-600 dark:text-sky-400 mt-0.5 shrink-0" />
@@ -340,15 +341,15 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="p-3 rounded-[0.75rem] ui-inset">
+          <CardInset padding="xs">
             <div className="text-[11px] text-slate-500 dark:text-slate-400">Status DEMO_MODE</div>
             <div className="font-bold text-slate-900 dark:text-slate-100 mt-1">
               {(demoStatus?.enabled ?? settings?.app.demoMode ?? true)
                 ? 'Aktif (Data Demo Ditampilkan)'
                 : 'Nonaktif (Data Demo Disembunyikan)'}
             </div>
-          </div>
-          <div className="p-3 rounded-[0.75rem] ui-inset">
+          </CardInset>
+          <CardInset padding="xs">
             <div className="text-[11px] text-slate-500 dark:text-slate-400">Jumlah Entitas Demo (is_demo=1)</div>
             <div className="font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
               {demoStatus ? `${demoStatus.counts.demo.total} baris` : isLoadingDemo ? 'Memuat...' : '—'}
@@ -358,8 +359,8 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 Katalog: {demoStatus.counts.demo.jenis + demoStatus.counts.demo.produk} · Stok/Box: {demoStatus.counts.demo.box + demoStatus.counts.demo.item + demoStatus.counts.demo.stok_jumlah} · Log/Tiket: {demoStatus.counts.demo.transaksi + demoStatus.counts.demo.ticket_integration_logs}
               </div>
             )}
-          </div>
-          <div className="p-3 rounded-[0.75rem] ui-inset">
+          </CardInset>
+          <CardInset padding="xs">
             <div className="text-[11px] text-slate-500 dark:text-slate-400">Data Asli Terlindungi (is_demo=0)</div>
             <div className="font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 mt-1">
               {demoStatus ? `${demoStatus.counts.real.total} baris` : isLoadingDemo ? 'Memuat...' : '—'}
@@ -367,7 +368,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
               Tidak pernah tersentuh oleh demo:clean
             </div>
-          </div>
+          </CardInset>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-600/50 text-[11px] text-slate-500 dark:text-slate-400">
@@ -380,10 +381,10 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             </span>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Account Login & Session Diagnostic */}
-      <div className="glass p-5 sm:p-6 space-y-4">
+      <Card padding="xl" className="space-y-4">
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
           <div>
@@ -449,7 +450,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
         </form>
 
         {loginDiag && (
-          <div className="rounded-[0.75rem] overflow-hidden ui-inset">
+          <CardInset padding="none" className="overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-600/50 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100">
                 {loginDiag.overallSuccess ? (
@@ -493,12 +494,12 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 <span className="font-semibold">Saran Perbaikan:</span> {loginDiag.recommendation}
               </AlertBanner>
             )}
-          </div>
+          </CardInset>
         )}
-      </div>
+      </Card>
 
       {/* CLI Command Reference */}
-      <div className="glass p-5 sm:p-6 space-y-4">
+      <Card padding="xl" className="space-y-4">
         <div className="flex items-center gap-2.5">
           <Terminal className="w-4 h-4 text-slate-700 dark:text-slate-300" />
           <div>
@@ -551,7 +552,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             </div>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   );
 };

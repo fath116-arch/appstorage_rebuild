@@ -29,6 +29,7 @@ import { Jenis, Produk } from '../../services/catalogApi';
 import { useInventory } from '../../context/InventoryContext';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
+import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 import {
@@ -295,7 +296,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Intro Bar */}
-      <div className="glass p-5">
+      <Card padding="lg">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
@@ -317,12 +318,12 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             <span>{boxesList.length} Box</span>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* ===================================================================== */}
       {/* KARTU 1: PENGATURAN PRODUK & ATURAN ID                                */}
       {/* ===================================================================== */}
-      <section className="glass p-5 space-y-4">
+      <Card as="section" padding="lg" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-600/50">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-[#28303f] text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -711,12 +712,12 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           itemLabel="kelola-produk"
           compact
         />
-      </section>
+      </Card>
 
       {/* ===================================================================== */}
       {/* KARTU 2: PENGATURAN JELAJAH KATEGORI & ANGGOTA BARANG MANUAL          */}
       {/* ===================================================================== */}
-      <section className="glass p-5 space-y-4">
+      <Card as="section" padding="lg" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-600/50">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-[#28303f] text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -1161,12 +1162,12 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             )}
           </div>
         </div>
-      </section>
+      </Card>
 
       {/* ===================================================================== */}
       {/* KARTU 3: PENGATURAN STORAGE BOX                                       */}
       {/* ===================================================================== */}
-      <section className="glass p-5 space-y-4">
+      <Card as="section" padding="lg" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-600/50">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-[#28303f] text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -1441,12 +1442,12 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           itemLabel="kelola-box"
           compact
         />
-      </section>
+      </Card>
 
       {/* ===================================================================== */}
       {/* KARTU 4: ATURAN SERIAL NUMBER, IMPOR & PEMULIHAN DATA                 */}
       {/* ===================================================================== */}
-      <section className="glass p-5 space-y-4">
+      <Card as="section" padding="lg" className="space-y-4">
         <div className="flex items-start gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-600/50">
           <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-[#28303f] text-emerald-600 dark:text-emerald-400 shrink-0">
             <Settings className="w-4 h-4" />
@@ -1513,7 +1514,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             </Button>
           )}
         </div>
-      </section>
+      </Card>
     </div>
   );
 };

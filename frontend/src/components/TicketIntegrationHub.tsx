@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { TabSlideView } from './common/TabSlideView';
 import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
+import { Card, CardInset } from './common/Card';
 import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
@@ -1085,7 +1086,7 @@ $data = json_decode($response, true);
       {/* TAB 1: SIMULATOR */}
       {integrationTab === 'simulator' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 glass p-5 space-y-4">
+          <Card padding="lg" className="lg:col-span-7 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/60 pb-3">
               <div>
                 <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -1220,7 +1221,7 @@ $data = json_decode($response, true);
                   </Button>
                 </div>
 
-                <div className="space-y-2 max-h-64 overflow-y-auto p-2 ui-inset rounded-[0.75rem]">
+                <CardInset padding="none" className="space-y-2 max-h-64 overflow-y-auto p-2">
                   {produkOptions.length === 0 ? (
                     <EmptyState
                       size="sm"
@@ -1415,7 +1416,7 @@ $data = json_decode($response, true);
                       );
                     })
                   )}
-                </div>
+                </CardInset>
               </div>
 
               <Button
@@ -1440,7 +1441,7 @@ $data = json_decode($response, true);
                     : 'Kirim Simulasi Pengembalian Stok Tiket'}
               </Button>
             </form>
-          </div>
+          </Card>
 
           <div className="lg:col-span-5 space-y-4">
             <div className="bg-[#212834] dark:bg-[#252e3c] text-slate-100 rounded-3xl p-5 ui-shadow-1 border border-slate-700/60 space-y-3">
@@ -1524,7 +1525,7 @@ $data = json_decode($response, true);
 
       {/* TAB 2: API KEYS */}
       {integrationTab === 'keys' && (
-        <div className="glass p-5 space-y-5">
+        <Card padding="lg" className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/60 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -1596,9 +1597,11 @@ $data = json_decode($response, true);
           )}
 
           {isAddingKey && (
-            <form
+            <CardInset
+              as="form"
               onSubmit={handleCreateApiKey}
-              className="p-4 ui-inset rounded-[0.75rem] space-y-4 text-xs"
+              padding="md"
+              className="space-y-4 text-xs"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -1742,7 +1745,7 @@ $data = json_decode($response, true);
                   {creatingKey ? 'Membuat...' : 'Buat Kunci Sekarang'}
                 </Button>
               </div>
-            </form>
+            </CardInset>
           )}
 
           <div className="overflow-x-auto">
@@ -1957,12 +1960,12 @@ $data = json_decode($response, true);
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* TAB 3: DOCS */}
       {integrationTab === 'docs' && (
-        <div className="glass p-5 space-y-6 text-xs">
+        <Card padding="lg" className="space-y-6 text-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/60 pb-4">
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
@@ -1979,7 +1982,7 @@ $data = json_decode($response, true);
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 ui-inset rounded-[0.75rem] space-y-2">
+            <CardInset padding="md" className="space-y-2">
               <div className="flex items-center gap-2">
                 <StatusPill tone="emerald" size="md" mono bordered>
                   GET
@@ -1996,9 +1999,9 @@ $data = json_decode($response, true);
                 <div>?includeSn=true&amp;snLimit=100 · ekspos SN aktif</div>
                 <div>?limit=100&amp;offset=0 · respons ok: true</div>
               </div>
-            </div>
+            </CardInset>
 
-            <div className="p-4 ui-inset rounded-[0.75rem] space-y-2">
+            <CardInset padding="md" className="space-y-2">
               <div className="flex items-center gap-2">
                 <StatusPill tone="blue" size="md" mono bordered>
                   POST
@@ -2015,9 +2018,9 @@ $data = json_decode($response, true);
                 <div>Stok kabel kurang → tercatat aktif + flag stokMinus</div>
                 <div>Retry ticketId sama → 200 ok: true, duplicate: true</div>
               </div>
-            </div>
+            </CardInset>
 
-            <div className="p-4 ui-inset rounded-[0.75rem] space-y-2">
+            <CardInset padding="md" className="space-y-2">
               <div className="flex items-center gap-2">
                 <StatusPill tone="amber" size="md" mono bordered>
                   POST
@@ -2034,10 +2037,10 @@ $data = json_decode($response, true);
                 <div>Condition: Baru | Baik | Perlu Perbaikan | Rusak</div>
                 <div>Ledger: EXTERNAL_TICKET_REFUND (MASUK)</div>
               </div>
-            </div>
+            </CardInset>
           </div>
 
-          <div className="p-3 ui-inset rounded-[0.75rem] space-y-2.5">
+          <CardInset padding="xs" className="space-y-2.5">
             <div className="font-bold text-slate-900 dark:text-slate-100 text-sm">
               Endpoint Khusus Pemakaian Kabel Roll &amp; Meter (<code className="font-mono">/api/integrasi/ticket/*</code>)
             </div>
@@ -2070,9 +2073,9 @@ $data = json_decode($response, true);
                 </div>
               </div>
             </div>
-          </div>
+          </CardInset>
 
-          <div className="p-3 ui-inset rounded-[0.75rem] space-y-3">
+          <CardInset padding="xs" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 flex-wrap">
                 {([
@@ -2115,7 +2118,7 @@ $data = json_decode($response, true);
             <pre className="p-3.5 bg-[#212834] dark:bg-[#2c3648] text-slate-100 rounded-[0.25rem] font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-700/60">
               {docsCodeSnippet}
             </pre>
-          </div>
+          </CardInset>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-700/60 rounded-[0.75rem] overflow-hidden">
@@ -2182,12 +2185,12 @@ $data = json_decode($response, true);
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* TAB 4: LOG AKTIVITAS INTEGRASI PERSISTEN */}
       {integrationTab === 'logs' && (
-        <div className="glass overflow-hidden">
+        <Card padding="none" className="overflow-hidden">
           <div className="p-4 border-b border-slate-200 dark:border-slate-700/60 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -2418,7 +2421,7 @@ $data = json_decode($response, true);
               compact
             />
           </div>
-        </div>
+        </Card>
       )}
       </TabSlideView>
     </div>

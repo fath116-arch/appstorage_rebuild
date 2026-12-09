@@ -34,6 +34,7 @@ import {
 } from '../utils/snPatternUtils';
 import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
+import { Card } from './common/Card';
 import { StatusPill } from './common/CardKit';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
@@ -619,9 +620,9 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
 
   if (embedded) {
     return (
-      <div className="glass w-full overflow-hidden flex flex-col transition-colors">
+      <Card padding="none" className="w-full overflow-hidden flex flex-col transition-colors">
         {innerContent}
-      </div>
+      </Card>
     );
   }
 

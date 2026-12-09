@@ -17,6 +17,7 @@ import { Activity, ArrowRight } from 'lucide-react';
 import { formatWibDate } from '../../utils/timezone';
 import { CardHeader, StatusPill } from '../common/CardKit';
 import { Button } from '../common/Button';
+import { Card } from '../common/Card';
 
 interface TrendAreaChartProps {
   trendData: Array<{
@@ -82,7 +83,7 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
   onViewDetails,
 }) => {
   return (
-    <div data-anim-card className="lg:col-span-7 glass p-5 sm:p-6 flex flex-col justify-between transition-colors">
+    <Card data-anim-card padding="xl" className="lg:col-span-7 flex flex-col justify-between transition-colors">
       <div>
         <CardHeader
           eyebrow="Tren mutasi"
@@ -183,6 +184,6 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
           Lihat Detail Mutasi
         </Button>
       </div>
-    </div>
+    </Card>
   );
 };

@@ -72,6 +72,7 @@ import { TrashModal } from '../TrashModal';
 import { SNPatternSettingsModal } from '../SNPatternSettingsModal';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 import { Button, IconButton } from '../common/Button';
+import { Card } from '../common/Card';
 import { Input, Select, Textarea } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
 
@@ -1112,7 +1113,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             onSelectStatus={setStatusFilter}
           />
 
-          <div className="glass p-4 sm:p-5 space-y-3">
+          <Card padding="md" className="sm:p-5 space-y-3">
             {searchQuery.trim() !== '' && (
               <AlertBanner
                 variant="info"
@@ -1180,7 +1181,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 )}
               </div>
             </div>
-          </div>
+          </Card>
 
           {!loading && (
             <CatalogDisplayToolbar
@@ -1218,7 +1219,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               description="Sesuaikan kata kunci pencarian atau buat produk baru untuk memulai katalog."
             />
           ) : produkDisplay.displayMode === 'table' ? (
-            <div className="glass overflow-hidden">
+            <Card padding="none" className="overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
@@ -1326,9 +1327,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   </tbody>
                 </table>
               </div>
-            </div>
+            </Card>
           ) : produkDisplay.displayMode === 'list' ? (
-            <div className="glass divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
+            <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
               {produkPagination.pagedItems.map((prod) => {
                 const isExpanded = !!expandedProductIds[prod.id];
                 return (
@@ -1410,7 +1411,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   </div>
                 );
               })}
-            </div>
+            </Card>
           ) : (
             <div className="space-y-3">
               {produkPagination.pagedItems.map((prod) => {
@@ -1418,10 +1419,12 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 const isCable = prod.mode_stok === 'roll_meter';
                 const unitLabel = isCable ? 'Roll' : prod.tipe_stok || 'Unit';
                 return (
-                  <div
+                  <Card
                     key={prod.id}
                     data-anim-item
-                    className="glass ui-card-interactive overflow-hidden"
+                    padding="none"
+                    interactive
+                    className="overflow-hidden"
                   >
                     <div
                       onClick={() => toggleProductDropdown(prod.id)}
@@ -1522,7 +1525,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     </div>
 
                     {isExpanded && renderThreeCardDropdown(prod)}
-                  </div>
+                  </Card>
                 );
               })}
             </div>

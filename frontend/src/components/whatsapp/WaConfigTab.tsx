@@ -13,6 +13,7 @@ import {
 } from '../../services/whatsappService';
 import { useToast } from '../../context/ToastContext';
 import { Button, IconButton } from '../common/Button';
+import { CardInset } from '../common/Card';
 import { Input, Select } from '../common/FormControls';
 
 interface WaConfigTabProps {
@@ -134,7 +135,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
   return (
     <form onSubmit={onSaveConfig} className="space-y-5">
       {/* Saklar Master & Cooldown Strip */}
-      <div className="p-3.5 ui-inset rounded-2xl space-y-4">
+      <CardInset padding="sm" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-bold text-slate-900 dark:text-white text-sm">
@@ -211,10 +212,10 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             </span>
           </div>
         </div>
-      </div>
+      </CardInset>
 
       {/* Tiga Jenis Pesan Otomatis */}
-      <div className="p-3.5 ui-inset rounded-2xl space-y-3">
+      <CardInset padding="sm" className="space-y-3">
         <h3 className="font-bold text-slate-900 dark:text-white text-sm">
           Kejadian Alert yang Dikirim (Otomatis dari Data Stok)
         </h3>
@@ -304,10 +305,10 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             </span>
           </div>
         </div>
-      </div>
+      </CardInset>
 
       {/* 4 Slot Penerima WhatsApp dengan Saklar ON/OFF Individual */}
-      <div className="p-3.5 ui-inset rounded-2xl space-y-3">
+      <CardInset padding="sm" className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 className="font-bold text-slate-900 dark:text-white text-sm">
@@ -393,11 +394,11 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             );
           })}
         </div>
-      </div>
+      </CardInset>
 
       {/* Developer-Only Dual WhatsApp Gateways (Gateway 1 & Gateway 2 + Mode) */}
       {canManageCredentials && (
-        <div className="p-3.5 ui-inset rounded-2xl space-y-4">
+        <CardInset padding="sm" className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
               <div className="p-1.5 rounded-[0.25rem] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5">
@@ -551,7 +552,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               );
             })}
           </div>
-        </div>
+        </CardInset>
       )}
 
       {/* Action Buttons */}

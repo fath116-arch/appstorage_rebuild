@@ -28,6 +28,7 @@ import { WaLogsTab } from './whatsapp/WaLogsTab';
 import { Settings, History, ListFilter, BellRing, Lock } from 'lucide-react';
 import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
+import { Card } from './common/Card';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
 interface WhatsAppConfigModalProps {
@@ -380,9 +381,9 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
   if (embedded) {
     return (
-      <div className="glass w-full flex flex-col overflow-hidden">
+      <Card padding="none" className="w-full flex flex-col overflow-hidden">
         {innerContent}
-      </div>
+      </Card>
     );
   }
 

@@ -7,6 +7,7 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { CardHeader, SegmentBar, StatusPill } from '../common/CardKit';
 import { Button } from '../common/Button';
+import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 
 interface TopMovingItem {
@@ -41,7 +42,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
   const maxConsumed = topMovingItems.reduce((m, it) => Math.max(m, it.consumed), 0);
 
   return (
-    <div data-anim-card className="lg:col-span-5 glass p-5 sm:p-6 flex flex-col justify-between gap-4 transition-colors">
+    <Card data-anim-card padding="xl" className="lg:col-span-5 flex flex-col justify-between gap-4 transition-colors">
       <div className="space-y-4">
         <CardHeader
           eyebrow="Top-moving"
@@ -101,6 +102,6 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
           Laporan Lengkap
         </Button>
       </div>
-    </div>
+    </Card>
   );
 };

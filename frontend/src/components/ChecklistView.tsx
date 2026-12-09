@@ -37,6 +37,7 @@ import {
   StatusPill
 } from './common/CardKit';
 import { Button, IconButton } from './common/Button';
+import { Card, CardInset } from './common/Card';
 import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { useStaggerIn } from '../hooks/useStaggerIn';
@@ -618,7 +619,7 @@ export const ChecklistView: React.FC = () => {
       <TabSlideView tabKey={activeView} order={['INSPECTION', 'BAGS', 'HISTORY']}>
       {/* VIEW 1: KELOLA DAFTAR TAS */}
       {activeView === 'BAGS' && (
-        <div data-anim-card className="glass p-5 sm:p-6 space-y-4 text-xs">
+        <Card data-anim-card padding="xl" className="space-y-4 text-xs">
           <CardHeader
             eyebrow="Template Peralatan Lapangan"
             title="Daftar Template Tas Kerja Lapangan"
@@ -638,9 +639,11 @@ export const ChecklistView: React.FC = () => {
           />
 
           {bagFormOpen && (
-            <form
+            <CardInset
+              as="form"
               onSubmit={handleSaveBag}
-              className="ui-inset p-4 space-y-3.5"
+              padding="md"
+              className="space-y-3.5"
             >
               <div className="flex items-center justify-between">
                 <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
@@ -832,7 +835,7 @@ export const ChecklistView: React.FC = () => {
                   {savingBag ? 'Menyimpan...' : editingBagId ? 'Simpan Perubahan Tas' : 'Simpan Tas Baru'}
                 </Button>
               </div>
-            </form>
+            </CardInset>
           )}
 
           {bags.length === 0 && !bagFormOpen ? (
@@ -846,9 +849,10 @@ export const ChecklistView: React.FC = () => {
           ) : (
             <div className="space-y-3">
               {bags.map(bag => (
-                <div
+                <CardInset
                   key={bag.id}
-                  className="ui-inset p-4 space-y-2.5"
+                  padding="md"
+                  className="space-y-2.5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -939,16 +943,16 @@ export const ChecklistView: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                </div>
+                </CardInset>
               ))}
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {/* VIEW 2: RIWAYAT PENGECEKAN */}
       {activeView === 'HISTORY' && (
-        <div data-anim-card className="glass p-5 sm:p-6 space-y-4 text-xs">
+        <Card data-anim-card padding="xl" className="space-y-4 text-xs">
           <CardHeader
             eyebrow="Jejak Verifikasi Lapangan"
             title="Riwayat Audit Pengecekan Isi Tas"
@@ -975,9 +979,10 @@ export const ChecklistView: React.FC = () => {
           ) : (
             <div className="space-y-3">
               {historyLogs.map(log => (
-                <div
+                <CardInset
                   key={log.id}
-                  className="ui-inset p-4 space-y-2"
+                  padding="md"
+                  className="space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1022,23 +1027,23 @@ export const ChecklistView: React.FC = () => {
                       )}
                     </div>
                   </div>
-                </div>
+                </CardInset>
               ))}
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {/* VIEW 3: CEK ISI TAS (INSPECTION) */}
       {activeView === 'INSPECTION' && (
-        <div data-anim-card className="glass p-5 sm:p-6 space-y-4 text-xs">
+        <Card data-anim-card padding="xl" className="space-y-4 text-xs">
           <CardHeader
             eyebrow="Inspeksi Harian Teknisi"
             title={`Lembar Pengecekan · ${selectedBag ? selectedBag.nama_tas : 'Standar'}`}
             subtitle="Pilih tas kerja, verifikasi kelengkapan pada fase keberangkatan atau kepulangan, lalu simpan hasil inspeksi."
           />
           {/* Active Bag Selector + Note */}
-          <div className="ui-inset grid grid-cols-1 md:grid-cols-12 gap-3 p-4 items-end">
+          <CardInset padding="md" className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             <div className="md:col-span-5 min-w-0">
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 Pilih Tas Kerja yang Diperiksa
@@ -1084,7 +1089,7 @@ export const ChecklistView: React.FC = () => {
                 <span>Buat Tas</span>
               </Button>
             </div>
-          </div>
+          </CardInset>
 
           {/* Phase Selector */}
           <SlidingTabsTrack
@@ -1184,7 +1189,7 @@ export const ChecklistView: React.FC = () => {
           )}
 
           {isAddingCustomTool && (
-            <form onSubmit={handleConfirmAddCustomTool} className="ui-inset flex items-center gap-2 p-2.5">
+            <CardInset as="form" onSubmit={handleConfirmAddCustomTool} padding="none" className="flex items-center gap-2 p-2.5">
               <Input
                 size="sm"
                 type="text"
@@ -1201,7 +1206,7 @@ export const ChecklistView: React.FC = () => {
               >
                 Tambahkan
               </Button>
-            </form>
+            </CardInset>
           )}
 
           {/* Checklist Items */}
@@ -1214,9 +1219,10 @@ export const ChecklistView: React.FC = () => {
             {toolsChecklist.map(tool => {
               const currentStatus = inspectionPhase === 'KEBERANGKATAN' ? tool.departureStatus : tool.returnStatus;
               return (
-                <div
+                <CardInset
                   key={tool.id}
-                  className={`ui-inset p-3.5 transition-all ${
+                  padding="sm"
+                  className={`transition-colors ${
                     currentStatus === 'LENGKAP'
                       ? ''
                       : currentStatus === 'KETINGGALAN'
@@ -1269,7 +1275,7 @@ export const ChecklistView: React.FC = () => {
                       ))}
                     </div>
                   </div>
-                </div>
+                </CardInset>
               );
             })}
           </div>
@@ -1300,7 +1306,7 @@ export const ChecklistView: React.FC = () => {
               </Button>
             )}
           </div>
-        </div>
+        </Card>
       )}
       </TabSlideView>
     </div>

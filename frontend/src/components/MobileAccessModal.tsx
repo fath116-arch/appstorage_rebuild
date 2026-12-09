@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
 import { Button, IconButton } from './common/Button';
+import { Card } from './common/Card';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
 
 interface MobileAccessModalProps {
@@ -386,9 +387,9 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
 
   if (embedded) {
     return (
-      <div className="glass w-full overflow-hidden flex flex-col transition-colors">
+      <Card padding="none" className="w-full overflow-hidden flex flex-col transition-colors">
         {innerContent}
-      </div>
+      </Card>
     );
   }
 
