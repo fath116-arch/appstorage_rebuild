@@ -4,6 +4,18 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage7b] - Komponen `Table` & `Pagination` Bersama (Tahap 7B) - 2026-12-09
+- **Komponen Baru `Table` (`frontend/src/components/common/Table.tsx`)**:
+  - Menyediakan primitif `Table`, `THead`, `TBody`, `Tr`, `Th`, dan `Td` berbasis elemen HTML `<table>` asli di dalam pembungkus `overflow-x-auto` tanpa `transform` (mendukung `scrollClassName="print:overflow-visible"` untuk cetak browser).
+  - Menyediakan ukuran sel (`size`: `'sm' | 'md'`), pembatas sudut konsentris opsional (`framed` → `rounded-[var(--radius-inner)]`), `THead sticky`, `Td align` / `mono` (`font-mono tabular-nums`) / `nowrap`, serta penerusan penuh `ref` dan atribut `data-*` (termasuk `data-anim-item` untuk animasi stagger GSAP) langsung ke `<tr>` dengan hover terbatas pada perangkat pointer presisi (`@media(hover:hover) and (pointer:fine)`).
+- **Komponen Baru `Pagination` (`frontend/src/components/common/Pagination.tsx`)**:
+  - Komponen presentasi murni untuk navigasi halaman berbentuk pill (`Button`, `aria-label`, `aria-current="page"`, ellipsis otomatis untuk `pageCount > 7`, mode `compact`, `totalLabel`, serta pemilih jumlah per halaman `10`/`25`/`50`/`100` via `<Select>`).
+- **Migrasi Grup A & Grup B (17 Berkas)**:
+  - **Grup A (`users/`, `whatsapp/`, `settings/`, `reports/`, `stock/`)**: `users/UserActivityLogsTab.tsx` (header sticky), `whatsapp/WaLogsTab.tsx`, `whatsapp/WaThresholdsTab.tsx`, `settings/SystemCheckPanel.tsx`, dan `WeeklyReport.tsx`.
+  - **Grup B (`catalog/` & Root)**: `catalog/CatalogDisplayControls.tsx` (membungkus `<Pagination>` dengan persistensi `localStorage` tetap utuh), `catalog/ProductStockDetailScreen.tsx`, `catalog/CatalogBrowseCategoriesTab.tsx`, `catalog/CatalogImportModal.tsx`, `catalog/CableRollsModal.tsx`, `catalog/CatalogBoxesTab.tsx`, `catalog/CatalogV2Manager.tsx`, `catalog/CatalogManageTab.tsx`, `GoLiveModal.tsx`, `SNPatternSettingsModal.tsx`, `TransactionHistory.tsx`, dan `TicketIntegrationHub.tsx`.
+- **Tetap Individual (Sesuai Persetujuan)**:
+  - Lembar cetak formal A4 (`reports/PrintReportModal.tsx`, `PrintDocumentModal.tsx`), matriks perbandingan 3-kolom kartu (`users/RoleMatrixTab.tsx`), serta daftar non-tabel berbasis baris/kartu `divide-y`.
+
 ## 🛠️ [v1.4.1-ui-stage7a] - Komponen `Card` & `CardInset` Bersama (Tahap 7A) - 2026-12-09
 - **Komponen Baru `Card` & `CardInset` (`frontend/src/components/common/Card.tsx`)**:
   - Menstandarkan kartu permukaan dasar (`variant`: `'default' | 'inset' | 'flat'`) dengan satu node DOM root agar utilitas padding statis (`none`, `xs`, `sm`, `md`, `lg`, `xl`) berada di elemen yang sama dengan `.glass` / `.ui-concentric` dan penyelarasan `--r-pad` → `--radius-inner` di `index.css` bekerja konsisten.

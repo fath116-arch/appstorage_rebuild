@@ -18,6 +18,7 @@ import { Button, IconButton } from '../common/Button';
 import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import { Spinner } from '../common/Spinner';
+import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
 interface CatalogBoxesTabProps {
   boxesList: any[];
@@ -142,59 +143,57 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
         />
       ) : boxDisplay.displayMode === 'table' ? (
         <Card padding="none" className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
-                <tr>
-                  <th className="py-2.5 px-3.5">Kode Box</th>
-                  <th className="py-2.5 px-3.5">Keterangan Lokasi</th>
-                  <th className="py-2.5 px-3.5 text-right">Item Aktif</th>
-                  <th className="py-2.5 px-3.5 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-                {boxPagination.pagedItems.map((box: any) => (
-                  <tr key={box.id} className="hover:bg-slate-50/80 dark:hover:bg-[#28303f]/60 transition-colors">
-                    <td className="py-2.5 px-3.5 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                      {box.kode}
-                    </td>
-                    <td className="py-2.5 px-3.5 text-slate-600 dark:text-slate-300">
-                      {box.keterangan || 'Tanpa keterangan lokasi'}
-                    </td>
-                    <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                      {box.total_item ?? 0} item
-                    </td>
-                    <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <Button
-                          type="button"
-                          variant="emerald-soft"
-                          size="xs"
-                          onClick={() => onSelectBox(box.id)}
-                          rightIcon={<ArrowRightLeft className="w-3 h-3" />}
-                          className="border-0"
+          <Table>
+            <THead>
+              <Tr hoverable={false}>
+                <Th>Kode Box</Th>
+                <Th>Keterangan Lokasi</Th>
+                <Th align="right">Item Aktif</Th>
+                <Th align="right">Aksi</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {boxPagination.pagedItems.map((box: any) => (
+                <Tr key={box.id}>
+                  <Td mono nowrap className="font-bold text-slate-900 dark:text-white">
+                    {box.kode}
+                  </Td>
+                  <Td className="text-slate-600 dark:text-slate-300">
+                    {box.keterangan || 'Tanpa keterangan lokasi'}
+                  </Td>
+                  <Td align="right" mono nowrap className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    {box.total_item ?? 0} item
+                  </Td>
+                  <Td align="right" nowrap>
+                    <div className="inline-flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="emerald-soft"
+                        size="xs"
+                        onClick={() => onSelectBox(box.id)}
+                        rightIcon={<ArrowRightLeft className="w-3 h-3" />}
+                        className="border-0"
+                      >
+                        Buka Isi Box
+                      </Button>
+                      {canManageCatalog && onDeleteBox && (
+                        <IconButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onDeleteBox(box)}
+                          className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                          title={`Hapus Box ${box.kode}`}
+                          aria-label={`Hapus Box ${box.kode}`}
                         >
-                          Buka Isi Box
-                        </Button>
-                        {canManageCatalog && onDeleteBox && (
-                          <IconButton
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onDeleteBox(box)}
-                            className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
-                            title={`Hapus Box ${box.kode}`}
-                            aria-label={`Hapus Box ${box.kode}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </IconButton>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </IconButton>
+                      )}
+                    </div>
+                  </Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
         </Card>
       ) : boxDisplay.displayMode === 'list' ? (
         <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">

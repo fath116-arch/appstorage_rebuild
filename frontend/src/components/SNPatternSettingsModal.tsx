@@ -38,6 +38,7 @@ import { Card } from './common/Card';
 import { StatusPill } from './common/CardKit';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
+import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
 
 interface SNPatternSettingsModalProps {
   isOpen: boolean;
@@ -291,94 +292,90 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
               </Button>
             </div>
 
-            <div className="border border-[var(--color-border-subtle)] bg-white dark:bg-[#2a3445] rounded-[var(--radius-inner)] overflow-hidden">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-slate-50 dark:bg-[#2c3648] border-b border-slate-200 dark:border-slate-600/50 text-[11px] font-bold text-slate-700 dark:text-slate-300">
-                    <th className="p-2.5">Nama Pola</th>
-                    <th className="p-2.5">Format Sederhana</th>
-                    <th className="p-2.5">Contoh SN</th>
-                    <th className="p-2.5 text-center">Status</th>
-                    {canManagePatterns && <th className="p-2.5 text-right">Aksi</th>}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40 font-mono text-[11px]">
-                  {patterns.map((pat) => (
-                    <tr 
-                      key={pat.id}
-                      className={`hover:bg-slate-50 dark:hover:bg-[#3a465c]/60 transition-colors ${
-                        editingId === pat.id ? 'bg-emerald-50/60 dark:bg-emerald-950/35' : ''
-                      }`}
-                    >
-                      <td className="p-2.5 font-sans font-bold text-slate-900 dark:text-slate-100">
-                        {pat.nama}
-                      </td>
-                      <td className="p-2.5">
-                        <code className="text-emerald-600 dark:text-emerald-400 font-bold bg-slate-100 dark:bg-[#3a465c] px-1.5 py-0.5 rounded">
-                          {pat.pola_sederhana || 'Custom Regex'}
-                        </code>
-                      </td>
-                      <td className="p-2.5 text-slate-600 dark:text-slate-300">
-                        {pat.contoh_sn}
-                      </td>
-                      <td className="p-2.5 text-center">
-                        <Button
-                          variant={pat.aktif ? 'emerald-soft' : 'secondary'}
-                          size="xs"
-                          onClick={() => handleToggleAktif(pat)}
-                          disabled={!canManagePatterns}
-                          className="text-[10px] font-bold"
-                        >
-                          {pat.aktif ? 'Aktif' : 'Nonaktif'}
-                        </Button>
-                      </td>
-                      {canManagePatterns && (
-                        <td className="p-2.5 text-right font-sans">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <IconButton
-                              size="xs"
-                              onClick={() => handleStartEdit(pat)}
-                              aria-label="Edit Pola"
-                              title="Edit Pola"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </IconButton>
-                            {confirmDeleteId === pat.id ? (
-                              <div className="flex items-center gap-1">
-                                <Button
-                                  variant="danger"
-                                  size="xs"
-                                  onClick={() => handleDeletePattern(pat.id, pat.nama)}
-                                >
-                                  Hapus
-                                </Button>
-                                <Button
-                                  variant="secondary"
-                                  size="xs"
-                                  onClick={() => setConfirmDeleteId(null)}
-                                >
-                                  Batal
-                                </Button>
-                              </div>
-                            ) : (
-                              <IconButton
-                                variant="danger-soft"
+            <Table size="sm" framed className="bg-[var(--color-surface-card)]">
+              <THead className="text-[11px] font-bold">
+                <Tr hoverable={false}>
+                  <Th>Nama Pola</Th>
+                  <Th>Format Sederhana</Th>
+                  <Th>Contoh SN</Th>
+                  <Th align="center">Status</Th>
+                  {canManagePatterns && <Th align="right">Aksi</Th>}
+                </Tr>
+              </THead>
+              <TBody className="font-mono text-[11px]">
+                {patterns.map((pat) => (
+                  <Tr
+                    key={pat.id}
+                    selected={editingId === pat.id}
+                  >
+                    <Td className="font-sans font-bold text-slate-900 dark:text-slate-100">
+                      {pat.nama}
+                    </Td>
+                    <Td>
+                      <code className="text-emerald-600 dark:text-emerald-400 font-bold bg-[var(--color-surface-inset)] px-1.5 py-0.5 rounded">
+                        {pat.pola_sederhana || 'Custom Regex'}
+                      </code>
+                    </Td>
+                    <Td className="text-slate-600 dark:text-slate-300">
+                      {pat.contoh_sn}
+                    </Td>
+                    <Td align="center">
+                      <Button
+                        variant={pat.aktif ? 'emerald-soft' : 'secondary'}
+                        size="xs"
+                        onClick={() => handleToggleAktif(pat)}
+                        disabled={!canManagePatterns}
+                        className="text-[10px] font-bold"
+                      >
+                        {pat.aktif ? 'Aktif' : 'Nonaktif'}
+                      </Button>
+                    </Td>
+                    {canManagePatterns && (
+                      <Td align="right" className="font-sans">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <IconButton
+                            size="xs"
+                            onClick={() => handleStartEdit(pat)}
+                            aria-label="Edit Pola"
+                            title="Edit Pola"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </IconButton>
+                          {confirmDeleteId === pat.id ? (
+                            <div className="flex items-center gap-1">
+                              <Button
+                                variant="danger"
                                 size="xs"
-                                onClick={() => setConfirmDeleteId(pat.id)}
-                                aria-label="Hapus Pola"
-                                title="Hapus Pola"
+                                onClick={() => handleDeletePattern(pat.id, pat.nama)}
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </IconButton>
-                            )}
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                                Hapus
+                              </Button>
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                onClick={() => setConfirmDeleteId(null)}
+                              >
+                                Batal
+                              </Button>
+                            </div>
+                          ) : (
+                            <IconButton
+                              variant="danger-soft"
+                              size="xs"
+                              onClick={() => setConfirmDeleteId(pat.id)}
+                              aria-label="Hapus Pola"
+                              title="Hapus Pola"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </IconButton>
+                          )}
+                        </div>
+                      </Td>
+                    )}
+                  </Tr>
+                ))}
+              </TBody>
+            </Table>
           </div>
 
           {/* Guide Symbol Legend Banner */}

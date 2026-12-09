@@ -20,6 +20,7 @@ import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
 import { Input } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
+import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
 interface CatalogImportModalProps {
   isOpen: boolean;
@@ -415,91 +416,90 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
               </div>
 
               <div className="border border-[var(--color-border-default)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] rounded-[var(--radius-inner)] overflow-hidden">
-                <div className="overflow-x-auto max-h-72 overflow-y-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead className="bg-[var(--color-surface-inset)] text-slate-600 dark:text-slate-300 text-[11px] font-bold uppercase sticky top-0 z-10 border-b border-[var(--color-border-subtle)]">
-                      <tr>
-                        <th className="p-2.5">Baris</th>
-                        <th className="p-2.5">Status</th>
-                        <th className="p-2.5">Kategori</th>
-                        <th className="p-2.5">Produk &amp; Mode</th>
-                        <th className="p-2.5">Aturan ID</th>
-                        <th className="p-2.5">Box</th>
-                        <th className="p-2.5 text-right">Stok Awal</th>
-                        <th className="p-2.5">Catatan Validasi</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--color-border-subtle)] text-[11px]">
-                      {previewData.rows.map((row) => {
-                        const statusTextClass =
-                          row.rowState === 'new'
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : row.rowState === 'existing_add_stock'
-                            ? 'text-sky-700 dark:text-sky-400'
-                            : row.rowState === 'skip'
-                            ? 'text-amber-700 dark:text-amber-400'
-                            : 'text-rose-700 dark:text-rose-400';
-                        const badgeText =
-                          row.rowState === 'new'
-                            ? 'Baru'
-                            : row.rowState === 'existing_add_stock'
-                            ? 'Tambah Stok'
-                            : row.rowState === 'skip'
-                            ? 'Lewati'
-                            : 'Error';
+                <Table size="sm" scrollClassName="max-h-72 overflow-y-auto">
+                  <THead sticky className="text-[11px] font-bold uppercase">
+                    <Tr hoverable={false}>
+                      <Th>Baris</Th>
+                      <Th>Status</Th>
+                      <Th>Kategori</Th>
+                      <Th>Produk &amp; Mode</Th>
+                      <Th>Aturan ID</Th>
+                      <Th>Box</Th>
+                      <Th align="right">Stok Awal</Th>
+                      <Th>Catatan Validasi</Th>
+                    </Tr>
+                  </THead>
+                  <TBody className="text-[11px]">
+                    {previewData.rows.map((row) => {
+                      const statusTextClass =
+                        row.rowState === 'new'
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : row.rowState === 'existing_add_stock'
+                          ? 'text-sky-700 dark:text-sky-400'
+                          : row.rowState === 'skip'
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : 'text-rose-700 dark:text-rose-400';
+                      const badgeText =
+                        row.rowState === 'new'
+                          ? 'Baru'
+                          : row.rowState === 'existing_add_stock'
+                          ? 'Tambah Stok'
+                          : row.rowState === 'skip'
+                          ? 'Lewati'
+                          : 'Error';
 
-                        return (
-                          <tr
-                            key={row.rowNumber}
-                            className={row.rowState === 'error' ? 'bg-rose-50/40 dark:bg-rose-950/25' : 'hover:bg-[var(--color-surface-hover)] transition-colors'}
-                          >
-                            <td className="p-2.5 font-mono text-slate-500 dark:text-slate-400">#{row.rowNumber}</td>
-                            <td className={`p-2.5 font-semibold whitespace-nowrap ${statusTextClass}`}>
-                              {badgeText}
-                            </td>
-                            <td className="p-2.5 text-slate-700 dark:text-slate-300">{row.kategori || '-'}</td>
-                            <td className="p-2.5">
-                              <div className="font-bold text-slate-900 dark:text-white">{row.produk || '-'}</div>
-                              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                                {row.modeStok === 'roll_meter'
-                                  ? `Roll Kabel (${row.rollLengthDefault || 1000}m/roll)`
-                                  : row.modeStok === 'jumlah'
-                                  ? 'Stok Jumlah'
-                                  : 'Ber-ID'}{' '}
-                                · {row.satuan}
+                      return (
+                        <Tr
+                          key={row.rowNumber}
+                          hoverable={row.rowState !== 'error'}
+                          className={row.rowState === 'error' ? 'bg-rose-50/40 dark:bg-rose-950/25' : ''}
+                        >
+                          <Td mono className="text-slate-500 dark:text-slate-400">#{row.rowNumber}</Td>
+                          <Td nowrap className={`font-semibold ${statusTextClass}`}>
+                            {badgeText}
+                          </Td>
+                          <Td className="text-slate-700 dark:text-slate-300">{row.kategori || '-'}</Td>
+                          <Td>
+                            <div className="font-bold text-slate-900 dark:text-white">{row.produk || '-'}</div>
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                              {row.modeStok === 'roll_meter'
+                                ? `Roll Kabel (${row.rollLengthDefault || 1000}m/roll)`
+                                : row.modeStok === 'jumlah'
+                                ? 'Stok Jumlah'
+                                : 'Ber-ID'}{' '}
+                              · {row.satuan}
+                            </div>
+                          </Td>
+                          <Td className="font-mono text-slate-600 dark:text-slate-300">
+                            <div>
+                              {row.sumberId}
+                              {row.prefixId ? ` (${row.prefixId})` : ''}
+                            </div>
+                            {row.polaId && (
+                              <div className="text-[10px] text-emerald-600 dark:text-emerald-400 truncate max-w-[160px]" title={row.polaId}>
+                                Pola ID: {row.polaId}
                               </div>
-                            </td>
-                            <td className="p-2.5 font-mono text-slate-600 dark:text-slate-300">
-                              <div>
-                                {row.sumberId}
-                                {row.prefixId ? ` (${row.prefixId})` : ''}
-                              </div>
-                              {row.polaId && (
-                                <div className="text-[10px] text-emerald-600 dark:text-emerald-400 truncate max-w-[160px]" title={row.polaId}>
-                                  Pola ID: {row.polaId}
-                                </div>
-                              )}
-                            </td>
-                            <td className="p-2.5 font-mono font-bold text-slate-800 dark:text-slate-200">
-                              {row.kodeBox || '-'}
-                            </td>
-                            <td className="p-2.5 text-right font-mono tabular-nums font-bold text-slate-900 dark:text-white">
-                              {row.stokAwal}
-                              {row.serialNumbers.length > 0 && (
-                                <span className="block text-[9px] text-emerald-600 dark:text-emerald-400 font-normal">
-                                  {row.serialNumbers.length} SN
-                                </span>
-                              )}
-                            </td>
-                            <td className="p-2.5 text-slate-600 dark:text-slate-300 max-w-xs">
-                              {row.messages.length > 0 ? row.messages.join(' ') : 'Siap diimpor'}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                            )}
+                          </Td>
+                          <Td mono className="font-bold text-slate-800 dark:text-slate-200">
+                            {row.kodeBox || '-'}
+                          </Td>
+                          <Td align="right" mono className="font-bold text-slate-900 dark:text-white">
+                            {row.stokAwal}
+                            {row.serialNumbers.length > 0 && (
+                              <span className="block text-[9px] text-emerald-600 dark:text-emerald-400 font-sans font-normal">
+                                {row.serialNumbers.length} SN
+                              </span>
+                            )}
+                          </Td>
+                          <Td className="text-slate-600 dark:text-slate-300 max-w-xs">
+                            {row.messages.length > 0 ? row.messages.join(' ') : 'Siap diimpor'}
+                          </Td>
+                        </Tr>
+                      );
+                    })}
+                  </TBody>
+                </Table>
               </div>
             </div>
           )}

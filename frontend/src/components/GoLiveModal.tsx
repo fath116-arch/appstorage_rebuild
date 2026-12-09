@@ -43,6 +43,7 @@ import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
 import { StatusPill } from './common/CardKit';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
+import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
 
 export const GoLiveModal: React.FC<GoLiveModalProps> = ({
   isOpen,
@@ -594,44 +595,42 @@ npm run build
           {/* SECTION 5: ARCHITECTURE READINESS MATRIX */}
           {activeTabSection === 'architecture' && (
             <div className="space-y-4">
-              <div className="overflow-x-auto border ui-surface-modal-sub rounded-[var(--radius-inner)]">
-                <table className="w-full text-left text-xs overflow-hidden">
-                  <thead className="bg-slate-50 dark:bg-[var(--color-surface-inset)] text-slate-600 dark:text-slate-300 font-medium border-b border-[var(--color-border-subtle)]">
-                    <tr>
-                      <th className="py-2.5 px-3">Komponen Sistem</th>
-                      <th className="py-2.5 px-3">Status v0.2.4</th>
-                      <th className="py-2.5 px-3">Catatan Verifikasi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-                    <tr>
-                      <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">UI Smartphone & Dropdown</td>
-                      <td className="py-2.5 px-3 text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</td>
-                      <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 text-[11px]">Compact dropdown & touch drawer active</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">Ekspor Format Excel (.xlsx)</td>
-                      <td className="py-2.5 px-3 text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</td>
-                      <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 text-[11px]">Styled spreadsheet exporter active</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">Enkripsi SHA-256 Web Crypto</td>
-                      <td className="py-2.5 px-3 text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</td>
-                      <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 text-[11px]">Salted password hashing enabled</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">Cloudflare Tunnel Integration</td>
-                      <td className="py-2.5 px-3 text-teal-700 dark:text-teal-400 font-bold">READY (PASS)</td>
-                      <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 text-[11px]">cloudflared CLI setup guide verified</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">Auto-Deduct Webhook API</td>
-                      <td className="py-2.5 px-3 text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</td>
-                      <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400 text-[11px]">Jira/Zendesk webhook simulator active</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+              <Table framed className="ui-surface-modal-sub">
+                <THead>
+                  <Tr hoverable={false}>
+                    <Th>Komponen Sistem</Th>
+                    <Th>Status v0.2.4</Th>
+                    <Th>Catatan Verifikasi</Th>
+                  </Tr>
+                </THead>
+                <TBody>
+                  <Tr hoverable={false}>
+                    <Td className="font-semibold text-slate-900 dark:text-white">UI Smartphone &amp; Dropdown</Td>
+                    <Td className="text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</Td>
+                    <Td className="text-slate-500 dark:text-slate-400 text-[11px]">Compact dropdown &amp; touch drawer active</Td>
+                  </Tr>
+                  <Tr hoverable={false}>
+                    <Td className="font-semibold text-slate-900 dark:text-white">Ekspor Format Excel (.xlsx)</Td>
+                    <Td className="text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</Td>
+                    <Td className="text-slate-500 dark:text-slate-400 text-[11px]">Styled spreadsheet exporter active</Td>
+                  </Tr>
+                  <Tr hoverable={false}>
+                    <Td className="font-semibold text-slate-900 dark:text-white">Enkripsi SHA-256 Web Crypto</Td>
+                    <Td className="text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</Td>
+                    <Td className="text-slate-500 dark:text-slate-400 text-[11px]">Salted password hashing enabled</Td>
+                  </Tr>
+                  <Tr hoverable={false}>
+                    <Td className="font-semibold text-slate-900 dark:text-white">Cloudflare Tunnel Integration</Td>
+                    <Td className="text-teal-700 dark:text-teal-400 font-bold">READY (PASS)</Td>
+                    <Td className="text-slate-500 dark:text-slate-400 text-[11px]">cloudflared CLI setup guide verified</Td>
+                  </Tr>
+                  <Tr hoverable={false}>
+                    <Td className="font-semibold text-slate-900 dark:text-white">Auto-Deduct Webhook API</Td>
+                    <Td className="text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</Td>
+                    <Td className="text-slate-500 dark:text-slate-400 text-[11px]">Jira/Zendesk webhook simulator active</Td>
+                  </Tr>
+                </TBody>
+              </Table>
             </div>
           )}
       </ModalBody>

@@ -32,6 +32,7 @@ import { Button, IconButton } from '../common/Button';
 import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
+import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 import {
   CatalogDisplayToolbar,
   CatalogPaginationFooter,
@@ -459,95 +460,93 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             className="border-t border-slate-100 dark:border-slate-600/50"
           />
         ) : prodDisplay.displayMode === 'table' ? (
-          <div className="overflow-x-auto border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem]">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
-                <tr>
-                  {canManageCatalog && <th className="py-2 px-3 w-8"></th>}
-                  <th className="py-2 px-3">Produk &amp; Kategori</th>
-                  <th className="py-2 px-3">Mode &amp; Aturan ID</th>
-                  <th className="py-2 px-3 text-right">Stok</th>
-                  {canManageCatalog && <th className="py-2 px-3 text-right">Aksi</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-                {prodPagination.pagedItems.map((prod) => {
-                  const isProdChecked = selectedProductIds.includes(prod.id);
-                  return (
-                    <tr key={prod.id} className="align-top hover:bg-slate-50/70 dark:hover:bg-[#28303f]/60">
-                      {canManageCatalog && (
-                        <td className="py-2.5 px-3">
-                          <input
-                            type="checkbox"
-                            checked={isProdChecked}
-                            onChange={() => onToggleProductSelect(prod.id)}
-                            aria-label={`Pilih produk ${prod.nama}`}
-                            className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
-                          />
-                        </td>
-                      )}
-                      <td className="py-2.5 px-3">
-                        <div className="font-bold text-slate-900 dark:text-white">{prod.nama}</div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {prod.jenis_nama || 'Tanpa Kategori'} · {prod.kategori === 'recycle' ? 'Recycle' : 'Fast Moving'} · {prod.kategori_barang || 'Barang Habis Pakai'}
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600 dark:text-slate-300">
-                        <div className="inline-flex items-center gap-1.5">
-                          {prod.id_dikunci ? (
-                            <Lock className="w-3 h-3 text-amber-500" />
-                          ) : (
-                            <Unlock className="w-3 h-3 text-slate-400" />
-                          )}
-                          <span>{formatProdMode(prod)}</span>
-                        </div>
-                        {prod.prefix_id && (
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400">Prefix: {prod.prefix_id}</div>
+          <Table size="sm" framed>
+            <THead>
+              <Tr hoverable={false}>
+                {canManageCatalog && <Th className="w-8" />}
+                <Th>Produk &amp; Kategori</Th>
+                <Th>Mode &amp; Aturan ID</Th>
+                <Th align="right">Stok</Th>
+                {canManageCatalog && <Th align="right">Aksi</Th>}
+              </Tr>
+            </THead>
+            <TBody>
+              {prodPagination.pagedItems.map((prod) => {
+                const isProdChecked = selectedProductIds.includes(prod.id);
+                return (
+                  <Tr key={prod.id} selected={isProdChecked} className="align-top">
+                    {canManageCatalog && (
+                      <Td>
+                        <input
+                          type="checkbox"
+                          checked={isProdChecked}
+                          onChange={() => onToggleProductSelect(prod.id)}
+                          aria-label={`Pilih produk ${prod.nama}`}
+                          className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
+                        />
+                      </Td>
+                    )}
+                    <Td>
+                      <div className="font-bold text-slate-900 dark:text-white">{prod.nama}</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {prod.jenis_nama || 'Tanpa Kategori'} · {prod.kategori === 'recycle' ? 'Recycle' : 'Fast Moving'} · {prod.kategori_barang || 'Barang Habis Pakai'}
+                      </div>
+                    </Td>
+                    <Td mono className="text-[11px] text-slate-600 dark:text-slate-300">
+                      <div className="inline-flex items-center gap-1.5">
+                        {prod.id_dikunci ? (
+                          <Lock className="w-3 h-3 text-amber-500" />
+                        ) : (
+                          <Unlock className="w-3 h-3 text-slate-400" />
                         )}
-                      </td>
-                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                        {formatProdStock(prod)}
-                      </td>
-                      {canManageCatalog && (
-                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            <Button
-                              variant="secondary"
-                              size="xs"
-                              onClick={() => onEditProductAndIdRule(prod)}
-                              leftIcon={<Pencil className="w-3 h-3" />}
-                              className="!px-2 !font-medium"
-                            >
-                              Produk &amp; ID
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              size="xs"
-                              onClick={() => onMoveSingleProduct(prod)}
-                              leftIcon={<ArrowRightLeft className="w-3 h-3" />}
-                              className="!px-2 !font-medium"
-                            >
-                              Pindah
-                            </Button>
-                            <IconButton
-                              variant="ghost"
-                              size="xs"
-                              onClick={() => onDeleteSingleProduct(prod)}
-                              title={`Hapus Produk ${prod.nama}`}
-                              aria-label={`Hapus Produk ${prod.nama}`}
-                              className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </IconButton>
-                          </div>
-                        </td>
+                        <span>{formatProdMode(prod)}</span>
+                      </div>
+                      {prod.prefix_id && (
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Prefix: {prod.prefix_id}</div>
                       )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                    </Td>
+                    <Td align="right" mono nowrap className="font-semibold text-emerald-700 dark:text-emerald-400">
+                      {formatProdStock(prod)}
+                    </Td>
+                    {canManageCatalog && (
+                      <Td align="right" nowrap>
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
+                            variant="secondary"
+                            size="xs"
+                            onClick={() => onEditProductAndIdRule(prod)}
+                            leftIcon={<Pencil className="w-3 h-3" />}
+                            className="!px-2 !font-medium"
+                          >
+                            Produk &amp; ID
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="xs"
+                            onClick={() => onMoveSingleProduct(prod)}
+                            leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                            className="!px-2 !font-medium"
+                          >
+                            Pindah
+                          </Button>
+                          <IconButton
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => onDeleteSingleProduct(prod)}
+                            title={`Hapus Produk ${prod.nama}`}
+                            aria-label={`Hapus Produk ${prod.nama}`}
+                            className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </IconButton>
+                        </div>
+                      </Td>
+                    )}
+                  </Tr>
+                );
+              })}
+            </TBody>
+          </Table>
         ) : prodDisplay.displayMode === 'card' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 border-t border-slate-100 dark:border-slate-600/50 pt-3">
             {prodPagination.pagedItems.map((prod) => {
@@ -796,83 +795,80 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)] py-6"
               />
             ) : catDisplay.displayMode === 'table' ? (
-              <div className="overflow-x-auto border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem]">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
-                    <tr>
-                      {canManageCatalog && <th className="py-2 px-2.5 w-7"></th>}
-                      <th className="py-2 px-2.5">Kategori</th>
-                      <th className="py-2 px-2.5 text-right">Produk</th>
-                      {canManageCatalog && <th className="py-2 px-2.5 text-right">Aksi</th>}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-                    {catPagination.pagedItems.map((cat) => {
-                      const isCatSelected = selectedCategoryIds.includes(cat.id);
-                      const isFocused = activeMemberCategory?.id === cat.id;
-                      const countInCat = products.filter((p) => p.jenis_id === cat.id).length;
-                      return (
-                        <tr
-                          key={cat.id}
-                          onClick={() => {
-                            setActiveMemberCategoryId(cat.id);
-                            setSelectedToAssignProdIds([]);
-                          }}
-                          className={`cursor-pointer transition-colors ${
-                            isFocused ? 'bg-emerald-50/70 dark:bg-emerald-950/40' : 'hover:bg-slate-50 dark:hover:bg-[#28303f]/60'
-                          }`}
-                        >
-                          {canManageCatalog && (
-                            <td className="py-2 px-2.5" onClick={(e) => e.stopPropagation()}>
-                              <input
-                                type="checkbox"
-                                checked={isCatSelected}
-                                onChange={() => onToggleCategorySelect(cat.id)}
-                                aria-label={`Pilih kategori ${cat.nama}`}
-                                className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
-                              />
-                            </td>
-                          )}
-                          <td className="py-2 px-2.5">
-                            <div className="font-bold text-slate-900 dark:text-white">{cat.nama}</div>
-                            <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                              {cat.sumber_id_bawaan}{cat.prefix_id_bawaan ? ` (${cat.prefix_id_bawaan})` : ''}
+              <Table size="sm" framed>
+                <THead>
+                  <Tr hoverable={false}>
+                    {canManageCatalog && <Th className="w-7" />}
+                    <Th>Kategori</Th>
+                    <Th align="right">Produk</Th>
+                    {canManageCatalog && <Th align="right">Aksi</Th>}
+                  </Tr>
+                </THead>
+                <TBody>
+                  {catPagination.pagedItems.map((cat) => {
+                    const isCatSelected = selectedCategoryIds.includes(cat.id);
+                    const isFocused = activeMemberCategory?.id === cat.id;
+                    const countInCat = products.filter((p) => p.jenis_id === cat.id).length;
+                    return (
+                      <Tr
+                        key={cat.id}
+                        interactive
+                        selected={isFocused}
+                        onClick={() => {
+                          setActiveMemberCategoryId(cat.id);
+                          setSelectedToAssignProdIds([]);
+                        }}
+                      >
+                        {canManageCatalog && (
+                          <Td onClick={(e) => e.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              checked={isCatSelected}
+                              onChange={() => onToggleCategorySelect(cat.id)}
+                              aria-label={`Pilih kategori ${cat.nama}`}
+                              className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
+                            />
+                          </Td>
+                        )}
+                        <Td>
+                          <div className="font-bold text-slate-900 dark:text-white">{cat.nama}</div>
+                          <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            {cat.sumber_id_bawaan}{cat.prefix_id_bawaan ? ` (${cat.prefix_id_bawaan})` : ''}
+                          </div>
+                        </Td>
+                        <Td align="right" mono className="text-slate-700 dark:text-slate-300">
+                          {countInCat}
+                        </Td>
+                        {canManageCatalog && (
+                          <Td align="right" nowrap onClick={(e) => e.stopPropagation()}>
+                            <div className="inline-flex items-center gap-1">
+                              <IconButton
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => onEditCategory(cat)}
+                                title={`Ubah Kategori ${cat.nama}`}
+                                aria-label={`Ubah Kategori ${cat.nama}`}
+                              >
+                                <Pencil className="w-3 h-3" />
+                              </IconButton>
+                              <IconButton
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => onDeleteCategory(cat)}
+                                title={`Hapus Kategori ${cat.nama}`}
+                                aria-label={`Hapus Kategori ${cat.nama}`}
+                                className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </IconButton>
                             </div>
-                          </td>
-                          <td className="py-2 px-2.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                            {countInCat}
-                          </td>
-                          {canManageCatalog && (
-                            <td className="py-2 px-2.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                              <div className="inline-flex items-center gap-1">
-                                <IconButton
-                                  variant="ghost"
-                                  size="xs"
-                                  onClick={() => onEditCategory(cat)}
-                                  title={`Ubah Kategori ${cat.nama}`}
-                                  aria-label={`Ubah Kategori ${cat.nama}`}
-                                >
-                                  <Pencil className="w-3 h-3" />
-                                </IconButton>
-                                <IconButton
-                                  variant="ghost"
-                                  size="xs"
-                                  onClick={() => onDeleteCategory(cat)}
-                                  title={`Hapus Kategori ${cat.nama}`}
-                                  aria-label={`Hapus Kategori ${cat.nama}`}
-                                  className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </IconButton>
-                              </div>
-                            </td>
-                          )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                          </Td>
+                        )}
+                      </Tr>
+                    );
+                  })}
+                </TBody>
+              </Table>
             ) : catDisplay.displayMode === 'card' ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
                 {catPagination.pagedItems.map((cat) => {
@@ -1243,73 +1239,71 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             }
           />
         ) : boxDisplay.displayMode === 'table' ? (
-          <div className="overflow-x-auto border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem]">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
-                <tr>
-                  {canManageCatalog && <th className="py-2 px-3 w-8"></th>}
-                  <th className="py-2 px-3">Kode Box</th>
-                  <th className="py-2 px-3">Keterangan Lokasi</th>
-                  <th className="py-2 px-3 text-right">Item Aktif</th>
-                  <th className="py-2 px-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-                {boxPagination.pagedItems.map((box: any) => {
-                  const isSelected = selectedBoxIds.includes(box.id);
-                  return (
-                    <tr key={box.id} className={isSelected ? 'bg-emerald-50/50 dark:bg-emerald-950/30' : 'hover:bg-slate-50 dark:hover:bg-[#28303f]/60'}>
-                      {canManageCatalog && (
-                        <td className="py-2 px-3">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => onToggleBoxSelect(box.id)}
-                            aria-label={`Pilih box ${box.kode}`}
-                            className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
-                          />
-                        </td>
-                      )}
-                      <td className="py-2 px-3 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                        {box.kode}
-                      </td>
-                      <td className="py-2 px-3 text-slate-600 dark:text-slate-300">
-                        {box.keterangan || 'Tanpa keterangan lokasi'}
-                      </td>
-                      <td className="py-2 px-3 text-right font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
-                        {box.total_item ?? 0} item
-                      </td>
-                      <td className="py-2 px-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <Button
-                            variant="emerald-soft"
-                            size="xs"
-                            onClick={() => onOpenBoxContents(box.id)}
-                            leftIcon={<ArrowRightLeft className="w-3 h-3" />}
-                            className="border-0"
+          <Table size="sm" framed>
+            <THead>
+              <Tr hoverable={false}>
+                {canManageCatalog && <Th className="w-8" />}
+                <Th>Kode Box</Th>
+                <Th>Keterangan Lokasi</Th>
+                <Th align="right">Item Aktif</Th>
+                <Th align="right">Aksi</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {boxPagination.pagedItems.map((box: any) => {
+                const isSelected = selectedBoxIds.includes(box.id);
+                return (
+                  <Tr key={box.id} selected={isSelected}>
+                    {canManageCatalog && (
+                      <Td>
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => onToggleBoxSelect(box.id)}
+                          aria-label={`Pilih box ${box.kode}`}
+                          className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
+                        />
+                      </Td>
+                    )}
+                    <Td mono nowrap className="font-bold text-slate-900 dark:text-white">
+                      {box.kode}
+                    </Td>
+                    <Td className="text-slate-600 dark:text-slate-300">
+                      {box.keterangan || 'Tanpa keterangan lokasi'}
+                    </Td>
+                    <Td align="right" mono nowrap className="font-semibold text-emerald-700 dark:text-emerald-400">
+                      {box.total_item ?? 0} item
+                    </Td>
+                    <Td align="right" nowrap>
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button
+                          variant="emerald-soft"
+                          size="xs"
+                          onClick={() => onOpenBoxContents(box.id)}
+                          leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                          className="border-0"
+                        >
+                          Isi Box
+                        </Button>
+                        {canManageCatalog && (
+                          <IconButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onDeleteBox(box)}
+                            title={`Hapus Box ${box.kode}`}
+                            aria-label={`Hapus Box ${box.kode}`}
+                            className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                           >
-                            Isi Box
-                          </Button>
-                          {canManageCatalog && (
-                            <IconButton
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onDeleteBox(box)}
-                              title={`Hapus Box ${box.kode}`}
-                              aria-label={`Hapus Box ${box.kode}`}
-                              className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </IconButton>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </IconButton>
+                        )}
+                      </div>
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </TBody>
+          </Table>
         ) : boxDisplay.displayMode === 'card' ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
             {boxPagination.pagedItems.map((box: any) => {

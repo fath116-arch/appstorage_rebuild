@@ -30,6 +30,7 @@ import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/FormControls';
+import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
 interface UserActivityLogsTabProps {
   refreshTrigger?: number;
@@ -317,69 +318,67 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
             }
           />
         ) : (
-          <div className="overflow-x-auto max-h-[52vh] overflow-y-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#2c3648] border-b border-slate-200 dark:border-slate-600/60 text-slate-600 dark:text-slate-300 font-medium">
-                <tr>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Waktu (WIB)</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Aktivitas</th>
-                  <th className="py-2.5 px-4 whitespace-nowrap">Pelaku / User</th>
-                  <th className="py-2.5 px-4">Rincian &amp; Catatan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-                {filteredLogs.map((log) => {
-                  const meta = ACTION_META_MAP[log.aksi] || {
-                    label: log.aksi.replace(/_/g, ' '),
-                    toneClass: 'text-slate-700 dark:text-slate-300',
-                    icon: Activity
-                  };
-                  const Icon = meta.icon;
-                  const actorName = log.actor_nama || log.nama_pelaku || log.pelaku_id;
+          <Table size="md" scrollClassName="max-h-[52vh] overflow-y-auto">
+            <THead sticky>
+              <Tr hoverable={false}>
+                <Th nowrap>Waktu (WIB)</Th>
+                <Th nowrap>Aktivitas</Th>
+                <Th nowrap>Pelaku / User</Th>
+                <Th>Rincian &amp; Catatan</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {filteredLogs.map((log) => {
+                const meta = ACTION_META_MAP[log.aksi] || {
+                  label: log.aksi.replace(/_/g, ' '),
+                  toneClass: 'text-slate-700 dark:text-slate-300',
+                  icon: Activity
+                };
+                const Icon = meta.icon;
+                const actorName = log.actor_nama || log.nama_pelaku || log.pelaku_id;
 
-                  return (
-                    <tr
-                      key={log.id_aktivitas || log.id}
-                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/35 transition-colors align-top"
-                    >
-                      <td className="py-2.5 px-4 whitespace-nowrap font-mono tabular-nums text-[11px] text-slate-700 dark:text-slate-300">
-                        <div>{formatWibDateTime(log.occurred_at || log.waktu)}</div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                          {log.id_aktivitas}
-                        </div>
-                      </td>
+                return (
+                  <Tr
+                    key={log.id_aktivitas || log.id}
+                    className="align-top"
+                  >
+                    <Td mono nowrap className="text-[11px] text-slate-700 dark:text-slate-300">
+                      <div>{formatWibDateTime(log.occurred_at || log.waktu)}</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        {log.id_aktivitas}
+                      </div>
+                    </Td>
 
-                      <td className="py-2.5 px-4 whitespace-nowrap">
-                        <span className={`inline-flex items-center gap-1.5 font-semibold ${meta.toneClass}`}>
-                          <Icon className="w-3.5 h-3.5 shrink-0" />
-                          <span>{meta.label}</span>
-                        </span>
-                      </td>
+                    <Td nowrap>
+                      <span className={`inline-flex items-center gap-1.5 font-semibold ${meta.toneClass}`}>
+                        <Icon className="w-3.5 h-3.5 shrink-0" />
+                        <span>{meta.label}</span>
+                      </span>
+                    </Td>
 
-                      <td className="py-2.5 px-4 whitespace-nowrap">
-                        <div className="font-semibold text-slate-900 dark:text-white">
-                          {actorName}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                          {log.username_pelaku && (
-                            <span className="font-mono">@{log.username_pelaku}</span>
-                          )}
-                          {log.username_pelaku && log.role_pelaku && <span aria-hidden="true">·</span>}
-                          {log.role_pelaku && (
-                            <span>{getRoleDisplayLabel(log.role_pelaku)}</span>
-                          )}
-                        </div>
-                      </td>
+                    <Td nowrap>
+                      <div className="font-semibold text-slate-900 dark:text-white">
+                        {actorName}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        {log.username_pelaku && (
+                          <span className="font-mono">@{log.username_pelaku}</span>
+                        )}
+                        {log.username_pelaku && log.role_pelaku && <span aria-hidden="true">·</span>}
+                        {log.role_pelaku && (
+                          <span>{getRoleDisplayLabel(log.role_pelaku)}</span>
+                        )}
+                      </div>
+                    </Td>
 
-                      <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300 leading-relaxed min-w-[240px]">
-                        {log.catatan || '-'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                    <Td className="text-slate-700 dark:text-slate-300 leading-relaxed min-w-[240px]">
+                      {log.catatan || '-'}
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </TBody>
+          </Table>
         )}
       </div>
     </div>

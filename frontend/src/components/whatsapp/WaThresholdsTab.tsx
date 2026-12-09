@@ -10,6 +10,7 @@ import { Button, IconButton } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/FormControls';
 import { Modal } from '../common/Modal';
+import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
 interface WaThresholdsTabProps {
   thresholdMatrix: ThresholdMatrixItem[];
@@ -105,122 +106,120 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
       </div>
 
       {/* Table of Resolved Thresholds */}
-      <div className="overflow-x-auto border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem]">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-700 dark:text-slate-300 font-semibold">
-            <tr>
-              <th className="py-2.5 px-3">Produk</th>
-              <th className="py-2.5 px-3">Kategori</th>
-              <th className="py-2.5 px-3 text-right">Stok Tersedia</th>
-              <th className="py-2.5 px-3">Ambang Menipis</th>
-              <th className="py-2.5 px-3">Ambang Dini</th>
-              <th className="py-2.5 px-3 text-center">Daftar Pantauan</th>
-              <th className="py-2.5 px-3 text-center">Status</th>
-              {canEdit && <th className="py-2.5 px-3 text-right">Aksi</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-            {filteredThresholdItems.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="p-0">
-                  <EmptyState
-                    size="md"
-                    description="Tidak ada produk yang cocok dengan filter pencarian."
-                  />
-                </td>
-              </tr>
-            ) : (
-              filteredThresholdItems.map(item => (
-                <tr key={item.produkId} className="hover:bg-slate-50/60 dark:hover:bg-[#28303f]/60">
-                  <td className="py-2.5 px-3">
-                    <span className="font-bold text-slate-900 dark:text-white block">
-                      {item.produkNama}
-                    </span>
-                    <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                      {item.jenisNama ? `${item.jenisNama} · ` : ''}{item.kodeProduk}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400">
-                    {item.kategoriBarang}
-                  </td>
-                  <td className="py-2.5 px-3 text-right font-mono font-bold tabular-nums">
-                    <div>
-                      {item.availableStock.toLocaleString('id-ID')} {item.isCable ? (item.unit || 'roll') : 'unit'}
-                    </div>
-                    {item.isCable && (
-                      <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
-                        {item.totalMeter !== undefined && (
-                          <div className="text-slate-600 dark:text-slate-300 font-medium">
-                            {item.totalMeter.toLocaleString('id-ID')} m
-                            {item.rollLengthDefault ? ` · ${item.rollLengthDefault.toLocaleString('id-ID')} m/roll` : ''}
-                          </div>
-                        )}
-                        <div>
-                          {item.rollUtuh ?? 0} utuh · {item.rollTerbuka ?? 0} terbuka
+      <Table framed>
+        <THead>
+          <Tr hoverable={false}>
+            <Th>Produk</Th>
+            <Th>Kategori</Th>
+            <Th align="right">Stok Tersedia</Th>
+            <Th>Ambang Menipis</Th>
+            <Th>Ambang Dini</Th>
+            <Th align="center">Daftar Pantauan</Th>
+            <Th align="center">Status</Th>
+            {canEdit && <Th align="right">Aksi</Th>}
+          </Tr>
+        </THead>
+        <TBody>
+          {filteredThresholdItems.length === 0 ? (
+            <Tr hoverable={false}>
+              <Td colSpan={canEdit ? 8 : 7} className="!p-0">
+                <EmptyState
+                  size="md"
+                  description="Tidak ada produk yang cocok dengan filter pencarian."
+                />
+              </Td>
+            </Tr>
+          ) : (
+            filteredThresholdItems.map(item => (
+              <Tr key={item.produkId}>
+                <Td>
+                  <span className="font-bold text-slate-900 dark:text-white block">
+                    {item.produkNama}
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                    {item.jenisNama ? `${item.jenisNama} · ` : ''}{item.kodeProduk}
+                  </span>
+                </Td>
+                <Td className="text-slate-600 dark:text-slate-400">
+                  {item.kategoriBarang}
+                </Td>
+                <Td align="right" mono className="font-bold">
+                  <div>
+                    {item.availableStock.toLocaleString('id-ID')} {item.isCable ? (item.unit || 'roll') : 'unit'}
+                  </div>
+                  {item.isCable && (
+                    <div className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                      {item.totalMeter !== undefined && (
+                        <div className="text-slate-600 dark:text-slate-300 font-medium">
+                          {item.totalMeter.toLocaleString('id-ID')} m
+                          {item.rollLengthDefault ? ` · ${item.rollLengthDefault.toLocaleString('id-ID')} m/roll` : ''}
                         </div>
-                        {item.openRolls && item.openRolls.length > 0 && (
-                          <div className="truncate max-w-[200px] ml-auto" title={item.openRolls.map((r) => `${r.kode_id}: ${r.length_remaining}m`).join(', ')}>
-                            ({item.openRolls.map((r) => `${r.kode_id}: ${r.length_remaining}m`).join(', ')})
-                          </div>
-                        )}
+                      )}
+                      <div>
+                        {item.rollUtuh ?? 0} utuh · {item.rollTerbuka ?? 0} terbuka
                       </div>
-                    )}
-                  </td>
-                  <td className="py-2.5 px-3">
-                    <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                      &le; {item.lowStockThreshold}
-                    </span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block italic">
-                      {item.lowStockSource}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-3">
-                    <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                      &le; {item.earlyWarningThreshold}
-                    </span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 block italic">
-                      {item.earlyWarningSource}
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-center">
-                    {item.isWatchlist ? (
-                      <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                        Pantau Aktif
-                      </span>
-                    ) : (
-                      <span className="text-slate-500 dark:text-slate-400">-</span>
-                    )}
-                  </td>
-                  <td className="py-2.5 px-3 text-center">
-                    <span className={`font-bold text-[11px] ${
-                      item.currentStatus === 'HABIS'
-                        ? 'text-red-700 dark:text-red-400'
-                        : item.currentStatus === 'MENIPIS'
-                        ? 'text-amber-700 dark:text-amber-400'
-                        : item.currentStatus === 'PERINGATAN_DINI'
-                        ? 'text-blue-700 dark:text-blue-400'
-                        : 'text-emerald-700 dark:text-emerald-400'
-                    }`}>
-                      {item.currentStatus}
-                    </span>
-                  </td>
-                  {canEdit && (
-                    <td className="py-2.5 px-3 text-right">
-                      <Button
-                        variant="secondary"
-                        size="xs"
-                        onClick={() => handleOpenEditThreshold(item)}
-                      >
-                        Ubah Ambang
-                      </Button>
-                    </td>
+                      {item.openRolls && item.openRolls.length > 0 && (
+                        <div className="truncate max-w-[200px] ml-auto" title={item.openRolls.map((r) => `${r.kode_id}: ${r.length_remaining}m`).join(', ')}>
+                          ({item.openRolls.map((r) => `${r.kode_id}: ${r.length_remaining}m`).join(', ')})
+                        </div>
+                      )}
+                    </div>
                   )}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                </Td>
+                <Td>
+                  <span className="font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                    &le; {item.lowStockThreshold}
+                  </span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block italic">
+                    {item.lowStockSource}
+                  </span>
+                </Td>
+                <Td>
+                  <span className="font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums">
+                    &le; {item.earlyWarningThreshold}
+                  </span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block italic">
+                    {item.earlyWarningSource}
+                  </span>
+                </Td>
+                <Td align="center">
+                  {item.isWatchlist ? (
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                      Pantau Aktif
+                    </span>
+                  ) : (
+                    <span className="text-slate-500 dark:text-slate-400">-</span>
+                  )}
+                </Td>
+                <Td align="center">
+                  <span className={`font-bold text-[11px] ${
+                    item.currentStatus === 'HABIS'
+                      ? 'text-red-700 dark:text-red-400'
+                      : item.currentStatus === 'MENIPIS'
+                      ? 'text-amber-700 dark:text-amber-400'
+                      : item.currentStatus === 'PERINGATAN_DINI'
+                      ? 'text-blue-700 dark:text-blue-400'
+                      : 'text-emerald-700 dark:text-emerald-400'
+                  }`}>
+                    {item.currentStatus}
+                  </span>
+                </Td>
+                {canEdit && (
+                  <Td align="right">
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      onClick={() => handleOpenEditThreshold(item)}
+                    >
+                      Ubah Ambang
+                    </Button>
+                  </Td>
+                )}
+              </Tr>
+            ))
+          )}
+        </TBody>
+      </Table>
 
       {/* Modal Edit Ambang Khusus */}
       {editingItem && (

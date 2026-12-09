@@ -75,6 +75,7 @@ import { Button, IconButton } from '../common/Button';
 import { Card } from '../common/Card';
 import { Input, Select, Textarea } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
+import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
 interface CatalogV2ManagerProps {
   onOpenRestore?: () => void;
@@ -1220,113 +1221,111 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             />
           ) : produkDisplay.displayMode === 'table' ? (
             <Card padding="none" className="overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
-                    <tr>
-                      <th className="py-2.5 px-3.5">Produk</th>
-                      <th className="py-2.5 px-3.5">Kategori</th>
-                      <th className="py-2.5 px-3.5">Mode &amp; Aturan ID</th>
-                      <th className="py-2.5 px-3.5 text-right">Stok Tersedia</th>
-                      <th className="py-2.5 px-3.5 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-                    {produkPagination.pagedItems.map((prod) => {
-                      const isExpanded = !!expandedProductIds[prod.id];
-                      return (
-                        <React.Fragment key={prod.id}>
-                          <tr
-                            data-anim-item
-                            onClick={() => toggleProductDropdown(prod.id)}
-                            className="hover:bg-slate-50/80 dark:hover:bg-[#28303f]/70 cursor-pointer transition-colors"
-                          >
-                            <td className="py-2.5 px-3.5">
-                              <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                                <span>{prod.nama}</span>
-                                {isExpanded ? (
-                                  <ChevronUp className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                                ) : (
-                                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                                )}
-                              </div>
-                              {prod.catatan && (
-                                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-xs">
-                                  {prod.catatan}
-                                </div>
+              <Table>
+                <THead>
+                  <Tr hoverable={false}>
+                    <Th>Produk</Th>
+                    <Th>Kategori</Th>
+                    <Th>Mode &amp; Aturan ID</Th>
+                    <Th align="right">Stok Tersedia</Th>
+                    <Th align="right">Aksi</Th>
+                  </Tr>
+                </THead>
+                <TBody>
+                  {produkPagination.pagedItems.map((prod) => {
+                    const isExpanded = !!expandedProductIds[prod.id];
+                    return (
+                      <React.Fragment key={prod.id}>
+                        <Tr
+                          data-anim-item
+                          interactive
+                          onClick={() => toggleProductDropdown(prod.id)}
+                        >
+                          <Td>
+                            <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                              <span>{prod.nama}</span>
+                              {isExpanded ? (
+                                <ChevronUp className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                              ) : (
+                                <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                               )}
-                            </td>
-                            <td className="py-2.5 px-3.5 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                              {prod.jenis_nama || '-'}
-                            </td>
-                            <td className="py-2.5 px-3.5 font-mono text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                              {prod.mode_stok === 'roll_meter'
-                                ? `Roll (${prod.roll_length_default || 1000}m) · ${prod.sumber_id}`
-                                : `${prod.mode_stok === 'jumlah' ? 'Bulk' : 'Ber-ID'} · ${prod.sumber_id}`}
-                              {prod.prefix_id ? ` (${prod.prefix_id})` : ''}
-                            </td>
-                            <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
-                              {renderProductStockMain(prod)}
-                            </td>
-                            <td className="py-2.5 px-3.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                              <div className="inline-flex items-center justify-end gap-1.5">
-                                <Button
-                                  variant="secondary"
-                                  size="xs"
-                                  onClick={() => toggleProductDropdown(prod.id)}
-                                  rightIcon={isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                                  className="!font-medium"
-                                >
-                                  {isExpanded ? 'Tutup' : 'Ringkasan'}
-                                </Button>
-                                {canManageCatalog && (
-                                  <>
-                                    <IconButton
-                                      variant="secondary"
-                                      size="sm"
-                                      onClick={() => openEditProductAndIdRule(prod)}
-                                      title={`Ubah Produk & ID ${prod.nama}`}
-                                      aria-label={`Ubah Produk & ID ${prod.nama}`}
-                                    >
-                                      <Pencil className="w-3.5 h-3.5" />
-                                    </IconButton>
-                                    <IconButton
-                                      variant="secondary"
-                                      size="sm"
-                                      onClick={() => openMoveSingleProduct(prod)}
-                                      title={`Pindah produk ${prod.nama}`}
-                                      aria-label={`Pindah produk ${prod.nama}`}
-                                    >
-                                      <ArrowRightLeft className="w-3.5 h-3.5" />
-                                    </IconButton>
-                                    <IconButton
-                                      variant="danger-soft"
-                                      size="sm"
-                                      onClick={() => handleRequestDeleteProduct(prod)}
-                                      title={`Hapus Produk ${prod.nama}`}
-                                      aria-label={`Hapus Produk ${prod.nama}`}
-                                      className="border-0"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </IconButton>
-                                  </>
-                                )}
+                            </div>
+                            {prod.catatan && (
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-xs">
+                                {prod.catatan}
                               </div>
-                            </td>
-                          </tr>
-                          {isExpanded && (
-                            <tr>
-                              <td colSpan={5} className="p-0">
-                                {renderThreeCardDropdown(prod)}
-                              </td>
-                            </tr>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                            )}
+                          </Td>
+                          <Td nowrap className="text-slate-700 dark:text-slate-300">
+                            {prod.jenis_nama || '-'}
+                          </Td>
+                          <Td mono nowrap className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {prod.mode_stok === 'roll_meter'
+                              ? `Roll (${prod.roll_length_default || 1000}m) · ${prod.sumber_id}`
+                              : `${prod.mode_stok === 'jumlah' ? 'Bulk' : 'Ber-ID'} · ${prod.sumber_id}`}
+                            {prod.prefix_id ? ` (${prod.prefix_id})` : ''}
+                          </Td>
+                          <Td align="right" nowrap>
+                            {renderProductStockMain(prod)}
+                          </Td>
+                          <Td align="right" nowrap onClick={(e) => e.stopPropagation()}>
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                onClick={() => toggleProductDropdown(prod.id)}
+                                rightIcon={isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                                className="!font-medium"
+                              >
+                                {isExpanded ? 'Tutup' : 'Ringkasan'}
+                              </Button>
+                              {canManageCatalog && (
+                                <>
+                                  <IconButton
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() => openEditProductAndIdRule(prod)}
+                                    title={`Ubah Produk & ID ${prod.nama}`}
+                                    aria-label={`Ubah Produk & ID ${prod.nama}`}
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                  </IconButton>
+                                  <IconButton
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() => openMoveSingleProduct(prod)}
+                                    title={`Pindah produk ${prod.nama}`}
+                                    aria-label={`Pindah produk ${prod.nama}`}
+                                  >
+                                    <ArrowRightLeft className="w-3.5 h-3.5" />
+                                  </IconButton>
+                                  <IconButton
+                                    variant="danger-soft"
+                                    size="sm"
+                                    onClick={() => handleRequestDeleteProduct(prod)}
+                                    title={`Hapus Produk ${prod.nama}`}
+                                    aria-label={`Hapus Produk ${prod.nama}`}
+                                    className="border-0"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </IconButton>
+                                </>
+                              )}
+                            </div>
+                          </Td>
+                        </Tr>
+                        {isExpanded && (
+                          <Tr hoverable={false}>
+                            <Td colSpan={5} className="!p-0">
+                              {renderThreeCardDropdown(prod)}
+                            </Td>
+                          </Tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </TBody>
+              </Table>
             </Card>
           ) : produkDisplay.displayMode === 'list' ? (
             <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">

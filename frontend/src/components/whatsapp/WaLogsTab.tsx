@@ -7,6 +7,7 @@ import { RefreshCw } from 'lucide-react';
 import { WaLogItem } from '../../services/whatsappService';
 import { Button } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
+import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
 interface WaLogsTabProps {
   logs: WaLogItem[];
@@ -35,64 +36,62 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
         </Button>
       </div>
 
-      <div className="border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] overflow-hidden">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/60 font-semibold text-slate-700 dark:text-slate-300">
-            <tr>
-              <th className="py-2.5 px-3">Waktu</th>
-              <th className="py-2.5 px-3">Pemicu</th>
-              <th className="py-2.5 px-3">Penerima</th>
-              <th className="py-2.5 px-3">Ringkasan Pesan</th>
-              <th className="py-2.5 px-3 text-center">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50 font-mono text-[11px]">
-            {logs.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="p-0 font-sans">
-                  <EmptyState
-                    size="md"
-                    description="Belum ada riwayat pengiriman alert WhatsApp."
-                  />
-                </td>
-              </tr>
-            ) : (
-              logs.map(lg => (
-                <tr key={lg.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/35">
-                  <td className="py-2.5 px-3 text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                    {new Date(lg.sent_at).toLocaleString('id-ID')}
-                  </td>
-                  <td className="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200 font-sans">
-                    {lg.trigger_type}
-                  </td>
-                  <td className="py-2.5 px-3 max-w-xs truncate" title={lg.recipients}>
-                    {lg.recipients}
-                  </td>
-                  <td className="py-2.5 px-3 max-w-md font-sans text-slate-700 dark:text-slate-300">
-                    <div>{lg.message_snippet}</div>
-                    {lg.fonnte_response && (
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono italic">
-                        Gateway: {lg.fonnte_response}
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-2.5 px-3 text-center font-bold">
-                    {lg.fonnte_status === 'SUCCESS' ? (
-                      <span className="text-emerald-700 dark:text-emerald-400">BERHASIL</span>
-                    ) : lg.fonnte_status === 'SIMULATED' ? (
-                      <span className="text-blue-700 dark:text-blue-400">SIMULASI</span>
-                    ) : lg.fonnte_status === 'COOLDOWN_QUEUED' ? (
-                      <span className="text-amber-700 dark:text-amber-400">DIANTREKAN</span>
-                    ) : (
-                      <span className="text-red-700 dark:text-red-400">GAGAL</span>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <Table framed>
+        <THead>
+          <Tr hoverable={false}>
+            <Th>Waktu</Th>
+            <Th>Pemicu</Th>
+            <Th>Penerima</Th>
+            <Th>Ringkasan Pesan</Th>
+            <Th align="center">Status</Th>
+          </Tr>
+        </THead>
+        <TBody className="font-mono text-[11px]">
+          {logs.length === 0 ? (
+            <Tr hoverable={false}>
+              <Td colSpan={5} className="!p-0 font-sans">
+                <EmptyState
+                  size="md"
+                  description="Belum ada riwayat pengiriman alert WhatsApp."
+                />
+              </Td>
+            </Tr>
+          ) : (
+            logs.map(lg => (
+              <Tr key={lg.id}>
+                <Td mono nowrap className="text-slate-600 dark:text-slate-400">
+                  {new Date(lg.sent_at).toLocaleString('id-ID')}
+                </Td>
+                <Td className="font-semibold text-slate-800 dark:text-slate-200 font-sans">
+                  {lg.trigger_type}
+                </Td>
+                <Td className="max-w-xs truncate" title={lg.recipients}>
+                  {lg.recipients}
+                </Td>
+                <Td className="max-w-md font-sans text-slate-700 dark:text-slate-300">
+                  <div>{lg.message_snippet}</div>
+                  {lg.fonnte_response && (
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono italic">
+                      Gateway: {lg.fonnte_response}
+                    </div>
+                  )}
+                </Td>
+                <Td align="center" className="font-bold font-sans">
+                  {lg.fonnte_status === 'SUCCESS' ? (
+                    <span className="text-emerald-700 dark:text-emerald-400">BERHASIL</span>
+                  ) : lg.fonnte_status === 'SIMULATED' ? (
+                    <span className="text-blue-700 dark:text-blue-400">SIMULASI</span>
+                  ) : lg.fonnte_status === 'COOLDOWN_QUEUED' ? (
+                    <span className="text-amber-700 dark:text-amber-400">DIANTREKAN</span>
+                  ) : (
+                    <span className="text-red-700 dark:text-red-400">GAGAL</span>
+                  )}
+                </Td>
+              </Tr>
+            ))
+          )}
+        </TBody>
+      </Table>
     </div>
   );
 };

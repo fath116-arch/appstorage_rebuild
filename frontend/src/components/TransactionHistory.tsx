@@ -35,6 +35,7 @@ import { Card } from './common/Card';
 import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
+import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 import { triggerFieldShake } from '../utils/formValidation';
 
@@ -290,169 +291,168 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
 
       {/* Transactions Table */}
       <Card data-anim-card padding="none" className="overflow-hidden transition-colors">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-medium">
-              <tr>
-                <th className="py-3 px-4">Waktu Kejadian (WIB)</th>
-                <th className="py-3 px-4">Jenis Mutasi</th>
-                <th className="py-3 px-4">Data Barang</th>
-                <th className="py-3 px-4 text-right">Jumlah</th>
-                <th className="py-3 px-4">Referensi</th>
-                <th className="py-3 px-4">Pelaku &amp; Pencatat</th>
-                <th className="py-3 px-4">Tujuan / Box</th>
-                <th className="py-3 px-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-              {filteredTransactions.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="p-0">
-                    <EmptyState
-                      size="lg"
-                      description={
-                        searchQuery.trim() !== '' || typeFilter !== 'ALL'
-                          ? 'Belum ada catatan transaksi yang sesuai dengan filter. Ubah kata kunci atau pilih filter Semua.'
-                          : 'Belum ada transaksi mutasi tercatat. Catat barang masuk atau barang keluar untuk memulainya.'
-                      }
-                    />
-                  </td>
-                </tr>
-              ) : (
-                filteredTransactions.map((tx) => {
-                  const isIn = tx.type === 'IN';
-                  const isOut = tx.type === 'OUT';
+        <Table>
+          <THead>
+            <Tr hoverable={false}>
+              <Th>Waktu Kejadian (WIB)</Th>
+              <Th>Jenis Mutasi</Th>
+              <Th>Data Barang</Th>
+              <Th align="right">Jumlah</Th>
+              <Th>Referensi</Th>
+              <Th>Pelaku &amp; Pencatat</Th>
+              <Th>Tujuan / Box</Th>
+              <Th align="right">Aksi</Th>
+            </Tr>
+          </THead>
+          <TBody>
+            {filteredTransactions.length === 0 ? (
+              <Tr hoverable={false}>
+                <Td colSpan={8} className="!p-0">
+                  <EmptyState
+                    size="lg"
+                    description={
+                      searchQuery.trim() !== '' || typeFilter !== 'ALL'
+                        ? 'Belum ada catatan transaksi yang sesuai dengan filter. Ubah kata kunci atau pilih filter Semua.'
+                        : 'Belum ada transaksi mutasi tercatat. Catat barang masuk atau barang keluar untuk memulainya.'
+                    }
+                  />
+                </Td>
+              </Tr>
+            ) : (
+              filteredTransactions.map((tx) => {
+                const isIn = tx.type === 'IN';
+                const isOut = tx.type === 'OUT';
 
-                  return (
-                    <tr
-                      key={tx.id_aktivitas}
-                      className="hover:bg-slate-50/80 dark:hover:bg-[#28303f]/60 transition-colors cursor-pointer group"
-                      onClick={() => setSelectedTx(tx)}
-                    >
-                      <td className="py-3 px-4 text-slate-600 dark:text-slate-300 whitespace-nowrap font-mono tabular-nums text-[11px]">
-                        <div>{formatWibDateTime(tx.occurred_at || tx.waktu)}</div>
-                        {tx.recorded_at && tx.occurred_at && tx.recorded_at !== tx.occurred_at && (
-                          <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                            Dicatat: {formatWibDateTime(tx.recorded_at)}
-                          </div>
+                return (
+                  <Tr
+                    key={tx.id_aktivitas}
+                    interactive
+                    className="group"
+                    onClick={() => setSelectedTx(tx)}
+                  >
+                    <Td mono nowrap className="text-slate-600 dark:text-slate-300 text-[11px]">
+                      <div>{formatWibDateTime(tx.occurred_at || tx.waktu)}</div>
+                      {tx.recorded_at && tx.occurred_at && tx.recorded_at !== tx.occurred_at && (
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                          Dicatat: {formatWibDateTime(tx.recorded_at)}
+                        </div>
+                      )}
+                    </Td>
+
+                    <Td nowrap>
+                      <span
+                        className={`inline-flex items-center gap-1 font-semibold ${
+                          isIn
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : isOut
+                            ? 'text-slate-900 dark:text-slate-200'
+                            : 'text-blue-700 dark:text-blue-400'
+                        }`}
+                      >
+                        {isIn ? (
+                          <>
+                            <ArrowDownLeft className="w-3.5 h-3.5" />
+                            <span>MASUK (IN)</span>
+                          </>
+                        ) : isOut ? (
+                          <>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                            <span>KELUAR (OUT)</span>
+                          </>
+                        ) : (
+                          <>
+                            <ArrowLeftRight className="w-3.5 h-3.5" />
+                            <span>{tx.aksi.toUpperCase()}</span>
+                          </>
                         )}
-                      </td>
+                      </span>
+                      {tx.correction_of_id && (
+                        <div className="text-[10px] text-amber-600 dark:text-amber-400 font-mono mt-0.5">
+                          Koreksi dari {tx.correction_of_id}
+                        </div>
+                      )}
+                    </Td>
 
-                      <td className="py-3 px-4 whitespace-nowrap">
+                    <Td className="max-w-xs">
+                      <div className="font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-emerald-400 transition-colors truncate">
+                        {tx.item_name || '-'}
+                      </div>
+                      <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {tx.item_sku || '-'}
+                      </div>
+                    </Td>
+
+                    <Td align="right" mono nowrap>
+                      <div>
                         <span
-                          className={`inline-flex items-center gap-1 font-semibold ${
+                          className={`font-bold text-sm ${
                             isIn
                               ? 'text-emerald-700 dark:text-emerald-400'
                               : isOut
-                              ? 'text-slate-900 dark:text-slate-200'
-                              : 'text-blue-700 dark:text-blue-400'
+                              ? 'text-slate-900 dark:text-white'
+                              : 'text-blue-700 dark:text-blue-300'
                           }`}
                         >
-                          {isIn ? (
-                            <>
-                              <ArrowDownLeft className="w-3.5 h-3.5" />
-                              <span>MASUK (IN)</span>
-                            </>
-                          ) : isOut ? (
-                            <>
-                              <ArrowUpRight className="w-3.5 h-3.5" />
-                              <span>KELUAR (OUT)</span>
-                            </>
-                          ) : (
-                            <>
-                              <ArrowLeftRight className="w-3.5 h-3.5" />
-                              <span>{tx.aksi.toUpperCase()}</span>
-                            </>
-                          )}
+                          {isIn ? `+${tx.quantity}` : isOut ? `-${tx.quantity}` : tx.quantity}
                         </span>
-                        {tx.correction_of_id && (
-                          <div className="text-[10px] text-amber-600 dark:text-amber-400 font-mono mt-0.5">
-                            Koreksi dari {tx.correction_of_id}
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-4 max-w-xs">
-                        <div className="font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-emerald-400 transition-colors truncate">
-                          {tx.item_name || '-'}
+                        <span className="text-slate-500 dark:text-slate-400 ml-1 font-sans text-xs">
+                          {tx.item_unit || 'unit'}
+                        </span>
+                      </div>
+                      {tx.sub_info && (
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                          {tx.sub_info}
                         </div>
-                        <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {tx.item_sku || '-'}
-                        </div>
-                      </td>
+                      )}
+                    </Td>
 
-                      <td className="py-3 px-4 text-right whitespace-nowrap font-mono tabular-nums">
-                        <div>
-                          <span
-                            className={`font-bold text-sm ${
-                              isIn
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : isOut
-                                ? 'text-slate-900 dark:text-white'
-                                : 'text-blue-700 dark:text-blue-300'
-                            }`}
-                          >
-                            {isIn ? `+${tx.quantity}` : isOut ? `-${tx.quantity}` : tx.quantity}
-                          </span>
-                          <span className="text-slate-500 dark:text-slate-400 ml-1 font-sans text-xs">
-                            {tx.item_unit || 'unit'}
+                    <Td nowrap>
+                      <div className="font-mono font-bold text-slate-900 dark:text-white">
+                        {tx.reference_number || '-'}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                        {getReferenceLabel(tx)}
+                      </div>
+                    </Td>
+
+                    <Td className="text-slate-700 dark:text-slate-300">
+                      <div className="font-semibold text-slate-900 dark:text-slate-100">
+                        {tx.actor_nama || tx.performed_by || '-'}
+                      </div>
+                      {tx.is_on_behalf && (
+                        <div className="text-[10px] text-amber-700 dark:text-amber-300 flex items-center gap-1 mt-0.5">
+                          <UserCheck className="w-3 h-3 shrink-0" />
+                          <span className="truncate max-w-[180px]" title={tx.on_behalf_reason || ''}>
+                            Dibuatkan oleh {tx.recorded_by_nama}
                           </span>
                         </div>
-                        {tx.sub_info && (
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
-                            {tx.sub_info}
-                          </div>
-                        )}
-                      </td>
+                      )}
+                    </Td>
 
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="font-mono font-bold text-slate-900 dark:text-white">
-                          {tx.reference_number || '-'}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {getReferenceLabel(tx)}
-                        </div>
-                      </td>
+                    <Td
+                      className="text-slate-600 dark:text-slate-300 max-w-[180px] truncate"
+                      title={tx.recipient_destination || tx.box_tujuan || tx.box_asal || ''}
+                    >
+                      {tx.recipient_destination || tx.box_tujuan || tx.box_asal || '-'}
+                    </Td>
 
-                      <td className="py-3 px-4 text-slate-700 dark:text-slate-300">
-                        <div className="font-semibold text-slate-900 dark:text-slate-100">
-                          {tx.actor_nama || tx.performed_by || '-'}
-                        </div>
-                        {tx.is_on_behalf && (
-                          <div className="text-[10px] text-amber-700 dark:text-amber-300 flex items-center gap-1 mt-0.5">
-                            <UserCheck className="w-3 h-3 shrink-0" />
-                            <span className="truncate max-w-[180px]" title={tx.on_behalf_reason || ''}>
-                              Dibuatkan oleh {tx.recorded_by_nama}
-                            </span>
-                          </div>
-                        )}
-                      </td>
-
-                      <td
-                        className="py-3 px-4 text-slate-600 dark:text-slate-300 max-w-[180px] truncate"
-                        title={tx.recipient_destination || tx.box_tujuan || tx.box_asal || ''}
+                    <Td align="right" nowrap onClick={(e) => e.stopPropagation()}>
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        leftIcon={<Printer className="w-3 h-3" />}
+                        onClick={() => onPrintTransaction(tx)}
+                        title="Cetak Bukti Transaksi / Surat Jalan"
                       >
-                        {tx.recipient_destination || tx.box_tujuan || tx.box_asal || '-'}
-                      </td>
-
-                      <td className="py-3 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          variant="secondary"
-                          size="xs"
-                          leftIcon={<Printer className="w-3 h-3" />}
-                          onClick={() => onPrintTransaction(tx)}
-                          title="Cetak Bukti Transaksi / Surat Jalan"
-                        >
-                          <span>Bukti</span>
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                        <span>Bukti</span>
+                      </Button>
+                    </Td>
+                  </Tr>
+                );
+              })
+            )}
+          </TBody>
+        </Table>
       </Card>
 
       {/* Transaction Detail Modal */}

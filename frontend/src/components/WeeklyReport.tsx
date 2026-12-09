@@ -41,6 +41,7 @@ import { Button } from './common/Button';
 import { Card, CardInset } from './common/Card';
 import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
+import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 
 interface WeeklyRow {
@@ -528,111 +529,109 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
           />
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 font-medium">
-              <tr>
-                <th className="py-3 px-4">SKU / Kode</th>
-                <th className="py-3 px-4">Produk</th>
-                <th className="py-3 px-4">Jenis</th>
-                <th className="py-3 px-4 text-right">Stok Awal</th>
-                <th className="py-3 px-4 text-right text-emerald-700 dark:text-emerald-400">Masuk (+)</th>
-                <th className="py-3 px-4 text-right text-slate-900 dark:text-slate-100">Keluar (-)</th>
-                <th className="py-3 px-4 text-right font-bold">Stok Akhir</th>
-                <th className="py-3 px-4 text-center">Status</th>
-                <th className="py-3 px-4 text-right">Rekomendasi Restock</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-              {filteredWeeklyStats.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="p-0">
-                    <EmptyState
-                      size="lg"
-                      className="py-10"
-                      description={
-                        globalSearchQuery.trim() !== ''
-                          ? `Tidak ada produk yang cocok dengan pencarian "${globalSearchQuery}". Ubah kata kunci atau reset filter.`
-                          : 'Belum ada produk aktif pada katalog. Tambahkan produk di menu Catalog.'
-                      }
-                    />
-                  </td>
-                </tr>
-              ) : (
-                filteredWeeklyStats.map((item) => {
-                  const isOutOfStock = item.status === 'HABIS';
-                  const isLowStock = item.status === 'MENIPIS';
-                  const suggestedOrder = isOutOfStock || isLowStock ? Math.max(item.lowThreshold * 2 - item.endStock, 5) : 0;
+        <Table scrollClassName="print:overflow-visible">
+          <THead>
+            <Tr hoverable={false}>
+              <Th>SKU / Kode</Th>
+              <Th>Produk</Th>
+              <Th>Jenis</Th>
+              <Th align="right">Stok Awal</Th>
+              <Th align="right" className="text-emerald-700 dark:text-emerald-400">Masuk (+)</Th>
+              <Th align="right" className="text-slate-900 dark:text-slate-100">Keluar (-)</Th>
+              <Th align="right" className="font-bold">Stok Akhir</Th>
+              <Th align="center">Status</Th>
+              <Th align="right">Rekomendasi Restock</Th>
+            </Tr>
+          </THead>
+          <TBody>
+            {filteredWeeklyStats.length === 0 ? (
+              <Tr hoverable={false}>
+                <Td colSpan={9} className="!p-0">
+                  <EmptyState
+                    size="lg"
+                    className="py-10"
+                    description={
+                      globalSearchQuery.trim() !== ''
+                        ? `Tidak ada produk yang cocok dengan pencarian "${globalSearchQuery}". Ubah kata kunci atau reset filter.`
+                        : 'Belum ada produk aktif pada katalog. Tambahkan produk di menu Catalog.'
+                    }
+                  />
+                </Td>
+              </Tr>
+            ) : (
+              filteredWeeklyStats.map((item) => {
+                const isOutOfStock = item.status === 'HABIS';
+                const isLowStock = item.status === 'MENIPIS';
+                const suggestedOrder = isOutOfStock || isLowStock ? Math.max(item.lowThreshold * 2 - item.endStock, 5) : 0;
 
-                  return (
-                    <tr key={item.rowKey} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/35 transition-colors">
-                      <td className="py-3 px-4 font-mono font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                        {item.sku}
-                      </td>
-                      <td className="py-3 px-4 max-w-xs font-medium text-slate-900 dark:text-slate-100">
-                        <div className="truncate" title={item.name}>{item.name}</div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal truncate">
-                          Box: {item.location}
-                          {item.reservedStock > 0 ? ` · Dipesan: ${item.reservedStock}` : ''}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                        {item.categoryName}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">
-                        {item.startStock}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400 font-medium">
-                        {item.totalIn > 0 ? `+${item.totalIn}` : '-'}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-900 dark:text-slate-100 font-medium">
-                        {item.totalOut > 0 ? `-${item.totalOut}` : '-'}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono tabular-nums font-bold">
-                        <span
-                          className={
-                            isOutOfStock
-                              ? 'text-red-600 dark:text-red-400'
-                              : isLowStock
-                              ? 'text-amber-600 dark:text-amber-400'
-                              : 'text-slate-900 dark:text-slate-100'
-                          }
-                        >
-                          {item.endStock}
+                return (
+                  <Tr key={item.rowKey}>
+                    <Td mono nowrap className="font-medium text-slate-700 dark:text-slate-300">
+                      {item.sku}
+                    </Td>
+                    <Td className="max-w-xs font-medium text-slate-900 dark:text-slate-100">
+                      <div className="truncate" title={item.name}>{item.name}</div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 font-normal truncate">
+                        Box: {item.location}
+                        {item.reservedStock > 0 ? ` · Dipesan: ${item.reservedStock}` : ''}
+                      </div>
+                    </Td>
+                    <Td nowrap className="text-slate-600 dark:text-slate-400">
+                      {item.categoryName}
+                    </Td>
+                    <Td align="right" mono className="text-slate-600 dark:text-slate-400">
+                      {item.startStock}
+                    </Td>
+                    <Td align="right" mono className="text-emerald-700 dark:text-emerald-400 font-medium">
+                      {item.totalIn > 0 ? `+${item.totalIn}` : '-'}
+                    </Td>
+                    <Td align="right" mono className="text-slate-900 dark:text-slate-100 font-medium">
+                      {item.totalOut > 0 ? `-${item.totalOut}` : '-'}
+                    </Td>
+                    <Td align="right" mono className="font-bold">
+                      <span
+                        className={
+                          isOutOfStock
+                            ? 'text-red-600 dark:text-red-400'
+                            : isLowStock
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-slate-900 dark:text-slate-100'
+                        }
+                      >
+                        {item.endStock}
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-sans font-normal ml-1">
+                        {item.unit}
+                      </span>
+                    </Td>
+                    <Td align="center" nowrap>
+                      <span
+                        className={`text-xs font-semibold ${
+                          isOutOfStock
+                            ? 'text-red-700 dark:text-red-400'
+                            : isLowStock
+                            ? 'text-amber-700 dark:text-amber-400'
+                            : 'text-emerald-700 dark:text-emerald-400'
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                    </Td>
+                    <Td align="right" mono nowrap>
+                      {suggestedOrder > 0 ? (
+                        <span className="text-amber-800 dark:text-amber-300 font-semibold text-[11px]">
+                          Pesan +{suggestedOrder} {item.unit}
                         </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-normal ml-1">
-                          {item.unit}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <span
-                          className={`text-xs font-semibold ${
-                            isOutOfStock
-                              ? 'text-red-700 dark:text-red-400'
-                              : isLowStock
-                              ? 'text-amber-700 dark:text-amber-400'
-                              : 'text-emerald-700 dark:text-emerald-400'
-                          }`}
-                        >
-                          {item.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap font-mono tabular-nums">
-                        {suggestedOrder > 0 ? (
-                          <span className="text-amber-800 dark:text-amber-300 font-semibold text-[11px]">
-                            Pesan +{suggestedOrder} {item.unit}
-                          </span>
-                        ) : (
-                          <span className="text-slate-500 dark:text-slate-400 text-[11px]">Tercukupi</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                      ) : (
+                        <span className="text-slate-500 dark:text-slate-400 text-[11px]">Tercukupi</span>
+                      )}
+                    </Td>
+                  </Tr>
+                );
+              })
+            )}
+          </TBody>
+        </Table>
 
         {/* Printable & On-Screen Formal Approval Block */}
         <div className="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-700/60 bg-slate-50/70 dark:bg-[#252e3c]/70 space-y-5">

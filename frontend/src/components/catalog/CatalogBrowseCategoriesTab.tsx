@@ -23,6 +23,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { Button, IconButton } from '../common/Button';
 import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
+import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 import {
   CatalogDisplayToolbar,
   CatalogPaginationFooter,
@@ -230,67 +231,65 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
             />
           ) : catDisplay.displayMode === 'table' ? (
             <Card padding="none" className="overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
-                    <tr>
-                      <th className="py-2.5 px-3.5">Nama Kategori</th>
-                      <th className="py-2.5 px-3.5">Prefix ID</th>
-                      <th className="py-2.5 px-3.5 text-right">Produk</th>
-                      <th className="py-2.5 px-3.5 text-right">Total Stok</th>
-                      <th className="py-2.5 px-3.5">Status</th>
-                      <th className="py-2.5 px-3.5 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-                    {catPagination.pagedItems.map((cat) => (
-                      <tr
-                        key={cat.id}
-                        onClick={() => setSelectedCategoryId(cat.id)}
-                        className="hover:bg-slate-50/80 dark:hover:bg-[#28303f]/60 cursor-pointer transition-colors"
-                      >
-                        <td className="py-2.5 px-3.5 font-bold text-slate-900 dark:text-white">
-                          {cat.nama}
-                        </td>
-                        <td className="py-2.5 px-3.5 font-mono text-slate-500 dark:text-slate-400">
-                          {cat.prefix_id_bawaan || '-'}
-                        </td>
-                        <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-slate-800 dark:text-slate-200">
-                          {cat.productCount}
-                        </td>
-                        <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
-                          {cat.totalStock}
-                        </td>
-                        <td className="py-2.5 px-3.5">{renderStatusText(cat.status)}</td>
-                        <td className="py-2.5 px-3.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                          <div className="inline-flex items-center gap-1.5">
-                            <Button
-                              variant="secondary"
-                              size="xs"
-                              onClick={() => setSelectedCategoryId(cat.id)}
-                              className="!font-medium"
+              <Table>
+                <THead>
+                  <Tr hoverable={false}>
+                    <Th>Nama Kategori</Th>
+                    <Th>Prefix ID</Th>
+                    <Th align="right">Produk</Th>
+                    <Th align="right">Total Stok</Th>
+                    <Th>Status</Th>
+                    <Th align="right">Aksi</Th>
+                  </Tr>
+                </THead>
+                <TBody>
+                  {catPagination.pagedItems.map((cat) => (
+                    <Tr
+                      key={cat.id}
+                      interactive
+                      onClick={() => setSelectedCategoryId(cat.id)}
+                    >
+                      <Td className="font-bold text-slate-900 dark:text-white">
+                        {cat.nama}
+                      </Td>
+                      <Td mono className="text-slate-500 dark:text-slate-400">
+                        {cat.prefix_id_bawaan || '-'}
+                      </Td>
+                      <Td align="right" mono className="text-slate-800 dark:text-slate-200">
+                        {cat.productCount}
+                      </Td>
+                      <Td align="right" mono className="font-semibold text-emerald-700 dark:text-emerald-400">
+                        {cat.totalStock}
+                      </Td>
+                      <Td>{renderStatusText(cat.status)}</Td>
+                      <Td align="right" nowrap onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center gap-1.5">
+                          <Button
+                            variant="secondary"
+                            size="xs"
+                            onClick={() => setSelectedCategoryId(cat.id)}
+                            className="!font-medium"
+                          >
+                            Buka
+                          </Button>
+                          {canManageCatalog && onDeleteCategory && (
+                            <IconButton
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => onDeleteCategory(cat)}
+                              title={`Hapus Kategori ${cat.nama}`}
+                              aria-label={`Hapus Kategori ${cat.nama}`}
+                              className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
                             >
-                              Buka
-                            </Button>
-                            {canManageCatalog && onDeleteCategory && (
-                              <IconButton
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => onDeleteCategory(cat)}
-                                title={`Hapus Kategori ${cat.nama}`}
-                                aria-label={`Hapus Kategori ${cat.nama}`}
-                                className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </IconButton>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </IconButton>
+                          )}
+                        </div>
+                      </Td>
+                    </Tr>
+                  ))}
+                </TBody>
+              </Table>
             </Card>
           ) : catDisplay.displayMode === 'list' ? (
             <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
@@ -502,76 +501,74 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
             />
           ) : prodDisplay.displayMode === 'table' ? (
             <Card padding="none" className="overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
-                    <tr>
-                      <th className="py-2.5 px-3.5">Produk</th>
-                      <th className="py-2.5 px-3.5">Mode &amp; Kondisi</th>
-                      <th className="py-2.5 px-3.5 text-right">Stok Tersedia</th>
-                      <th className="py-2.5 px-3.5 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-                    {prodPagination.pagedItems.map((prod) => {
-                      const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
-                      const isOut = avail <= 0;
-                      return (
-                        <tr key={prod.id} className="align-top hover:bg-slate-50/70 dark:hover:bg-[#28303f]/60">
-                          <td className="py-2.5 px-3.5">
-                            <div className="font-bold text-slate-900 dark:text-white">{prod.nama}</div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                              {prod.kategori_barang || 'Barang Habis Pakai'}
-                              {prod.prefix_id ? ` · Prefix ${prod.prefix_id}` : ''}
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-3.5 font-mono tabular-nums text-[11px] text-slate-600 dark:text-slate-300">
-                            <div>
-                              Total {prod.stok_total ?? avail} · Normal {prod.stok_baru_normal ?? avail} · Rusak {prod.stok_rusak ?? 0}
-                            </div>
-                          </td>
-                          <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
-                            {renderStockSummary(prod)}
-                          </td>
-                          <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1.5">
+              <Table>
+                <THead>
+                  <Tr hoverable={false}>
+                    <Th>Produk</Th>
+                    <Th>Mode &amp; Kondisi</Th>
+                    <Th align="right">Stok Tersedia</Th>
+                    <Th align="right">Aksi</Th>
+                  </Tr>
+                </THead>
+                <TBody>
+                  {prodPagination.pagedItems.map((prod) => {
+                    const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
+                    const isOut = avail <= 0;
+                    return (
+                      <Tr key={prod.id} className="align-top">
+                        <Td>
+                          <div className="font-bold text-slate-900 dark:text-white">{prod.nama}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {prod.kategori_barang || 'Barang Habis Pakai'}
+                            {prod.prefix_id ? ` · Prefix ${prod.prefix_id}` : ''}
+                          </div>
+                        </Td>
+                        <Td mono className="text-[11px] text-slate-600 dark:text-slate-300">
+                          <div>
+                            Total {prod.stok_total ?? avail} · Normal {prod.stok_baru_normal ?? avail} · Rusak {prod.stok_rusak ?? 0}
+                          </div>
+                        </Td>
+                        <Td align="right" nowrap>
+                          {renderStockSummary(prod)}
+                        </Td>
+                        <Td align="right" nowrap>
+                          <div className="inline-flex items-center gap-1.5">
+                            <Button
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => onOpenProductDetail(prod, 'all')}
+                              className="!font-medium"
+                            >
+                              Rincian
+                            </Button>
+                            {onOpenStockOut && (
                               <Button
+                                variant="emerald"
+                                size="xs"
+                                disabled={isOut}
+                                onClick={() => onOpenStockOut(prod)}
+                              >
+                                Pakai
+                              </Button>
+                            )}
+                            {canManageCatalog && onMoveProduct && (
+                              <IconButton
                                 variant="secondary"
                                 size="xs"
-                                onClick={() => onOpenProductDetail(prod, 'all')}
-                                className="!font-medium"
+                                onClick={() => onMoveProduct(prod)}
+                                title="Pindah Kategori"
+                                aria-label="Pindah Kategori"
                               >
-                                Rincian
-                              </Button>
-                              {onOpenStockOut && (
-                                <Button
-                                  variant="emerald"
-                                  size="xs"
-                                  disabled={isOut}
-                                  onClick={() => onOpenStockOut(prod)}
-                                >
-                                  Pakai
-                                </Button>
-                              )}
-                              {canManageCatalog && onMoveProduct && (
-                                <IconButton
-                                  variant="secondary"
-                                  size="xs"
-                                  onClick={() => onMoveProduct(prod)}
-                                  title="Pindah Kategori"
-                                  aria-label="Pindah Kategori"
-                                >
-                                  <ArrowRightLeft className="w-3.5 h-3.5" />
-                                </IconButton>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                                <ArrowRightLeft className="w-3.5 h-3.5" />
+                              </IconButton>
+                            )}
+                          </div>
+                        </Td>
+                      </Tr>
+                    );
+                  })}
+                </TBody>
+              </Table>
             </Card>
           ) : prodDisplay.displayMode === 'list' ? (
             <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">

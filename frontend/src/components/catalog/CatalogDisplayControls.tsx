@@ -5,15 +5,14 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Button } from '../common/Button';
 import { Card } from '../common/Card';
+import { Select } from '../common/FormControls';
+import { Pagination } from '../common/Pagination';
 import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
 import {
   LayoutGrid,
   Table2,
-  List,
-  ChevronLeft,
-  ChevronRight
+  List
 } from 'lucide-react';
 
 export type CatalogDisplayMode = 'card' | 'table' | 'list';
@@ -196,18 +195,20 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
         >
           Batch Tampil:
         </label>
-        <select
+        <Select
           id={`batch-${itemLabel}`}
+          size="sm"
+          mono
           value={batchSize}
           onChange={(e) => onChangeBatchSize(Number(e.target.value) as CatalogBatchSize)}
-          className="px-2.5 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100 tabular-nums font-semibold focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+          className="!w-auto !py-1.5 !px-3 tabular-nums font-semibold"
         >
           {CATALOG_BATCH_OPTIONS.map((opt) => (
             <option key={opt} value={opt}>
               {opt} per halaman
             </option>
           ))}
-        </select>
+        </Select>
       </div>
     </>
   );
@@ -259,86 +260,18 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
 
   if (totalItems === 0) return null;
 
-  const pageNumbers: Array<number | 'ellipsis'> = [];
-  if (totalPages <= 7) {
-    for (let i = 1; i <= totalPages; i++) pageNumbers.push(i);
-  } else {
-    pageNumbers.push(1);
-    if (currentPage > 3) pageNumbers.push('ellipsis');
-    const start = Math.max(2, currentPage - 1);
-    const end = Math.min(totalPages - 1, currentPage + 1);
-    for (let i = start; i <= end; i++) pageNumbers.push(i);
-    if (currentPage < totalPages - 2) pageNumbers.push('ellipsis');
-    pageNumbers.push(totalPages);
-  }
-
-  const content = (
-    <>
-      <div className="text-slate-500 dark:text-slate-400 tabular-nums">
-        Halaman <strong className="text-slate-900 dark:text-slate-100">{currentPage}</strong> / {totalPages}{' '}
-        <span aria-hidden="true">·</span> {startIndex + 1}–{endIndex} dari {totalItems} {itemLabel}
-      </div>
-
-      {totalPages > 1 && (
-        <div className="flex items-center gap-1 flex-wrap">
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={currentPage <= 1}
-            onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-            leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}
-            className="!py-1.5"
-          >
-            Sebelumnya
-          </Button>
-
-          {pageNumbers.map((p, idx) =>
-            p === 'ellipsis' ? (
-              <span key={`el-${idx}`} className="px-1.5 text-slate-500 dark:text-slate-400 select-none">
-                …
-              </span>
-            ) : (
-              <Button
-                key={p}
-                variant={p === currentPage ? 'primary' : 'outline'}
-                size="xs"
-                onClick={() => onPageChange(p)}
-                className="min-w-[32px] tabular-nums !px-2 !py-1.5"
-              >
-                {p}
-              </Button>
-            )
-          )}
-
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={currentPage >= totalPages}
-            onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-            rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
-            className="!py-1.5"
-          >
-            Berikutnya
-          </Button>
-        </div>
-      )}
-    </>
-  );
-
-  if (compact) {
-    return (
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs pt-2.5 border-t border-slate-100 dark:border-slate-700/60">
-        {content}
-      </div>
-    );
-  }
-
   return (
-    <Card
-      padding="none"
-      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs px-3.5 py-2.5"
-    >
-      {content}
-    </Card>
+    <Pagination
+      page={currentPage}
+      pageCount={totalPages}
+      onPageChange={onPageChange}
+      compact={compact}
+      totalLabel={
+        <>
+          Halaman <strong className="text-slate-900 dark:text-slate-100">{currentPage}</strong> / {totalPages}{' '}
+          <span aria-hidden="true">·</span> {startIndex + 1}–{endIndex} dari {totalItems} {itemLabel}
+        </>
+      }
+    />
   );
 };

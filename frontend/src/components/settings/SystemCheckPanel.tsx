@@ -34,6 +34,7 @@ import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
 import { Card, CardInset } from '../common/Card';
 import { Input } from '../common/FormControls';
+import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
 interface SystemCheckPanelProps {
   settings: SystemMaskedSettings | null;
@@ -230,75 +231,73 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
         </div>
 
         {/* Diagnostics Table */}
-        <div className="border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] overflow-hidden">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                <th className="py-2.5 px-4">Komponen Sistem</th>
-                <th className="py-2.5 px-4">Status</th>
-                <th className="py-2.5 px-4">Ringkasan &amp; Detail</th>
-                <th className="py-2.5 px-4 text-right">Perintah CLI</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-              {(report?.checks || []).map((item) => (
-                <tr key={item.key} className="hover:bg-slate-50/70 dark:hover:bg-[#28303f]/60">
-                  <td className="py-3 px-4 font-semibold text-slate-900 dark:text-slate-100 align-top">
-                    {item.label}
-                  </td>
-                  <td className="py-3 px-4 align-top whitespace-nowrap">
-                    {getStatusBadge(item.status)}
-                    {item.latencyMs !== undefined && (
-                      <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
-                        {item.latencyMs} ms
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-3 px-4 text-slate-700 dark:text-slate-300 align-top space-y-1">
-                    <div className="font-semibold text-slate-900 dark:text-white">{item.summary}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                      {item.details}
+        <Table framed>
+          <THead>
+            <Tr hoverable={false} className="text-[11px]">
+              <Th>Komponen Sistem</Th>
+              <Th>Status</Th>
+              <Th>Ringkasan &amp; Detail</Th>
+              <Th align="right">Perintah CLI</Th>
+            </Tr>
+          </THead>
+          <TBody>
+            {(report?.checks || []).map((item) => (
+              <Tr key={item.key}>
+                <Td className="font-semibold text-slate-900 dark:text-slate-100 align-top">
+                  {item.label}
+                </Td>
+                <Td nowrap className="align-top">
+                  {getStatusBadge(item.status)}
+                  {item.latencyMs !== undefined && (
+                    <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
+                      {item.latencyMs} ms
                     </div>
-                    {item.hint && (
-                      <div className="text-[11px] text-amber-700 dark:text-amber-400">
-                        Saran: {item.hint}
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-3 px-4 text-right align-top whitespace-nowrap">
-                    {item.cliCommand ? (
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        leftIcon={
-                          copiedCmd === item.cliCommand ? (
-                            <Check className="w-3 h-3 text-emerald-500" />
-                          ) : (
-                            <Copy className="w-3 h-3" />
-                          )
-                        }
-                        onClick={() => handleCopyCommand(item.cliCommand!)}
-                        className="font-mono"
-                        title="Salin perintah setup CLI"
-                      >
-                        <span>{item.cliCommand}</span>
-                      </Button>
-                    ) : (
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {(!report || report.checks.length === 0) && (
-                <tr>
-                  <td colSpan={4} className="py-6 text-center text-slate-500 dark:text-slate-400">
-                    Memuat hasil diagnostik sistem...
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+                  )}
+                </Td>
+                <Td className="text-slate-700 dark:text-slate-300 align-top space-y-1">
+                  <div className="font-semibold text-slate-900 dark:text-white">{item.summary}</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                    {item.details}
+                  </div>
+                  {item.hint && (
+                    <div className="text-[11px] text-amber-700 dark:text-amber-400">
+                      Saran: {item.hint}
+                    </div>
+                  )}
+                </Td>
+                <Td align="right" nowrap className="align-top">
+                  {item.cliCommand ? (
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      leftIcon={
+                        copiedCmd === item.cliCommand ? (
+                          <Check className="w-3 h-3 text-emerald-500" />
+                        ) : (
+                          <Copy className="w-3 h-3" />
+                        )
+                      }
+                      onClick={() => handleCopyCommand(item.cliCommand!)}
+                      className="font-mono"
+                      title="Salin perintah setup CLI"
+                    >
+                      <span>{item.cliCommand}</span>
+                    </Button>
+                  ) : (
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">—</span>
+                  )}
+                </Td>
+              </Tr>
+            ))}
+            {(!report || report.checks.length === 0) && (
+              <Tr hoverable={false}>
+                <Td colSpan={4} align="center" className="py-6 text-slate-500 dark:text-slate-400">
+                  Memuat hasil diagnostik sistem...
+                </Td>
+              </Tr>
+            )}
+          </TBody>
+        </Table>
       </Card>
 
       {/* Mode Data Demo (DEMO_MODE) Isolation Control */}

@@ -12,6 +12,7 @@ import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import { HeroTab, HeroTabsTrack, PageHeroCard, StatusPill } from './common/CardKit';
+import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
 import { useInventory } from '../context/InventoryContext';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -1748,137 +1749,136 @@ $data = json_decode($response, true);
             </CardInset>
           )}
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 font-medium">
-                <tr>
-                  <th className="py-3 px-4">Nama Token &amp; Sistem</th>
-                  <th className="py-3 px-4">Token &amp; Hak Akses</th>
-                  <th className="py-3 px-4">Batas &amp; Kedaluwarsa</th>
-                  <th className="py-3 px-4">Terakhir Digunakan (WIB)</th>
-                  <th className="py-3 px-4 text-center">Status</th>
-                  <th className="py-3 px-4 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-                {apiKeys.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="p-0">
-                      <EmptyState
-                        size="md"
-                        description="Belum ada API Key aktif di server."
-                      />
-                    </td>
-                  </tr>
-                ) : (
-                  apiKeys.map(key => {
-                    const isConfirming = confirmDeleteKeyId === key.id;
-                    const isEditing = editingKeyId === key.id;
-                    const expired = isKeyExpired(key.expiresAt);
-                    return (
-                      <React.Fragment key={key.id}>
-                        <tr className="hover:bg-slate-50/70 dark:hover:bg-[#28303f]/60">
-                          <td className="py-3 px-4">
-                            <div className="font-semibold text-slate-900 dark:text-slate-100">{key.name}</div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400">{key.system}</div>
-                          </td>
-                          <td className="py-3 px-4">
-                            <div className="font-mono text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-[#252e3c] px-2 py-0.5 rounded text-[11px] inline-block">
-                              {key.key.slice(0, 14)}••••••••
+          <Table>
+            <THead>
+              <Tr hoverable={false}>
+                <Th>Nama Token &amp; Sistem</Th>
+                <Th>Token &amp; Hak Akses</Th>
+                <Th>Batas &amp; Kedaluwarsa</Th>
+                <Th>Terakhir Digunakan (WIB)</Th>
+                <Th align="center">Status</Th>
+                <Th align="right">Aksi</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {apiKeys.length === 0 ? (
+                <Tr hoverable={false}>
+                  <Td colSpan={6} className="!p-0">
+                    <EmptyState
+                      size="md"
+                      description="Belum ada API Key aktif di server."
+                    />
+                  </Td>
+                </Tr>
+              ) : (
+                apiKeys.map(key => {
+                  const isConfirming = confirmDeleteKeyId === key.id;
+                  const isEditing = editingKeyId === key.id;
+                  const expired = isKeyExpired(key.expiresAt);
+                  return (
+                    <React.Fragment key={key.id}>
+                      <Tr>
+                        <Td>
+                          <div className="font-semibold text-slate-900 dark:text-slate-100">{key.name}</div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400">{key.system}</div>
+                        </Td>
+                        <Td>
+                          <div className="font-mono text-slate-700 dark:text-slate-300 bg-[var(--color-surface-inset)] px-2 py-0.5 rounded text-[11px] inline-block">
+                            {key.key.slice(0, 14)}••••••••
+                          </div>
+                          <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">
+                            {key.allowedActions.join(' · ')}
+                          </div>
+                        </Td>
+                        <Td nowrap className="text-[11px]">
+                          <div className="font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-200">
+                            {key.rateLimitPerMin} req/mnt
+                          </div>
+                          <div
+                            className={`font-mono tabular-nums mt-0.5 ${
+                              expired
+                                ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                                : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            {key.expiresAt
+                              ? `${expired ? 'Kedaluwarsa' : 'Berlaku s/d'}: ${formatWibDate(key.expiresAt)}`
+                              : 'Tanpa Kedaluwarsa'}
+                          </div>
+                        </Td>
+                        <Td mono nowrap className="text-slate-500 dark:text-slate-400 text-[11px]">
+                          {key.lastUsedAt ? formatWibDateTime(key.lastUsedAt) : 'Belum dipakai'}
+                        </Td>
+                        <Td align="center">
+                          <Button
+                            type="button"
+                            variant={expired ? 'danger-soft' : key.isActive ? 'emerald-soft' : 'secondary'}
+                            size="xs"
+                            disabled={!canManageKeys}
+                            loading={togglingKeyId === key.id}
+                            onClick={() => toggleApiKey(key)}
+                          >
+                            {togglingKeyId === key.id
+                              ? 'Menyimpan...'
+                              : expired
+                                ? 'KEDALUWARSA'
+                                : key.isActive
+                                  ? 'AKTIF'
+                                  : 'NONAKTIF'}
+                          </Button>
+                        </Td>
+                        <Td align="right" nowrap>
+                          {isConfirming ? (
+                            <div className="inline-flex items-center gap-1.5">
+                              <Button
+                                type="button"
+                                variant="danger"
+                                size="xs"
+                                loading={deletingKeyId === key.id}
+                                onClick={() => confirmDeleteApiKey(key)}
+                              >
+                                {deletingKeyId === key.id ? 'Menghapus...' : 'Konfirmasi Hapus'}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="xs"
+                                onClick={() => setConfirmDeleteKeyId(null)}
+                              >
+                                Batal
+                              </Button>
                             </div>
-                            <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">
-                              {key.allowedActions.join(' · ')}
+                          ) : (
+                            <div className="inline-flex items-center gap-1">
+                              <IconButton
+                                variant="ghost"
+                                size="xs"
+                                disabled={!canManageKeys}
+                                onClick={() => openEditKeyConfig(key)}
+                                title="Atur masa berlaku & rate limit"
+                                aria-label="Atur masa berlaku & rate limit"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </IconButton>
+                              <IconButton
+                                variant="ghost"
+                                size="xs"
+                                disabled={!canManageKeys}
+                                onClick={() => setConfirmDeleteKeyId(key.id)}
+                                title="Hapus permanen API Key"
+                                aria-label="Hapus permanen API Key"
+                                className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-400"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </IconButton>
                             </div>
-                          </td>
-                          <td className="py-3 px-4 text-[11px] whitespace-nowrap">
-                            <div className="font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-200">
-                              {key.rateLimitPerMin} req/mnt
-                            </div>
-                            <div
-                              className={`font-mono tabular-nums mt-0.5 ${
-                                expired
-                                  ? 'text-rose-600 dark:text-rose-400 font-semibold'
-                                  : 'text-slate-500 dark:text-slate-400'
-                              }`}
-                            >
-                              {key.expiresAt
-                                ? `${expired ? 'Kedaluwarsa' : 'Berlaku s/d'}: ${formatWibDate(key.expiresAt)}`
-                                : 'Tanpa Kedaluwarsa'}
-                            </div>
-                          </td>
-                          <td className="py-3 px-4 text-slate-500 dark:text-slate-400 font-mono tabular-nums text-[11px] whitespace-nowrap">
-                            {key.lastUsedAt ? formatWibDateTime(key.lastUsedAt) : 'Belum dipakai'}
-                          </td>
-                          <td className="py-3 px-4 text-center">
-                            <Button
-                              type="button"
-                              variant={expired ? 'danger-soft' : key.isActive ? 'emerald-soft' : 'secondary'}
-                              size="xs"
-                              disabled={!canManageKeys}
-                              loading={togglingKeyId === key.id}
-                              onClick={() => toggleApiKey(key)}
-                            >
-                              {togglingKeyId === key.id
-                                ? 'Menyimpan...'
-                                : expired
-                                  ? 'KEDALUWARSA'
-                                  : key.isActive
-                                    ? 'AKTIF'
-                                    : 'NONAKTIF'}
-                            </Button>
-                          </td>
-                          <td className="py-3 px-4 text-right whitespace-nowrap">
-                            {isConfirming ? (
-                              <div className="inline-flex items-center gap-1.5">
-                                <Button
-                                  type="button"
-                                  variant="danger"
-                                  size="xs"
-                                  loading={deletingKeyId === key.id}
-                                  onClick={() => confirmDeleteApiKey(key)}
-                                >
-                                  {deletingKeyId === key.id ? 'Menghapus...' : 'Konfirmasi Hapus'}
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="secondary"
-                                  size="xs"
-                                  onClick={() => setConfirmDeleteKeyId(null)}
-                                >
-                                  Batal
-                                </Button>
-                              </div>
-                            ) : (
-                              <div className="inline-flex items-center gap-1">
-                                <IconButton
-                                  variant="ghost"
-                                  size="xs"
-                                  disabled={!canManageKeys}
-                                  onClick={() => openEditKeyConfig(key)}
-                                  title="Atur masa berlaku & rate limit"
-                                  aria-label="Atur masa berlaku & rate limit"
-                                >
-                                  <Pencil className="w-3.5 h-3.5" />
-                                </IconButton>
-                                <IconButton
-                                  variant="ghost"
-                                  size="xs"
-                                  disabled={!canManageKeys}
-                                  onClick={() => setConfirmDeleteKeyId(key.id)}
-                                  title="Hapus permanen API Key"
-                                  aria-label="Hapus permanen API Key"
-                                  className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-400"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </IconButton>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
+                          )}
+                        </Td>
+                      </Tr>
 
-                        {isEditing && (
-                          <tr className="bg-slate-50/80 dark:bg-[#252e3c]">
-                            <td colSpan={6} className="px-4 py-3">
+                      {isEditing && (
+                        <Tr hoverable={false} className="bg-[var(--color-surface-inset)]">
+                          <Td colSpan={6} className="!px-4 !py-3">
                               <div className="flex flex-wrap items-end gap-3 text-xs">
                                 <div>
                                   <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
@@ -1950,16 +1950,15 @@ $data = json_decode($response, true);
                                   </Button>
                                 </div>
                               </div>
-                            </td>
-                          </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                          </Td>
+                        </Tr>
+                      )}
+                    </React.Fragment>
+                  );
+                })
+              )}
+            </TBody>
+          </Table>
         </Card>
       )}
 
@@ -2120,71 +2119,69 @@ $data = json_decode($response, true);
             </pre>
           </CardInset>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border border-slate-200 dark:border-slate-700/60 rounded-[0.75rem] overflow-hidden">
-              <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300">
-                <tr>
-                  <th className="py-2.5 px-3">Kode HTTP &amp; Error</th>
-                  <th className="py-2.5 px-3">Arti</th>
-                  <th className="py-2.5 px-3">Penanganan di Aplikasi Eksternal</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50 text-slate-700 dark:text-slate-300">
-                <tr>
-                  <td className="py-2 px-3 font-mono tabular-nums font-bold text-emerald-600 dark:text-emerald-400">
-                    200 OK
-                  </td>
-                  <td className="py-2 px-3">Berhasil (<code className="font-mono">ok: true</code>) atau replay idempoten aman</td>
-                  <td className="py-2 px-3">
-                    Simpan <code className="font-mono">activityIds</code>; periksa <code className="font-mono">duplicate: true</code> pada retry jaringan.
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-2 px-3 font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400">
-                    400 Bad Request
-                  </td>
-                  <td className="py-2 px-3">
-                    <code className="font-mono">VALIDATION_ERROR</code>, <code className="font-mono">SERIAL_REQUIRED</code>, <code className="font-mono">SERIAL_QUANTITY_INVALID</code>, <code className="font-mono">INVALID_BOX</code>
-                  </td>
-                  <td className="py-2 px-3">Produk <code className="font-mono">tracking: &quot;serial&quot;</code> wajib kirim kode SN fisik &amp; <code className="font-mono">quantity: 1</code>.</td>
-                </tr>
-                <tr>
-                  <td className="py-2 px-3 font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400">
-                    401 / 403
-                  </td>
-                  <td className="py-2 px-3">
-                    <code className="font-mono">UNAUTHORIZED</code> / <code className="font-mono">FORBIDDEN</code> (API Key tidak valid, kedaluwarsa, atau izin kurang)
-                  </td>
-                  <td className="py-2 px-3">
-                    Periksa status, kedaluwarsa, serta scope <code className="font-mono">inventory.read</code>, <code className="font-mono">tickets.consume</code>, <code className="font-mono">tickets.refund</code>.
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-2 px-3 font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400">
-                    404 Not Found
-                  </td>
-                  <td className="py-2 px-3"><code className="font-mono">SKU_NOT_FOUND</code> (SKU atau Serial Number tidak terdaftar/nonaktif)</td>
-                  <td className="py-2 px-3">Sinkronkan ulang daftar SKU dari <code className="font-mono">GET /api/tickets/stock</code>.</td>
-                </tr>
-                <tr>
-                  <td className="py-2 px-3 font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400">
-                    409 Conflict
-                  </td>
-                  <td className="py-2 px-3"><code className="font-mono">OUT_OF_STOCK</code> (stok tersedia kurang atau SN sudah keluar/dipesan/rusak)</td>
-                  <td className="py-2 px-3">Pilih SN aktif lain atau box lain sebelum mengirim ulang tiket.</td>
-                </tr>
-                <tr>
-                  <td className="py-2 px-3 font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400">
-                    429 Too Many Requests
-                  </td>
-                  <td className="py-2 px-3"><code className="font-mono">RATE_LIMITED</code> (<code className="font-mono">retryable: true</code>)</td>
-                  <td className="py-2 px-3">
-                    Tunggu sesuai header <code className="font-mono">Retry-After</code> atau field <code className="font-mono">retryAfterSeconds</code>.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <Table size="sm" framed>
+            <THead>
+              <Tr hoverable={false}>
+                <Th>Kode HTTP &amp; Error</Th>
+                <Th>Arti</Th>
+                <Th>Penanganan di Aplikasi Eksternal</Th>
+              </Tr>
+            </THead>
+            <TBody className="text-slate-700 dark:text-slate-300">
+              <Tr hoverable={false}>
+                <Td mono className="font-bold text-emerald-600 dark:text-emerald-400">
+                  200 OK
+                </Td>
+                <Td>Berhasil (<code className="font-mono">ok: true</code>) atau replay idempoten aman</Td>
+                <Td>
+                  Simpan <code className="font-mono">activityIds</code>; periksa <code className="font-mono">duplicate: true</code> pada retry jaringan.
+                </Td>
+              </Tr>
+              <Tr hoverable={false}>
+                <Td mono className="font-bold text-amber-600 dark:text-amber-400">
+                  400 Bad Request
+                </Td>
+                <Td>
+                  <code className="font-mono">VALIDATION_ERROR</code>, <code className="font-mono">SERIAL_REQUIRED</code>, <code className="font-mono">SERIAL_QUANTITY_INVALID</code>, <code className="font-mono">INVALID_BOX</code>
+                </Td>
+                <Td>Produk <code className="font-mono">tracking: &quot;serial&quot;</code> wajib kirim kode SN fisik &amp; <code className="font-mono">quantity: 1</code>.</Td>
+              </Tr>
+              <Tr hoverable={false}>
+                <Td mono className="font-bold text-rose-600 dark:text-rose-400">
+                  401 / 403
+                </Td>
+                <Td>
+                  <code className="font-mono">UNAUTHORIZED</code> / <code className="font-mono">FORBIDDEN</code> (API Key tidak valid, kedaluwarsa, atau izin kurang)
+                </Td>
+                <Td>
+                  Periksa status, kedaluwarsa, serta scope <code className="font-mono">inventory.read</code>, <code className="font-mono">tickets.consume</code>, <code className="font-mono">tickets.refund</code>.
+                </Td>
+              </Tr>
+              <Tr hoverable={false}>
+                <Td mono className="font-bold text-rose-600 dark:text-rose-400">
+                  404 Not Found
+                </Td>
+                <Td><code className="font-mono">SKU_NOT_FOUND</code> (SKU atau Serial Number tidak terdaftar/nonaktif)</Td>
+                <Td>Sinkronkan ulang daftar SKU dari <code className="font-mono">GET /api/tickets/stock</code>.</Td>
+              </Tr>
+              <Tr hoverable={false}>
+                <Td mono className="font-bold text-amber-600 dark:text-amber-400">
+                  409 Conflict
+                </Td>
+                <Td><code className="font-mono">OUT_OF_STOCK</code> (stok tersedia kurang atau SN sudah keluar/dipesan/rusak)</Td>
+                <Td>Pilih SN aktif lain atau box lain sebelum mengirim ulang tiket.</Td>
+              </Tr>
+              <Tr hoverable={false}>
+                <Td mono className="font-bold text-amber-600 dark:text-amber-400">
+                  429 Too Many Requests
+                </Td>
+                <Td><code className="font-mono">RATE_LIMITED</code> (<code className="font-mono">retryable: true</code>)</Td>
+                <Td>
+                  Tunggu sesuai header <code className="font-mono">Retry-After</code> atau field <code className="font-mono">retryAfterSeconds</code>.
+                </Td>
+              </Tr>
+            </TBody>
+          </Table>
         </Card>
       )}
 
@@ -2288,126 +2285,124 @@ $data = json_decode($response, true);
             </AlertBanner>
           )}
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 font-medium">
-                <tr>
-                  <th className="py-3 px-4">Waktu (WIB)</th>
-                  <th className="py-3 px-4">Sumber &amp; Event</th>
-                  <th className="py-3 px-4">Tiket / Referensi</th>
-                  <th className="py-3 px-4">Sistem / API Key</th>
-                  <th className="py-3 px-4">Data Barang</th>
-                  <th className="py-3 px-4 text-center">Status HTTP</th>
-                  <th className="py-3 px-4">Keterangan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
-                {logsLoading && integrationLogs.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-500 dark:text-slate-400">
-                      Memuat log aktivitas integrasi...
-                    </td>
-                  </tr>
-                ) : pagedLogs.pagedItems.length === 0 ? (
-                  <tr>
-                    <td colSpan={7} className="p-0">
-                      <EmptyState
-                        size="md"
-                        description="Belum ada aktivitas integrasi tiket yang cocok dengan filter saat ini."
-                      />
-                    </td>
-                  </tr>
-                ) : (
-                  pagedLogs.pagedItems.map(log => {
-                    const isSuccess = log.httpStatus < 400;
-                    const isRateLimit = log.httpStatus === 429;
-                    return (
-                      <tr key={log.id} className="hover:bg-slate-50/80 dark:hover:bg-[#28303f]/60 align-top">
-                        <td className="py-3 px-4 text-slate-500 dark:text-slate-400 font-mono tabular-nums text-[11px] whitespace-nowrap">
-                          {formatWibDateTime(log.createdAt)}
-                        </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          <div className="font-semibold text-slate-800 dark:text-slate-200">
-                            {EVENT_LABELS[log.eventType] || log.eventType}
-                          </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {SOURCE_LABELS[log.source] || log.source}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 whitespace-nowrap">
-                          {log.ticketId ? (
-                            <>
-                              <div className="font-mono font-bold text-slate-900 dark:text-slate-100">
-                                {log.ticketId}
+          <Table>
+            <THead>
+              <Tr hoverable={false}>
+                <Th>Waktu (WIB)</Th>
+                <Th>Sumber &amp; Event</Th>
+                <Th>Tiket / Referensi</Th>
+                <Th>Sistem / API Key</Th>
+                <Th>Data Barang</Th>
+                <Th align="center">Status HTTP</Th>
+                <Th>Keterangan</Th>
+              </Tr>
+            </THead>
+            <TBody>
+              {logsLoading && integrationLogs.length === 0 ? (
+                <Tr hoverable={false}>
+                  <Td colSpan={7} align="center" className="!py-8 text-slate-500 dark:text-slate-400">
+                    Memuat log aktivitas integrasi...
+                  </Td>
+                </Tr>
+              ) : pagedLogs.pagedItems.length === 0 ? (
+                <Tr hoverable={false}>
+                  <Td colSpan={7} className="!p-0">
+                    <EmptyState
+                      size="md"
+                      description="Belum ada aktivitas integrasi tiket yang cocok dengan filter saat ini."
+                    />
+                  </Td>
+                </Tr>
+              ) : (
+                pagedLogs.pagedItems.map(log => {
+                  const isSuccess = log.httpStatus < 400;
+                  const isRateLimit = log.httpStatus === 429;
+                  return (
+                    <Tr key={log.id} className="align-top">
+                      <Td mono nowrap className="text-slate-500 dark:text-slate-400 text-[11px]">
+                        {formatWibDateTime(log.createdAt)}
+                      </Td>
+                      <Td nowrap>
+                        <div className="font-semibold text-slate-800 dark:text-slate-200">
+                          {EVENT_LABELS[log.eventType] || log.eventType}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {SOURCE_LABELS[log.source] || log.source}
+                        </div>
+                      </Td>
+                      <Td nowrap>
+                        {log.ticketId ? (
+                          <>
+                            <div className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                              {log.ticketId}
+                            </div>
+                            {log.ticketTitle && (
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[170px]">
+                                {log.ticketTitle}
                               </div>
-                              {log.ticketTitle && (
-                                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[170px]">
-                                  {log.ticketTitle}
-                                </div>
-                              )}
-                            </>
-                          ) : (
-                            <span className="text-slate-500 dark:text-slate-400">—</span>
-                          )}
-                          {log.activityId && (
-                            <div className="font-mono text-[10px] text-emerald-700 dark:text-emerald-400 mt-0.5">
-                              {log.activityId}
-                            </div>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="font-medium text-slate-800 dark:text-slate-200">
-                            {log.systemName || '—'}
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-slate-500 dark:text-slate-400">—</span>
+                        )}
+                        {log.activityId && (
+                          <div className="font-mono text-[10px] text-emerald-700 dark:text-emerald-400 mt-0.5">
+                            {log.activityId}
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {log.apiKeyName ? `Key: ${log.apiKeyName}` : log.actorName ? `Oleh: ${log.actorName}` : ''}
-                            {log.technicianName ? ` · Teknisi: ${log.technicianName}` : ''}
+                        )}
+                      </Td>
+                      <Td>
+                        <div className="font-medium text-slate-800 dark:text-slate-200">
+                          {log.systemName || '—'}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {log.apiKeyName ? `Key: ${log.apiKeyName}` : log.actorName ? `Oleh: ${log.actorName}` : ''}
+                          {log.technicianName ? ` · Teknisi: ${log.technicianName}` : ''}
+                        </div>
+                      </Td>
+                      <Td className="max-w-xs">
+                        {log.items && log.items.length > 0 ? (
+                          <div className="space-y-0.5">
+                            {log.items.map((ir, i) => (
+                              <div key={i} className="text-[11px] text-slate-700 dark:text-slate-300">
+                                <span className="font-mono tabular-nums font-bold">{ir.quantity}x</span>{' '}
+                                <span>{ir.name || ir.sku}</span>
+                                {ir.boxKode && (
+                                  <span className="text-slate-500 dark:text-slate-400 font-mono"> [{ir.boxKode}]</span>
+                                )}
+                                {ir.remainingQty !== undefined && (
+                                  <span className="text-slate-500 dark:text-slate-400 font-mono"> (Sisa: {ir.remainingQty})</span>
+                                )}
+                              </div>
+                            ))}
                           </div>
-                        </td>
-                        <td className="py-3 px-4 max-w-xs">
-                          {log.items && log.items.length > 0 ? (
-                            <div className="space-y-0.5">
-                              {log.items.map((ir, i) => (
-                                <div key={i} className="text-[11px] text-slate-700 dark:text-slate-300">
-                                  <span className="font-mono tabular-nums font-bold">{ir.quantity}x</span>{' '}
-                                  <span>{ir.name || ir.sku}</span>
-                                  {ir.boxKode && (
-                                    <span className="text-slate-500 dark:text-slate-400 font-mono"> [{ir.boxKode}]</span>
-                                  )}
-                                  {ir.remainingQty !== undefined && (
-                                    <span className="text-slate-500 dark:text-slate-400 font-mono"> (Sisa: {ir.remainingQty})</span>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="text-slate-500 dark:text-slate-400">—</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-center whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center gap-1 font-mono tabular-nums font-bold text-[11px] ${
-                              isSuccess
-                                ? 'text-emerald-600 dark:text-emerald-400'
-                                : isRateLimit
-                                  ? 'text-amber-600 dark:text-amber-400'
-                                  : 'text-rose-600 dark:text-rose-400'
-                            }`}
-                          >
-                            {isSuccess ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
-                            {log.httpStatus}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-slate-600 dark:text-slate-300 text-[11px] max-w-sm">
-                          {log.message}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
+                        ) : (
+                          <span className="text-slate-500 dark:text-slate-400">—</span>
+                        )}
+                      </Td>
+                      <Td align="center" nowrap>
+                        <span
+                          className={`inline-flex items-center gap-1 font-mono tabular-nums font-bold text-[11px] ${
+                            isSuccess
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : isRateLimit
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : 'text-rose-600 dark:text-rose-400'
+                          }`}
+                        >
+                          {isSuccess ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
+                          {log.httpStatus}
+                        </span>
+                      </Td>
+                      <Td className="text-slate-600 dark:text-slate-300 text-[11px] max-w-sm">
+                        {log.message}
+                      </Td>
+                    </Tr>
+                  );
+                })
+              )}
+            </TBody>
+          </Table>
 
           <div className="p-3.5">
             <CatalogPaginationFooter

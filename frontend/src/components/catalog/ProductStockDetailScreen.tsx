@@ -10,8 +10,6 @@ import {
   ArrowLeft,
   ArrowRightLeft,
   Box as BoxIcon,
-  ChevronLeft,
-  ChevronRight,
   Lock,
   Pencil,
   Plus,
@@ -40,6 +38,8 @@ import { Card, CardInset } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 import { Spinner } from '../common/Spinner';
+import { Pagination } from '../common/Pagination';
+import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
 interface ProductStockDetailScreenProps {
   produk: Produk;
@@ -896,99 +896,97 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 }
               />
             ) : (
-              <div className="border border-slate-200 dark:border-slate-600/50 rounded-[1rem] overflow-hidden">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
-                    <tr>
-                      <th className="py-2.5 px-3.5">Storage Box</th>
-                      <th className="py-2.5 px-3.5 text-right">Stok Bebas</th>
-                      <th className="py-2.5 px-3.5 text-right">Dipesan</th>
-                      <th className="py-2.5 px-3.5 text-right">Total di Box</th>
-                      {isActionAllowed && <th className="py-2.5 px-3.5 text-right">Aksi</th>}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-                    {stokJumlah.map((sj) => {
-                      const reserved = Number(sj.reserved_qty || 0);
-                      const free = Math.max(0, Number(sj.jumlah || 0) - reserved);
-                      return (
-                        <tr key={sj.box_id} className="hover:bg-slate-50 dark:hover:bg-[#28303f]/60">
-                          <td className="py-2.5 px-3.5">
-                            <div className="font-mono font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                              <BoxIcon className="w-3.5 h-3.5 text-emerald-500" />
-                              <span>{sj.box_kode || sj.box_id}</span>
+              <Table framed>
+                <THead>
+                  <Tr hoverable={false}>
+                    <Th>Storage Box</Th>
+                    <Th align="right">Stok Bebas</Th>
+                    <Th align="right">Dipesan</Th>
+                    <Th align="right">Total di Box</Th>
+                    {isActionAllowed && <Th align="right">Aksi</Th>}
+                  </Tr>
+                </THead>
+                <TBody>
+                  {stokJumlah.map((sj) => {
+                    const reserved = Number(sj.reserved_qty || 0);
+                    const free = Math.max(0, Number(sj.jumlah || 0) - reserved);
+                    return (
+                      <Tr key={sj.box_id}>
+                        <Td>
+                          <div className="font-mono font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <BoxIcon className="w-3.5 h-3.5 text-emerald-500" />
+                            <span>{sj.box_kode || sj.box_id}</span>
+                          </div>
+                          {sj.box_keterangan && (
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                              {sj.box_keterangan}
                             </div>
-                            {sj.box_keterangan && (
-                              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                                {sj.box_keterangan}
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
-                            {free} {liveProduk.tipe_stok || 'unit'}
-                          </td>
-                          <td className="py-2.5 px-3.5 text-right font-mono tabular-nums text-amber-600 dark:text-amber-400">
-                            {reserved} {liveProduk.tipe_stok || 'unit'}
-                          </td>
-                          <td className="py-2.5 px-3.5 text-right font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-200">
-                            {sj.jumlah} {liveProduk.tipe_stok || 'unit'}
-                          </td>
-                          {isActionAllowed && (
-                            <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
-                              <div className="inline-flex items-center gap-1.5">
-                                {free > 0 && (
-                                  <Button
-                                    variant="secondary"
-                                    size="xs"
-                                    onClick={() => {
-                                      setDeleteSjTarget(null);
-                                      setMoveTarget({
-                                        mode: 'jumlah',
-                                        label: `Stok di Box ${sj.box_kode || sj.box_id}`,
-                                        boxAsalId: sj.box_id,
-                                        maxQty: free
-                                      });
-                                      setMoveBoxId('');
-                                      setMoveProdukId('SAME');
-                                      setMoveQty('1');
-                                      setMoveNote('');
-                                    }}
-                                    leftIcon={<ArrowRightLeft className="w-3 h-3" />}
-                                    className="!font-medium"
-                                  >
-                                    Pindah
-                                  </Button>
-                                )}
-                                {canManageCatalog && free > 0 && (
-                                  <Button
-                                    variant="danger-soft"
-                                    size="xs"
-                                    onClick={() => {
-                                      setMoveTarget(null);
-                                      setDeleteSjTarget({
-                                        boxId: sj.box_id,
-                                        boxKode: sj.box_kode || sj.box_id,
-                                        totalQty: Number(sj.jumlah || 0),
-                                        reservedQty: reserved,
-                                        freeQty: free
-                                      });
-                                      setDeleteSjQty('1');
-                                    }}
-                                    leftIcon={<Trash2 className="w-3 h-3" />}
-                                    className="!font-medium border-0"
-                                  >
-                                    Hapus
-                                  </Button>
-                                )}
-                              </div>
-                            </td>
                           )}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                        </Td>
+                        <Td align="right" mono className="font-bold text-emerald-700 dark:text-emerald-400">
+                          {free} <span className="font-sans font-normal">{liveProduk.tipe_stok || 'unit'}</span>
+                        </Td>
+                        <Td align="right" mono className="text-amber-600 dark:text-amber-400">
+                          {reserved} <span className="font-sans font-normal">{liveProduk.tipe_stok || 'unit'}</span>
+                        </Td>
+                        <Td align="right" mono className="font-semibold text-slate-800 dark:text-slate-200">
+                          {sj.jumlah} <span className="font-sans font-normal">{liveProduk.tipe_stok || 'unit'}</span>
+                        </Td>
+                        {isActionAllowed && (
+                          <Td align="right" nowrap>
+                            <div className="inline-flex items-center gap-1.5">
+                              {free > 0 && (
+                                <Button
+                                  variant="secondary"
+                                  size="xs"
+                                  onClick={() => {
+                                    setDeleteSjTarget(null);
+                                    setMoveTarget({
+                                      mode: 'jumlah',
+                                      label: `Stok di Box ${sj.box_kode || sj.box_id}`,
+                                      boxAsalId: sj.box_id,
+                                      maxQty: free
+                                    });
+                                    setMoveBoxId('');
+                                    setMoveProdukId('SAME');
+                                    setMoveQty('1');
+                                    setMoveNote('');
+                                  }}
+                                  leftIcon={<ArrowRightLeft className="w-3 h-3" />}
+                                  className="!font-medium"
+                                >
+                                  Pindah
+                                </Button>
+                              )}
+                              {canManageCatalog && free > 0 && (
+                                <Button
+                                  variant="danger-soft"
+                                  size="xs"
+                                  onClick={() => {
+                                    setMoveTarget(null);
+                                    setDeleteSjTarget({
+                                      boxId: sj.box_id,
+                                      boxKode: sj.box_kode || sj.box_id,
+                                      totalQty: Number(sj.jumlah || 0),
+                                      reservedQty: reserved,
+                                      freeQty: free
+                                    });
+                                    setDeleteSjQty('1');
+                                  }}
+                                  leftIcon={<Trash2 className="w-3 h-3" />}
+                                  className="!font-medium border-0"
+                                >
+                                  Hapus
+                                </Button>
+                              )}
+                            </div>
+                          </Td>
+                        )}
+                      </Tr>
+                    );
+                  })}
+                </TBody>
+              </Table>
             )
           ) : items.length === 0 ? (
             <EmptyState
@@ -1005,203 +1003,179 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           ) : (
             /* Per-ID & Roll-Meter Table */
             <div className="space-y-3">
-              <div className="border border-slate-200 dark:border-slate-600/50 rounded-[1rem] overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 text-slate-600 dark:text-slate-300 font-semibold">
-                    <tr>
-                      {isActionAllowed && (
-                        <th className="py-2.5 px-3 w-8">
-                          <input
-                            type="checkbox"
-                            checked={allVisibleSelected}
-                            onChange={() => {
-                              if (allVisibleSelected) {
+              <Table framed>
+                <THead>
+                  <Tr hoverable={false}>
+                    {isActionAllowed && (
+                      <Th className="!px-3 w-8">
+                        <input
+                          type="checkbox"
+                          checked={allVisibleSelected}
+                          onChange={() => {
+                            if (allVisibleSelected) {
+                              setSelectedItemIds((prev) =>
+                                prev.filter((id) => !visibleItemIds.includes(id))
+                              );
+                            } else {
+                              setSelectedItemIds((prev) =>
+                                Array.from(new Set([...prev, ...visibleItemIds]))
+                              );
+                            }
+                          }}
+                          aria-label="Pilih semua item di halaman"
+                          className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
+                        />
+                      </Th>
+                    )}
+                    <Th>Kode ID / SN</Th>
+                    <Th>Box</Th>
+                    <Th>Kondisi</Th>
+                    <Th>Status</Th>
+                    {liveProduk.mode_stok === 'roll_meter' && (
+                      <Th align="right">Sisa Roll</Th>
+                    )}
+                    <Th align="right">Aksi</Th>
+                  </Tr>
+                </THead>
+                <TBody>
+                  {items.map((it) => {
+                    const strId = String(it.id);
+                    const isChecked = selectedItemIds.includes(strId);
+                    const kondisi = it.kondisi || 'Baik';
+                    return (
+                      <Tr key={it.id} selected={isChecked}>
+                        {isActionAllowed && (
+                          <Td className="!px-3">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() =>
                                 setSelectedItemIds((prev) =>
-                                  prev.filter((id) => !visibleItemIds.includes(id))
-                                );
-                              } else {
-                                setSelectedItemIds((prev) =>
-                                  Array.from(new Set([...prev, ...visibleItemIds]))
-                                );
+                                  prev.includes(strId)
+                                    ? prev.filter((id) => id !== strId)
+                                    : [...prev, strId]
+                                )
                               }
-                            }}
-                            aria-label="Pilih semua item di halaman"
-                            className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
-                          />
-                        </th>
-                      )}
-                      <th className="py-2.5 px-3">Kode ID / SN</th>
-                      <th className="py-2.5 px-3">Box</th>
-                      <th className="py-2.5 px-3">Kondisi</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      {liveProduk.mode_stok === 'roll_meter' && (
-                        <th className="py-2.5 px-3 text-right">Sisa Roll</th>
-                      )}
-                      <th className="py-2.5 px-3 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
-                    {items.map((it) => {
-                      const strId = String(it.id);
-                      const isChecked = selectedItemIds.includes(strId);
-                      const kondisi = it.kondisi || 'Baik';
-                      return (
-                        <tr
-                          key={it.id}
-                          className={
-                            isChecked
-                              ? 'bg-emerald-50/50 dark:bg-emerald-950/30'
-                              : 'hover:bg-slate-50 dark:hover:bg-[#28303f]/60'
-                          }
-                        >
-                          {isActionAllowed && (
-                            <td className="py-2.5 px-3">
-                              <input
-                                type="checkbox"
-                                checked={isChecked}
-                                onChange={() =>
-                                  setSelectedItemIds((prev) =>
-                                    prev.includes(strId)
-                                      ? prev.filter((id) => id !== strId)
-                                      : [...prev, strId]
-                                  )
-                                }
-                                aria-label={`Pilih item ${it.kode_id}`}
-                                className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
-                              />
-                            </td>
+                              aria-label={`Pilih item ${it.kode_id}`}
+                              className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
+                            />
+                          </Td>
+                        )}
+                        <Td className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                          <div>{it.kode_id}</div>
+                          {it.catatan_kondisi && (
+                            <div className="font-sans text-[11px] font-normal text-slate-500 dark:text-slate-400">
+                              {it.catatan_kondisi}
+                            </div>
                           )}
-                          <td className="py-2.5 px-3 font-mono font-bold text-slate-900 dark:text-slate-100">
-                            <div>{it.kode_id}</div>
-                            {it.catatan_kondisi && (
-                              <div className="font-sans text-[11px] font-normal text-slate-500 dark:text-slate-400">
-                                {it.catatan_kondisi}
-                              </div>
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3 font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                            {it.box_kode || it.box_id}
-                          </td>
-                          <td className="py-2.5 px-3 whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
-                              <span className={`w-2 h-2 rounded-full ${getConditionDotClass(kondisi)}`} />
-                              <span>{kondisi}</span>
+                        </Td>
+                        <Td mono nowrap className="text-slate-700 dark:text-slate-300">
+                          {it.box_kode || it.box_id}
+                        </Td>
+                        <Td nowrap>
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
+                            <span className={`w-2 h-2 rounded-full ${getConditionDotClass(kondisi)}`} />
+                            <span>{kondisi}</span>
+                          </span>
+                        </Td>
+                        <Td nowrap className="font-mono uppercase text-[11px]">
+                          <span
+                            className={
+                              it.status === 'dipesan'
+                                ? 'font-bold text-amber-600 dark:text-amber-400'
+                                : 'font-semibold text-emerald-700 dark:text-emerald-400'
+                            }
+                          >
+                            {it.status}
+                          </span>
+                          {liveProduk.mode_stok === 'roll_meter' && it.roll_status && (
+                            <span className="text-slate-500 dark:text-slate-400 ml-1.5">
+                              · {it.roll_status}
                             </span>
-                          </td>
-                          <td className="py-2.5 px-3 whitespace-nowrap font-mono uppercase text-[11px]">
-                            <span
-                              className={
-                                it.status === 'dipesan'
-                                  ? 'font-bold text-amber-600 dark:text-amber-400'
-                                  : 'font-semibold text-emerald-700 dark:text-emerald-400'
-                              }
-                            >
-                              {it.status}
-                            </span>
-                            {liveProduk.mode_stok === 'roll_meter' && it.roll_status && (
-                              <span className="text-slate-500 dark:text-slate-400 ml-1.5">
-                                · {it.roll_status}
-                              </span>
-                            )}
-                          </td>
-                          {liveProduk.mode_stok === 'roll_meter' && (
-                            <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
-                              <span className="font-bold text-slate-900 dark:text-slate-100">
-                                {Number(it.length_remaining ?? 0).toLocaleString('id-ID')} m
-                              </span>
-                              <span className="text-slate-500 dark:text-slate-400 ml-1">
-                                / {Number(it.length_initial ?? 0).toLocaleString('id-ID')} m
-                              </span>
-                            </td>
                           )}
-                          <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-2">
-                              {isActionAllowed && (
-                                <>
-                                  <Button
-                                    variant="link"
-                                    size="xs"
-                                    onClick={() => {
-                                      setEditingItem(it);
-                                      setEditKondisi(kondisi);
-                                      setEditCatatanKondisi(it.catatan_kondisi || '');
-                                    }}
-                                    className="!px-0 !py-0"
-                                  >
-                                    Ubah Kondisi
-                                  </Button>
-                                  <IconButton
-                                    variant="ghost"
-                                    size="xs"
-                                    onClick={() => {
-                                      setDeleteSjTarget(null);
-                                      setMoveTarget({
-                                        mode: 'per_id',
-                                        itemIds: [strId],
-                                        label: `Item ${it.kode_id}`,
-                                        boxAsalId: String(it.box_id || '')
-                                      });
-                                      setMoveBoxId('');
-                                      setMoveProdukId('SAME');
-                                      setMoveNote('');
-                                    }}
-                                    title={`Pindah ${it.kode_id}`}
-                                    aria-label={`Pindah ${it.kode_id}`}
-                                    className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
-                                  >
-                                    <ArrowRightLeft className="w-3.5 h-3.5" />
-                                  </IconButton>
-                                </>
-                              )}
-                              {canManageCatalog && (
+                        </Td>
+                        {liveProduk.mode_stok === 'roll_meter' && (
+                          <Td align="right" mono nowrap>
+                            <span className="font-bold text-slate-900 dark:text-slate-100">
+                              {Number(it.length_remaining ?? 0).toLocaleString('id-ID')} m
+                            </span>
+                            <span className="text-slate-500 dark:text-slate-400 ml-1">
+                              / {Number(it.length_initial ?? 0).toLocaleString('id-ID')} m
+                            </span>
+                          </Td>
+                        )}
+                        <Td align="right" nowrap>
+                          <div className="inline-flex items-center gap-2">
+                            {isActionAllowed && (
+                              <>
+                                <Button
+                                  variant="link"
+                                  size="xs"
+                                  onClick={() => {
+                                    setEditingItem(it);
+                                    setEditKondisi(kondisi);
+                                    setEditCatatanKondisi(it.catatan_kondisi || '');
+                                  }}
+                                  className="!px-0 !py-0"
+                                >
+                                  Ubah Kondisi
+                                </Button>
                                 <IconButton
                                   variant="ghost"
                                   size="xs"
-                                  onClick={() => handleRequestDeleteSingleItem(it)}
-                                  title={`Hapus ${it.kode_id}`}
-                                  aria-label={`Hapus ${it.kode_id}`}
-                                  className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                                  onClick={() => {
+                                    setDeleteSjTarget(null);
+                                    setMoveTarget({
+                                      mode: 'per_id',
+                                      itemIds: [strId],
+                                      label: `Item ${it.kode_id}`,
+                                      boxAsalId: String(it.box_id || '')
+                                    });
+                                    setMoveBoxId('');
+                                    setMoveProdukId('SAME');
+                                    setMoveNote('');
+                                  }}
+                                  title={`Pindah ${it.kode_id}`}
+                                  aria-label={`Pindah ${it.kode_id}`}
+                                  className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <ArrowRightLeft className="w-3.5 h-3.5" />
                                 </IconButton>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                              </>
+                            )}
+                            {canManageCatalog && (
+                              <IconButton
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => handleRequestDeleteSingleItem(it)}
+                                title={`Hapus ${it.kode_id}`}
+                                aria-label={`Hapus ${it.kode_id}`}
+                                className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </IconButton>
+                            )}
+                          </div>
+                        </Td>
+                      </Tr>
+                    );
+                  })}
+                </TBody>
+              </Table>
 
               {pagination.totalPages > 1 && (
-                <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400 pt-1">
-                  <span className="font-mono tabular-nums">
-                    Halaman {pagination.page} dari {pagination.totalPages} ({pagination.totalItems} item)
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      disabled={page <= 1}
-                      onClick={() => setPage((p) => Math.max(1, p - 1))}
-                      leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}
-                      className="!font-medium"
-                    >
-                      Prev
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      disabled={page >= pagination.totalPages}
-                      onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
-                      rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
-                      className="!font-medium"
-                    >
-                      Next
-                    </Button>
-                  </div>
-                </div>
+                <Pagination
+                  compact
+                  page={pagination.page}
+                  pageCount={pagination.totalPages}
+                  onPageChange={setPage}
+                  totalLabel={
+                    <span className="font-mono tabular-nums">
+                      Halaman {pagination.page} dari {pagination.totalPages} ({pagination.totalItems} item)
+                    </span>
+                  }
+                  className="!border-t-0 !pt-1"
+                />
               )}
             </div>
           )}

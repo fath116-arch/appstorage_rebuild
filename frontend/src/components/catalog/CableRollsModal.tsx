@@ -11,6 +11,7 @@ import { Button, IconButton } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 import { Modal, ModalBody, ModalHeader } from '../common/Modal';
+import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 import {
   X,
   RefreshCw,
@@ -467,79 +468,74 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                     description="Ubah filter status atau catat barang masuk untuk menambahkan roll baru."
                   />
                 ) : (
-                  <div className="border border-[var(--color-border-default)] rounded-[var(--radius-inner)] overflow-hidden">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead className="bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        <tr>
-                          {canManage && <th className="py-2.5 px-3 w-8"></th>}
-                          <th className="py-2.5 px-3">Kode Roll</th>
-                          <th className="py-2.5 px-3">Box</th>
-                          <th className="py-2.5 px-3">Status</th>
-                          <th className="py-2.5 px-3">Sisa Panjang</th>
-                          <th className="py-2.5 px-3 text-right">Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--color-border-subtle)]">
-                        {filteredRolls.map((roll) => {
-                          const pct =
-                            roll.length_initial > 0
-                              ? Math.min(100, Math.max(0, Math.round((roll.length_remaining / roll.length_initial) * 100)))
-                              : 0;
-                          const isChecked = checkedRollIds.includes(roll.id);
-                          const isSelected = selectedRollId === roll.id;
-                          return (
-                            <tr
-                              key={roll.id}
-                              className={`transition-colors ${
-                                isSelected
-                                  ? 'bg-cyan-50/70 dark:bg-cyan-950/35'
-                                  : 'hover:bg-[var(--color-surface-hover)]'
-                              }`}
-                            >
-                              {canManage && (
-                                <td className="py-2.5 px-3">
-                                  <IconButton
-                                    variant="ghost"
-                                    size="xs"
-                                    onClick={() => toggleCheckRoll(roll.id)}
-                                    className="!p-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-cyan-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-cyan-400"
-                                    title="Pilih untuk penyesuaian massal / multi-roll"
-                                    aria-label={`Pilih roll ${roll.kode_id}`}
-                                  >
-                                    {isChecked ? (
-                                      <CheckSquare className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-                                    ) : (
-                                      <Square className="w-4 h-4" />
-                                    )}
-                                  </IconButton>
-                                </td>
+                  <Table framed>
+                    <THead className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      <Tr hoverable={false}>
+                        {canManage && <Th className="!px-3 w-8"></Th>}
+                        <Th>Kode Roll</Th>
+                        <Th>Box</Th>
+                        <Th>Status</Th>
+                        <Th>Sisa Panjang</Th>
+                        <Th align="right">Aksi</Th>
+                      </Tr>
+                    </THead>
+                    <TBody>
+                      {filteredRolls.map((roll) => {
+                        const pct =
+                          roll.length_initial > 0
+                            ? Math.min(100, Math.max(0, Math.round((roll.length_remaining / roll.length_initial) * 100)))
+                            : 0;
+                        const isChecked = checkedRollIds.includes(roll.id);
+                        const isSelected = selectedRollId === roll.id;
+                        return (
+                          <Tr
+                            key={roll.id}
+                            className={isSelected ? 'bg-cyan-50/70 dark:bg-cyan-950/35' : ''}
+                          >
+                            {canManage && (
+                              <Td className="!px-3">
+                                <IconButton
+                                  variant="ghost"
+                                  size="xs"
+                                  onClick={() => toggleCheckRoll(roll.id)}
+                                  className="!p-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-cyan-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-cyan-400"
+                                  title="Pilih untuk penyesuaian massal / multi-roll"
+                                  aria-label={`Pilih roll ${roll.kode_id}`}
+                                >
+                                  {isChecked ? (
+                                    <CheckSquare className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+                                  ) : (
+                                    <Square className="w-4 h-4" />
+                                  )}
+                                </IconButton>
+                              </Td>
+                            )}
+                            <Td className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                              <div>{roll.kode_id}</div>
+                              {roll.opened_at && (
+                                <div className="text-[10px] font-sans font-normal text-slate-500 dark:text-slate-400">
+                                  Dibuka {formatWibDateTime(roll.opened_at)}
+                                </div>
                               )}
-                              <td className="py-2.5 px-3 font-mono font-semibold text-slate-900 dark:text-slate-100">
-                                <div>{roll.kode_id}</div>
-                                {roll.opened_at && (
-                                  <div className="text-[10px] font-sans font-normal text-slate-500 dark:text-slate-400">
-                                    Dibuka {formatWibDateTime(roll.opened_at)}
-                                  </div>
-                                )}
-                              </td>
-                              <td className="py-2.5 px-3 font-mono text-slate-600 dark:text-slate-300">
-                                {roll.box_kode || roll.box_id}
-                              </td>
-                              <td className="py-2.5 px-3">
-                                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                                  <span
-                                    className={`w-2 h-2 rounded-full ${
-                                      roll.roll_status === 'UTUH'
-                                        ? 'bg-emerald-500'
-                                        : roll.roll_status === 'TERBUKA'
-                                          ? 'bg-amber-500'
-                                          : 'bg-slate-400'
-                                    }`}
-                                  />
-                                  <span>{roll.roll_status}</span>
-                                </span>
-                              </td>
-                              <td className="py-2.5 px-3 min-w-[140px]">
+                            </Td>
+                            <Td mono className="text-slate-600 dark:text-slate-300">
+                              {roll.box_kode || roll.box_id}
+                            </Td>
+                            <Td>
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+                                <span
+                                  className={`w-2 h-2 rounded-full ${
+                                    roll.roll_status === 'UTUH'
+                                      ? 'bg-emerald-500'
+                                      : roll.roll_status === 'TERBUKA'
+                                        ? 'bg-amber-500'
+                                        : 'bg-slate-400'
+                                  }`}
+                                />
+                                <span>{roll.roll_status}</span>
+                              </span>
+                            </Td>
+                            <Td className="min-w-[140px]">
                                 <div className="flex items-baseline justify-between gap-2 font-mono tabular-nums">
                                   <span className="font-bold text-slate-900 dark:text-slate-100">
                                     {roll.length_remaining} m
@@ -558,36 +554,35 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                                     style={{ width: `${pct}%` }}
                                   />
                                 </div>
-                              </td>
-                              <td className="py-2.5 px-3 text-right">
-                                <div className="inline-flex items-center gap-1.5">
+                            </Td>
+                            <Td align="right">
+                              <div className="inline-flex items-center gap-1.5">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="xs"
+                                  onClick={() => loadHistory(roll.id)}
+                                  leftIcon={<History className="w-3 h-3" />}
+                                >
+                                  Riwayat
+                                </Button>
+                                {canManage && (
                                   <Button
                                     type="button"
-                                    variant="outline"
+                                    variant="secondary"
                                     size="xs"
-                                    onClick={() => loadHistory(roll.id)}
-                                    leftIcon={<History className="w-3 h-3" />}
+                                    onClick={() => openQuickAdjustForRoll(roll)}
                                   >
-                                    Riwayat
+                                    Koreksi
                                   </Button>
-                                  {canManage && (
-                                    <Button
-                                      type="button"
-                                      variant="secondary"
-                                      size="xs"
-                                      onClick={() => openQuickAdjustForRoll(roll)}
-                                    >
-                                      Koreksi
-                                    </Button>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                                )}
+                              </div>
+                            </Td>
+                          </Tr>
+                        );
+                      })}
+                    </TBody>
+                  </Table>
                 )}
 
                 {canManage && checkedRollIds.length > 0 && (
