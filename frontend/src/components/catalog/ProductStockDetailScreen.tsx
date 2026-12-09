@@ -38,6 +38,7 @@ import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
+import { Spinner } from '../common/Spinner';
 
 interface ProductStockDetailScreenProps {
   produk: Produk;
@@ -876,7 +877,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           {/* Loading State */}
           {loading ? (
             <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
-              <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-500" />
+              <Spinner size="lg" className="mx-auto mb-2 text-emerald-500" label="" />
               <span>Memuat daftar stok produk...</span>
             </div>
           ) : liveProduk.mode_stok === 'jumlah' ? (

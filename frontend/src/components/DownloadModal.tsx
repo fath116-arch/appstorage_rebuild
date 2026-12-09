@@ -24,6 +24,7 @@ interface DownloadModalProps {
 
 import { useAuth } from '../context/AuthContext';
 import { Button } from './common/Button';
+import { StatusPill } from './common/CardKit';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
 export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose }) => {
@@ -163,7 +164,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
                 <div>
                   <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                     <span>Cadangan Harian Otomatis Server</span>
-                    <span className="font-mono text-[10px] bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-0.5 rounded-full">Otomatis 24 Jam</span>
+                    <StatusPill tone="blue" size="xs" mono className="!font-normal">Otomatis 24 Jam</StatusPill>
                   </h3>
                   <p className="text-slate-600 dark:text-slate-300 mt-0.5 text-[11px] leading-relaxed">
                     Salinan cadangan harian terjadwal di server. Mengunduh data lengkap database MariaDB langsung dari server.

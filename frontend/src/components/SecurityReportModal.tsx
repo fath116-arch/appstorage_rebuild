@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
 import { APP_VERSION } from '../constants/version';
+import { StatusPill } from './common/CardKit';
 
 interface SecurityReportModalProps {
   isOpen: boolean;
@@ -408,20 +409,25 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-600/50">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-900 text-white dark:bg-[#3a465c]">
+                          <StatusPill tone="dark" size="md" mono>
                             {finding.id}
-                          </span>
-                          <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                            finding.severity === 'CRITICAL'
-                              ? 'bg-rose-500 text-white'
-                              : finding.severity === 'HIGH'
-                              ? 'bg-amber-500 text-white'
-                              : finding.severity === 'MEDIUM'
-                              ? 'bg-blue-500 text-white'
-                              : 'bg-emerald-500 text-white'
-                          }`}>
+                          </StatusPill>
+                          <StatusPill
+                            tone={
+                              finding.severity === 'CRITICAL'
+                                ? 'danger'
+                                : finding.severity === 'HIGH'
+                                ? 'warning'
+                                : finding.severity === 'MEDIUM'
+                                ? 'blue'
+                                : 'success'
+                            }
+                            size="xs"
+                            mono
+                            bordered
+                          >
                             {finding.severity}
-                          </span>
+                          </StatusPill>
                           <span className="text-xs font-bold text-slate-900 dark:text-white">
                             {finding.title}
                           </span>

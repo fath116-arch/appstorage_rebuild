@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
+import { StatusPill } from './common/CardKit';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
@@ -223,9 +224,9 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               <h3 id="user-role-modal-title" className="font-bold text-slate-900 dark:text-white text-base font-display">
                 Manajemen Akun, Peran &amp; Persetujuan
               </h3>
-              <span className="text-[10px] font-mono font-bold bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 px-2.5 py-0.5 rounded-full border border-cyan-300 dark:border-cyan-800">
+              <StatusPill tone="cyan" mono bordered>
                 Server RBAC
-              </span>
+              </StatusPill>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {isDeveloper
@@ -295,18 +296,22 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-slate-900 dark:text-white text-sm">{user.name}</span>
-                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full font-semibold bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 text-slate-700 dark:text-slate-200">
+                  <StatusPill tone="slate" size="md" mono bordered className="!font-semibold bg-white dark:bg-[#2a3445]">
                     @{user.username}
-                  </span>
-                  <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full border ${
-                    normalizeRole(user.role) === 'developer'
-                      ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border-cyan-300 dark:border-cyan-800'
-                      : normalizeRole(user.role) === 'admin'
-                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-                      : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-300 dark:border-blue-800'
-                  }`}>
+                  </StatusPill>
+                  <StatusPill
+                    tone={
+                      normalizeRole(user.role) === 'developer'
+                        ? 'cyan'
+                        : normalizeRole(user.role) === 'admin'
+                        ? 'emerald'
+                        : 'blue'
+                    }
+                    uppercase
+                    bordered
+                  >
                     {getRoleDisplayLabel(user.role)}
-                  </span>
+                  </StatusPill>
                 </div>
                 <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 flex items-center gap-3">
                   <span>Divisi: <strong>{user.department}</strong></span>

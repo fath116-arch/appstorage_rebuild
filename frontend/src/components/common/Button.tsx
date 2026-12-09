@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+import { Spinner, type SpinnerSize } from './Spinner';
 
 export type ButtonVariant =
   | 'primary'
@@ -109,11 +109,11 @@ const ICON_SIZE_CLASSES: Record<IconButtonSize, string> = {
   md: 'p-2',
 };
 
-const SPINNER_SIZE_CLASSES: Record<ButtonSize, string> = {
-  xs: 'w-3 h-3',
-  sm: 'w-3.5 h-3.5',
-  md: 'w-3.5 h-3.5',
-  lg: 'w-4 h-4',
+const SPINNER_SIZES: Record<ButtonSize, SpinnerSize> = {
+  xs: 'xs',
+  sm: 'sm',
+  md: 'sm',
+  lg: 'md',
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -148,10 +148,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...rest}
       >
         {loading ? (
-          <Loader2
-            className={`${SPINNER_SIZE_CLASSES[size]} animate-spin shrink-0`}
-            aria-hidden="true"
-          />
+          <Spinner size={SPINNER_SIZES[size]} label="" />
         ) : (
           leftIcon && <span className="inline-flex shrink-0">{leftIcon}</span>
         )}
@@ -190,7 +187,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         {...rest}
       >
         {loading ? (
-          <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+          <Spinner size="md" label="" />
         ) : (
           children
         )}

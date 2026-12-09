@@ -40,6 +40,7 @@ import {
 } from '../utils/permissions';
 import { getErrorMessage } from '../utils/errorUtils';
 import { Button, IconButton } from './common/Button';
+import { StatusPill } from './common/CardKit';
 import { EmptyState } from './common/EmptyState';
 
 interface NavbarProps {
@@ -780,22 +781,28 @@ export const Navbar: React.FC<NavbarProps> = ({
                             <p className="text-[11px] font-bold text-slate-900 dark:text-white">{user.name}</p>
                             <p className="text-[10px] text-slate-500 dark:text-slate-400">{user.department}</p>
                           </div>
-                          <span className="text-[10px] font-mono font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950 border border-emerald-200 dark:border-emerald-800 px-1.5 py-0.5 rounded flex items-center gap-1">
-                            <ShieldCheck className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                          <StatusPill tone="emerald" size="xs" mono bordered>
+                            <ShieldCheck className="w-3 h-3" />
                             <span>PBKDF2</span>
-                          </span>
+                          </StatusPill>
                         </div>
 
                         <div className="px-3 py-2 bg-slate-50 dark:bg-[#354053]/70 text-[11px] border-b border-slate-200 dark:border-slate-600/40 space-y-1">
                           <div className="flex items-center justify-between">
                             <span className="text-slate-500 dark:text-slate-400 font-medium">Peran Server:</span>
-                            <span className="font-bold text-slate-900 dark:text-white font-mono text-[10px] bg-slate-200/80 dark:bg-[#27303f] px-1.5 py-0.5 rounded">{getRoleDisplayLabel(user.role)}</span>
+                            <StatusPill tone="slate" size="xs" mono>
+                              {getRoleDisplayLabel(user.role)}
+                            </StatusPill>
                           </div>
                           <div className="flex items-center justify-between">
                             <span className="text-slate-500 dark:text-slate-400 font-medium">Status Akun:</span>
-                            <span className="text-emerald-700 dark:text-emerald-300 font-bold font-mono bg-emerald-100 dark:bg-emerald-950 px-1.5 py-0.2 rounded text-[10px]">
+                            <StatusPill
+                              tone={user.status === 'ACTIVE' ? 'emerald' : user.status === 'PENDING_APPROVAL' ? 'amber' : 'slate'}
+                              size="xs"
+                              mono
+                            >
                               {user.status}
-                            </span>
+                            </StatusPill>
                           </div>
                         </div>
 

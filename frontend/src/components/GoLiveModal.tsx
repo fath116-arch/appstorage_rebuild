@@ -41,6 +41,7 @@ interface GoLiveModalProps {
 import { useAuth } from '../context/AuthContext';
 import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
+import { StatusPill } from './common/CardKit';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
 
 export const GoLiveModal: React.FC<GoLiveModalProps> = ({
@@ -284,9 +285,9 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                     <h3 className="font-bold text-slate-900 dark:text-white text-xs">
                       3. Uji Keamanan Akun & Hashing Kata Sandi SHA-256 (Web Crypto)
                     </h3>
-                    <span className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700/60 px-2.5 py-0.5 rounded-full">
+                    <StatusPill tone="emerald" size="md" mono bordered className="!font-semibold">
                       SHA-256 Active
-                    </span>
+                    </StatusPill>
                   </div>
                   <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
                     Verifikasi autentikasi berbasis Web Crypto API + Salt untuk peran akun Teknisi, Admin, dan Developer.
@@ -524,12 +525,12 @@ npm run build
               <div className="p-3.5 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/50 rounded-[var(--radius-inner)] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">
+                    <StatusPill tone="emerald" size="md" mono className="!bg-emerald-600 !text-white">
                       v0.2.9
-                    </span>
+                    </StatusPill>
                     <span className="font-bold text-emerald-950 dark:text-emerald-200 text-xs">Penyempurnaan Tema Gelap (Dark Mode), Perbaikan Divider & Pop-up Profil</span>
                   </div>
-                  <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2.5 py-0.5 rounded-full">Rilis v0.2.9</span>
+                  <StatusPill tone="emerald" size="sm" mono className="!font-normal">Rilis v0.2.9</StatusPill>
                 </div>
                 <p className="text-[11px] text-emerald-900 dark:text-emerald-200 leading-relaxed">
                   Fitur baru dan penyempurnaan visual yang diselesaikan dalam rilis versi 0.2.9:
@@ -581,9 +582,9 @@ npm run build
               {/* Previous versions */}
               <div className="p-3 ui-surface-modal-sub border rounded-[var(--radius-inner)] space-y-1.5 text-slate-600 dark:text-slate-300">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-semibold bg-slate-200 dark:bg-[var(--color-surface-elevated)] text-slate-800 dark:text-slate-200 px-2.5 py-0.5 rounded-full">
+                  <StatusPill tone="slate" size="md" mono className="!font-semibold">
                     v0.1.2
-                  </span>
+                  </StatusPill>
                   <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">Fix npm ERESOLVE, react-is & multi-instance .env</span>
                 </div>
               </div>

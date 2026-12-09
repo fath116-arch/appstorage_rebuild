@@ -7,6 +7,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { X, Printer, CheckSquare, Square, Sliders, QrCode, Grid } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { Button, IconButton } from './common/Button';
+import { StatusPill } from './common/CardKit';
 import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
@@ -323,9 +324,9 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
               <h2 id="batch-label-modal-title" className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white font-display">
                 Cetak Label Batch A4 Presisi
               </h2>
-              <span className="font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+              <StatusPill tone="emerald" size="xs" mono bordered>
                 190 × 89 mm
-              </span>
+              </StatusPill>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-300 mt-0.5">
               Layout 2 tabel 5×3 per label, SVG QR tajam, &amp; titik potong celah 195 × 94 mm.
@@ -398,9 +399,9 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                         )}
                         <span className="truncate">{item.nama}</span>
                       </div>
-                      <span className="font-mono text-[10px] text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-[var(--color-surface-elevated)] px-2 py-0.5 rounded-full border border-[var(--color-border-subtle)]">
+                      <StatusPill tone="slate" size="xs" mono bordered className="!font-normal">
                         {item.p.length} produk
-                      </span>
+                      </StatusPill>
                     </div>
                   );
                 })}

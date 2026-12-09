@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { normalizeRole } from '../../utils/permissions';
 import { AlertBanner } from '../common/AlertBanner';
+import { StatusPill, type StatusPillTone } from '../common/CardKit';
 
 interface RoleMatrixTabProps {
   currentUserRole?: string;
@@ -24,7 +25,7 @@ const ROLE_MATRICES = [
     role: 'developer',
     title: 'Developer',
     icon: Code2,
-    badgeColor: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800',
+    badgeTone: 'cyan' as StatusPillTone,
     description: 'Akses penuh seluruh sistem: infrastruktur DB/Tunnel, Gateway WA Ganda, Audit Keamanan, serta kontrol fitur ON/OFF per akun.',
     permissions: [
       { label: 'Katalog Data Barang, Box, Impor Excel & Mutasi Gudang', allowed: true },
@@ -39,7 +40,7 @@ const ROLE_MATRICES = [
     role: 'admin',
     title: 'Admin',
     icon: ShieldCheck,
-    badgeColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+    badgeTone: 'emerald' as StatusPillTone,
     description: 'Peran terpadu manajemen gudang & operasional harian: katalog, mutasi stok, checklist tas kerja, user Admin/Teknisi, 4 slot WA Alert, & Pola SN.',
     permissions: [
       { label: 'Katalog Data Barang, Box, Impor Excel & Mutasi Gudang', allowed: true },
@@ -54,7 +55,7 @@ const ROLE_MATRICES = [
     role: 'technician',
     title: 'Teknisi Lapangan',
     icon: Wrench,
-    badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+    badgeTone: 'blue' as StatusPillTone,
     description: 'Akses lapangan untuk melihat stok data barang, melakukan pengecekan isi tas kerja (Bag Check), mencatat mutasi keluar, & laporan.',
     permissions: [
       { label: 'Lihat Katalog & Stok Data Barang', allowed: true },
@@ -86,9 +87,9 @@ export const RoleMatrixTab: React.FC<RoleMatrixTabProps> = ({ currentUserRole })
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${matrix.badgeColor}`}>
+                <StatusPill tone={matrix.badgeTone} size="md" bordered>
                   {matrix.title}
-                </span>
+                </StatusPill>
                 <Icon className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-3 min-h-[42px]">

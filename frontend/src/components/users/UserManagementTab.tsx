@@ -25,6 +25,7 @@ import {
 import { getErrorMessage } from '../../utils/errorUtils';
 import { Button, IconButton } from '../common/Button';
 import { AlertBanner } from '../common/AlertBanner';
+import { StatusPill } from '../common/CardKit';
 import { EmptyState } from '../common/EmptyState';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
 
@@ -181,27 +182,24 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <strong className="text-slate-900 dark:text-white font-semibold">{u.name}</strong>
-                    <span className="font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded-full text-[11px]">
+                    <StatusPill tone="slate" size="md" mono className="!font-normal">
                       @{u.username}
-                    </span>
+                    </StatusPill>
                     {isSelf && (
-                      <span className="text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold px-2 py-0.5 rounded-full">
+                      <StatusPill tone="slate" size="sm">
                         Anda
-                      </span>
+                      </StatusPill>
                     )}
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      normRole === 'developer'
-                        ? 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800'
-                        : normRole === 'admin'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
-                        : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
-                    }`}>
+                    <StatusPill
+                      tone={normRole === 'developer' ? 'cyan' : normRole === 'admin' ? 'emerald' : 'blue'}
+                      bordered={normRole !== 'technician'}
+                    >
                       {getRoleDisplayLabel(u.role)}
-                    </span>
+                    </StatusPill>
                     {normRole !== 'developer' && customOverridesCount > 0 && (
-                      <span className="text-[10px] font-mono font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 px-2 py-0.5 rounded-full">
+                      <StatusPill tone="indigo" size="xs" mono bordered className="!font-semibold">
                         Fitur Kustom
-                      </span>
+                      </StatusPill>
                     )}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
@@ -212,17 +210,24 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                    u.status === 'ACTIVE'
-                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
-                      : u.status === 'PENDING_APPROVAL'
-                      ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
-                      : u.status === 'REJECTED'
-                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-300 dark:border-rose-800'
-                      : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
-                  }`}>
+                  <StatusPill
+                    tone={
+                      u.status === 'ACTIVE'
+                        ? 'emerald'
+                        : u.status === 'PENDING_APPROVAL'
+                        ? 'amber'
+                        : u.status === 'REJECTED'
+                        ? 'rose'
+                        : 'slate'
+                    }
+                    bordered={
+                      u.status === 'ACTIVE' ||
+                      u.status === 'PENDING_APPROVAL' ||
+                      u.status === 'REJECTED'
+                    }
+                  >
                     {u.status === 'PENDING_APPROVAL' ? 'Menunggu Approval' : u.status}
-                  </span>
+                  </StatusPill>
 
                   {/* Developer-only per-account Feature Sliders button for non-developer users */}
                   {isDeveloper && normRole !== 'developer' && (

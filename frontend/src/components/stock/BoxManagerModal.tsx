@@ -7,8 +7,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box as BoxIcon,
   Plus,
-  Search,
-  RefreshCw
+  Search
 } from 'lucide-react';
 import { stockApi, Box } from '../../services/stockApi';
 import { useInventory } from '../../context/InventoryContext';
@@ -18,6 +17,7 @@ import { Button } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/FormControls';
 import { Modal, ModalBody, ModalHeader } from '../common/Modal';
+import { Spinner } from '../common/Spinner';
 
 interface BoxManagerModalProps {
   isOpen: boolean;
@@ -196,7 +196,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
         {/* List Box Cards */}
         {loading ? (
           <div className="p-8 text-center text-slate-500 dark:text-slate-400">
-            <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-emerald-500" />
+            <Spinner size="lg" className="mx-auto mb-2 text-emerald-500" label="" />
             <span>Memuat lokasi Storage Box...</span>
           </div>
         ) : filteredBoxes.length === 0 ? (

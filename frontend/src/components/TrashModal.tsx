@@ -10,6 +10,7 @@ import { Trash2, Search, AlertTriangle, PackageOpen, Clock } from 'lucide-react'
 import { formatWibDateTime } from '../utils/timezone';
 import { isAdminOrDev } from '../utils/permissions';
 import { Button } from './common/Button';
+import { StatusPill } from './common/CardKit';
 import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
@@ -86,9 +87,9 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
               <h2 id="trash-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
                 Kotak Sampah &amp; Retensi 14 Hari
               </h2>
-              <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-[#3a465c] text-slate-700 dark:text-slate-200 tabular-nums">
+              <StatusPill tone="slate" size="md" mono>
                 {trashItems.length} entri
-              </span>
+              </StatusPill>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Objek yang dinonaktifkan disimpan 14 hari sebelum pembersihan permanen.
@@ -143,9 +144,9 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono font-bold uppercase text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#3a465c] text-slate-700 dark:text-slate-200">
+                    <StatusPill tone="slate" size="xs" mono uppercase>
                       {entry.jenis_objek}
-                    </span>
+                    </StatusPill>
                     <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
                       #{entry.objek_id}
                     </span>
@@ -164,10 +165,10 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
                 </div>
 
                 <div className="shrink-0 flex flex-col items-end gap-1">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700/50">
+                  <StatusPill tone="amber" size="md" mono bordered>
                     <Clock className="w-3 h-3" />
                     {typeof entry.sisa_hari === 'number' ? `${entry.sisa_hari} hari tersisa` : entry.status}
-                  </span>
+                  </StatusPill>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                     Log: {entry.aktivitas_id}
                   </span>

@@ -15,6 +15,7 @@ import { ToastContainer } from './components/ToastContainer';
 import { PageSkeleton, AppShellSkeleton, ModalSkeleton } from './components/common/Skeleton';
 import { PageEnter } from './components/common/PageEnter';
 import { Button } from './components/common/Button';
+import { StatusPill } from './components/common/CardKit';
 import type { PrintDocumentData } from './components/PrintDocumentModal';
 import type { CanonicalTransactionView } from './services/activityApi';
 
@@ -169,9 +170,9 @@ const AppContent: React.FC = () => {
             </div>
             <span className="font-bold text-slate-900 dark:text-slate-100">FieldOps IT</span>
             <span className="font-medium text-slate-600 dark:text-slate-400">· Manajemen Inventaris Barang Lapangan</span>
-            <span className="font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 rounded-md">
+            <StatusPill tone="emerald" size="xs" mono bordered>
               v{VERSION}
-            </span>
+            </StatusPill>
           </div>
           <div className="flex items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
             <Button

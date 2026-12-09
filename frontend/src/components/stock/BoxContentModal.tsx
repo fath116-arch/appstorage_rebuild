@@ -28,6 +28,7 @@ import { Button, IconButton } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 import { Modal, ModalBody, ModalHeader } from '../common/Modal';
+import { Spinner } from '../common/Spinner';
 
 interface BoxContentModalProps {
   isOpen: boolean;
@@ -346,7 +347,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
         {/* Content Loading / Error State */}
         {loading ? (
           <div className="p-12 text-center text-slate-500 dark:text-slate-400">
-            <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-500" />
+            <Spinner size="lg" className="mx-auto mb-2 text-emerald-500" label="" />
             <span>Membaca isi box &amp; memetakan data barang...</span>
           </div>
         ) : loadError ? (

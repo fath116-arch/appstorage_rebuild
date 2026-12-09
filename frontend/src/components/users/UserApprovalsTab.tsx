@@ -10,6 +10,7 @@ import { UserProfile } from '../../services/api';
 import { getRoleDisplayLabel, normalizeRole } from '../../utils/permissions';
 import { formatWibDateTime } from '../../utils/timezone';
 import { Button } from '../common/Button';
+import { StatusPill } from '../common/CardKit';
 import { EmptyState } from '../common/EmptyState';
 
 interface UserApprovalsTabProps {
@@ -75,12 +76,12 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
                     <strong className="text-slate-900 dark:text-white font-semibold">
                       {u.name}
                     </strong>
-                    <span className="font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded-full text-[11px]">
+                    <StatusPill tone="slate" size="md" mono className="!font-normal">
                       @{u.username}
-                    </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                    </StatusPill>
+                    <StatusPill tone="amber" bordered>
                       {getRoleDisplayLabel(u.role)}
-                    </span>
+                    </StatusPill>
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
                     <span>{u.email}</span>

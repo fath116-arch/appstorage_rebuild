@@ -5,7 +5,7 @@
  */
 
 import React, { useMemo, useEffect } from 'react';
-import { Box as BoxIcon, Plus, RefreshCw, ArrowRightLeft, Trash2 } from 'lucide-react';
+import { Box as BoxIcon, Plus, ArrowRightLeft, Trash2 } from 'lucide-react';
 import { useInventory } from '../../context/InventoryContext';
 import {
   CatalogDisplayToolbar,
@@ -16,6 +16,7 @@ import {
 import { CardHeader } from '../common/CardKit';
 import { Button, IconButton } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
+import { Spinner } from '../common/Spinner';
 
 interface CatalogBoxesTabProps {
   boxesList: any[];
@@ -110,7 +111,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
 
       {loading ? (
         <div className="glass p-12 text-center text-slate-500 dark:text-slate-400">
-          <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-500" />
+          <Spinner size="lg" className="mx-auto mb-2 text-emerald-500" label="" />
           <span>Memuat data Storage Box...</span>
         </div>
       ) : filteredBoxes.length === 0 ? (

@@ -16,6 +16,27 @@ import { SlidingTab, SlidingTabsTrack } from './SlidingTabs';
 
 export type Tone = 'dark' | 'emerald' | 'amber' | 'blue' | 'rose' | 'slate';
 
+export type StatusPillTone =
+  | Tone
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'info'
+  | 'cyan'
+  | 'indigo';
+
+export type StatusPillSize = 'xs' | 'sm' | 'md';
+
+export interface StatusPillProps {
+  tone?: StatusPillTone;
+  size?: StatusPillSize;
+  bordered?: boolean;
+  mono?: boolean;
+  uppercase?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}
+
 const ICON_TONE: Record<Tone, string> = {
   dark: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
   emerald: 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400',
@@ -25,13 +46,40 @@ const ICON_TONE: Record<Tone, string> = {
   slate: 'bg-slate-900/5 text-slate-600 dark:bg-[#2e3748] dark:text-slate-200',
 };
 
-const BADGE_TONE: Record<Tone, string> = {
+const BADGE_TONE: Record<StatusPillTone, string> = {
   dark: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
-  emerald: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
-  amber: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
-  blue: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
-  rose: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
-  slate: 'bg-slate-100 text-slate-600 dark:bg-[#2e3748] dark:text-slate-200',
+  emerald: 'bg-[var(--color-success-bg)] text-[var(--color-success-fg)]',
+  success: 'bg-[var(--color-success-bg)] text-[var(--color-success-fg)]',
+  amber: 'bg-[var(--color-warning-bg)] text-[var(--color-warning-fg)]',
+  warning: 'bg-[var(--color-warning-bg)] text-[var(--color-warning-fg)]',
+  rose: 'bg-[var(--color-danger-bg)] text-[var(--color-danger-fg)]',
+  danger: 'bg-[var(--color-danger-bg)] text-[var(--color-danger-fg)]',
+  info: 'bg-[var(--color-info-bg)] text-[var(--color-info-fg)]',
+  cyan: 'bg-[var(--color-info-bg)] text-[var(--color-info-fg)]',
+  blue: 'bg-blue-100 text-blue-800 dark:bg-blue-950/75 dark:text-blue-300',
+  indigo: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
+  slate: 'bg-slate-100 text-slate-700 dark:bg-[var(--color-surface-elevated)] dark:text-slate-200',
+};
+
+const BADGE_BORDER_TONE: Record<StatusPillTone, string> = {
+  dark: 'border border-slate-800 dark:border-slate-300/40',
+  emerald: 'border border-[var(--color-success-border)]',
+  success: 'border border-[var(--color-success-border)]',
+  amber: 'border border-[var(--color-warning-border)]',
+  warning: 'border border-[var(--color-warning-border)]',
+  rose: 'border border-[var(--color-danger-border)]',
+  danger: 'border border-[var(--color-danger-border)]',
+  info: 'border border-[var(--color-info-border)]',
+  cyan: 'border border-[var(--color-info-border)]',
+  blue: 'border border-blue-200 dark:border-blue-700/50',
+  indigo: 'border border-indigo-200 dark:border-indigo-700/50',
+  slate: 'border border-[var(--color-border-default)]',
+};
+
+const PILL_SIZE: Record<StatusPillSize, string> = {
+  xs: 'px-2 py-0.5 text-[10px] leading-4',
+  sm: 'px-2.5 py-0.5 text-[10px] leading-4',
+  md: 'px-2.5 py-0.5 text-[11px] leading-4',
 };
 
 const SEG_TONE: Record<Tone, string> = {
@@ -68,13 +116,19 @@ export const IconCircle: React.FC<{
 );
 
 /** Badge status kecil berbentuk pill */
-export const StatusPill: React.FC<{
-  tone?: Tone;
-  children: React.ReactNode;
-  className?: string;
-}> = ({ tone = 'emerald', children, className = '' }) => (
+export const StatusPill: React.FC<StatusPillProps> = ({
+  tone = 'emerald',
+  size = 'sm',
+  bordered = false,
+  mono = false,
+  uppercase = false,
+  children,
+  className = '',
+}) => (
   <span
-    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold leading-4 whitespace-nowrap ${BADGE_TONE[tone]} ${className}`}
+    className={`inline-flex items-center gap-1 rounded-full font-bold whitespace-nowrap ${PILL_SIZE[size]} ${BADGE_TONE[tone]} ${
+      bordered ? BADGE_BORDER_TONE[tone] : ''
+    } ${mono ? 'font-mono tabular-nums' : ''} ${uppercase ? 'uppercase tracking-wider' : ''} ${className}`.trim()}
   >
     {children}
   </span>

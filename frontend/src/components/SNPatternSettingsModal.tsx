@@ -34,6 +34,7 @@ import {
 } from '../utils/snPatternUtils';
 import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
+import { StatusPill } from './common/CardKit';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
 
@@ -537,13 +538,13 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   />
                   {testInput.trim() ? (
                     isTestMatching ? (
-                      <span className="px-2.5 py-1 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60 rounded-full font-bold text-[10px] flex items-center gap-1">
+                      <StatusPill tone="success" bordered className="py-1">
                         <CheckCircle2 className="w-3 h-3" /> Cocok
-                      </span>
+                      </StatusPill>
                     ) : (
-                      <span className="px-2.5 py-1 bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700/60 rounded-full font-bold text-[10px] flex items-center gap-1">
+                      <StatusPill tone="danger" bordered className="py-1">
                         <AlertCircle className="w-3 h-3" /> Tidak Cocok
-                      </span>
+                      </StatusPill>
                     )
                   ) : null}
                 </div>

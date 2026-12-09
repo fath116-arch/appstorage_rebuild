@@ -9,7 +9,6 @@ import {
   QrCode,
   X,
   Plus,
-  RefreshCw,
   Upload,
   Search
 } from 'lucide-react';
@@ -26,6 +25,7 @@ import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
 import { Input, Select, Textarea } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
+import { Spinner } from '../common/Spinner';
 
 interface StockInputModalProps {
   isOpen: boolean;
@@ -435,7 +435,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
       {loadingInitial ? (
         <ModalBody>
           <div className="p-8 text-center text-slate-500 dark:text-slate-400 text-xs">
-            <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-emerald-500" />
+            <Spinner size="lg" className="mx-auto mb-2 text-emerald-500" label="" />
             <span>Memuat daftar produk &amp; Storage Box...</span>
           </div>
         </ModalBody>

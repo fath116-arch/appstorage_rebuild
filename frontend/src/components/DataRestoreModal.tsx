@@ -17,6 +17,7 @@ import {
 import { getAuthHeaders } from '../services/httpClient';
 import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
+import { StatusPill } from './common/CardKit';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
 interface DataRestoreModalProps {
@@ -77,9 +78,9 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
           <h2 id="data-restore-modal-title" className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white font-display">
             Cadangan Data &amp; Pemulihan Server
           </h2>
-          <span className="font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+          <StatusPill tone="emerald" size="xs" mono bordered>
             MariaDB 11.x
-          </span>
+          </StatusPill>
         </div>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
           Pengelolaan cadangan data barang, mutasi stok, dan kategori terisolasi tanpa akun pengguna.

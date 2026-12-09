@@ -10,7 +10,7 @@ import { Button, IconButton } from './common/Button';
 import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
-import { HeroTab, HeroTabsTrack, PageHeroCard } from './common/CardKit';
+import { HeroTab, HeroTabsTrack, PageHeroCard, StatusPill } from './common/CardKit';
 import { useInventory } from '../context/InventoryContext';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -1981,9 +1981,9 @@ $data = json_decode($response, true);
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 ui-inset rounded-[0.75rem] space-y-2">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 font-mono font-bold text-white bg-emerald-600 rounded text-[11px]">
+                <StatusPill tone="emerald" size="md" mono bordered>
                   GET
-                </span>
+                </StatusPill>
                 <span className="font-mono font-bold text-slate-900 dark:text-slate-100 text-sm">
                   /api/tickets/stock
                 </span>
@@ -2000,9 +2000,9 @@ $data = json_decode($response, true);
 
             <div className="p-4 ui-inset rounded-[0.75rem] space-y-2">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 font-mono font-bold text-white bg-blue-600 rounded text-[11px]">
+                <StatusPill tone="blue" size="md" mono bordered>
                   POST
-                </span>
+                </StatusPill>
                 <span className="font-mono font-bold text-slate-900 dark:text-slate-100 text-sm">
                   /api/tickets/consume
                 </span>
@@ -2019,9 +2019,9 @@ $data = json_decode($response, true);
 
             <div className="p-4 ui-inset rounded-[0.75rem] space-y-2">
               <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 font-mono font-bold text-white bg-amber-600 rounded text-[11px]">
+                <StatusPill tone="amber" size="md" mono bordered>
                   POST
-                </span>
+                </StatusPill>
                 <span className="font-mono font-bold text-slate-900 dark:text-slate-100 text-sm">
                   /api/tickets/refund
                 </span>

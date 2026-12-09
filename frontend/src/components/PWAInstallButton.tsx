@@ -13,6 +13,7 @@ import {
   Share
 } from 'lucide-react';
 import { Button, IconButton } from './common/Button';
+import { StatusPill } from './common/CardKit';
 import { Modal } from './common/Modal';
 
 export const PWAInstallButton: React.FC = () => {
@@ -24,12 +25,11 @@ export const PWAInstallButton: React.FC = () => {
       <div className="flex items-center gap-2">
         {/* Offline Cache Ready Badge */}
         {!isOnline && (
-          <span 
-            className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-            title="Aplikasi berjalan offline dengan cache lokal Service Worker"
-          >
-            <WifiOff className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Offline Mode</span>
+          <span title="Aplikasi berjalan offline dengan cache lokal Service Worker">
+            <StatusPill tone="amber" size="md" bordered className="py-1 !font-semibold">
+              <WifiOff className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Offline Mode</span>
+            </StatusPill>
           </span>
         )}
 

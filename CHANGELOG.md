@@ -4,6 +4,17 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage6] - Penyatuan `StatusPill` & `Spinner` Bersama (Tahap 6) - 2026-12-09
+- **Perluasan `StatusPill` (`components/common/CardKit.tsx`)**:
+  - Memperluas varian `StatusPillTone` (`emerald`/`success`, `amber`/`warning`, `rose`/`danger`, `info`/`cyan`, `blue`, `indigo`, `slate`, `dark`) berbasis token CSS semantik `--color-{success,warning,danger,info}-*` agar kontras mode terang & gelap memenuhi WCAG AA tanpa border putih.
+  - Menambahkan opsi `size` (`xs` | `sm` | `md`), `bordered`, `mono`, dan `uppercase` secara *backward-compatible* untuk 13 pemakaian `StatusPill` sebelumnya.
+- **Komponen Baru `Spinner` (`components/common/Spinner.tsx`)**:
+  - Menyatukan seluruh ukuran spinner (`xs`: `w-3 h-3`, `sm`: `w-3.5 h-3.5`, `md`: `w-4 h-4`, `lg`: `w-6 h-6`) berbasis `<Loader2 className="animate-spin">` dengan pewarisan `currentColor`, label `sr-only` opsional (`role="status"`), dan ketahanan terhadap `prefers-reduced-motion: reduce`.
+  - Mengganti `<Loader2>` di dalam `Button` & `IconButton` (`components/common/Button.tsx`) serta 5 spinner `<RefreshCw className="animate-spin">` di luar `Button` (`CatalogBoxesTab.tsx`, `ProductStockDetailScreen.tsx`, `BoxContentModal.tsx`, `BoxManagerModal.tsx`, `StockInputModal.tsx`) dengan `Spinner`.
+- **Migrasi Pill Status & Label Semantik**:
+  - Memigrasikan 30 pill/badge status & metadata manual ke `StatusPill` pada `users/UserManagementTab.tsx`, `users/UserApprovalsTab.tsx`, `users/RoleMatrixTab.tsx`, `UserRoleSwitcher.tsx`, `Navbar.tsx`, `PWAInstallButton.tsx`, `App.tsx`, `SNPatternSettingsModal.tsx`, `TrashModal.tsx`, `DownloadModal.tsx`, `GoLiveModal.tsx`, `SecurityReportModal.tsx`, `DataRestoreModal.tsx`, `BatchLabelPrintModal.tsx` (area `.no-print`), serta lencana metode HTTP `GET`/`POST` di `TicketIntegrationHub.tsx`.
+  - Tetap mempertahankan komponen individual untuk tombol ubah kondisi dinamis `9px` (`BoxContentModal.tsx:662`), segmen filter/tab kapsul, titik indikator tanpa teks (`MobileBottomNav`, legenda chart/kondisi), counter notifikasi navbar/tab, chip antrean SN, lembar cetak A4 (`PrintDocumentModal.tsx:124`), header/inspector gelap khusus, dan `Skeleton`.
+
 ## 🛠️ [v1.4.1-ui-stage4d] - Penutup Tahap 4: Migrasi Modal Cetak, Modal Berisiko, Transaksi & 5 Modal `CatalogV2Manager` - 2026-12-08
 - **Migrasi Modal Cetak ke `Modal` Bersama (Opsi A dengan Isolasi `@media print`)**:
   - `PrintDocumentModal.tsx` (`size="lg"`), `reports/PrintReportModal.tsx` (`size="xl"`), dan `BatchLabelPrintModal.tsx` (`size="xl"`, `!max-w-6xl`, kelas `.batch-label-modal-box.print-modal-panel`) kini memakai `components/common/Modal.tsx` dengan `closeOnBackdrop={false}` & `closeOnEsc={false}`.
