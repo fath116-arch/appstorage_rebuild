@@ -22,16 +22,16 @@ import {
   Printer,
   UserCheck,
   ShieldAlert,
-  Clock,
-  X
+  Clock
 } from 'lucide-react';
 import {
   BentoKpiTile,
   HeroSegmentedButton,
   HeroSegmentedTrack
 } from './common/CardKit';
-import { Button, IconButton } from './common/Button';
+import { Button } from './common/Button';
 import { Input } from './common/FormControls';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 import { triggerFieldShake } from '../utils/formValidation';
 
@@ -449,56 +449,60 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
 
       {/* Transaction Detail Modal */}
       {selectedTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-          <div className="ui-surface-modal rounded-3xl w-full max-w-lg p-5 space-y-4 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-600/50">
-              <div className="flex items-center gap-2">
-                {selectedTx.type === 'IN' ? (
-                  <ArrowDownLeft className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                ) : selectedTx.type === 'OUT' ? (
-                  <ArrowUpRight className="w-5 h-5 text-slate-900 dark:text-white" />
-                ) : (
-                  <ArrowLeftRight className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                )}
-                <div>
-                  <h3 className="font-bold text-slate-900 dark:text-white text-sm">
-                    Detail Mutasi: {selectedTx.reference_number || selectedTx.id_aktivitas}
-                  </h3>
-                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                    ID Log: {selectedTx.id_aktivitas}
-                  </p>
-                </div>
+        <Modal
+          isOpen={Boolean(selectedTx)}
+          onClose={() => {
+            setSelectedTx(null);
+            setCorrectionOpen(false);
+          }}
+          size="md"
+          className="!max-w-lg"
+          closeOnBackdrop={false}
+          closeOnEsc={false}
+          labelledBy="tx-detail-modal-title"
+        >
+          <ModalHeader
+            onClose={() => {
+              setSelectedTx(null);
+              setCorrectionOpen(false);
+            }}
+          >
+            <div className="flex items-center gap-2">
+              {selectedTx.type === 'IN' ? (
+                <ArrowDownLeft className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              ) : selectedTx.type === 'OUT' ? (
+                <ArrowUpRight className="w-5 h-5 text-slate-900 dark:text-white shrink-0" />
+              ) : (
+                <ArrowLeftRight className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
+              )}
+              <div className="min-w-0">
+                <h3 id="tx-detail-modal-title" className="font-bold text-slate-900 dark:text-white text-sm truncate">
+                  Detail Mutasi: {selectedTx.reference_number || selectedTx.id_aktivitas}
+                </h3>
+                <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                  ID Log: {selectedTx.id_aktivitas}
+                </p>
               </div>
-              <IconButton
-                variant="ghost"
-                size="xs"
-                aria-label="Tutup"
-                onClick={() => {
-                  setSelectedTx(null);
-                  setCorrectionOpen(false);
-                }}
-              >
-                <X className="w-4 h-4" />
-              </IconButton>
             </div>
+          </ModalHeader>
 
-            <div className="space-y-3 text-xs">
-              <div className="ui-surface-modal-sub p-3 rounded-[0.75rem] space-y-1">
-                <div className="text-slate-500 dark:text-slate-400 font-medium">Data Barang:</div>
-                <div className="font-bold text-slate-900 dark:text-white text-sm">{selectedTx.item_name}</div>
-                <div className="font-mono text-slate-500 dark:text-slate-400">{selectedTx.item_sku}</div>
-                <div className="pt-2 flex flex-wrap items-baseline gap-2">
-                  <span className="text-slate-500 dark:text-slate-400">Volume Mutasi:</span>
-                  <span
-                    className={`text-base font-bold font-mono tabular-nums ${
-                      selectedTx.type === 'IN'
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-slate-900 dark:text-white'
-                    }`}
-                  >
-                    {selectedTx.type === 'IN' ? '+' : selectedTx.type === 'OUT' ? '-' : ''}
-                    {selectedTx.quantity} {selectedTx.item_unit || 'unit'}
-                  </span>
+          <ModalBody className="space-y-3 text-xs">
+            <div className="ui-surface-modal-sub p-3 rounded-[var(--radius-inner)] space-y-1">
+              <div className="text-slate-500 dark:text-slate-400 font-medium">Data Barang:</div>
+              <div className="font-bold text-slate-900 dark:text-white text-sm">{selectedTx.item_name}</div>
+              <div className="font-mono text-slate-500 dark:text-slate-400">{selectedTx.item_sku}</div>
+              <div className="pt-2 flex flex-wrap items-baseline gap-2">
+                <span className="text-slate-500 dark:text-slate-400">Volume Mutasi:</span>
+                <span
+                  className={`text-base font-bold font-mono tabular-nums ${
+                    selectedTx.type === 'IN'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-slate-900 dark:text-white'
+                  }`}
+                >
+                  {selectedTx.type === 'IN' ? '+' : selectedTx.type === 'OUT' ? '-' : ''}
+                  {selectedTx.quantity} {selectedTx.item_unit || 'unit'}
+                </span>
                   {selectedTx.sub_info && (
                     <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
                       · {selectedTx.sub_info}
@@ -548,7 +552,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
               )}
 
               {selectedTx.correction_of_id && (
-                <div className="p-2.5 rounded-[0.75rem] bg-slate-100 dark:bg-[#252e3c] border border-slate-200 dark:border-slate-600/50 text-[11px] font-mono text-slate-700 dark:text-slate-300">
+                <div className="p-2.5 rounded-[var(--radius-inner)] bg-[var(--color-surface-inset)] border border-[var(--color-border-subtle)] text-[11px] font-mono text-slate-700 dark:text-slate-300">
                   Entri Koreksi untuk Log Asli: <strong>{selectedTx.correction_of_id}</strong>
                 </div>
               )}
@@ -558,7 +562,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   <div className="text-slate-500 dark:text-slate-400 font-medium mb-1">
                     Rincian Item ({selectedTx.details.length}):
                   </div>
-                  <div className="max-h-36 overflow-y-auto ui-surface-modal-sub rounded-[0.75rem] divide-y divide-slate-200/60 dark:divide-slate-600/40">
+                  <div className="max-h-36 overflow-y-auto ui-surface-modal-sub rounded-[var(--radius-inner)] divide-y divide-slate-200/60 dark:divide-slate-600/40">
                     {selectedTx.details.map((d) => (
                       <div key={d.id} className="p-2 flex items-center justify-between gap-2 text-[11px]">
                         <div className="truncate">
@@ -580,14 +584,14 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
 
               <div>
                 <div className="text-slate-500 dark:text-slate-400 font-medium">Tujuan / Lokasi:</div>
-                <div className="font-medium text-slate-800 dark:text-slate-200 ui-surface-modal-sub p-2 rounded-[0.75rem] mt-1">
+                <div className="font-medium text-slate-800 dark:text-slate-200 ui-surface-modal-sub p-2 rounded-[var(--radius-inner)] mt-1">
                   {selectedTx.recipient_destination || selectedTx.box_tujuan || selectedTx.box_asal || '-'}
                 </div>
               </div>
 
               <div>
                 <div className="text-slate-500 dark:text-slate-400 font-medium">Catatan / Detail Pekerjaan:</div>
-                <div className="text-slate-700 dark:text-slate-300 ui-surface-modal-sub p-2.5 rounded-[0.75rem] mt-1 leading-relaxed">
+                <div className="text-slate-700 dark:text-slate-300 ui-surface-modal-sub p-2.5 rounded-[var(--radius-inner)] mt-1 leading-relaxed">
                   {selectedTx.notes || 'Tidak ada catatan tambahan.'}
                 </div>
               </div>
@@ -596,7 +600,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
               {correctionOpen && canCorrect && (
                 <form
                   onSubmit={handleSubmitCorrection}
-                  className="p-3 rounded-[0.75rem] bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-2.5"
+                  className="p-3 rounded-[var(--radius-inner)] bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-2.5"
                 >
                   <div className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                     <ShieldAlert className="w-4 h-4" />
@@ -650,45 +654,44 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   </div>
                 </form>
               )}
-            </div>
+          </ModalBody>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-600/50 flex items-center justify-between gap-2 flex-wrap">
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  leftIcon={<Printer className="w-4 h-4" />}
-                  onClick={() => {
-                    onPrintTransaction(selectedTx);
-                    setSelectedTx(null);
-                  }}
-                >
-                  <span>Cetak Lembar Serah Terima</span>
-                </Button>
-                {canCorrect && !correctionOpen && (
-                  <Button
-                    variant="amber-soft"
-                    size="sm"
-                    leftIcon={<ShieldAlert className="w-3.5 h-3.5" />}
-                    onClick={() => openCorrectionDialog(selectedTx)}
-                  >
-                    <span>Catat Koreksi Audit</span>
-                  </Button>
-                )}
-              </div>
+          <ModalFooter className="!justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
               <Button
                 variant="secondary"
                 size="sm"
+                leftIcon={<Printer className="w-4 h-4" />}
                 onClick={() => {
+                  onPrintTransaction(selectedTx);
                   setSelectedTx(null);
-                  setCorrectionOpen(false);
                 }}
               >
-                Tutup
+                <span>Cetak Lembar Serah Terima</span>
               </Button>
+              {canCorrect && !correctionOpen && (
+                <Button
+                  variant="amber-soft"
+                  size="sm"
+                  leftIcon={<ShieldAlert className="w-3.5 h-3.5" />}
+                  onClick={() => openCorrectionDialog(selectedTx)}
+                >
+                  <span>Catat Koreksi Audit</span>
+                </Button>
+              )}
             </div>
-          </div>
-        </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setSelectedTx(null);
+                setCorrectionOpen(false);
+              }}
+            >
+              Tutup
+            </Button>
+          </ModalFooter>
+        </Modal>
       )}
     </div>
   );

@@ -4,6 +4,17 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage4d] - Penutup Tahap 4: Migrasi Modal Cetak, Modal Berisiko, Transaksi & 5 Modal `CatalogV2Manager` - 2026-12-08
+- **Migrasi Modal Cetak ke `Modal` Bersama (Opsi A dengan Isolasi `@media print`)**:
+  - `PrintDocumentModal.tsx` (`size="lg"`), `reports/PrintReportModal.tsx` (`size="xl"`), dan `BatchLabelPrintModal.tsx` (`size="xl"`, `!max-w-6xl`, kelas `.batch-label-modal-box.print-modal-panel`) kini memakai `components/common/Modal.tsx` dengan `closeOnBackdrop={false}` & `closeOnEsc={false}`.
+  - Menambahkan aturan `@media print` pada `frontend/src/index.css` untuk `#root:has(.print-modal-panel)` dan `:is(.fixed.inset-0):has(> .print-modal-panel)` guna menyembunyikan seluruh non-modal (baik di root `App.tsx` maupun bersarang di dalam `WeeklyReport`) serta menetralkan `position: fixed`, `transform`, `animation`, `backdrop-filter`, `max-height`, dan `overflow` tanpa mengubah dimensi A4 `.print-sheet` (`210mm × 296mm`), `.report-print-container` (`12mm 15mm`), maupun kartu label `190 × 89 mm`.
+- **Migrasi Modal Berisiko & Ledger (`layer="base"`, `z-50`)**:
+  - `DataRestoreModal.tsx` (`size="md"`, `!max-w-2xl`, mempertahankan mode `embedded` pada `DatabaseSetupPanel` serta pembersihan `err: any` → `err: unknown`), `GoLiveModal.tsx` (`size="lg"`, `!max-w-3xl`, mempertahankan header Slate gelap & `SlidingTabsTrack`), serta modal *Detail Mutasi & Koreksi Audit* pada `TransactionHistory.tsx` (`size="md"`, `!max-w-lg`, mempertahankan validasi alasan `minLength={5}` dan stempel WIB).
+- **Migrasi 5 Modal `CatalogV2Manager.tsx` yang Ditunda dari 4C (`catalog/CatalogV2Manager.tsx`)**:
+  - Memigrasikan `editingProductTarget` (`size="md"`, `!max-w-lg`, mempertahankan `editProdPolaRef`, `editProdConfirmRef`, `editProdReauthRef`), `isAddJenisOpen` (`size="md"`), `editingJenis` (`size="md"`), `movingProductTarget` (`size="md"`), dan `categoryDeleteChoice` (`size="md"` di bawah `ConfirmDeleteModal` `layer="nested"` `z-[60]`), sekaligus membersihkan sisa `dark:bg-[#...]` dan border terang di dalam shell/header/footer seluruh modal Tahap 4D.
+- **Audit Penutup Backdrop/Modal (`frontend/src`)**:
+  - Seluruh modal dialog tengah telah termigrasi ke `Modal` bersama; elemen `fixed inset-0` yang sengaja tetap individual hanya `MobileInputScanSheet.tsx` (bottom sheet ber-gesture tarik), `Navbar.tsx` (`z-40` click-outside dropdown), dan `Skeleton.tsx` (`ModalSkeleton` fallback Suspense `z-[60]`).
+
 ## 🛠️ [v1.4.1-ui-stage4c] - Migrasi 7 Modal Stok & Katalog ke Komponen `Modal` Bersama - 2026-12-08
 - **Migrasi 7 Modal Tahap 4C ke `components/common/Modal.tsx`**:
   - **Stok & Box**: `stock/StockInputModal.tsx` (`size="lg"`), `StockInOutModal.tsx` (`size="lg"`, `!max-w-3xl`, mempertahankan header Slate gelap & `SlidingTabs`), `stock/BoxContentModal.tsx` (`size="lg"`, `layer="base"` di bawah `ConfirmDeleteModal` `layer="nested"`), dan `stock/BoxManagerModal.tsx` (`size="md"`, `!max-w-lg`, sekaligus pembersihan `err: any` → `err: unknown`).

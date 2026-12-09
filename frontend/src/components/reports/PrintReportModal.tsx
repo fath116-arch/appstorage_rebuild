@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { DEFAULT_REPORT_APPROVAL_CONFIG, ReportApprovalConfig } from '../../services/activityApi';
 import { formatWibDateTime, getWibDateKey } from '../../utils/timezone';
 import { Button, IconButton } from '../common/Button';
+import { Modal, ModalBody } from '../common/Modal';
 
 export interface ReportItemRow {
   sku: string;
@@ -71,39 +72,46 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   const printTimestamp = formatWibDateTime(new Date(), false);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 ui-modal-backdrop backdrop-blur-xs overflow-y-auto">
-      <div className="ui-surface-modal rounded-3xl border border-slate-200 w-full max-w-4xl overflow-hidden my-auto animate-in fade-in zoom-in-95">
-        
-        {/* On-screen control bar (Hidden on Print) */}
-        <div className="no-print px-5 py-3.5 border-b border-slate-200 dark:border-slate-600/50 flex items-center justify-between bg-slate-50 dark:bg-[#2c3648]">
-          <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200">
-            <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span className="font-bold text-xs sm:text-sm">
-              Pratinjau Format Cetak Dokumen A4 (Formal Report Template)
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="primary"
-              size="md"
-              onClick={handlePrint}
-              leftIcon={<Printer className="w-4 h-4" />}
-            >
-              Cetak Laporan (A4)
-            </Button>
-            <IconButton
-              size="sm"
-              onClick={onClose}
-              aria-label="Tutup"
-            >
-              <X className="w-5 h-5" />
-            </IconButton>
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="xl"
+      closeOnBackdrop={false}
+      closeOnEsc={false}
+      labelledBy="print-report-modal-title"
+      className="print-modal-panel"
+    >
+      {/* On-screen control bar (Hidden on Print) */}
+      <div className="no-print px-5 py-3.5 border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-3 bg-[var(--color-surface-inset)] shrink-0">
+        <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200 min-w-0">
+          <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <span id="print-report-modal-title" className="font-bold text-xs sm:text-sm truncate">
+            Pratinjau Format Cetak Dokumen A4 (Formal Report Template)
+          </span>
         </div>
 
-        {/* Printable Document Sheet (Formatted for A4 Standard) */}
-        <div className="report-print-container p-6 sm:p-10 bg-white text-slate-900 font-sans max-h-[82vh] overflow-y-auto print:max-h-none print:overflow-visible print:p-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="primary"
+            size="md"
+            onClick={handlePrint}
+            leftIcon={<Printer className="w-4 h-4" />}
+          >
+            Cetak Laporan (A4)
+          </Button>
+          <IconButton
+            size="sm"
+            onClick={onClose}
+            aria-label="Tutup"
+          >
+            <X className="w-5 h-5" />
+          </IconButton>
+        </div>
+      </div>
+
+      {/* Printable Document Sheet (Formatted for A4 Standard) */}
+      <ModalBody className="!p-0 print:max-h-none print:overflow-visible">
+        <div className="report-print-container p-6 sm:p-10 bg-white text-slate-900 font-sans print:max-h-none print:overflow-visible print:p-0">
           
           {/* 1. KOP SURAT RESMI (Official Letterhead) */}
           <div className="border-b-2 border-slate-900 pb-4 mb-5">
@@ -288,7 +296,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           </div>
         </div>
 
-      </div>
-    </div>
+      </ModalBody>
+    </Modal>
   );
 };

@@ -192,10 +192,9 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 | Isi Box (`BoxContentModal`), Kelola Box (`BoxManagerModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); form inline di Kelola Box fade (TW) |
 | Roll Kabel (`CableRollsModal`), Impor Katalog (`CatalogImportModal`), Buat Produk Baru (`CatalogV2Manager`), Pola SN | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner pada aksi (TW) |
 | Konfirmasi Hapus (`ConfirmDeleteModal`, `layer="nested"`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner saat proses (TW) |
-| Unduh, Go-Live, Cetak Dokumen, Cetak Laporan, WhatsApp, Detail Transaksi, Edit Pengguna | Panel fade + membesar dari 95% (TW) |
-| Mobile Access | Panel fade + membesar dari 95%, 150–200 ms (TW) |
-| Pemulihan Data, Cetak Label Massal, Laporan Keamanan | Latar fade / panel fade + zoom-in 200 ms (TW) |
-| Pengalih Peran (`UserRoleSwitcher`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW) |
+| Pemulihan Data (`DataRestoreModal`), Go-Live (`GoLiveModal`), Detail Transaksi (`TransactionHistory`), Cetak Dokumen, Cetak Laporan, Cetak Label Massal | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW `animate-in fade-in zoom-in-95`); `@media print` menetralkan transform/overflow pembungkus `.print-modal-panel` saat mencetak |
+| Pengalih Peran (`UserRoleSwitcher`), Laporan Keamanan, WhatsApp, Edit Pengguna, Ubah/Pindah/Hapus Produk & Kategori (`CatalogV2Manager`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); `ConfirmDeleteModal` bertumpuk memakai `layer="nested"` (`z-[60]`) |
+| Unduh (`DownloadModal`), Mobile Access (`MobileAccessModal`), Kotak Sampah (`TrashModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW) |
 | Modal dan sheet yang dimuat lazy (`StockInputModal`, `StockInOutModal`, `MobileInputScanSheet`, `UserRoleSwitcher`, dll.) | Selama chunk diunduh pertama kali tampil `ModalSkeleton` (`z-[60]`, shimmer CSS) |
 
 ---

@@ -13,7 +13,6 @@ import {
   ChevronUp,
   Lock,
   Unlock,
-  X,
   Box as BoxIcon,
   Camera,
   ArrowRightLeft,
@@ -2015,30 +2014,28 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       {/* MODAL: UBAH PRODUK & KOREKSI ATURAN ID                                    */}
       {/* ========================================================================= */}
       {editingProductTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-          <div className="ui-surface-modal rounded-3xl border border-slate-200 max-w-lg w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-600/50 pb-3">
-              <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                  Ubah Produk &amp; Aturan ID
-                </h3>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Produk saat ini: <strong>{editingProductTarget.nama}</strong>
-                </span>
-              </div>
-              <IconButton
-                variant="ghost"
-                size="xs"
-                aria-label="Tutup"
-                onClick={() => setEditingProductTarget(null)}
-              >
-                <X className="w-5 h-5" />
-              </IconButton>
-            </div>
+        <Modal
+          isOpen={Boolean(editingProductTarget)}
+          onClose={() => setEditingProductTarget(null)}
+          size="md"
+          className="!max-w-lg"
+          closeOnBackdrop={false}
+          closeOnEsc={false}
+          labelledBy="edit-product-modal-title"
+        >
+          <ModalHeader onClose={() => setEditingProductTarget(null)}>
+            <h3 id="edit-product-modal-title" className="font-bold text-slate-900 dark:text-white text-base">
+              Ubah Produk &amp; Aturan ID
+            </h3>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Produk saat ini: <strong>{editingProductTarget.nama}</strong>
+            </span>
+          </ModalHeader>
 
-            <form onSubmit={handleSaveProductAndIdRule} className="space-y-3.5 text-xs">
+          <form onSubmit={handleSaveProductAndIdRule} className="flex flex-col flex-1 min-h-0 text-xs">
+            <ModalBody className="space-y-3.5">
               {Boolean(editingProductTarget.id_dikunci) && (
-                <div className="p-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/50 rounded-[0.5rem] text-amber-800 dark:text-amber-300 flex items-start gap-2">
+                <div className="p-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/50 rounded-[var(--radius-inner)] text-amber-800 dark:text-amber-300 flex items-start gap-2">
                   <Lock className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     Aturan ID produk ini sudah <strong>dikunci</strong> karena stok fisik pernah tercatat. Perubahan aturan ID memerlukan alasan dan ketik ulang nama produk.
@@ -2109,10 +2106,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     type="button"
                     disabled={Boolean(editingProductTarget.id_dikunci) && editingProductTarget.mode_stok === 'roll_meter'}
                     onClick={() => setEditProdModeStok(editProdSumberId === 'tanpa_id' ? 'jumlah' : 'per_id')}
-                    className={`py-1.5 px-2.5 rounded-lg border text-left text-[11px] disabled:opacity-40 transition-colors ${
+                    className={`py-1.5 px-2.5 rounded-[var(--radius-inner)] border text-left text-[11px] disabled:opacity-40 transition-colors ${
                       editProdModeStok !== 'roll_meter'
                         ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold'
-                        : 'border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[#2a3445] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#3a465c]/60'
+                        : 'ui-surface-modal-sub text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[var(--color-surface-hover)]'
                     }`}
                   >
                     Standar (Ber-ID / Bulk)
@@ -2124,10 +2121,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       setEditProdModeStok('roll_meter');
                       if (editProdSumberId === 'tanpa_id') setEditProdSumberId('otomatis');
                     }}
-                    className={`py-1.5 px-2.5 rounded-lg border text-left text-[11px] flex items-center gap-1 disabled:opacity-40 transition-colors ${
+                    className={`py-1.5 px-2.5 rounded-[var(--radius-inner)] border text-left text-[11px] flex items-center gap-1 disabled:opacity-40 transition-colors ${
                       editProdModeStok === 'roll_meter'
                         ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold'
-                        : 'border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[#2a3445] text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#3a465c]/60'
+                        : 'ui-surface-modal-sub text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[var(--color-surface-hover)]'
                     }`}
                   >
                     <Ruler className="w-3.5 h-3.5 shrink-0" />
@@ -2260,7 +2257,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   editProdPolaId.trim() !== (editingProductTarget.pola_id || '') ||
                   (editProdModeStok === 'roll_meter' &&
                     Number(editProdRollLen) !== Number(editingProductTarget.roll_length_default || 0))) && (
-                  <div className="p-3 ui-surface-modal-sub border border-slate-200 rounded-[0.5rem] space-y-2.5">
+                  <div className="p-3 ui-surface-modal-sub border rounded-[var(--radius-inner)] space-y-2.5">
                     <div>
                       <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Alasan Perubahan Aturan ID *
@@ -2308,52 +2305,51 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     )}
                   </div>
                 )}
+            </ModalBody>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-600/50">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => setEditingProductTarget(null)}
-                  className="!font-normal"
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  loading={savingProductEdit}
-                  className="!font-bold"
-                >
-                  {savingProductEdit ? 'Menyimpan...' : 'Simpan Perubahan'}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <ModalFooter>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => setEditingProductTarget(null)}
+                className="!font-normal"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                loading={savingProductEdit}
+                className="!font-bold"
+              >
+                {savingProductEdit ? 'Menyimpan...' : 'Simpan Perubahan'}
+              </Button>
+            </ModalFooter>
+          </form>
+        </Modal>
       )}
 
       {/* ========================================================================= */}
       {/* MODAL: BUAT JENIS / KATEGORI BARU                                         */}
       {/* ========================================================================= */}
       {isAddJenisOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-          <div className="ui-surface-modal rounded-3xl border border-slate-200 max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-600/50 pb-3">
-              <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                Tambah Kategori Baru
-              </h3>
-              <IconButton
-                variant="ghost"
-                size="xs"
-                aria-label="Tutup"
-                onClick={() => setIsAddJenisOpen(false)}
-              >
-                <X className="w-5 h-5" />
-              </IconButton>
-            </div>
+        <Modal
+          isOpen={isAddJenisOpen}
+          onClose={() => setIsAddJenisOpen(false)}
+          size="sm"
+          closeOnBackdrop={false}
+          closeOnEsc={false}
+          labelledBy="add-jenis-modal-title"
+        >
+          <ModalHeader onClose={() => setIsAddJenisOpen(false)}>
+            <h3 id="add-jenis-modal-title" className="font-bold text-slate-900 dark:text-white text-base">
+              Tambah Kategori Baru
+            </h3>
+          </ModalHeader>
 
-            <form onSubmit={handleCreateJenis} className="space-y-3.5 text-xs">
+          <form onSubmit={handleCreateJenis} className="flex flex-col flex-1 min-h-0 text-xs">
+            <ModalBody className="space-y-3.5">
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Kategori * (Contoh: Adaptor, Modem/ONU, Router, SFP, Kabel)
@@ -2394,28 +2390,28 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   mono
                 />
               </div>
+            </ModalBody>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-600/50">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => setIsAddJenisOpen(false)}
-                  className="!font-normal"
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  className="!font-bold"
-                >
-                  Simpan Kategori
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <ModalFooter>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => setIsAddJenisOpen(false)}
+                className="!font-normal"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                className="!font-bold"
+              >
+                Simpan Kategori
+              </Button>
+            </ModalFooter>
+          </form>
+        </Modal>
       )}
 
       {/* Stock & Box Modals */}
@@ -2448,24 +2444,23 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
       {/* Modal Ubah Kategori */}
       {editingJenis && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-          <div className="ui-surface-modal rounded-3xl border border-slate-200 max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-600/50 pb-3">
-              <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                <Pencil className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
-                <span>Ubah Kategori</span>
-              </h3>
-              <IconButton
-                variant="ghost"
-                size="xs"
-                aria-label="Tutup"
-                onClick={() => setEditingJenis(null)}
-              >
-                <X className="w-5 h-5" />
-              </IconButton>
-            </div>
+        <Modal
+          isOpen={Boolean(editingJenis)}
+          onClose={() => setEditingJenis(null)}
+          size="sm"
+          closeOnBackdrop={false}
+          closeOnEsc={false}
+          labelledBy="edit-jenis-modal-title"
+        >
+          <ModalHeader onClose={() => setEditingJenis(null)}>
+            <h3 id="edit-jenis-modal-title" className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
+              <Pencil className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+              <span>Ubah Kategori</span>
+            </h3>
+          </ModalHeader>
 
-            <form onSubmit={handleUpdateJenis} className="space-y-3.5 text-xs">
+          <form onSubmit={handleUpdateJenis} className="flex flex-col flex-1 min-h-0 text-xs">
+            <ModalBody className="space-y-3.5">
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Kategori *
@@ -2505,56 +2500,53 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   mono
                 />
               </div>
+            </ModalBody>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-600/50">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => setEditingJenis(null)}
-                  className="!font-normal"
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  loading={savingJenis}
-                  className="!font-bold"
-                >
-                  {savingJenis ? 'Menyimpan...' : 'Simpan Perubahan'}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <ModalFooter>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => setEditingJenis(null)}
+                className="!font-normal"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                loading={savingJenis}
+                className="!font-bold"
+              >
+                {savingJenis ? 'Menyimpan...' : 'Simpan Perubahan'}
+              </Button>
+            </ModalFooter>
+          </form>
+        </Modal>
       )}
 
       {/* Modal Pindah Produk Tunggal ke Kategori Lain */}
       {movingProductTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-          <div className="ui-surface-modal rounded-3xl border border-slate-200 max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-600/50 pb-3">
-              <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <ArrowRightLeft className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
-                  <span>Pindah Produk ke Kategori Lain</span>
-                </h3>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Produk: <strong>{movingProductTarget.nama}</strong> ({movingProductTarget.jenis_nama})
-                </span>
-              </div>
-              <IconButton
-                variant="ghost"
-                size="xs"
-                aria-label="Tutup"
-                onClick={() => setMovingProductTarget(null)}
-              >
-                <X className="w-5 h-5" />
-              </IconButton>
-            </div>
+        <Modal
+          isOpen={Boolean(movingProductTarget)}
+          onClose={() => setMovingProductTarget(null)}
+          size="sm"
+          closeOnBackdrop={false}
+          closeOnEsc={false}
+          labelledBy="move-product-modal-title"
+        >
+          <ModalHeader onClose={() => setMovingProductTarget(null)}>
+            <h3 id="move-product-modal-title" className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
+              <ArrowRightLeft className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+              <span>Pindah Produk ke Kategori Lain</span>
+            </h3>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Produk: <strong>{movingProductTarget.nama}</strong> ({movingProductTarget.jenis_nama})
+            </span>
+          </ModalHeader>
 
-            <form onSubmit={handleExecuteMoveSingleProduct} className="space-y-3.5 text-xs">
+          <form onSubmit={handleExecuteMoveSingleProduct} className="flex flex-col flex-1 min-h-0 text-xs">
+            <ModalBody className="space-y-3.5">
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Kategori Tujuan *
@@ -2574,63 +2566,61 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     ))}
                 </Select>
               </div>
+            </ModalBody>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-600/50">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => setMovingProductTarget(null)}
-                  className="!font-normal"
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  loading={movingProdSubmitting}
-                  className="!font-bold"
-                >
-                  {movingProdSubmitting ? 'Memindahkan...' : 'Pindahkan Produk'}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <ModalFooter>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => setMovingProductTarget(null)}
+                className="!font-normal"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                loading={movingProdSubmitting}
+                className="!font-bold"
+              >
+                {movingProdSubmitting ? 'Memindahkan...' : 'Pindahkan Produk'}
+              </Button>
+            </ModalFooter>
+          </form>
+        </Modal>
       )}
 
       {/* Modal Pilihan Hapus Kategori (Saat Masih Ada Produk Aktif) */}
       {categoryDeleteChoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-          <div className="ui-surface-modal rounded-3xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-600/50 pb-3">
-              <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-amber-500 dark:text-amber-400" />
-                  <span>Hapus Kategori &ldquo;{categoryDeleteChoice.category.nama}&rdquo;</span>
-                </h3>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Masih terdapat {categoryDeleteChoice.activeProducts.length} produk aktif di kategori ini.
-                </span>
-              </div>
-              <IconButton
-                variant="ghost"
-                size="xs"
-                aria-label="Tutup"
-                onClick={() => setCategoryDeleteChoice(null)}
-              >
-                <X className="w-5 h-5" />
-              </IconButton>
-            </div>
+        <Modal
+          isOpen={Boolean(categoryDeleteChoice)}
+          onClose={() => setCategoryDeleteChoice(null)}
+          size="md"
+          className="!max-w-lg"
+          closeOnBackdrop={false}
+          closeOnEsc={false}
+          labelledBy="cat-delete-choice-modal-title"
+        >
+          <ModalHeader onClose={() => setCategoryDeleteChoice(null)}>
+            <h3 id="cat-delete-choice-modal-title" className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-500 dark:text-amber-400" />
+              <span>Hapus Kategori &ldquo;{categoryDeleteChoice.category.nama}&rdquo;</span>
+            </h3>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Masih terdapat {categoryDeleteChoice.activeProducts.length} produk aktif di kategori ini.
+            </span>
+          </ModalHeader>
 
-            <form onSubmit={handleConfirmCategoryDeleteChoice} className="space-y-3.5 text-xs">
+          <form onSubmit={handleConfirmCategoryDeleteChoice} className="flex flex-col flex-1 min-h-0 text-xs">
+            <ModalBody className="space-y-3.5">
               <div className="space-y-2">
                 {jenisList.some((j) => j.id !== categoryDeleteChoice.category.id) && (
                   <label
-                    className={`flex items-start gap-2.5 p-3 rounded-[0.5rem] border cursor-pointer transition-colors ${
+                    className={`flex items-start gap-2.5 p-3 rounded-[var(--radius-inner)] border cursor-pointer transition-colors ${
                       catDeleteMode === 'move_products'
                         ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40'
-                        : 'border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[#2a3445]/60'
+                        : 'ui-surface-modal-sub'
                     }`}
                   >
                     <input
@@ -2669,10 +2659,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 )}
 
                 <label
-                  className={`flex items-start gap-2.5 p-3 rounded-[0.5rem] border cursor-pointer transition-colors ${
+                  className={`flex items-start gap-2.5 p-3 rounded-[var(--radius-inner)] border cursor-pointer transition-colors ${
                     catDeleteMode === 'cascade'
                       ? 'border-rose-500 bg-rose-50/50 dark:bg-rose-950/40'
-                      : 'border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[#2a3445]/60'
+                      : 'ui-surface-modal-sub'
                   }`}
                 >
                   <input
@@ -2692,28 +2682,28 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   </div>
                 </label>
               </div>
+            </ModalBody>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-600/50">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => setCategoryDeleteChoice(null)}
-                  className="!font-normal"
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  className="!font-bold"
-                >
-                  Lanjutkan Konfirmasi
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <ModalFooter>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => setCategoryDeleteChoice(null)}
+                className="!font-normal"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                className="!font-bold"
+              >
+                Lanjutkan Konfirmasi
+              </Button>
+            </ModalFooter>
+          </form>
+        </Modal>
       )}
 
       <SNPatternSettingsModal isOpen={isSNPatternsOpen} onClose={() => setIsSNPatternsOpen(false)} />
