@@ -7,17 +7,16 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   Box as BoxIcon,
   Plus,
-  X,
   Search,
-  QrCode,
-  CheckCircle2,
   RefreshCw
 } from 'lucide-react';
 import { stockApi, Box } from '../../services/stockApi';
 import { useInventory } from '../../context/InventoryContext';
+import { getErrorMessage } from '../../utils/errorUtils';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
-import { Button, IconButton } from '../common/Button';
+import { Button } from '../common/Button';
 import { Input } from '../common/FormControls';
+import { Modal, ModalBody, ModalHeader } from '../common/Modal';
 
 interface BoxManagerModalProps {
   isOpen: boolean;
@@ -45,8 +44,8 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
       setLoading(true);
       const list = await stockApi.listBoxes();
       setBoxes(list);
-    } catch (err: any) {
-      showToast(err.message, 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err), 'error');
     } finally {
       setLoading(false);
     }
@@ -75,8 +74,8 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
       setNewKode('');
       setNewKeterangan('');
       await loadBoxes();
-    } catch (err: any) {
-      showToast(err.message, 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err), 'error');
     }
   };
 
@@ -87,32 +86,32 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-      <div className="ui-surface-modal rounded-3xl border border-slate-200 max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto transition-colors">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-600/50 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-[0.75rem]">
-              <BoxIcon className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                Daftar Lokasi Storage Box
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Setiap box dapat menyimpan produk campuran dengan label QR unik
-              </p>
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="md"
+      className="!max-w-lg"
+      closeOnBackdrop={false}
+      closeOnEsc={false}
+      labelledBy="box-manager-modal-title"
+    >
+      <ModalHeader onClose={onClose}>
+        <div className="flex items-center gap-2.5">
+          <div className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-[0.75rem]">
+            <BoxIcon className="w-5 h-5" />
           </div>
-
-          <IconButton
-            variant="ghost"
-            size="sm"
-            onClick={onClose}
-            aria-label="Tutup"
-          >
-            <X className="w-5 h-5" />
-          </IconButton>
+          <div>
+            <h3 id="box-manager-modal-title" className="font-bold text-slate-900 dark:text-white text-base">
+              Daftar Lokasi Storage Box
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Setiap box dapat menyimpan produk campuran dengan label QR unik
+            </p>
+          </div>
         </div>
+      </ModalHeader>
+
+      <ModalBody className="space-y-4 text-xs">
 
         {/* Toolbar & Search */}
         <div className="flex items-center justify-between gap-3 text-xs">
@@ -142,7 +141,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
 
         {/* Form Tambah Box */}
         {isAdding && (
-          <form onSubmit={handleCreateBox} className="p-3 bg-slate-50 ui-surface-modal-sub rounded-[0.75rem] border border-slate-200 space-y-3 text-xs animate-in fade-in">
+          <form onSubmit={handleCreateBox} className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-3 text-xs animate-in fade-in">
             <span className="font-bold text-slate-800 dark:text-slate-200 block">
               Buat Lokasi Box Baru:
             </span>
@@ -200,7 +199,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             <span>Memuat lokasi Storage Box...</span>
           </div>
         ) : filteredBoxes.length === 0 ? (
-          <div className="p-6 text-center text-slate-500 dark:text-slate-400 text-xs border border-dashed border-slate-200 dark:border-slate-600/60 rounded-[0.75rem]">
+          <div className="p-6 text-center text-slate-500 dark:text-slate-400 text-xs border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)]">
             Tidak ada lokasi box ditemukan.
           </div>
         ) : (
@@ -208,10 +207,10 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             {filteredBoxes.map(b => (
               <div
                 key={b.id}
-                className="p-2.5 bg-white ui-surface-modal-sub ui-card-interactive border border-slate-200 rounded-[0.75rem] flex items-center justify-between hover:border-emerald-500 transition-colors"
+                className="p-2.5 ui-surface-modal-sub ui-card-interactive border border-[var(--color-border-subtle)] rounded-[var(--radius-inner)] flex items-center justify-between hover:border-emerald-500 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-slate-100 dark:bg-[#2a3445] font-mono font-bold text-slate-800 dark:text-slate-200 rounded-[0.25rem]">
+                  <div className="p-2 bg-[var(--color-surface-inset)] font-mono font-bold text-slate-800 dark:text-slate-200 rounded-md">
                     {b.kode}
                   </div>
                   <div>
@@ -242,7 +241,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             ))}
           </div>
         )}
-      </div>
-    </div>
+      </ModalBody>
+    </Modal>
   );
 };

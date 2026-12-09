@@ -25,6 +25,7 @@ import { TransactionAttributionFields } from './TransactionAttributionFields';
 import { shakeFormInvalidFields, triggerFieldShake } from '../../utils/formValidation';
 import { Button, IconButton } from '../common/Button';
 import { Input, Select, Textarea } from '../common/FormControls';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
 
 interface StockInputModalProps {
   isOpen: boolean;
@@ -401,41 +402,46 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
   const examplePoYear = getCurrentWibYear();
 
+  const handleCloseModal = () => {
+    stopCamera();
+    onClose();
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-      <div className="ui-surface-modal rounded-3xl border border-slate-200 max-w-2xl w-full p-5 space-y-4 max-h-[92vh] overflow-y-auto transition-colors">
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-600/50 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-[0.75rem]">
-              <QrCode className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                Catat Barang Masuk
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Setiap transaksi mencatat ID Aktivitas unik &amp; waktu kejadian (WIB)
-              </p>
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={handleCloseModal}
+      size="lg"
+      closeOnBackdrop={false}
+      closeOnEsc={false}
+      labelledBy="stock-input-modal-title"
+    >
+      <ModalHeader onClose={handleCloseModal}>
+        <div className="flex items-center gap-2.5">
+          <div className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-[0.75rem]">
+            <QrCode className="w-5 h-5" />
           </div>
-
-          <IconButton
-            variant="ghost"
-            size="sm"
-            onClick={() => { stopCamera(); onClose(); }}
-            aria-label="Tutup"
-          >
-            <X className="w-5 h-5" />
-          </IconButton>
+          <div>
+            <h3 id="stock-input-modal-title" className="font-bold text-slate-900 dark:text-white text-base">
+              Catat Barang Masuk
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Setiap transaksi mencatat ID Aktivitas unik &amp; waktu kejadian (WIB)
+            </p>
+          </div>
         </div>
+      </ModalHeader>
 
-        {loadingInitial ? (
+      {loadingInitial ? (
+        <ModalBody>
           <div className="p-8 text-center text-slate-500 dark:text-slate-400 text-xs">
             <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-emerald-500" />
             <span>Memuat daftar produk &amp; Storage Box...</span>
           </div>
-        ) : (
-          <form onSubmit={handleSubmitStock} className="space-y-4 text-xs">
+        </ModalBody>
+      ) : (
+        <form onSubmit={handleSubmitStock} className="flex flex-col flex-1 min-h-0 text-xs">
+          <ModalBody className="space-y-4">
             {/* Searchable Produk Filter + Produk + Box */}
             <div className="space-y-2.5">
               <div className="relative">
@@ -496,7 +502,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
             {/* Banner Aturan ID Produk */}
             {currentProduct && (
-              <div className="p-3 bg-slate-50 ui-surface-modal-sub rounded-[0.75rem] border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-bold text-slate-800 dark:text-slate-200 block">
                     Aturan ID Produk: <code className="text-emerald-600 dark:text-emerald-400">{currentProduct.sumber_id || 'otomatis'}</code>
@@ -570,7 +576,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
             {/* Mode 1: Scan Beruntun / Manual ID */}
             {inputMode === 'single_scan' && (
               <div className="space-y-3">
-                <div className="p-3 bg-[#212834] dark:bg-[#252e3c] text-white rounded-[0.75rem] space-y-3 border border-slate-700 dark:border-slate-600/60 ui-shadow-1">
+                <div className="p-3 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white rounded-[var(--radius-inner)] space-y-3 border border-slate-700/80 dark:border-[var(--color-border-subtle)] ui-shadow-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold flex items-center gap-1.5 text-xs text-emerald-400">
                       <QrCode className="w-4 h-4" /> Pemindai Barcode / QR Label
@@ -596,7 +602,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                           size="xs"
                           onClick={startCamera}
                           leftIcon={<Camera className="w-3.5 h-3.5" />}
-                          className="!bg-[#2d3748] !text-slate-200 border border-slate-600/60 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-[var(--color-surface-elevated)] shrink-0"
+                          className="!bg-slate-800 dark:!bg-[var(--color-surface-dropdown)] !text-slate-200 border border-slate-600/60 dark:border-[var(--color-border-default)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-[var(--color-surface-elevated)] shrink-0"
                         >
                           Kamera Live
                         </Button>
@@ -669,7 +675,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                 </div>
 
                 {scannedList.length > 0 && (
-                  <div className="p-3 bg-slate-50 ui-surface-modal-sub rounded-[0.75rem] border border-slate-200 space-y-2">
+                  <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-slate-800 dark:text-slate-200 tabular-nums">
                         Antrean Input ({scannedList.length} unit)
@@ -689,7 +695,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                       {scannedList.map((sn, idx) => (
                         <span
                           key={idx}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 font-mono text-[11px] font-bold text-slate-800 dark:text-slate-200"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] border border-[var(--color-border-default)] font-mono text-[11px] font-bold text-slate-800 dark:text-slate-200"
                         >
                           {sn}
                           <IconButton
@@ -711,7 +717,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
             {/* Mode 2: Bulk Auto N Units */}
             {inputMode === 'bulk_auto' && (
-              <div className="p-3 bg-slate-50 ui-surface-modal-sub rounded-[0.75rem] border border-slate-200 space-y-2">
+              <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-2">
                 <label className="block font-bold text-slate-800 dark:text-slate-200">
                   Jumlah Unit Otomatis Dihasilkan (N Unit)
                 </label>
@@ -736,7 +742,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
             {/* Mode 3: Quantity Non-SN */}
             {inputMode === 'quantity' && (
-              <div className="p-3 bg-slate-50 ui-surface-modal-sub rounded-[0.75rem] border border-slate-200 space-y-2">
+              <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-2">
                 <label className="block font-bold text-slate-800 dark:text-slate-200">
                   Jumlah Unit Masuk (Stok Jumlah)
                 </label>
@@ -758,7 +764,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
             {/* Mode 4: Cable Roll-Meter */}
             {inputMode === 'cable_roll' && (
-              <div className="p-3 bg-slate-50 ui-surface-modal-sub rounded-[0.75rem] border border-slate-200 space-y-3">
+              <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
@@ -861,28 +867,29 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-600/50">
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                onClick={() => { stopCamera(); onClose(); }}
-              >
-                Batal
-              </Button>
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                loading={submitting}
-                className="px-5 font-bold"
-              >
-                {submitting ? 'Menyimpan...' : 'Simpan Barang Masuk'}
-              </Button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+          </ModalBody>
+
+          <ModalFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={handleCloseModal}
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              loading={submitting}
+              className="px-5 font-bold"
+            >
+              {submitting ? 'Menyimpan...' : 'Simpan Barang Masuk'}
+            </Button>
+          </ModalFooter>
+        </form>
+      )}
+    </Modal>
   );
 };

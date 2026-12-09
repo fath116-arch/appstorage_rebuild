@@ -72,6 +72,7 @@ import { SNPatternSettingsModal } from '../SNPatternSettingsModal';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 import { Button, IconButton } from '../common/Button';
 import { Input, Select, Textarea } from '../common/FormControls';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
 
 interface CatalogV2ManagerProps {
   onOpenRestore?: () => void;
@@ -1652,24 +1653,22 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       {/* ========================================================================= */}
       {/* MODAL: BUAT PRODUK BARU (DENGAN MODE STOK & ATURAN ID LANGSUNG)           */}
       {/* ========================================================================= */}
-      {isAddProductOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-          <div className="ui-surface-modal rounded-3xl border border-slate-200 max-w-xl w-full p-6 space-y-4 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-600/50 pb-3">
-              <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                Buat Produk Baru
-              </h3>
-              <IconButton
-                variant="ghost"
-                size="xs"
-                aria-label="Tutup"
-                onClick={() => setIsAddProductOpen(false)}
-              >
-                <X className="w-5 h-5" />
-              </IconButton>
-            </div>
+      <Modal
+        isOpen={isAddProductOpen}
+        onClose={() => setIsAddProductOpen(false)}
+        size="md"
+        closeOnBackdrop={false}
+        closeOnEsc={false}
+        labelledBy="create-product-modal-title"
+      >
+        <ModalHeader onClose={() => setIsAddProductOpen(false)}>
+          <h3 id="create-product-modal-title" className="font-bold text-slate-900 dark:text-white text-base">
+            Buat Produk Baru
+          </h3>
+        </ModalHeader>
 
-            <form onSubmit={handleCreateProduct} className="space-y-4 text-xs">
+        <form onSubmit={handleCreateProduct} className="flex flex-col flex-1 min-h-0 text-xs">
+          <ModalBody className="space-y-4">
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Pilih Kategori Katalog *
@@ -1763,7 +1762,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                           className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${
                             newProdTipeStok.toLowerCase() === sug.toLowerCase()
                               ? 'bg-emerald-600 text-white font-bold'
-                              : 'bg-slate-100 dark:bg-[#3a465c] text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#44526b]'
+                              : 'bg-[var(--color-surface-inset)] text-slate-600 dark:text-slate-300 hover:bg-[var(--color-surface-hover)]'
                           }`}
                         >
                           {sug}
@@ -1775,7 +1774,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               </div>
 
               {/* Mode Stok & Aturan ID */}
-              <div className="p-3.5 ui-surface-modal-sub rounded-[0.5rem] border border-slate-200 space-y-3">
+              <div className="p-3.5 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-3">
                 <div>
                   <span className="font-bold text-slate-800 dark:text-slate-200 block mb-1.5">
                     Mode Pelacakan Stok:
@@ -1787,7 +1786,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       className={`p-2 rounded-lg border text-left transition-colors ${
                         newProdModeStok !== 'roll_meter'
                           ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold'
-                          : 'border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#3a465c]/60'
+                          : 'border-[var(--color-border-default)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] text-slate-700 dark:text-slate-300 hover:bg-[var(--color-surface-hover)]'
                       }`}
                     >
                       <span className="block text-[11px]">Standar (Unit / Qty / SN)</span>
@@ -1804,7 +1803,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       className={`p-2 rounded-lg border text-left transition-colors ${
                         newProdModeStok === 'roll_meter'
                           ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold'
-                          : 'border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#3a465c]/60'
+                          : 'border-[var(--color-border-default)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] text-slate-700 dark:text-slate-300 hover:bg-[var(--color-surface-hover)]'
                       }`}
                     >
                       <span className="flex items-center gap-1 text-[11px]">
@@ -1856,7 +1855,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                         className={`p-2 rounded-lg border text-left flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed transition-colors ${
                           newProdSumberId === mode
                             ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold'
-                            : 'border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#3a465c]/60'
+                            : 'border-[var(--color-border-default)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] text-slate-700 dark:text-slate-300 hover:bg-[var(--color-surface-hover)]'
                         }`}
                       >
                         <span className="uppercase text-[10px] tracking-wider font-mono">{mode}</span>
@@ -1989,28 +1988,28 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-600/50">
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => setIsAddProductOpen(false)}
-                  className="!font-normal"
-                >
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  className="!font-bold"
-                >
-                  Simpan Produk
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          </ModalBody>
+
+          <ModalFooter>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => setIsAddProductOpen(false)}
+              className="!font-normal"
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              className="!font-bold"
+            >
+              Simpan Produk
+            </Button>
+          </ModalFooter>
+        </form>
+      </Modal>
 
       {/* ========================================================================= */}
       {/* MODAL: UBAH PRODUK & KOREKSI ATURAN ID                                    */}

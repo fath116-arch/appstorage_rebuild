@@ -25,6 +25,7 @@ import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 import { Button, IconButton } from '../common/Button';
 import { Input, Select } from '../common/FormControls';
+import { Modal, ModalBody, ModalHeader } from '../common/Modal';
 
 interface BoxContentModalProps {
   isOpen: boolean;
@@ -312,16 +313,23 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-      <div className="ui-surface-modal rounded-3xl border border-slate-200 max-w-2xl w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto transition-colors">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-600/50 pb-3">
+    <>
+      <Modal
+        isOpen={isOpen && Boolean(boxIdOrKode)}
+        onClose={onClose}
+        size="lg"
+        layer="base"
+        closeOnBackdrop={false}
+        closeOnEsc={false}
+        labelledBy="box-content-modal-title"
+      >
+        <ModalHeader onClose={onClose}>
           <div className="flex items-center gap-3">
             <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-[0.75rem]">
               <BoxIcon className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 dark:text-white text-lg flex items-center gap-2">
+              <h3 id="box-content-modal-title" className="font-bold text-slate-900 dark:text-white text-lg flex items-center gap-2">
                 <span>Isi Storage Box: {data?.box.kode || boxIdOrKode}</span>
               </h3>
               {data?.box.keterangan && (
@@ -329,16 +337,9 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
               )}
             </div>
           </div>
+        </ModalHeader>
 
-          <IconButton
-            variant="ghost"
-            size="sm"
-            onClick={onClose}
-            aria-label="Tutup"
-          >
-            <X className="w-5 h-5" />
-          </IconButton>
-        </div>
+        <ModalBody className="space-y-4 text-xs">
 
         {/* Content Loading / Error State */}
         {loading ? (
@@ -383,7 +384,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
               );
               return (
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-slate-50 ui-surface-modal-sub p-3 rounded-[0.75rem] border border-slate-200 flex items-center justify-between gap-2">
+                  <div className="ui-surface-modal-sub p-3 rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] flex items-center justify-between gap-2">
                     <div>
                       <span className="font-medium text-slate-600 dark:text-slate-300 block">Item Fisik Ber-ID:</span>
                       {activeCableRolls.length > 0 && (
@@ -394,7 +395,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     </div>
                     <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_items} unit</span>
                   </div>
-                  <div className="bg-slate-50 ui-surface-modal-sub p-3 rounded-[0.75rem] border border-slate-200 flex items-center justify-between">
+                  <div className="ui-surface-modal-sub p-3 rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] flex items-center justify-between">
                     <span className="font-medium text-slate-600 dark:text-slate-300">Stok Jumlah (Non-SN):</span>
                     <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_stok_jumlah} unit</span>
                   </div>
@@ -404,7 +405,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
             {/* Bulk Selection Toolbar for Physical Items */}
             {canMove && data.raw_items.length > 0 && (
-              <div className="p-2.5 rounded-[0.75rem] bg-slate-50 ui-surface-modal-sub border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-2.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-[var(--color-border-subtle)] flex flex-wrap items-center justify-between gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -496,7 +497,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
             {/* Bulk Selection Toolbar for Non-SN (stok_jumlah) */}
             {canManageCatalog && data.raw_stok_jumlah.length > 0 && (
-              <div className="p-2.5 rounded-[0.75rem] bg-slate-50 ui-surface-modal-sub border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-2.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-[var(--color-border-subtle)] flex flex-wrap items-center justify-between gap-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -538,7 +539,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
             {/* List Grouped Contents by Produk */}
             {Object.keys(data.contents).length === 0 ? (
-              <div className="p-8 text-center border border-dashed border-slate-200 dark:border-slate-600/60 rounded-[0.75rem] text-slate-500 dark:text-slate-400">
+              <div className="p-8 text-center border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)] text-slate-500 dark:text-slate-400">
                 Box ini saat ini masih kosong.
               </div>
             ) : (
@@ -576,8 +577,8 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     : null;
 
                   return (
-                    <div key={produkNama} className="border border-slate-200 rounded-[0.75rem] overflow-hidden bg-slate-50/50 ui-surface-modal-sub">
-                      <div className="bg-slate-100 dark:bg-[#2c3648] px-3.5 py-2 font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-600/50 flex items-center justify-between gap-2 flex-wrap">
+                    <div key={produkNama} className="border border-[var(--color-border-subtle)] rounded-[var(--radius-inner)] overflow-hidden ui-surface-modal-sub">
+                      <div className="bg-[var(--color-surface-inset)] px-3.5 py-2 font-bold text-slate-900 dark:text-white border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2">
                           <Tag className="w-3.5 h-3.5 text-emerald-500" />
                           <span>{produkNama}</span>
@@ -624,7 +625,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[0.25rem] border text-[11px] font-mono ${
                                     isChecked
                                       ? 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-500'
-                                      : 'bg-white dark:bg-[#2a3445] border-slate-200 dark:border-slate-600/60'
+                                      : 'bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] border-[var(--color-border-default)]'
                                   }`}
                                 >
                                   {canMove && (
@@ -962,7 +963,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
             {/* Modal Sub-Dialog Ubah Kondisi Item */}
             {editingConditionItem && (
-              <form onSubmit={handleExecuteUpdateCondition} className="p-4 bg-slate-100 ui-surface-modal-sub border border-slate-300 rounded-[0.75rem] space-y-3">
+              <form onSubmit={handleExecuteUpdateCondition} className="p-4 ui-surface-modal-sub border border-[var(--color-border-default)] rounded-[var(--radius-inner)] space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                     <Tag className="w-4 h-4 text-emerald-500" />
@@ -1033,11 +1034,12 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
             )}
           </div>
         )}
-      </div>
+        </ModalBody>
+      </Modal>
       <ConfirmDeleteModal
         target={deleteTarget}
         onClose={() => setDeleteTarget(null)}
       />
-    </div>
+    </>
   );
 };

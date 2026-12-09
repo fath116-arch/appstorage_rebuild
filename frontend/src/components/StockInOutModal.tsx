@@ -8,6 +8,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import { Button, IconButton } from './common/Button';
 import { Input, Select, Textarea } from './common/FormControls';
+import { Modal, ModalBody, ModalFooter } from './common/Modal';
 import {
   X,
   ArrowUpRight,
@@ -543,35 +544,43 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
   const availFullRolls = selectedCableProduct?.cable_summary?.roll_utuh ?? 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-      <div className="ui-surface-modal rounded-3xl border border-slate-200 w-full max-w-3xl overflow-hidden max-h-[92vh] flex flex-col">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-600/50 bg-[#212834] dark:bg-[#2a3445] text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-[0.75rem] bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <ArrowUpRight className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold">Catat Barang Keluar</h2>
-              <p className="text-xs text-slate-300">
-                Cari SN / Produk / Box atau pindai barcode · Hanya item tersedia &amp; non-rusak
-              </p>
-            </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      size="lg"
+      className="!max-w-3xl"
+      closeOnBackdrop={false}
+      closeOnEsc={false}
+      labelledBy="stock-inout-modal-title"
+    >
+      {/* Header */}
+      <div className="px-5 sm:px-6 py-4 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white border-b border-slate-800 dark:border-[var(--color-border-subtle)] flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-[0.75rem] bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <ArrowUpRight className="w-5 h-5" />
           </div>
-          <IconButton
-            variant="ghost"
-            size="sm"
-            onClick={handleClose}
-            aria-label="Tutup"
-            className="!text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-white/10"
-          >
-            <X className="w-5 h-5" />
-          </IconButton>
+          <div>
+            <h2 id="stock-inout-modal-title" className="text-base font-bold">Catat Barang Keluar</h2>
+            <p className="text-xs text-slate-300">
+              Cari SN / Produk / Box atau pindai barcode · Hanya item tersedia &amp; non-rusak
+            </p>
+          </div>
         </div>
+        <IconButton
+          variant="ghost"
+          size="sm"
+          onClick={handleClose}
+          aria-label="Tutup"
+          className="!text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-white/10"
+        >
+          <X className="w-5 h-5" />
+        </IconButton>
+      </div>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-4 text-xs overflow-y-auto">
+      <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 text-xs">
+        <ModalBody className="space-y-4">
           {/* Primary Search + Scan Module */}
-          <div className="p-3 bg-slate-50 ui-surface-modal-sub rounded-[1rem] border border-slate-200 space-y-3">
+          <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <QrCode className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -662,7 +671,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             )}
 
             {/* Search results table */}
-            <div className="border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem] bg-white dark:bg-[#2a3445] max-h-44 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-600/50">
+            <div className="border border-[var(--color-border-default)] rounded-[var(--radius-inner)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] max-h-44 overflow-y-auto divide-y divide-[var(--color-border-subtle)]">
               {searching ? (
                 <div className="p-4 text-center text-slate-500 dark:text-slate-400">Mencari item di katalog...</div>
               ) : searchResults.length === 0 ? (
@@ -689,8 +698,8 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                   return (
                     <div
                       key={item.id}
-                      className={`p-2.5 flex items-center justify-between gap-2 ${
-                        !item.selectable ? 'opacity-70 bg-slate-50 dark:bg-[#252e3c]' : 'hover:bg-slate-50 dark:hover:bg-[#3a465c]/60'
+                      className={`p-2.5 flex items-center justify-between gap-2 transition-colors ${
+                        !item.selectable ? 'opacity-70 bg-[var(--color-surface-inset)]' : 'hover:bg-[var(--color-surface-hover)]'
                       }`}
                     >
                       <div className="min-w-0">
@@ -739,7 +748,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
           {/* Non-SN / TANPA_ID Alternative Selector */}
           {quantityProducts.length > 0 && (
-            <div className="p-3 rounded-[1rem] border border-slate-200 bg-white ui-surface-modal-sub space-y-2.5">
+            <div className="p-3 rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] ui-surface-modal-sub space-y-2.5">
               <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                 <Package className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                 <span>Tambah Item Tanpa SN (Mode Stok Jumlah)</span>
@@ -812,7 +821,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
           {/* Cable Roll-Meter Selector (Roll Utuh vs Meter FIFO) */}
           {cableProducts.length > 0 && (
-            <div className="p-3 rounded-[1rem] border border-slate-200 bg-white ui-surface-modal-sub space-y-2.5">
+            <div className="p-3 rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] ui-surface-modal-sub space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                   <Ruler className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -851,7 +860,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                   <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Cara Pengeluaran</label>
                   <SlidingTabsTrack
                     ariaLabel="Cara pengeluaran kabel"
-                    className="grid grid-cols-2 gap-1 p-0.5 rounded-full bg-slate-100 dark:bg-[#252e3c] border border-slate-200 dark:border-slate-600/60"
+                    className="grid grid-cols-2 gap-1 p-0.5 rounded-full bg-[var(--color-surface-inset)] border border-[var(--color-border-subtle)]"
                   >
                     <SlidingTab
                       active={cableOutMode === 'meter_fifo'}
@@ -945,7 +954,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
           )}
 
           {/* Keranjang Keluar */}
-          <div className="p-3 rounded-[1rem] border border-slate-200 bg-slate-50/70 ui-surface-modal-sub space-y-2">
+          <div className="p-3 rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] ui-surface-modal-sub space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 tabular-nums">
                 <ShoppingCart className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -969,7 +978,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 Belum ada item di Keranjang Keluar. Pilih item dari pencarian di atas.
               </div>
             ) : (
-              <div className="divide-y divide-slate-200 dark:divide-slate-600/50 border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem] bg-white dark:bg-[#2a3445]">
+              <div className="divide-y divide-[var(--color-border-subtle)] border border-[var(--color-border-default)] rounded-[var(--radius-inner)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)]">
                 {cart.map((entry) => (
                   <div key={entry.key} className="p-2.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
@@ -1054,28 +1063,29 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             />
           </div>
 
-          <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100 dark:border-slate-600/50">
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              onClick={handleClose}
-            >
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="md"
-              loading={submitting}
-              disabled={cart.length === 0}
-              leftIcon={<FileCheck className="w-4 h-4" />}
-            >
-              {submitting ? 'Memproses...' : `Catat Keluar (${cart.length} item)`}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </ModalBody>
+
+        <ModalFooter className="gap-2.5">
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            onClick={handleClose}
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            size="md"
+            loading={submitting}
+            disabled={cart.length === 0}
+            leftIcon={<FileCheck className="w-4 h-4" />}
+          >
+            {submitting ? 'Memproses...' : `Catat Keluar (${cart.length} item)`}
+          </Button>
+        </ModalFooter>
+      </form>
+    </Modal>
   );
 };

@@ -4,6 +4,15 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage4c] - Migrasi 7 Modal Stok & Katalog ke Komponen `Modal` Bersama - 2026-12-08
+- **Migrasi 7 Modal Tahap 4C ke `components/common/Modal.tsx`**:
+  - **Stok & Box**: `stock/StockInputModal.tsx` (`size="lg"`), `StockInOutModal.tsx` (`size="lg"`, `!max-w-3xl`, mempertahankan header Slate gelap & `SlidingTabs`), `stock/BoxContentModal.tsx` (`size="lg"`, `layer="base"` di bawah `ConfirmDeleteModal` `layer="nested"`), dan `stock/BoxManagerModal.tsx` (`size="md"`, `!max-w-lg`, sekaligus pembersihan `err: any` → `err: unknown`).
+  - **Katalog & Roll Kabel**: `catalog/CableRollsModal.tsx` (`size="xl"`, `!max-w-5xl`, mempertahankan alur koreksi multi-roll `adjust-batch` + konfirmasi `"approve"` dan pembulatan sentimeter), `catalog/CatalogImportModal.tsx` (`size="xl"`, `!max-w-5xl`, mempertahankan pratinjau validasi & impor atomik), serta modal **Buat Produk Baru** pada `catalog/CatalogV2Manager.tsx` (`isAddProductOpen`, `size="md"`, mempertahankan ref `newProdPolaRef` dan validasi pola ID).
+  - **Pelapisan Toast & Token Tema**: Memperbarui `ToastContainer.tsx` dari `z-50` menjadi `z-[70]` agar notifikasi toast selalu berada di atas modal `layer="base"` (`z-50`) maupun `layer="nested"` (`z-[60]` / `ConfirmDeleteModal` / `ModalSkeleton`). Seluruh 7 modal tetap mengunci `closeOnBackdrop={false}` dan `closeOnEsc={false}`, mempertahankan fokus & ref scan/SN, serta mengganti sisa `dark:bg-[#...]` dan border putih dengan token desain `--color-surface-inset` / `--color-border-subtle` / `--radius-inner`.
+- **Ditunda ke Tahap 4C-2 & Tetap Individual**:
+  - 5 modal lain di `catalog/CatalogV2Manager.tsx` (`editingProductTarget`, `isAddJenisOpen`, `editingJenis`, `movingProductTarget`, `categoryDeleteChoice`) ditunda ke **Tahap 4C-2** (batas maksimal 7 modal per tahap).
+  - Panel/drawer inline di dalam `ProductStockDetailScreen.tsx` (`editingItem`, `moveTarget`, `deleteSjTarget`), `BoxContentModal.tsx` (`movingTarget`, `deletingStokTarget`, `editingConditionItem`), dan `CableRollsModal.tsx` (`selectedDetailRoll`) tetap individual karena berbentuk sub-panel inline, bukan dialog tengah `fixed`.
+
 ## 🛠️ [v1.4.1-ui-stage4b] - Migrasi 8 Modal Sederhana & Bertumpuk ke Komponen `Modal` Bersama - 2026-12-08
 - **Migrasi 8 Modal Tahap 4B ke `components/common/Modal.tsx`**:
   - **Lapisan Bertumpuk (`layer="nested"`, `z-[60]`)**: `common/ConfirmDeleteModal.tsx` (`size="sm"`, mempertahankan konfirmasi ketik `"delete"`, alur re-autentikasi, dan `autoFocus`), `users/UserManagementTab.tsx` (`size="lg"`, modal *Atur Fitur Akun* dengan guard `isSavingFeatures`, `ModalHeader`/`ModalBody`/`ModalFooter`), serta `whatsapp/WaThresholdsTab.tsx` (`size="sm"`, modal *Atur Ambang Khusus* di atas `WhatsAppConfigModal`).

@@ -188,16 +188,15 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 
 | Modal | Animasi masuk |
 |---|---|
-| Catat Barang Masuk (`StockInputModal`) | Tanpa animasi masuk; spinner saat memuat data (TW) |
-| Catat Barang Keluar (`StockInOutModal`) | Tanpa animasi masuk (-) |
-| Isi Box (`BoxContentModal`), Kelola Box (`BoxManagerModal`) | Panel tanpa animasi; form inline di Kelola Box fade (TW) |
-| Roll Kabel, Impor Katalog, Pola SN | Tanpa animasi masuk; spinner pada aksi (TW) |
-| Konfirmasi Hapus | Tanpa animasi masuk; spinner saat proses (TW) |
+| Catat Barang Masuk (`StockInputModal`), Catat Barang Keluar (`StockInOutModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW `animate-in fade-in zoom-in-95`); spinner saat memuat data (TW) |
+| Isi Box (`BoxContentModal`), Kelola Box (`BoxManagerModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); form inline di Kelola Box fade (TW) |
+| Roll Kabel (`CableRollsModal`), Impor Katalog (`CatalogImportModal`), Buat Produk Baru (`CatalogV2Manager`), Pola SN | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner pada aksi (TW) |
+| Konfirmasi Hapus (`ConfirmDeleteModal`, `layer="nested"`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner saat proses (TW) |
 | Unduh, Go-Live, Cetak Dokumen, Cetak Laporan, WhatsApp, Detail Transaksi, Edit Pengguna | Panel fade + membesar dari 95% (TW) |
-| Mobile Access | Panel fade + membesar dari 95%, 150 ms (TW) |
-| Pemulihan Data, Cetak Label Massal, Laporan Keamanan | Latar fade 200 ms (TW) |
-| Pengalih Peran (`UserRoleSwitcher`) | Dropdown fade + membesar dari 95% (TW) |
-| Modal dan sheet yang dimuat lazy (`StockInputModal`, `StockInOutModal`, `MobileInputScanSheet`, `UserRoleSwitcher`, dll.) | Selama chunk diunduh pertama kali tampil `ModalSkeleton` (shimmer, CSS) |
+| Mobile Access | Panel fade + membesar dari 95%, 150–200 ms (TW) |
+| Pemulihan Data, Cetak Label Massal, Laporan Keamanan | Latar fade / panel fade + zoom-in 200 ms (TW) |
+| Pengalih Peran (`UserRoleSwitcher`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW) |
+| Modal dan sheet yang dimuat lazy (`StockInputModal`, `StockInOutModal`, `MobileInputScanSheet`, `UserRoleSwitcher`, dll.) | Selama chunk diunduh pertama kali tampil `ModalSkeleton` (`z-[60]`, shimmer CSS) |
 
 ---
 
