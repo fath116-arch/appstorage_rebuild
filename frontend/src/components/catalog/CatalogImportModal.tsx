@@ -10,13 +10,13 @@ import {
   Upload,
   Link2,
   CheckCircle2,
-  AlertTriangle,
   ArrowRight,
   Layers,
   Info
 } from 'lucide-react';
 import { catalogApi } from '../../services/catalogApi';
 import { useInventory } from '../../context/InventoryContext';
+import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
 import { Input } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
@@ -379,10 +379,9 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
           </div>
 
           {errorMsg && (
-            <div className="p-3.5 rounded-[0.75rem] bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-700/50 text-rose-700 dark:text-rose-300 flex items-start gap-2 font-medium">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
+            <AlertBanner variant="danger" className="font-medium">
+              {errorMsg}
+            </AlertBanner>
           )}
 
           {/* Step 3: Pratinjau Hasil Validasi */}

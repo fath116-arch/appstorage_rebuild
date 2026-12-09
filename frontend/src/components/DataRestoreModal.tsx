@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 
 import { getAuthHeaders } from '../services/httpClient';
+import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
@@ -90,17 +91,14 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
   const bodySections = (
     <>
       {!isAuthorized ? (
-        <div className="p-5 rounded-[var(--radius-inner)] bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-300 space-y-3 text-center flex flex-col items-center">
-          <div className="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400">
-            <ShieldAlert className="w-6 h-6" />
-          </div>
-          <div>
-            <h3 className="font-bold text-base">Hak Akses Terbatas</h3>
-            <p className="text-xs mt-1 text-amber-700 dark:text-amber-400/90 leading-relaxed">
-              Operasi pencadangan dan pemulihan data hanya dapat diakses oleh peran <strong>Developer</strong> atau <strong>Admin</strong> yang berwenang.
-            </p>
-          </div>
-        </div>
+        <AlertBanner
+          variant="warning"
+          icon={<ShieldAlert className="w-5 h-5" />}
+          title={<span className="text-sm sm:text-base">Hak Akses Terbatas</span>}
+          className="p-5"
+        >
+          Operasi pencadangan dan pemulihan data hanya dapat diakses oleh peran <strong>Developer</strong> atau <strong>Admin</strong> yang berwenang.
+        </AlertBanner>
       ) : (
         <>
           {/* Option 1: Download Server Backup */}
@@ -130,15 +128,15 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
           </div>
 
           {/* Option 2: Isolated Data Notice */}
-          <div className="p-3.5 rounded-[var(--radius-inner)] border border-blue-200 dark:border-blue-700/50 bg-blue-50/50 dark:bg-blue-950/30 text-xs text-blue-900 dark:text-blue-300 space-y-2">
-            <div className="flex items-center gap-2 font-bold">
-              <Server className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              <span>Aturan Pemulihan Server &amp; Hashing PBKDF2</span>
-            </div>
-            <p className="leading-relaxed">
-              File cadangan ini sesuai dengan prinsip invarian sistem: data inventaris (barang, transaksi, kategori) dan akun pengguna disimpan dalam 2 file yang sepenuhnya terpisah.
-            </p>
-          </div>
+          <AlertBanner
+            variant="info"
+            role="none"
+            icon={<Server className="w-4 h-4" />}
+            title={<>Aturan Pemulihan Server &amp; Hashing PBKDF2</>}
+            className="p-3.5"
+          >
+            File cadangan ini sesuai dengan prinsip invarian sistem: data inventaris (barang, transaksi, kategori) dan akun pengguna disimpan dalam 2 file yang sepenuhnya terpisah.
+          </AlertBanner>
         </>
       )}
     </>

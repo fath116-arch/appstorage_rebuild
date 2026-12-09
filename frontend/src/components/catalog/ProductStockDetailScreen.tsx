@@ -20,7 +20,6 @@ import {
   Search,
   Trash2,
   Unlock,
-  AlertTriangle,
   ArrowUpRight
 } from 'lucide-react';
 import { catalogApi, Produk } from '../../services/catalogApi';
@@ -35,7 +34,9 @@ import { useInventory } from '../../context/InventoryContext';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
+import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 
 interface ProductStockDetailScreenProps {
@@ -855,20 +856,21 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
 
           {/* Error State */}
           {loadError && (
-            <div className="p-4 rounded-[1rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>{loadError}</span>
-              </div>
-              <Button
-                variant="danger-soft"
-                size="xs"
-                onClick={loadItems}
-                className="!px-3 !py-1"
-              >
-                Coba Lagi
-              </Button>
-            </div>
+            <AlertBanner
+              variant="danger"
+              action={
+                <Button
+                  variant="danger-soft"
+                  size="xs"
+                  onClick={loadItems}
+                  className="!px-3 !py-1"
+                >
+                  Coba Lagi
+                </Button>
+              }
+            >
+              {loadError}
+            </AlertBanner>
           )}
 
           {/* Loading State */}
@@ -880,11 +882,15 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           ) : liveProduk.mode_stok === 'jumlah' ? (
             /* Bulk Mode Table */
             stokJumlah.length === 0 ? (
-              <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-600/50 rounded-[1rem]">
-                {activeTab === 'rusak'
-                  ? 'Mode stok jumlah tidak melacak item rusak satuan. Cek tab Baru / Normal atau Jumlah Total.'
-                  : 'Belum ada stok jumlah tersimpan di Storage Box untuk produk ini.'}
-              </div>
+              <EmptyState
+                size="lg"
+                className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)]"
+                description={
+                  activeTab === 'rusak'
+                    ? 'Mode stok jumlah tidak melacak item rusak satuan. Cek tab Baru / Normal atau Jumlah Total.'
+                    : 'Belum ada stok jumlah tersimpan di Storage Box untuk produk ini.'
+                }
+              />
             ) : (
               <div className="border border-slate-200 dark:border-slate-600/50 rounded-[1rem] overflow-hidden">
                 <table className="w-full text-left text-xs">
@@ -981,13 +987,17 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               </div>
             )
           ) : items.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-600/50 rounded-[1rem]">
-              {activeTab === 'rusak'
-                ? 'Tidak ada item berkondisi Rusak pada produk ini.'
-                : activeTab === 'normal'
-                ? 'Tidak ada item berkondisi Baru atau Baik yang tersedia.'
-                : 'Belum ada item fisik tersimpan untuk produk ini.'}
-            </div>
+            <EmptyState
+              size="lg"
+              className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)]"
+              description={
+                activeTab === 'rusak'
+                  ? 'Tidak ada item berkondisi Rusak pada produk ini.'
+                  : activeTab === 'normal'
+                  ? 'Tidak ada item berkondisi Baru atau Baik yang tersedia.'
+                  : 'Belum ada item fisik tersimpan untuk produk ini.'
+              }
+            />
           ) : (
             /* Per-ID & Roll-Meter Table */
             <div className="space-y-3">

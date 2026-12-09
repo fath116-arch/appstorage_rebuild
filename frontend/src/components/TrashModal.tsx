@@ -10,6 +10,7 @@ import { Trash2, Search, AlertTriangle, PackageOpen, Clock } from 'lucide-react'
 import { formatWibDateTime } from '../utils/timezone';
 import { isAdminOrDev } from '../utils/permissions';
 import { Button } from './common/Button';
+import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
@@ -122,17 +123,17 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
 
       <ModalBody className="p-4 space-y-2">
         {filtered.length === 0 ? (
-          <div className="py-16 text-center">
-            <PackageOpen className="w-12 h-12 text-slate-500 dark:text-slate-400 mx-auto mb-3" />
-            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-              {trashItems.length === 0 ? 'Kotak Sampah Kosong' : 'Tidak Ada Hasil yang Cocok'}
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-              {trashItems.length === 0
+          <EmptyState
+            size="lg"
+            className="py-16"
+            icon={<PackageOpen className="w-12 h-12" />}
+            title={trashItems.length === 0 ? 'Kotak Sampah Kosong' : 'Tidak Ada Hasil yang Cocok'}
+            description={
+              trashItems.length === 0
                 ? 'Tidak ada data nonaktif dalam antrean retensi 14 hari.'
-                : 'Ubah kata kunci pencarian untuk melihat entri lain.'}
-            </p>
-          </div>
+                : 'Ubah kata kunci pencarian untuk melihat entri lain.'
+            }
+          />
         ) : (
           <div className="divide-y divide-slate-200 dark:divide-slate-600/40 border border-slate-200 dark:border-slate-600/50 rounded-[var(--radius-inner)] overflow-hidden">
             {filtered.map(({ entry, label }) => (

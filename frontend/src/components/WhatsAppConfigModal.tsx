@@ -26,6 +26,7 @@ import { WaConfigTab } from './whatsapp/WaConfigTab';
 import { WaThresholdsTab } from './whatsapp/WaThresholdsTab';
 import { WaLogsTab } from './whatsapp/WaLogsTab';
 import { Settings, History, ListFilter, BellRing, Lock } from 'lucide-react';
+import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
@@ -268,19 +269,23 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
       {/* Role Banners */}
       {!canEdit ? (
-        <div className="px-5 py-2.5 bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-700/50 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2 shrink-0">
-          <Lock className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <span>
-            Peran Anda saat ini (<strong className="font-semibold">{getRoleDisplayLabel(user?.role)}</strong>) hanya diizinkan untuk melihat riwayat log WhatsApp (Read-Only). Pengaturan dikelola oleh Admin &amp; Developer.
-          </span>
-        </div>
+        <AlertBanner
+          variant="warning"
+          role="none"
+          icon={<Lock className="w-4 h-4" />}
+          className="rounded-none border-x-0 border-t-0 px-5 py-2.5 shrink-0"
+        >
+          Peran Anda saat ini (<strong className="font-semibold">{getRoleDisplayLabel(user?.role)}</strong>) hanya dapat melihat riwayat log WhatsApp (baca saja). Pengaturan dikelola oleh Admin &amp; Developer.
+        </AlertBanner>
       ) : !canManageCredentials ? (
-        <div className="px-5 py-2 bg-blue-50 dark:bg-blue-950/50 border-b border-blue-200 dark:border-blue-700/50 text-blue-800 dark:text-blue-300 text-[11px] flex items-center gap-2 shrink-0">
-          <Lock className="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
-          <span>
-            Anda dapat mengatur 4 slot penerima WhatsApp, jam aktif, ambang stok, &amp; daftar pantauan. Pengaturan Gateway &amp; Token API WA dikelola khusus oleh peran <strong>Developer</strong>.
-          </span>
-        </div>
+        <AlertBanner
+          variant="info"
+          role="none"
+          icon={<Lock className="w-3.5 h-3.5" />}
+          className="rounded-none border-x-0 border-t-0 px-5 py-2 text-[11px] shrink-0"
+        >
+          Anda dapat mengatur 4 slot penerima WhatsApp, jam aktif, ambang stok, &amp; daftar pantauan. Pengaturan Gateway &amp; Token API WA dikelola khusus oleh peran <strong>Developer</strong>.
+        </AlertBanner>
       ) : null}
 
       {/* Tab Navigation */}

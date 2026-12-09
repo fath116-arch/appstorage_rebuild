@@ -37,6 +37,7 @@ import {
   StatusPill
 } from './common/CardKit';
 import { Button, IconButton } from './common/Button';
+import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 import { shakeFormInvalidFields, triggerFieldShake } from '../utils/formValidation';
@@ -780,9 +781,11 @@ export const ChecklistView: React.FC = () => {
                   Isi Alat dalam Tas ({bagDraftItems.length} jenis):
                 </div>
                 {bagDraftItems.length === 0 ? (
-                  <div className="p-3 rounded-[0.75rem] border border-dashed border-slate-300 dark:border-slate-600/50 text-slate-500 dark:text-slate-400 text-center">
-                    Belum ada alat ditambahkan ke tas ini.
-                  </div>
+                  <EmptyState
+                    size="sm"
+                    className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)] py-3"
+                    description="Belum ada alat ditambahkan ke tas ini."
+                  />
                 ) : (
                   <div className="divide-y divide-slate-100 dark:divide-slate-600/40 border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] bg-white dark:bg-[#2c3648]">
                     {bagDraftItems.map((it, idx) => (
@@ -833,15 +836,13 @@ export const ChecklistView: React.FC = () => {
           )}
 
           {bags.length === 0 && !bagFormOpen ? (
-            <div className="ui-inset p-10 text-center !border-dashed space-y-2">
-              <Briefcase className="w-8 h-8 text-slate-500 dark:text-slate-400 mx-auto" />
-              <p className="font-bold text-slate-700 dark:text-slate-200">
-                Belum ada Tas Kerja Lapangan yang dibuat
-              </p>
-              <p className="text-slate-500 dark:text-slate-400">
-                Klik &ldquo;Buat Tas Baru&rdquo; untuk mengelompokkan daftar alat kerja per tas.
-              </p>
-            </div>
+            <EmptyState
+              size="md"
+              className="ui-inset !border-dashed p-10"
+              icon={<Briefcase className="w-8 h-8" />}
+              title="Belum ada Tas Kerja Lapangan yang dibuat"
+              description={<>Klik &ldquo;Buat Tas Baru&rdquo; untuk mengelompokkan daftar alat kerja per tas.</>}
+            />
           ) : (
             <div className="space-y-3">
               {bags.map(bag => (
@@ -964,13 +965,13 @@ export const ChecklistView: React.FC = () => {
           />
 
           {historyLogs.length === 0 ? (
-            <div className="ui-inset p-8 text-center !border-dashed space-y-1">
-              <Briefcase className="w-8 h-8 text-slate-500 dark:text-slate-400 mx-auto mb-2" />
-              <p className="font-semibold text-slate-700 dark:text-slate-200">Belum ada riwayat pengecekan tas</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Catat pemeriksaan dari tab Bag Inspection agar jejak kesiapan tiap tas kerja tersimpan di sini.
-              </p>
-            </div>
+            <EmptyState
+              size="md"
+              className="ui-inset !border-dashed"
+              icon={<Briefcase className="w-8 h-8" />}
+              title="Belum ada riwayat pengecekan tas"
+              description="Catat pemeriksaan dari tab Bag Inspection agar jejak kesiapan tiap tas kerja tersimpan di sini."
+            />
           ) : (
             <div className="space-y-3">
               {historyLogs.map(log => (

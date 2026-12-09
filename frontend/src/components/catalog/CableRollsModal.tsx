@@ -6,7 +6,9 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
+import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 import { Modal, ModalBody, ModalHeader } from '../common/Modal';
 import {
@@ -17,7 +19,6 @@ import {
   SlidersHorizontal,
   CheckSquare,
   Square,
-  AlertTriangle,
   CheckCircle2,
   ArrowRight
 } from 'lucide-react';
@@ -445,10 +446,9 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
 
       <ModalBody className="space-y-4">
           {loadError && (
-            <div className="p-3 rounded-[0.75rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{loadError}</span>
-            </div>
+            <AlertBanner variant="danger">
+              {loadError}
+            </AlertBanner>
           )}
 
           {loading ? (
@@ -460,10 +460,12 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
               {/* Roll Table */}
               <div className={selectedDetailRoll ? 'lg:col-span-7' : 'lg:col-span-12'}>
                 {filteredRolls.length === 0 ? (
-                  <div className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)] p-8 text-center text-xs text-slate-500 dark:text-slate-400 space-y-1">
-                    <p className="font-semibold text-slate-700 dark:text-slate-200">Belum ada roll kabel pada status ini.</p>
-                    <p>Ubah filter status atau catat barang masuk untuk menambahkan roll baru.</p>
-                  </div>
+                  <EmptyState
+                    size="md"
+                    className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)]"
+                    title="Belum ada roll kabel pada status ini."
+                    description="Ubah filter status atau catat barang masuk untuk menambahkan roll baru."
+                  />
                 ) : (
                   <div className="border border-[var(--color-border-default)] rounded-[var(--radius-inner)] overflow-hidden">
                     <table className="w-full text-left border-collapse text-xs">
@@ -589,20 +591,24 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                 )}
 
                 {canManage && checkedRollIds.length > 0 && (
-                  <div className="mt-3 p-3 rounded-[0.75rem] bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800 flex items-center justify-between gap-3">
-                    <span className="text-xs font-medium text-cyan-900 dark:text-cyan-200">
-                      {checkedRollIds.length} roll dipilih untuk penyesuaian simultan.
-                    </span>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      onClick={() => setActiveTab('adjust')}
-                      rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                    >
-                      Sesuaikan {checkedRollIds.length} Roll
-                    </Button>
-                  </div>
+                  <AlertBanner
+                    variant="info"
+                    icon={false}
+                    className="mt-3"
+                    action={
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => setActiveTab('adjust')}
+                        rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                      >
+                        Sesuaikan {checkedRollIds.length} Roll
+                      </Button>
+                    }
+                  >
+                    <span className="font-medium">{checkedRollIds.length} roll dipilih untuk penyesuaian simultan.</span>
+                  </AlertBanner>
                 )}
               </div>
 
@@ -632,9 +638,11 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                     {historyLoading ? (
                       <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">Memuat riwayat...</p>
                     ) : rollHistory.length === 0 ? (
-                      <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
-                        Belum ada pemakaian atau koreksi tercatat pada roll ini.
-                      </p>
+                      <EmptyState
+                        size="sm"
+                        className="py-6"
+                        description="Belum ada pemakaian atau koreksi tercatat pada roll ini."
+                      />
                     ) : (
                       rollHistory.map((h) => {
                         const isCancelled = h.tx_status === 'DIBATALKAN';
@@ -834,9 +842,9 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                       </div>
 
                       {adjustError && (
-                        <div className="p-2.5 rounded-[0.75rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+                        <AlertBanner variant="danger" icon={false} className="p-2.5">
                           {adjustError}
-                        </div>
+                        </AlertBanner>
                       )}
 
                       <div className="flex justify-end gap-2 pt-2">

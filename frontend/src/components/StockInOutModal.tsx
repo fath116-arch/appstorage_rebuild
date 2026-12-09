@@ -6,13 +6,14 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
+import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
+import { EmptyState } from './common/EmptyState';
 import { Input, Select, Textarea } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
 import {
   X,
   ArrowUpRight,
-  AlertCircle,
   FileCheck,
   Camera,
   QrCode,
@@ -649,25 +650,21 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             </div>
 
             {scanFeedback && (
-              <div
-                className={`p-2.5 rounded-[0.25rem] border text-xs flex items-center justify-between gap-2 ${
+              <AlertBanner
+                variant={
                   scanFeedback.type === 'success'
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                    ? 'success'
                     : scanFeedback.type === 'error'
-                    ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300'
-                    : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
-                }`}
+                    ? 'danger'
+                    : 'warning'
+                }
+                icon={false}
+                onDismiss={() => setScanFeedback(null)}
+                dismissAriaLabel="Tutup notifikasi scan"
+                className="p-2.5 items-center"
               >
-                <span>{scanFeedback.message}</span>
-                <IconButton
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => setScanFeedback(null)}
-                  aria-label="Tutup notifikasi scan"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </IconButton>
-              </div>
+                {scanFeedback.message}
+              </AlertBanner>
             )}
 
             {/* Search results table */}
@@ -675,11 +672,14 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               {searching ? (
                 <div className="p-4 text-center text-slate-500 dark:text-slate-400">Mencari item di katalog...</div>
               ) : searchResults.length === 0 ? (
-                <div className="p-4 text-center text-slate-500 dark:text-slate-400">
-                  {searchQuery.trim()
-                    ? `Tidak ada item cocok untuk "${searchQuery}".`
-                    : 'Ketik kata kunci atau pilih dari daftar item ber-ID.'}
-                </div>
+                <EmptyState
+                  size="sm"
+                  description={
+                    searchQuery.trim()
+                      ? `Tidak ada item cocok untuk "${searchQuery}".`
+                      : 'Ketik kata kunci atau pilih dari daftar item ber-ID.'
+                  }
+                />
               ) : (
                 searchResults.map((item) => {
                   const statusLabel =
@@ -941,12 +941,9 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                   {cableOutMode === 'meter_fifo' &&
                     (parseFloat(cableMeters) || 0) >
                       (selectedCableProduct.cable_summary?.total_meter ?? Number(selectedCableProduct.total_stok || 0)) && (
-                      <div className="px-3.5 py-2.5 rounded-[0.25rem] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                        <span>
-                          Panjang melebihi sisa stok saat ini. Transaksi tetap dicatat sebagai stok minus dan memicu peringatan koreksi untuk admin.
-                        </span>
-                      </div>
+                      <AlertBanner variant="warning" className="px-3.5 py-2.5">
+                        Panjang melebihi sisa stok saat ini. Transaksi tetap dicatat sebagai stok minus dan memicu peringatan koreksi untuk admin.
+                      </AlertBanner>
                     )}
                 </div>
               )}
@@ -974,9 +971,11 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             </div>
 
             {cart.length === 0 ? (
-              <div className="py-3 text-center text-slate-500 dark:text-slate-400 text-[11px]">
-                Belum ada item di Keranjang Keluar. Pilih item dari pencarian di atas.
-              </div>
+              <EmptyState
+                size="sm"
+                className="py-3"
+                description="Belum ada item di Keranjang Keluar. Pilih item dari pencarian di atas."
+              />
             ) : (
               <div className="divide-y divide-[var(--color-border-subtle)] border border-[var(--color-border-default)] rounded-[var(--radius-inner)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)]">
                 {cart.map((entry) => (

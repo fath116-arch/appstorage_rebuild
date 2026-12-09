@@ -23,7 +23,9 @@ import { useInventory } from '../../context/InventoryContext';
 import { isFeatureEnabled } from '../../utils/permissions';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
+import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 import { Modal, ModalBody, ModalHeader } from '../common/Modal';
 
@@ -348,22 +350,27 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
             <span>Membaca isi box &amp; memetakan data barang...</span>
           </div>
         ) : loadError ? (
-          <div className="p-8 text-center space-y-3 text-xs">
-            <p className="text-rose-600 dark:text-rose-400 font-semibold">{loadError}</p>
-            <Button
-              type="button"
-              variant="emerald"
-              size="md"
-              onClick={loadContents}
-              leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-            >
-              Muat Ulang Isi Box
-            </Button>
-          </div>
+          <AlertBanner
+            variant="danger"
+            action={
+              <Button
+                type="button"
+                variant="emerald"
+                size="sm"
+                onClick={loadContents}
+                leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+              >
+                Muat Ulang Isi Box
+              </Button>
+            }
+          >
+            {loadError}
+          </AlertBanner>
         ) : !data ? (
-          <div className="p-6 text-center text-slate-500 dark:text-slate-400">
-            Box tidak ditemukan atau kosong.
-          </div>
+          <EmptyState
+            size="md"
+            description="Box tidak ditemukan atau kosong."
+          />
         ) : (
           <div className="space-y-4 text-xs">
             {/* Summary Counters */}
@@ -539,9 +546,11 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
             {/* List Grouped Contents by Produk */}
             {Object.keys(data.contents).length === 0 ? (
-              <div className="p-8 text-center border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)] text-slate-500 dark:text-slate-400">
-                Box ini saat ini masih kosong.
-              </div>
+              <EmptyState
+                size="md"
+                description="Box ini saat ini masih kosong."
+                className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)]"
+              />
             ) : (
               <div className="space-y-3">
                 {Object.entries(data.contents).map(([produkNama, contentObj]) => {

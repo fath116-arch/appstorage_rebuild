@@ -40,6 +40,7 @@ import {
 } from '../utils/permissions';
 import { getErrorMessage } from '../utils/errorUtils';
 import { Button, IconButton } from './common/Button';
+import { EmptyState } from './common/EmptyState';
 
 interface NavbarProps {
   onOpenUserModal: () => void;
@@ -380,9 +381,11 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {totalQuickMatches === 0 ? (
-        <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
-          Tidak ada data yang cocok di Katalog, Box, Log Aktivitas, atau Laporan. Ubah kata kunci pencarian Anda.
-        </div>
+        <EmptyState
+          size="md"
+          className="p-6"
+          description="Tidak ada data yang cocok di Katalog, Box, Log Aktivitas, atau Laporan. Ubah kata kunci pencarian Anda."
+        />
       ) : (
         <div className="divide-y divide-slate-100 dark:divide-slate-600/40 text-xs">
           {quickResults.products.length > 0 && (

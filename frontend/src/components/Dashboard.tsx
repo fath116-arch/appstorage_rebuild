@@ -29,6 +29,7 @@ import {
   PageHeroCard
 } from './common/CardKit';
 import { Button } from './common/Button';
+import { EmptyState } from './common/EmptyState';
 
 interface DashboardProps {
   onOpenStockIn: () => void;
@@ -534,9 +535,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
               <div className="space-y-2 mt-3">
                 {rangeTransactions.filter(t => t.type === 'OUT').length === 0 ? (
-                  <div className="ui-inset p-6 text-center text-xs text-slate-500 dark:text-slate-400 !border-dashed !border-slate-200 dark:!border-slate-600/40">
-                    Belum ada aktivitas barang keluar dalam {timeRangeDays} hari terakhir.
-                  </div>
+                  <EmptyState
+                    size="sm"
+                    className="ui-inset !border-dashed !border-slate-200 dark:!border-slate-600/40 p-6"
+                    description={`Belum ada aktivitas barang keluar dalam ${timeRangeDays} hari terakhir.`}
+                  />
                 ) : (
                   rangeTransactions
                     .filter(t => t.type === 'OUT')

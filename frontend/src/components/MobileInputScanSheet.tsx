@@ -12,13 +12,13 @@ import {
   QrCode,
   Upload,
   X,
-  AlertCircle,
   Search
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { isFeatureEnabled } from '../utils/permissions';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
+import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
 
 interface MobileInputScanSheetProps {
@@ -285,10 +285,9 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 </div>
 
                 {scanError && (
-                  <div className="p-2.5 rounded-[0.25rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] text-rose-700 dark:text-rose-300 flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{scanError}</span>
-                  </div>
+                  <AlertBanner variant="danger" className="p-2.5 text-[11px]">
+                    {scanError}
+                  </AlertBanner>
                 )}
 
                 <div className={isCameraActive ? 'block' : 'hidden'}>

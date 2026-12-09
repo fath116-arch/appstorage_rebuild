@@ -29,6 +29,7 @@ import {
   PageHeroCard
 } from './common/CardKit';
 import { Button, IconButton } from './common/Button';
+import { EmptyState } from './common/EmptyState';
 import type { CanonicalTransactionView } from '../services/activityApi';
 
 interface ReportsAndActivityViewProps {
@@ -77,14 +78,12 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
 
   if (!canViewReports && !canViewActivity) {
     return (
-      <div className="glass p-8 text-center">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white font-display">
-          Akses Laporan &amp; Aktivitas Terbatas
-        </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Akun Anda belum memiliki izin melihat Laporan maupun Log Aktivitas Barang.
-        </p>
-      </div>
+      <EmptyState
+        size="md"
+        className="glass"
+        title={<h2 className="text-base font-bold text-slate-900 dark:text-white font-display">Akses Laporan &amp; Aktivitas Terbatas</h2>}
+        description="Akun Anda belum memiliki izin melihat Laporan maupun Log Aktivitas Barang."
+      />
     );
   }
 

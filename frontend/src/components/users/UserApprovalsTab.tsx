@@ -10,6 +10,7 @@ import { UserProfile } from '../../services/api';
 import { getRoleDisplayLabel, normalizeRole } from '../../utils/permissions';
 import { formatWibDateTime } from '../../utils/timezone';
 import { Button } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 
 interface UserApprovalsTabProps {
   pendingUsers: UserProfile[];
@@ -52,15 +53,13 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
 
       <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] overflow-hidden bg-white dark:bg-[var(--color-surface-inset)]">
         {pendingUsers.length === 0 ? (
-          <div className="py-10 px-4 text-center space-y-2">
-            <Clock className="w-7 h-7 text-slate-400 dark:text-slate-500 mx-auto" />
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-              Tidak ada akun yang menunggu persetujuan
-            </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-              Semua permintaan pendaftaran akun telah diproses. Gunakan tab Create User bila Anda ingin membuat akun baru secara langsung.
-            </p>
-          </div>
+          <EmptyState
+            size="md"
+            className="py-10 px-4"
+            icon={<Clock className="w-7 h-7" />}
+            title="Tidak ada akun yang menunggu persetujuan"
+            description="Semua permintaan pendaftaran akun telah diproses. Gunakan tab Create User bila Anda ingin membuat akun baru secara langsung."
+          />
         ) : (
           pendingUsers.map((u) => {
             const normRole = normalizeRole(u.role);

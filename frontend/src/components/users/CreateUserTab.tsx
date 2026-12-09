@@ -3,11 +3,11 @@
  */
 
 import React, { useState } from 'react';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { getRoleDisplayLabel } from '../../utils/permissions';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
+import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
 import { Input, Select } from '../common/FormControls';
 
@@ -85,14 +85,9 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
       </div>
 
       {formMsg && (
-        <div className={`p-3 rounded-[0.75rem] text-xs flex items-center gap-2 ${
-          formMsg.type === 'error'
-            ? 'bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400'
-            : 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-        }`}>
-          {formMsg.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
-          <span>{formMsg.text}</span>
-        </div>
+        <AlertBanner variant={formMsg.type === 'error' ? 'danger' : 'success'}>
+          {formMsg.text}
+        </AlertBanner>
       )}
 
       <div className="space-y-1.5">

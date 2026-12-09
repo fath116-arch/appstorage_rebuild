@@ -7,6 +7,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { X, Printer, CheckSquare, Square, Sliders, QrCode, Grid } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { Button, IconButton } from './common/Button';
+import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
 
@@ -490,10 +491,12 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
         {/* Print Preview Area */}
         <div className="batch-label-preview-container lg:col-span-8 p-4 bg-slate-100 dark:bg-[var(--color-bg-page)] flex flex-col items-center justify-start overflow-auto min-h-[420px] sm:min-h-[500px]">
           {pages.length === 0 ? (
-            <div className="my-auto text-center space-y-3 p-8 text-slate-500 dark:text-slate-300">
-              <Grid className="w-12 h-12 mx-auto text-slate-400" />
-              <p className="text-sm font-medium">Pilih minimal 1 katalog di panel sebelah kiri untuk melihat pratinjau cetak.</p>
-            </div>
+            <EmptyState
+              size="md"
+              className="my-auto p-8"
+              icon={<Grid className="w-12 h-12" />}
+              description={<span className="text-sm font-medium">Pilih minimal 1 katalog di panel sebelah kiri untuk melihat pratinjau cetak.</span>}
+            />
           ) : (
               <div className="print-area space-y-6 print:space-y-0 w-full flex flex-col items-center">
                 {pages.map((slList, pageIdx) => {

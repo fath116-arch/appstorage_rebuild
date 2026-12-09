@@ -6,8 +6,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   Database,
-  CheckCircle2,
-  AlertTriangle,
   Save,
   Terminal
 } from 'lucide-react';
@@ -18,6 +16,7 @@ import {
 } from '../../services/setupApi';
 import { DataRestoreModal } from '../DataRestoreModal';
 import { useToast } from '../../context/ToastContext';
+import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
 import { Input } from '../common/FormControls';
 
@@ -233,33 +232,22 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
         </div>
 
         {statusMessage && (
-          <div
-            className={`p-3.5 rounded-[0.75rem] border text-xs flex items-start gap-2.5 ${
-              statusMessage.ok
-                ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
-                : 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
-            }`}
+          <AlertBanner
+            variant={statusMessage.ok ? 'success' : 'warning'}
+            title={<span className="font-semibold">{statusMessage.text}</span>}
           >
-            {statusMessage.ok ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-            ) : (
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            {testResult && testResult.connected && (
+              <div className="font-mono text-[11px] opacity-90 tabular-nums">
+                Server: {testResult.serverVersion || 'MariaDB'} · Latency: {testResult.latencyMs} ms · Tabel: {testResult.tableCount} · Skema Inti: {testResult.hasCoreTables ? 'Lengkap' : `Belum lengkap (${testResult.missingCoreTables.join(', ')})`}
+              </div>
             )}
-            <div className="space-y-1">
-              <div className="font-semibold">{statusMessage.text}</div>
-              {testResult && testResult.connected && (
-                <div className="font-mono text-[11px] opacity-90 tabular-nums">
-                  Server: {testResult.serverVersion || 'MariaDB'} · Latency: {testResult.latencyMs} ms · Tabel: {testResult.tableCount} · Skema Inti: {testResult.hasCoreTables ? 'Lengkap' : `Belum lengkap (${testResult.missingCoreTables.join(', ')})`}
-                </div>
-              )}
-              {!statusMessage.ok && (
-                <div className="text-[11px] flex items-center gap-1.5 opacity-90">
-                  <Terminal className="w-3.5 h-3.5" />
-                  <span>Alternatif terminal: <code className="font-mono">npm run setup:db</code></span>
-                </div>
-              )}
-            </div>
-          </div>
+            {!statusMessage.ok && (
+              <div className="text-[11px] flex items-center gap-1.5 opacity-90">
+                <Terminal className="w-3.5 h-3.5" />
+                <span>Alternatif terminal: <code className="font-mono">npm run setup:db</code></span>
+              </div>
+            )}
+          </AlertBanner>
         )}
       </form>
 

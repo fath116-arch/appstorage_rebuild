@@ -21,6 +21,7 @@ import { Jenis, Produk } from '../../services/catalogApi';
 import { ConditionGroupTab } from '../../services/stockApi';
 import { useInventory } from '../../context/InventoryContext';
 import { Button, IconButton } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 import {
   CatalogDisplayToolbar,
   CatalogPaginationFooter,
@@ -220,10 +221,12 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
           />
 
           {filteredCategories.length === 0 ? (
-            <div className="p-12 text-center glass text-slate-500 dark:text-slate-400">
-              <Folder className="w-8 h-8 mx-auto mb-2 opacity-40" />
-              <p className="text-sm">Kategori tidak ditemukan. Coba kata kunci lain.</p>
-            </div>
+            <EmptyState
+              size="lg"
+              className="glass"
+              icon={<Folder className="w-8 h-8 opacity-40" />}
+              description={<span className="text-sm">Kategori tidak ditemukan. Coba kata kunci lain.</span>}
+            />
           ) : catDisplay.displayMode === 'table' ? (
             <div className="glass overflow-hidden">
               <div className="overflow-x-auto">
@@ -488,10 +491,12 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
           />
 
           {activeCategoryProducts.length === 0 ? (
-            <div className="p-8 text-center glass text-slate-500 dark:text-slate-400 text-xs space-y-1">
-              <p className="font-semibold text-slate-700 dark:text-slate-200">Belum ada produk di kategori ini.</p>
-              <p>Pindahkan produk ke kategori ini atau tambahkan produk baru melalui tab Manage &amp; Settings.</p>
-            </div>
+            <EmptyState
+              size="md"
+              className="glass"
+              title="Belum ada produk di kategori ini."
+              description={<>Pindahkan produk ke kategori ini atau tambahkan produk baru melalui tab Manage &amp; Settings.</>}
+            />
           ) : prodDisplay.displayMode === 'table' ? (
             <div className="glass overflow-hidden">
               <div className="overflow-x-auto">

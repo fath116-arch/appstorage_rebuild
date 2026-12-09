@@ -26,7 +26,9 @@ import { api, UserActivityCategory, UserActivityLogEntry } from '../../services/
 import { formatWibDateTime } from '../../utils/timezone';
 import { getRoleDisplayLabel } from '../../utils/permissions';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/FormControls';
 
 interface UserActivityLogsTabProps {
@@ -259,16 +261,21 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
 
       {/* Error State */}
       {errorMsg && (
-        <div className="p-3.5 rounded-[0.75rem] border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-3">
-          <span>{errorMsg}</span>
-          <Button
-            variant="danger"
-            size="xs"
-            onClick={() => void loadLogs()}
-          >
-            Coba Lagi
-          </Button>
-        </div>
+        <AlertBanner
+          variant="danger"
+          icon={false}
+          action={
+            <Button
+              variant="danger"
+              size="xs"
+              onClick={() => void loadLogs()}
+            >
+              Coba Lagi
+            </Button>
+          }
+        >
+          {errorMsg}
+        </AlertBanner>
       )}
 
       {/* Table / List */}
@@ -287,25 +294,28 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
             ))}
           </div>
         ) : filteredLogs.length === 0 ? (
-          <div className="py-12 px-4 text-center space-y-2.5">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              {searchQuery || category !== 'all'
+          <EmptyState
+            size="lg"
+            description={
+              searchQuery || category !== 'all'
                 ? 'Tidak ada log aktivitas user yang sesuai dengan filter pencarian.'
-                : 'Belum ada aktivitas login, logout, sesi, atau manajemen akun yang tercatat.'}
-            </p>
-            {(searchQuery || category !== 'all') && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setSearchQuery('');
-                  setCategory('all');
-                }}
-              >
-                Reset Filter
-              </Button>
-            )}
-          </div>
+                : 'Belum ada aktivitas login, logout, sesi, atau manajemen akun yang tercatat.'
+            }
+            action={
+              (searchQuery || category !== 'all') && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setCategory('all');
+                  }}
+                >
+                  Reset Filter
+                </Button>
+              )
+            }
+          />
         ) : (
           <div className="overflow-x-auto max-h-[52vh] overflow-y-auto">
             <table className="w-full text-left text-xs">

@@ -7,6 +7,7 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { CardHeader, SegmentBar, StatusPill } from '../common/CardKit';
 import { Button } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 
 interface TopMovingItem {
   name: string;
@@ -50,9 +51,11 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
         />
 
         {topMovingItems.length === 0 ? (
-          <div className="ui-inset p-6 text-center text-xs text-slate-500 dark:text-slate-400 border-dashed">
-            Belum ada barang yang terpakai dalam {timeRangeDays} hari terakhir.
-          </div>
+          <EmptyState
+            size="sm"
+            className="ui-inset !border-dashed p-6"
+            description={`Belum ada barang yang terpakai dalam ${timeRangeDays} hari terakhir.`}
+          />
         ) : (
           <ol className="space-y-3">
             {topMovingItems.map((item, idx) => (

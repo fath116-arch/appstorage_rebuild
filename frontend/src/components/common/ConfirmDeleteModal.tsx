@@ -7,6 +7,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Trash2, AlertTriangle, Lock, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { triggerFieldShake } from '../../utils/formValidation';
+import { AlertBanner } from './AlertBanner';
 import { Button, IconButton } from './Button';
 import { Input } from './FormControls';
 import { Modal } from './Modal';
@@ -145,9 +146,9 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
 
         {target.blockerMessage ? (
           <div className="space-y-4 text-xs">
-            <div className="p-3.5 rounded-[var(--radius-inner)] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 leading-relaxed">
+            <AlertBanner variant="warning" icon={false} className="p-3.5">
               {target.blockerMessage}
-            </div>
+            </AlertBanner>
             <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
               Kosongkan stok / selesaikan atau pindahkan data terkait terlebih dahulu sebelum menghapus {target.entityLabel.toLowerCase()} ini.
             </p>
@@ -159,9 +160,9 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-            <div className="p-3 rounded-[var(--radius-inner)] bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-300">
+            <AlertBanner variant="danger" icon={false}>
               Data yang dihapus akan dicatat ke Audit Log{target.actionType !== 'delete_attribute' ? ' dan dipindahkan ke Kotak Sampah (retensi 14 hari)' : ''}.
-            </div>
+            </AlertBanner>
 
             {target.itemLabels && target.itemLabels.length > 0 && (
               <div className="p-2.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-[var(--color-border-subtle)] max-h-28 overflow-y-auto space-y-1">
@@ -215,9 +216,9 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
             )}
 
             {errorMsg && (
-              <div className="p-2.5 rounded-[var(--radius-inner)] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-medium">
+              <AlertBanner variant="danger" icon={false} className="p-2.5 font-medium">
                 {errorMsg}
-              </div>
+              </AlertBanner>
             )}
 
             <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">

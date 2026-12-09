@@ -30,6 +30,7 @@ import {
 import { useToast } from '../../context/ToastContext';
 import { useInventory } from '../../context/InventoryContext';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
+import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
 import { Input } from '../common/FormControls';
 
@@ -484,9 +485,13 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             </div>
 
             {loginDiag.recommendation && (
-              <div className="px-4 py-2.5 bg-amber-50 dark:bg-amber-950/30 border-t border-amber-200/80 dark:border-amber-900/50 text-[11px] text-amber-800 dark:text-amber-300">
+              <AlertBanner
+                variant="warning"
+                icon={false}
+                className="rounded-none border-x-0 border-b-0 px-4 py-2.5 text-[11px]"
+              >
                 <span className="font-semibold">Saran Perbaikan:</span> {loginDiag.recommendation}
-              </div>
+              </AlertBanner>
             )}
           </div>
         )}

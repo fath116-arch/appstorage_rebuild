@@ -7,6 +7,7 @@ import { X } from 'lucide-react';
 import { ThresholdMatrixItem, whatsappService } from '../../services/whatsappService';
 import { useToast } from '../../context/ToastContext';
 import { Button, IconButton } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/FormControls';
 import { Modal } from '../common/Modal';
 
@@ -121,8 +122,11 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
           <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
             {filteredThresholdItems.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-8 text-center text-slate-500 dark:text-slate-400">
-                  Tidak ada produk yang cocok dengan filter pencarian.
+                <td colSpan={8} className="p-0">
+                  <EmptyState
+                    size="md"
+                    description="Tidak ada produk yang cocok dengan filter pencarian."
+                  />
                 </td>
               </tr>
             ) : (

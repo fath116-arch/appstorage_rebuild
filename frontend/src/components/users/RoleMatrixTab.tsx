@@ -13,6 +13,7 @@ import {
   Terminal
 } from 'lucide-react';
 import { normalizeRole } from '../../utils/permissions';
+import { AlertBanner } from '../common/AlertBanner';
 
 interface RoleMatrixTabProps {
   currentUserRole?: string;
@@ -114,20 +115,24 @@ export const RoleMatrixTab: React.FC<RoleMatrixTabProps> = ({ currentUserRole })
       </div>
 
       {/* Server-Side Rule Notice */}
-      <div className="p-3 rounded-[0.75rem] bg-[#212834] dark:bg-[#252e3c] text-slate-200 text-xs flex items-start gap-3 border border-slate-700/60 ui-shadow-1">
-        <Terminal className="w-5 h-5 text-cyan-400 shrink-0 mt-0.5" />
-        <div>
-          <div className="font-bold text-slate-100 mb-1">
-            Pembuatan Akun Tertutup Dari Halaman Login (Server &amp; Internal Web Only)
-          </div>
-          <p className="text-slate-300 leading-relaxed mb-2">
-            Pendaftaran publik dari halaman Login telah dinonaktifkan. Akun baru hanya dapat dibuat oleh <strong>Admin</strong> (khusus peran Admin/Teknisi), oleh <strong>Developer</strong>, atau melalui terminal server CLI (termasuk inisialisasi akun Developer/Master):
-          </p>
-          <code className="inline-block bg-[#2c3648] text-cyan-300 px-3 py-1.5 rounded-[0.25rem] font-mono text-[11px] border border-slate-600/60">
-            npm run setup:admin
-          </code>
-        </div>
-      </div>
+      <AlertBanner
+        variant="info"
+        role="none"
+        icon={<Terminal className="w-5 h-5 text-cyan-400 shrink-0" />}
+        title={
+          <span className="text-slate-100">
+            Pembuatan Akun dari Halaman Login Dinonaktifkan (Khusus Server &amp; Web Internal)
+          </span>
+        }
+        className="!bg-[#212834] dark:!bg-[#252e3c] !text-slate-200 !border-slate-700/60 ui-shadow-1"
+      >
+        <p className="text-slate-300 leading-relaxed mb-2">
+          Pendaftaran publik dari halaman Login telah dinonaktifkan. Akun baru hanya dapat dibuat oleh <strong>Admin</strong> (khusus peran Admin/Teknisi), oleh <strong>Developer</strong>, atau melalui terminal server CLI (termasuk inisialisasi akun Developer/Master):
+        </p>
+        <code className="inline-block bg-[#2c3648] text-cyan-300 px-3 py-1.5 rounded-[0.25rem] font-mono text-[11px] border border-slate-600/60">
+          npm run setup:admin
+        </code>
+      </AlertBanner>
     </>
   );
 };

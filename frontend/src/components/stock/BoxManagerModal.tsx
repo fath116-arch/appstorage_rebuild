@@ -15,6 +15,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { Button } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/FormControls';
 import { Modal, ModalBody, ModalHeader } from '../common/Modal';
 
@@ -199,9 +200,11 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             <span>Memuat lokasi Storage Box...</span>
           </div>
         ) : filteredBoxes.length === 0 ? (
-          <div className="p-6 text-center text-slate-500 dark:text-slate-400 text-xs border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)]">
-            Tidak ada lokasi box ditemukan.
-          </div>
+          <EmptyState
+            size="sm"
+            description="Tidak ada lokasi box ditemukan."
+            className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)] py-6"
+          />
         ) : (
           <div className="space-y-2 text-xs">
             {filteredBoxes.map(b => (

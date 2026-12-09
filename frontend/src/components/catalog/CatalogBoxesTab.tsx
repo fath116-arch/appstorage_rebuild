@@ -15,6 +15,7 @@ import {
 } from './CatalogDisplayControls';
 import { CardHeader } from '../common/CardKit';
 import { Button, IconButton } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 
 interface CatalogBoxesTabProps {
   boxesList: any[];
@@ -113,29 +114,30 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           <span>Memuat data Storage Box...</span>
         </div>
       ) : filteredBoxes.length === 0 ? (
-        <div className="glass p-12 text-center">
-          <BoxIcon className="w-10 h-10 text-slate-500 dark:text-slate-400 mx-auto mb-3" />
-          <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">
-            {boxesList.length === 0 ? 'Belum ada Storage Box' : 'Storage Box tidak ditemukan'}
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {boxesList.length === 0
+        <EmptyState
+          size="lg"
+          className="glass"
+          icon={<BoxIcon className="w-10 h-10" />}
+          title={boxesList.length === 0 ? 'Belum ada Storage Box' : 'Storage Box tidak ditemukan'}
+          description={
+            boxesList.length === 0
               ? 'Buat kode box pertama Anda (contoh: BOX-01, RAK-A) untuk mulai menempatkan barang.'
-              : 'Sesuaikan kata kunci pencarian kode box atau keterangan lokasi.'}
-          </p>
-          {boxesList.length === 0 && canManageCatalog && (
-            <Button
-              type="button"
-              variant="emerald"
-              size="md"
-              onClick={onOpenCreateBox}
-              leftIcon={<Plus className="w-4 h-4" />}
-              className="mt-3"
-            >
-              Buat Box Pertama
-            </Button>
-          )}
-        </div>
+              : 'Sesuaikan kata kunci pencarian kode box atau keterangan lokasi.'
+          }
+          action={
+            boxesList.length === 0 && canManageCatalog ? (
+              <Button
+                type="button"
+                variant="emerald"
+                size="md"
+                onClick={onOpenCreateBox}
+                leftIcon={<Plus className="w-4 h-4" />}
+              >
+                Buat Box Pertama
+              </Button>
+            ) : undefined
+          }
+        />
       ) : boxDisplay.displayMode === 'table' ? (
         <div className="glass overflow-hidden">
           <div className="overflow-x-auto">

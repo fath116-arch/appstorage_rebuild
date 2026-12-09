@@ -6,6 +6,7 @@ import React from 'react';
 import { RefreshCw } from 'lucide-react';
 import { WaLogItem } from '../../services/whatsappService';
 import { Button } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 
 interface WaLogsTabProps {
   logs: WaLogItem[];
@@ -48,8 +49,11 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
           <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50 font-mono text-[11px]">
             {logs.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-slate-500 dark:text-slate-400 font-sans">
-                  Belum ada riwayat pengiriman alert WhatsApp.
+                <td colSpan={5} className="p-0 font-sans">
+                  <EmptyState
+                    size="md"
+                    description="Belum ada riwayat pengiriman alert WhatsApp."
+                  />
                 </td>
               </tr>
             ) : (

@@ -32,6 +32,7 @@ import {
   generateSimplePatternFromSample, 
   validatePatternMatch 
 } from '../utils/snPatternUtils';
+import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
@@ -261,12 +262,13 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
         {/* Modal Body */}
         <ModalBody className="space-y-5 text-xs">
           {!canManagePatterns && (
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/50 rounded-[var(--radius-inner)] text-amber-800 dark:text-amber-300 flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span>
-                Peran Anda (<strong className="font-semibold">{user?.role}</strong>) hanya dapat membaca daftar pola SN aktif. Perubahan konfigurasi tersedia untuk akun dengan izin kelola Pola SN (Developer atau Admin).
-              </span>
-            </div>
+            <AlertBanner
+              variant="warning"
+              role="none"
+              icon={<ShieldAlert className="w-4 h-4" />}
+            >
+              Peran Anda (<strong className="font-semibold">{user?.role}</strong>) hanya dapat membaca daftar pola SN aktif. Perubahan konfigurasi tersedia untuk akun dengan izin kelola Pola SN (Developer atau Admin).
+            </AlertBanner>
           )}
 
           {/* Table List of Existing Patterns */}

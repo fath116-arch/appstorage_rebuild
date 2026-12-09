@@ -39,6 +39,7 @@ import { SNPatternSettingsModal } from './SNPatternSettingsModal';
 import { SecurityReportModal } from './SecurityReportModal';
 import { IconCircle, PageHeroCard, StatusPill, Tone } from './common/CardKit';
 import { Button } from './common/Button';
+import { EmptyState } from './common/EmptyState';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 
 interface SettingCardConfig {
@@ -190,17 +191,17 @@ export const SettingsHub: React.FC = () => {
 
   if (!canAccessSettings) {
     return (
-      <div className="glass p-6 sm:p-8 text-center space-y-3">
-        <div className="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
-          <Lock className="w-6 h-6" />
-        </div>
-        <h2 className="text-base font-bold text-slate-900 dark:text-white">
-          Akses Halaman Setting Dibatasi
-        </h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-          Menu Setting hanya tersedia untuk modul yang diaktifkan pada peran Anda oleh Developer atau Admin.
-        </p>
-      </div>
+      <EmptyState
+        size="md"
+        className="glass p-6 sm:p-8"
+        icon={
+          <div className="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+            <Lock className="w-6 h-6" />
+          </div>
+        }
+        title={<h2 className="text-base font-bold text-slate-900 dark:text-white">Akses Halaman Settings Dibatasi</h2>}
+        description="Menu Settings hanya tersedia untuk modul yang diaktifkan pada peran Anda oleh Developer atau Admin."
+      />
     );
   }
 

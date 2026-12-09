@@ -5,7 +5,9 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { TabSlideView } from './common/TabSlideView';
+import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
+import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import { HeroTab, HeroTabsTrack, PageHeroCard } from './common/CardKit';
@@ -40,7 +42,6 @@ import {
   KeyRound,
   Terminal,
   ShieldCheck,
-  AlertTriangle,
   Pencil,
 } from 'lucide-react';
 
@@ -1221,7 +1222,11 @@ $data = json_decode($response, true);
 
                 <div className="space-y-2 max-h-64 overflow-y-auto p-2 ui-inset rounded-[0.75rem]">
                   {produkOptions.length === 0 ? (
-                    <div className="p-3 text-center text-slate-500 dark:text-slate-400">Belum ada produk di katalog.</div>
+                    <EmptyState
+                      size="sm"
+                      className="py-3"
+                      description="Belum ada produk di katalog."
+                    />
                   ) : (
                     simSelectedItems.map((selected, idx) => {
                       const currentObj = produkOptions.find(p => p.sku === selected.sku);
@@ -1474,15 +1479,17 @@ $data = json_decode($response, true);
 
               {lastSimResponse ? (
                 <div className="space-y-3">
-                  <div
-                    className={`p-3 rounded-[0.75rem] text-xs leading-relaxed ${
+                  <AlertBanner
+                    variant={lastSimResponse.status === 'SUCCESS' ? 'success' : 'danger'}
+                    icon={false}
+                    className={
                       lastSimResponse.status === 'SUCCESS'
-                        ? 'bg-emerald-900/30 border border-emerald-800/60 text-emerald-300'
-                        : 'bg-rose-900/30 border border-rose-800/60 text-rose-300'
-                    }`}
+                        ? '!bg-emerald-900/30 !border-emerald-800/60 !text-emerald-300'
+                        : '!bg-rose-900/30 !border-rose-800/60 !text-rose-300'
+                    }
                   >
                     {lastSimResponse.message}
-                  </div>
+                  </AlertBanner>
                   <pre className="p-3 bg-[#1b222d] dark:bg-[#2c3648] rounded-[0.75rem] text-[11px] font-mono text-emerald-400 overflow-x-auto max-h-64 leading-tight border border-slate-700/60">
                     {JSON.stringify(lastSimResponse.payload, null, 2)}
                   </pre>
@@ -1503,13 +1510,12 @@ $data = json_decode($response, true);
                   )}
                 </div>
               ) : (
-                <div className="py-12 text-center text-slate-300 text-xs space-y-2">
-                  <Server className="w-8 h-8 mx-auto text-slate-400 mb-2" />
-                  <p className="font-medium">Menunggu Permintaan Tiket</p>
-                  <p className="text-[11px] text-slate-300">
-                    Kirim simulasi potong stok atau refund untuk melihat respons JSON aktual dari server.
-                  </p>
-                </div>
+                <EmptyState
+                  size="lg"
+                  icon={<Server className="w-8 h-8 text-slate-400" />}
+                  title={<span className="text-slate-200 font-medium">Menunggu Permintaan Tiket</span>}
+                  description={<span className="text-[11px] text-slate-300">Kirim simulasi pengurangan atau pengembalian stok untuk melihat respons JSON langsung dari server.</span>}
+                />
               )}
             </div>
           </div>
@@ -1554,45 +1560,39 @@ $data = json_decode($response, true);
           </div>
 
           {newlyCreatedKey && (
-            <div className="p-3 rounded-[0.75rem] bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-2 text-xs">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2 font-semibold text-emerald-900 dark:text-emerald-200">
-                  <KeyRound className="w-4 h-4 shrink-0" />
-                  <span>API Key Baru Berhasil Dibuat — Simpan Token Ini Sekarang</span>
+            <AlertBanner
+              variant="success"
+              icon={<KeyRound className="w-4 h-4 shrink-0" />}
+              title="API Key Baru Berhasil Dibuat — Simpan Token Ini Sekarang"
+              onDismiss={() => setNewlyCreatedKey(null)}
+              dismissAriaLabel="Tutup"
+            >
+              <div className="space-y-2">
+                <p>
+                  Demi keamanan, server hanya menyimpan hash SHA-256 dan tidak dapat menampilkan kembali token asli setelah jendela ini ditutup.
+                </p>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+                  <code className="flex-1 px-3 py-2 rounded-[0.25rem] bg-white dark:bg-[#252e3c] border border-emerald-300 dark:border-emerald-800 font-mono text-xs text-slate-900 dark:text-emerald-300 break-all">
+                    {newlyCreatedKey}
+                  </code>
+                  <Button
+                    type="button"
+                    variant="emerald"
+                    size="sm"
+                    onClick={() => handleCopyKey(newlyCreatedKey, 'new-created')}
+                    leftIcon={
+                      copiedKeyId === 'new-created' ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )
+                    }
+                  >
+                    {copiedKeyId === 'new-created' ? 'Tersalin' : 'Salin Token'}
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  variant="link"
-                  size="xs"
-                  onClick={() => setNewlyCreatedKey(null)}
-                >
-                  Tutup
-                </Button>
               </div>
-              <p className="text-emerald-800 dark:text-emerald-300">
-                Demi keamanan, server hanya menyimpan hash SHA-256 dan tidak dapat menampilkan kembali token asli setelah jendela ini ditutup.
-              </p>
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-                <code className="flex-1 px-3 py-2 rounded-[0.25rem] bg-white dark:bg-[#252e3c] border border-emerald-300 dark:border-emerald-800 font-mono text-xs text-slate-900 dark:text-emerald-300 break-all">
-                  {newlyCreatedKey}
-                </code>
-                <Button
-                  type="button"
-                  variant="emerald"
-                  size="sm"
-                  onClick={() => handleCopyKey(newlyCreatedKey, 'new-created')}
-                  leftIcon={
-                    copiedKeyId === 'new-created' ? (
-                      <Check className="w-3.5 h-3.5" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )
-                  }
-                >
-                  {copiedKeyId === 'new-created' ? 'Tersalin' : 'Salin Token'}
-                </Button>
-              </div>
-            </div>
+            </AlertBanner>
           )}
 
           {isAddingKey && (
@@ -1760,8 +1760,11 @@ $data = json_decode($response, true);
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
                 {apiKeys.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-slate-500 dark:text-slate-400">
-                      Belum ada API Key aktif di server.
+                    <td colSpan={6} className="p-0">
+                      <EmptyState
+                        size="md"
+                        description="Belum ada API Key aktif di server."
+                      />
                     </td>
                   </tr>
                 ) : (
@@ -2277,10 +2280,9 @@ $data = json_decode($response, true);
           </div>
 
           {logsError && (
-            <div className="m-4 p-3 rounded-[1rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{logsError}</span>
-            </div>
+            <AlertBanner variant="danger" className="m-4">
+              {logsError}
+            </AlertBanner>
           )}
 
           <div className="overflow-x-auto">
@@ -2305,8 +2307,11 @@ $data = json_decode($response, true);
                   </tr>
                 ) : pagedLogs.pagedItems.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-500 dark:text-slate-400">
-                      Belum ada aktivitas integrasi tiket yang cocok dengan filter saat ini.
+                    <td colSpan={7} className="p-0">
+                      <EmptyState
+                        size="md"
+                        description="Belum ada aktivitas integrasi tiket yang cocok dengan filter saat ini."
+                      />
                     </td>
                   </tr>
                 ) : (

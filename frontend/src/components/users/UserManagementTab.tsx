@@ -11,8 +11,7 @@ import {
   Trash2,
   Sliders,
   RotateCcw,
-  CheckCircle2,
-  AlertCircle
+  CheckCircle2
 } from 'lucide-react';
 import { api, UserProfile } from '../../services/api';
 import {
@@ -25,6 +24,8 @@ import {
 } from '../../utils/permissions';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { Button, IconButton } from '../common/Button';
+import { AlertBanner } from '../common/AlertBanner';
+import { EmptyState } from '../common/EmptyState';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
 
 interface UserManagementTabProps {
@@ -164,9 +165,10 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
             Memuat data pengguna...
           </div>
         ) : usersList.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-500">
-            Belum ada data pengguna.
-          </div>
+          <EmptyState
+            size="md"
+            description="Belum ada data pengguna."
+          />
         ) : (
           usersList.map((u) => {
             const isSelf = currentUserId === u.id;
@@ -317,10 +319,9 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
           {/* Slider List */}
           <ModalBody className="space-y-5">
             {modalError && (
-              <div className="p-3 rounded-[var(--radius-inner)] bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{modalError}</span>
-              </div>
+              <AlertBanner variant="danger">
+                {modalError}
+              </AlertBanner>
             )}
 
             {groupedCatalog.map((group) => (

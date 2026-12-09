@@ -27,7 +27,9 @@ import {
 } from 'lucide-react';
 import { Jenis, Produk } from '../../services/catalogApi';
 import { useInventory } from '../../context/InventoryContext';
+import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
+import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 import {
   CatalogDisplayToolbar,
@@ -341,19 +343,23 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
             {globalSearchQuery.trim() !== '' && (
-              <div className="flex items-center justify-between gap-2 px-3 py-2 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-[0.75rem] text-emerald-800 dark:text-emerald-300 flex-1">
-                <span>
-                  Pencarian aktif: <strong className="font-semibold">&ldquo;{globalSearchQuery}&rdquo;</strong>
-                </span>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setGlobalSearchQuery('')}
-                  className="!px-2 !py-0.5"
-                >
-                  Reset
-                </Button>
-              </div>
+              <AlertBanner
+                variant="info"
+                icon={false}
+                className="px-3 py-2 flex-1"
+                action={
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() => setGlobalSearchQuery('')}
+                    className="!px-2 !py-0.5"
+                  >
+                    Reset
+                  </Button>
+                }
+              >
+                Pencarian aktif: <strong className="font-semibold">&ldquo;{globalSearchQuery}&rdquo;</strong>
+              </AlertBanner>
             )}
 
             <Select
@@ -446,9 +452,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
         />
 
         {filteredProducts.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-600/50">
-            Tidak ada produk yang cocok dengan filter.
-          </div>
+          <EmptyState
+            size="md"
+            description="Tidak ada produk yang cocok dengan filter."
+            className="border-t border-slate-100 dark:border-slate-600/50"
+          />
         ) : prodDisplay.displayMode === 'table' ? (
           <div className="overflow-x-auto border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem]">
             <table className="w-full text-left text-xs">
@@ -781,9 +789,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
             </div>
 
             {categories.length === 0 ? (
-              <div className="p-6 text-center text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-600/50 rounded-[0.75rem]">
-                Belum ada kategori.
-              </div>
+              <EmptyState
+                size="sm"
+                description="Belum ada kategori."
+                className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)] py-6"
+              />
             ) : catDisplay.displayMode === 'table' ? (
               <div className="overflow-x-auto border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem]">
                 <table className="w-full text-left text-xs">
@@ -1031,9 +1041,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     Produk yang saat ini ada di kategori ini:
                   </div>
                   {productsInsideActiveCategory.length === 0 ? (
-                    <div className="p-4 rounded-[0.75rem] border border-dashed border-slate-200 dark:border-slate-600/50 text-center text-slate-500 dark:text-slate-400">
-                      Kategori &quot;{activeMemberCategory.nama}&quot; belum memiliki produk. Pilih produk di bawah untuk memasukkannya.
-                    </div>
+                    <EmptyState
+                      size="sm"
+                      description={`Kategori "${activeMemberCategory.nama}" belum memiliki produk. Pilih produk di bawah untuk memasukkannya.`}
+                      className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)]"
+                    />
                   ) : (
                     <div className="divide-y divide-slate-100 dark:divide-slate-600/40 border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] max-h-48 overflow-y-auto">
                       {productsInsideActiveCategory.map((p) => (
@@ -1097,9 +1109,10 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   </div>
 
                   {productsOutsideActiveCategory.length === 0 ? (
-                    <div className="py-4 text-center text-slate-500 dark:text-slate-400">
-                      Tidak ada produk lain yang tersedia untuk dipindahkan.
-                    </div>
+                    <EmptyState
+                      size="sm"
+                      description="Tidak ada produk lain yang tersedia untuk dipindahkan."
+                    />
                   ) : (
                     <div className="divide-y divide-slate-100 dark:divide-slate-600/40 border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] max-h-56 overflow-y-auto">
                       {productsOutsideActiveCategory.map((p) => {
@@ -1141,9 +1154,10 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 </div>
               </>
             ) : (
-              <div className="py-12 text-center text-slate-500 dark:text-slate-400">
-                Pilih salah satu kategori untuk mengatur daftar produknya.
-              </div>
+              <EmptyState
+                size="lg"
+                description="Pilih salah satu kategori untuk mengatur daftar produknya."
+              />
             )}
           </div>
         </div>
@@ -1219,9 +1233,14 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
         />
 
         {filteredBoxes.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-            {boxesList.length === 0 ? 'Belum ada Storage Box terdaftar.' : 'Tidak ada box yang cocok dengan pencarian.'}
-          </div>
+          <EmptyState
+            size="md"
+            description={
+              boxesList.length === 0
+                ? 'Belum ada Storage Box terdaftar.'
+                : 'Tidak ada box yang cocok dengan pencarian.'
+            }
+          />
         ) : boxDisplay.displayMode === 'table' ? (
           <div className="overflow-x-auto border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem]">
             <table className="w-full text-left text-xs">

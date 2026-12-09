@@ -38,6 +38,7 @@ import { PrintReportModal } from './reports/PrintReportModal';
 import { Skeleton } from './common/Skeleton';
 import { BentoKpiTile, CardHeader, StatusPill } from './common/CardKit';
 import { Button } from './common/Button';
+import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 
@@ -543,10 +544,16 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
               {filteredWeeklyStats.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-slate-500 dark:text-slate-400">
-                    {globalSearchQuery.trim() !== ''
-                      ? `Tidak ada produk yang cocok dengan pencarian "${globalSearchQuery}". Ubah kata kunci atau reset filter.`
-                      : 'Belum ada produk aktif pada katalog. Tambahkan produk di menu Catalog.'}
+                  <td colSpan={9} className="p-0">
+                    <EmptyState
+                      size="lg"
+                      className="py-10"
+                      description={
+                        globalSearchQuery.trim() !== ''
+                          ? `Tidak ada produk yang cocok dengan pencarian "${globalSearchQuery}". Ubah kata kunci atau reset filter.`
+                          : 'Belum ada produk aktif pada katalog. Tambahkan produk di menu Catalog.'
+                      }
+                    />
                   </td>
                 </tr>
               ) : (

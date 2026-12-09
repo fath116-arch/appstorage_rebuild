@@ -30,6 +30,8 @@ import { ConditionGroupTab, stockApi } from '../../services/stockApi';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Skeleton } from '../common/Skeleton';
+import { AlertBanner } from '../common/AlertBanner';
+import { EmptyState } from '../common/EmptyState';
 import {
   HeroTab,
   HeroTabsTrack,
@@ -1112,18 +1114,22 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
           <div className="glass p-4 sm:p-5 space-y-3">
             {searchQuery.trim() !== '' && (
-              <div className="ui-inset flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs !bg-emerald-50/70 dark:!bg-emerald-950/40 !border-emerald-200 dark:!border-emerald-700/50 text-emerald-800 dark:text-emerald-300">
-                <span>
-                  Menampilkan produk cocok dengan: <strong className="font-semibold">&ldquo;{searchQuery}&rdquo;</strong>
-                </span>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => setGlobalSearchQuery('')}
-                >
-                  Reset
-                </Button>
-              </div>
+              <AlertBanner
+                variant="info"
+                icon={false}
+                className="px-3.5 py-2.5"
+                action={
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    onClick={() => setGlobalSearchQuery('')}
+                  >
+                    Reset
+                  </Button>
+                }
+              >
+                Menampilkan produk cocok dengan: <strong className="font-semibold">&ldquo;{searchQuery}&rdquo;</strong>
+              </AlertBanner>
             )}
 
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
@@ -1204,13 +1210,13 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               ))}
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="glass p-12 text-center">
-              <Tag className="w-10 h-10 text-slate-500 dark:text-slate-400 mx-auto mb-3" />
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200">Produk tidak ditemukan</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Sesuaikan kata kunci pencarian atau buat produk baru untuk memulai katalog.
-              </p>
-            </div>
+            <EmptyState
+              size="lg"
+              className="glass"
+              icon={<Tag className="w-10 h-10" />}
+              title="Produk tidak ditemukan"
+              description="Sesuaikan kata kunci pencarian atau buat produk baru untuk memulai katalog."
+            />
           ) : produkDisplay.displayMode === 'table' ? (
             <div className="glass overflow-hidden">
               <div className="overflow-x-auto">
@@ -2035,12 +2041,12 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           <form onSubmit={handleSaveProductAndIdRule} className="flex flex-col flex-1 min-h-0 text-xs">
             <ModalBody className="space-y-3.5">
               {Boolean(editingProductTarget.id_dikunci) && (
-                <div className="p-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/50 rounded-[var(--radius-inner)] text-amber-800 dark:text-amber-300 flex items-start gap-2">
-                  <Lock className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>
-                    Aturan ID produk ini sudah <strong>dikunci</strong> karena stok fisik pernah tercatat. Perubahan aturan ID memerlukan alasan dan ketik ulang nama produk.
-                  </span>
-                </div>
+                <AlertBanner
+                  variant="warning"
+                  icon={<Lock className="w-4 h-4 shrink-0" />}
+                >
+                  Aturan ID produk ini sudah <strong>dikunci</strong> karena stok fisik pernah tercatat. Perubahan aturan ID memerlukan alasan dan ketik ulang nama produk.
+                </AlertBanner>
               )}
 
               <div>

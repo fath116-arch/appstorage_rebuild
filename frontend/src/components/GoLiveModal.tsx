@@ -39,6 +39,7 @@ interface GoLiveModalProps {
 }
 
 import { useAuth } from '../context/AuthContext';
+import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
 
@@ -461,35 +462,39 @@ cloudflared tunnel run --config /path/to/config.yml
           {/* SECTION 3: DEPLOYMENT & PRODUCTION SETUP GUIDE */}
           {activeTabSection === 'deployment' && (
             <div className="space-y-4">
-              <div className="p-3.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-700/50 rounded-[var(--radius-inner)] space-y-2 text-blue-900 dark:text-blue-200">
-                <div className="font-bold text-xs flex items-center gap-1.5 text-blue-800 dark:text-blue-300">
-                  <Terminal className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  <span>Apakah Cara Setup Berubah di Versi 0.2.0?</span>
-                </div>
+              <AlertBanner
+                variant="info"
+                role="none"
+                icon={<Terminal className="w-4 h-4" />}
+                title={`Apakah Cara Setup Berubah di v${APP_VERSION}?`}
+                className="p-3.5"
+              >
                 <p className="text-[11px] leading-relaxed opacity-90">
-                  <strong>Perintah dasar TETAP SAMA:</strong> <code>npm install</code>, <code>npm run dev</code>, dan <code>npm run build</code>. 
-                  Di v0.2.2 telah ditambahkan dukungan <strong>ekspor Excel (.xlsx)</strong>, <strong>enkripsi akun SHA-256 Web Crypto</strong>, serta <strong>navigasi smartphone dropdown</strong>.
+                  <strong>Perintah dasar tetap sama:</strong> <code>npm install</code>, <code>npm run dev</code>, dan <code>npm run build</code>.
+                  Versi ini sudah mendukung <strong>ekspor Excel (.xlsx)</strong>, <strong>hashing kata sandi PBKDF2 SHA-256</strong>, serta <strong>navigasi mobile ringkas</strong>.
                 </p>
-              </div>
+              </AlertBanner>
 
               {/* Panduan Salin .env & Menjalankan Salinan */}
-              <div className="p-3.5 bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/50 rounded-[var(--radius-inner)] space-y-2 text-amber-900 dark:text-amber-200">
-                <div className="font-bold text-xs flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
-                  <FileText className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                  <span>Panduan Menggunakan File .env & Menjalankan Salinan (Multi-Instance)</span>
-                </div>
-                <div className="space-y-1.5 font-mono text-[11px]">
-                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-amber-200 dark:border-amber-700/50 text-slate-800 dark:text-slate-200">
+              <AlertBanner
+                variant="warning"
+                role="none"
+                icon={<FileText className="w-4 h-4" />}
+                title="Panduan Menggunakan File .env & Menjalankan Salinan (Multi-Instance)"
+                className="p-3.5"
+              >
+                <div className="space-y-1.5 font-mono text-[11px] mt-1">
+                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-[var(--color-warning-border)] text-slate-800 dark:text-slate-200">
                     <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px] block font-semibold mb-0.5">1. Cara menyalin file environment:</span>
                     <code>copy .env.example .env</code> <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px]">(Windows CMD)</span><br />
                     <code>cp .env.example .env</code> <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px]">(macOS / Linux / Git Bash)</span>
                   </div>
-                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-amber-200 dark:border-amber-700/50 text-slate-800 dark:text-slate-200">
+                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-[var(--color-warning-border)] text-slate-800 dark:text-slate-200">
                     <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px] block font-semibold mb-0.5">2. Menjalankan salinan port berbeda (contoh 3001):</span>
                     <code>npm run dev -- --port=3001</code>
                   </div>
                 </div>
-              </div>
+              </AlertBanner>
 
               <div className="p-3.5 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white rounded-[var(--radius-inner)] space-y-2 border border-slate-800 dark:border-[var(--color-border-subtle)]">
                 <div className="flex items-center gap-2 font-bold text-xs text-emerald-400">

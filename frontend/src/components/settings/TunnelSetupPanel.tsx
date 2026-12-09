@@ -6,8 +6,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   Cloud,
-  CheckCircle2,
-  AlertTriangle,
   Save,
   Trash2,
   Terminal
@@ -20,6 +18,7 @@ import {
 } from '../../services/setupApi';
 import { MobileAccessModal } from '../MobileAccessModal';
 import { useToast } from '../../context/ToastContext';
+import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
 import { Input } from '../common/FormControls';
 
@@ -215,39 +214,31 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
         </div>
 
         {(lastResult || activeInspection?.configured) && (
-          <div className="p-3.5 rounded-[0.75rem] ui-inset text-xs space-y-2">
-            <div className="flex items-start gap-2">
-              {activeInspection?.validFormat ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-              ) : (
-                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-              )}
-              <div className="space-y-1">
-                <div className="font-semibold text-slate-900 dark:text-white">
-                  {lastResult?.message || activeInspection?.reason}
+          <AlertBanner
+            variant={activeInspection?.validFormat ? 'success' : 'warning'}
+            title={<span className="font-semibold">{lastResult?.message || activeInspection?.reason}</span>}
+          >
+            <div className="space-y-1.5">
+              {activeInspection?.tunnelId && (
+                <div className="font-mono text-[11px] opacity-90">
+                  Tunnel ID: {activeInspection.tunnelId} · Account: {activeInspection.accountTagPreview}
                 </div>
-                {activeInspection?.tunnelId && (
-                  <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                    Tunnel ID: {activeInspection.tunnelId} · Account: {activeInspection.accountTagPreview}
-                  </div>
-                )}
-                {lastResult?.publicUrlProbe && (
-                  <div className={`font-mono text-[11px] tabular-nums ${lastResult.publicUrlProbe.reachable ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                    {lastResult.publicUrlProbe.reachable
-                      ? `URL Publik Terjangkau: ${lastResult.publicUrlProbe.url} (${lastResult.publicUrlProbe.latencyMs} ms)`
-                      : `URL Publik Gagal Dijangkau: ${lastResult.publicUrlProbe.error}`}
-                  </div>
-                )}
+              )}
+              {lastResult?.publicUrlProbe && (
+                <div className="font-mono text-[11px] tabular-nums">
+                  {lastResult.publicUrlProbe.reachable
+                    ? `URL Publik Terjangkau: ${lastResult.publicUrlProbe.url} (${lastResult.publicUrlProbe.latencyMs} ms)`
+                    : `URL Publik Gagal Dijangkau: ${lastResult.publicUrlProbe.error}`}
+                </div>
+              )}
+              <div className="pt-2 border-t border-current/20 flex items-center gap-2 text-[11px] opacity-90">
+                <Terminal className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  Sinkron Docker Container: <code className="font-mono">docker compose up -d --force-recreate cloudflared</code>
+                </span>
               </div>
             </div>
-
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-600/50 flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400">
-              <Terminal className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                Sinkron Docker Container: <code className="font-mono text-slate-900 dark:text-slate-200">docker compose up -d --force-recreate cloudflared</code>
-              </span>
-            </div>
-          </div>
+          </AlertBanner>
         )}
       </form>
 

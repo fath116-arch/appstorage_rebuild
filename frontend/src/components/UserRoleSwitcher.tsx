@@ -16,15 +16,14 @@ import { CreateUserTab } from './users/CreateUserTab';
 import { UserActivityLogsTab } from './users/UserActivityLogsTab';
 import {
   ShieldCheck,
-  CheckCircle2,
   LogOut,
   UserPlus,
   Users,
-  AlertCircle,
   Code2,
   Clock,
   Activity
 } from 'lucide-react';
+import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
@@ -276,14 +275,12 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
       {/* Action Notice */}
       {actionNotice && (
-        <div className={`mx-5 mt-4 p-3 rounded-[var(--radius-inner)] text-xs flex items-center gap-2 shrink-0 ${
-          actionNotice.type === 'error'
-            ? 'bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400'
-            : 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
-        }`}>
-          {actionNotice.type === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
-          <span>{actionNotice.text}</span>
-        </div>
+        <AlertBanner
+          variant={actionNotice.type === 'error' ? 'danger' : 'success'}
+          className="mx-5 mt-4 shrink-0"
+        >
+          {actionNotice.text}
+        </AlertBanner>
       )}
 
         {/* Current Active Session Info */}

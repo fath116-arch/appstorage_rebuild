@@ -9,7 +9,6 @@ import {
   QrCode,
   X,
   Plus,
-  AlertCircle,
   RefreshCw,
   Upload,
   Search
@@ -23,6 +22,7 @@ import { getErrorMessage } from '../../utils/errorUtils';
 import { getCurrentWibDateTimeLocalInput, getCurrentWibYear, wibLocalInputToUtcIso } from '../../utils/timezone';
 import { TransactionAttributionFields } from './TransactionAttributionFields';
 import { shakeFormInvalidFields, triggerFieldShake } from '../../utils/formValidation';
+import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
 import { Input, Select, Textarea } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
@@ -622,10 +622,12 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   </div>
 
                   {cameraErrorNotice && (
-                    <div className="px-3 py-2.5 rounded-[0.25rem] bg-rose-950/90 border border-rose-700 text-rose-200 text-[11px] flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                      <div className="flex-1">{cameraErrorNotice}</div>
-                    </div>
+                    <AlertBanner
+                      variant="danger"
+                      className="!bg-rose-950/90 !border-rose-700 !text-rose-200 px-3 py-2.5 text-[11px]"
+                    >
+                      {cameraErrorNotice}
+                    </AlertBanner>
                   )}
 
                   {isCameraActive && (

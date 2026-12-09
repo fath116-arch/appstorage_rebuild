@@ -29,7 +29,9 @@ import {
   HeroSegmentedButton,
   HeroSegmentedTrack
 } from './common/CardKit';
+import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
+import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 import { useStaggerIn } from '../hooks/useStaggerIn';
@@ -304,10 +306,15 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
             <tbody className="divide-y divide-slate-100 dark:divide-slate-600/40">
               {filteredTransactions.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500 dark:text-slate-400">
-                    {searchQuery.trim() !== '' || typeFilter !== 'ALL'
-                      ? 'Belum ada catatan transaksi yang sesuai dengan filter. Ubah kata kunci atau pilih filter Semua.'
-                      : 'Belum ada transaksi mutasi tercatat. Catat barang masuk atau barang keluar untuk memulainya.'}
+                  <td colSpan={8} className="p-0">
+                    <EmptyState
+                      size="lg"
+                      description={
+                        searchQuery.trim() !== '' || typeFilter !== 'ALL'
+                          ? 'Belum ada catatan transaksi yang sesuai dengan filter. Ubah kata kunci atau pilih filter Semua.'
+                          : 'Belum ada transaksi mutasi tercatat. Catat barang masuk atau barang keluar untuk memulainya.'
+                      }
+                    />
                   </td>
                 </tr>
               ) : (
@@ -542,19 +549,26 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
               </div>
 
               {selectedTx.is_on_behalf && (
-                <div className="p-2.5 rounded-[0.75rem] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-200 space-y-0.5">
-                  <div className="font-bold flex items-center gap-1.5">
-                    <UserCheck className="w-3.5 h-3.5" />
-                    <span>Transaksi Atas Nama (Dibuatkan oleh {selectedTx.recorded_by_nama})</span>
-                  </div>
-                  <div className="text-[11px]">Alasan: {selectedTx.on_behalf_reason || '-'}</div>
-                </div>
+                <AlertBanner
+                  variant="warning"
+                  role="none"
+                  icon={<UserCheck className="w-4 h-4" />}
+                  title={`Transaksi Atas Nama (Dibuatkan oleh ${selectedTx.recorded_by_nama})`}
+                  className="p-2.5"
+                >
+                  <span className="text-[11px]">Alasan: {selectedTx.on_behalf_reason || '-'}</span>
+                </AlertBanner>
               )}
 
               {selectedTx.correction_of_id && (
-                <div className="p-2.5 rounded-[var(--radius-inner)] bg-[var(--color-surface-inset)] border border-[var(--color-border-subtle)] text-[11px] font-mono text-slate-700 dark:text-slate-300">
+                <AlertBanner
+                  variant="info"
+                  role="none"
+                  icon={false}
+                  className="p-2.5 !bg-[var(--color-surface-inset)] !border-[var(--color-border-subtle)] !text-slate-700 dark:!text-slate-300 font-mono text-[11px]"
+                >
                   Entri Koreksi untuk Log Asli: <strong>{selectedTx.correction_of_id}</strong>
-                </div>
+                </AlertBanner>
               )}
 
               {selectedTx.details && selectedTx.details.length > 0 && (

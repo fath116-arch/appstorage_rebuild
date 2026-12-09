@@ -7,8 +7,9 @@ import { motion, useReducedMotion } from 'motion/react';
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { Lock, User, AlertCircle, ArrowRight, CheckCircle2, KeyRound, Mail, ArrowLeft } from 'lucide-react';
+import { Lock, User, ArrowRight, KeyRound, Mail, ArrowLeft } from 'lucide-react';
 import { shakeFormInvalidFields, triggerFieldShake } from '../utils/formValidation';
+import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
 import { Input } from './common/FormControls';
 
@@ -136,41 +137,42 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
         {/* Forgot mode banner */}
         {mode === 'forgot' && (
-          <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-[0.5rem] text-xs flex items-center justify-between">
-            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-semibold">
-              <KeyRound className="w-4 h-4 text-amber-500" />
-              <span>Reset / Pemulihan Kata Sandi</span>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
-              onClick={() => {
-                setMode('login');
-                setErrorMsg('');
-                setSuccessMsg('');
-              }}
-            >
-              Kembali
-            </Button>
-          </div>
+          <AlertBanner
+            variant="warning"
+            role="none"
+            icon={<KeyRound className="w-4 h-4" />}
+            action={
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
+                onClick={() => {
+                  setMode('login');
+                  setErrorMsg('');
+                  setSuccessMsg('');
+                }}
+              >
+                Kembali
+              </Button>
+            }
+          >
+            <span className="font-semibold">Reset / Pemulihan Kata Sandi</span>
+          </AlertBanner>
         )}
 
         {/* Error Alert */}
         {errorMsg && (
-          <div className="flex items-start gap-3 p-3.5 rounded-[0.5rem] bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs animate-in fade-in">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{errorMsg}</span>
-          </div>
+          <AlertBanner variant="danger" className="p-3.5 animate-in fade-in">
+            {errorMsg}
+          </AlertBanner>
         )}
 
         {/* Success Alert */}
         {successMsg && (
-          <div className="flex items-start gap-3 p-3.5 rounded-[0.5rem] bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs animate-in fade-in">
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{successMsg}</span>
-          </div>
+          <AlertBanner variant="success" className="p-3.5 animate-in fade-in">
+            {successMsg}
+          </AlertBanner>
         )}
 
         {/* Form */}
