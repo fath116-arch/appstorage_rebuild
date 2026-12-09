@@ -4,6 +4,12 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage3b3c] - Migrasi `FormControls` Batch 3B-3c (`CatalogV2Manager.tsx`) - 2026-12-08
+- **Migrasi `Input`, `Select`, & `Textarea` pada `catalog/CatalogV2Manager.tsx` (35 kontrol dimigrasi; 4 radio dilewati)**:
+  - **Filter Toolbar (`:1131`, `:1144`, `:1154`)**: memigrasikan 3 `Select` (`!w-auto`) tanpa mengubah penyaringan kategori/perputaran/jenis barang maupun state tampilan & paginasi.
+  - **Modal Buat Produk Baru (`:1677–:1983`)**: memigrasikan 11 kontrol (`7 Input`, `3 Select`, `1 Textarea` `radius="inset"`), termasuk `newProdPolaRef` (`invalid`), input uji regex `size="sm"` (`!w-auto flex-1 min-w-0`), input panjang roll (`step="0.01" min="0.01"`), dan stok awal `pr-12` dalam wrapper `.relative`; melewati 2 `<input type="radio">` perputaran (`:1709`, `:1718`).
+  - **Modal Ubah Produk & Aturan ID, Buat Kategori, Ubah Kategori, Pindah Produk, & Hapus Kategori (`:2054–:2654`)**: memigrasikan 21 kontrol (`13 Input`, `7 Select`, `1 Textarea` `radius="inset"`), termasuk field perubahan aturan ID terkunci `size="sm"` (`editProdAlasan`, `editProdConfirmRef`, `editProdReauthRef`), penghapusan `as any` menjadi union type eksplisit pada handler `Select` yang dimodifikasi, dan `Select size="sm"` tujuan pemindahan pada modal hapus kategori; melewati 2 `<input type="radio">` mode hapus kategori (`:2637`, `:2679`).
+
 ## 🛠️ [v1.4.1-ui-stage3b3b] - Migrasi `FormControls` Batch 3B-3b (`CatalogManageTab`, `ProductStockDetailScreen`) - 2026-12-08
 - **Migrasi `Input` & `Select` pada 2 Berkas Katalog (12 kontrol dimigrasi; 12 checkbox dilewati)**:
   - `catalog/CatalogManageTab.tsx`: memigrasikan 2 `Select` (`:359` filter kategori produk dan `:396` tujuan pindah kategori massal dengan `className="!w-auto"`) dan 1 `Input` pencarian anggota kategori berikon `Search` (`:1089`, `size="sm"`, `className="pl-8 pr-3"`, wrapper `.relative` utuh), serta melewati 10 `<input type="checkbox">` pilih-massal (`:471, :558, :628, :816, :887, :953, :1117, :1244, :1309, :1368`).

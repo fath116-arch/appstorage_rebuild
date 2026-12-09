@@ -71,6 +71,7 @@ import { TrashModal } from '../TrashModal';
 import { SNPatternSettingsModal } from '../SNPatternSettingsModal';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 import { Button, IconButton } from '../common/Button';
+import { Input, Select, Textarea } from '../common/FormControls';
 
 interface CatalogV2ManagerProps {
   onOpenRestore?: () => void;
@@ -1127,10 +1128,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
               <div className="flex items-center gap-2 flex-wrap">
-                <select
+                <Select
                   value={selectedJenisId}
                   onChange={(e) => setSelectedJenisId(e.target.value)}
-                  className="px-4 py-2 text-xs bg-slate-50 dark:bg-[#252e3c] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                  className="!w-auto"
                 >
                   <option value="ALL">Semua Kategori ({jenisList.length})</option>
                   {jenisList.map((j) => (
@@ -1138,27 +1139,27 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       {j.nama} ({j.total_produk || 0} produk)
                     </option>
                   ))}
-                </select>
+                </Select>
 
-                <select
+                <Select
                   value={selectedKategori}
                   onChange={(e) => setSelectedKategori(e.target.value)}
-                  className="px-4 py-2 text-xs bg-slate-50 dark:bg-[#252e3c] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                  className="!w-auto"
                 >
                   <option value="ALL">Semua Perputaran</option>
                   <option value="fast_moving">Fast Moving</option>
                   <option value="recycle">Recycle</option>
-                </select>
+                </Select>
 
-                <select
+                <Select
                   value={selectedKategoriBarang}
                   onChange={(e) => setSelectedKategoriBarang(e.target.value)}
-                  className="px-4 py-2 text-xs bg-slate-50 dark:bg-[#252e3c] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-medium"
+                  className="!w-auto font-medium"
                 >
                   <option value="ALL">Semua Jenis Barang</option>
                   <option value="Alat">Alat (Tools)</option>
                   <option value="Barang Habis Pakai">Barang Habis Pakai</option>
-                </select>
+                </Select>
 
                 {canManageCatalog && (
                   <Button
@@ -1673,31 +1674,29 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Pilih Kategori Katalog *
                 </label>
-                <select
+                <Select
                   required
                   value={newProdJenisId}
                   onChange={(e) => handleJenisSelectionInCreate(Number(e.target.value))}
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 >
                   {jenisList.map((j) => (
                     <option key={j.id} value={j.id}>
                       {j.nama}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Produk * (Contoh: Adaptor 12V 2A, ONT ZTE F609, Kabel UTP Cat6)
                 </label>
-                <input
+                <Input
                   type="text"
                   required
                   placeholder="Contoh: ONT ZTE F609 V3"
                   value={newProdNama}
                   onChange={(e) => setNewProdNama(e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -1732,27 +1731,27 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Jenis Barang *
                   </label>
-                  <select
+                  <Select
                     value={newProdKategoriBarang}
-                    onChange={(e) => setNewProdKategoriBarang(e.target.value as any)}
-                    className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-semibold"
+                    onChange={(e) => setNewProdKategoriBarang(e.target.value as 'Alat' | 'Barang Habis Pakai')}
+                    className="font-semibold"
                   >
                     <option value="Barang Habis Pakai">Barang Habis Pakai</option>
                     <option value="Alat">Alat (Toolkit / Equipment)</option>
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Satuan Stok *
                   </label>
-                  <input
+                  <Input
                     type="text"
                     required
                     disabled={newProdModeStok === 'roll_meter'}
                     value={newProdModeStok === 'roll_meter' ? 'roll' : newProdTipeStok}
                     onChange={(e) => setNewProdTipeStok(e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono disabled:opacity-60"
+                    mono
                   />
                   {newProdModeStok !== 'roll_meter' && (
                     <div className="flex flex-wrap items-center gap-1 mt-1.5">
@@ -1824,14 +1823,15 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Panjang per Roll Standar (meter) *
                     </label>
-                    <input
+                    <Input
                       type="number"
                       step="0.01"
                       min="0.01"
                       required
                       value={newProdRollLen}
                       onChange={(e) => setNewProdRollLen(e.target.value)}
-                      className="w-full px-4 py-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono tabular-nums font-bold"
+                      mono
+                      className="tabular-nums font-bold"
                     />
                   </div>
                 )}
@@ -1876,12 +1876,12 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     <label className="block font-medium text-slate-600 dark:text-slate-300 mb-1">
                       Prefix ID Otomatis (Contoh: {newProdModeStok === 'roll_meter' ? 'CAT6, DC1K' : 'ADP12, CAB'})
                     </label>
-                    <input
+                    <Input
                       type="text"
                       placeholder={newProdModeStok === 'roll_meter' ? 'Contoh: CAT6' : 'Contoh: ADP12-'}
                       value={newProdPrefixId}
                       onChange={(e) => setNewProdPrefixId(e.target.value)}
-                      className="w-full px-4 py-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono"
+                      mono
                     />
                   </div>
                 )}
@@ -1891,31 +1891,31 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     <label className="block font-medium text-slate-600 dark:text-slate-300">
                       Pola Validasi ID (Opsional)
                     </label>
-                    <input
+                    <Input
                       ref={newProdPolaRef}
                       type="text"
-                      aria-invalid={Boolean(newProdPolaIdError)}
+                      invalid={Boolean(newProdPolaIdError)}
                       placeholder={newProdSumberId === 'scan_sn' ? 'Contoh: ^ZTEGD[0-9A-Fa-f]{7}$' : 'Contoh: ^SN[0-9]{8}$'}
                       value={newProdPolaId}
                       onChange={(e) => {
                         setNewProdPolaId(e.target.value);
                         if (newProdPolaIdError) setNewProdPolaIdError(null);
                       }}
-                      className={`w-full px-4 py-2 bg-white dark:bg-[#2a3445] border rounded-full text-slate-900 dark:text-slate-100 font-mono ${
-                        newProdPolaIdError ? 'border-rose-500' : 'border-slate-200 dark:border-slate-600/60'
-                      }`}
+                      mono
                     />
                     {newProdPolaIdError && (
                       <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">{newProdPolaIdError}</p>
                     )}
                     {newProdPolaId.trim() && (
                       <div className="flex items-center gap-2 pt-0.5">
-                        <input
+                        <Input
+                          size="sm"
                           type="text"
                           placeholder="Tempel contoh SN untuk menguji pola"
                           value={newProdTestSn}
                           onChange={(e) => setNewProdTestSn(e.target.value)}
-                          className="flex-1 px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-[11px] font-mono text-slate-900 dark:text-slate-100"
+                          mono
+                          className="!w-auto flex-1 min-w-0 !text-[11px]"
                         />
                         {newProdTestSn.trim() && (() => {
                           try {
@@ -1941,7 +1941,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     Stok Awal Fisik (Opsional)
                   </label>
                   <div className="relative">
-                    <input
+                    <Input
                       type="text"
                       inputMode="numeric"
                       pattern="[0-9]*"
@@ -1949,7 +1949,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       onFocus={(e) => e.target.select()}
                       onChange={(e) => setNewProdStokAwal(e.target.value.replace(/\D/g, ''))}
                       onBlur={() => { if (!newProdStokAwal) setNewProdStokAwal('0'); }}
-                      className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono font-bold"
+                      mono
+                      className="font-bold pr-12"
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 text-xs">
                       {newProdModeStok === 'roll_meter' ? 'roll' : newProdTipeStok || 'unit'}
@@ -1961,10 +1962,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Box Tujuan Stok Awal
                   </label>
-                  <select
+                  <Select
                     value={newProdBoxId}
                     onChange={(e) => setNewProdBoxId(e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     <option value="">-- Otomatis / Gudang Utama --</option>
                     {boxesList.map((b: any) => (
@@ -1972,7 +1972,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                         {b.kode} {b.keterangan ? `(${b.keterangan})` : ''}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -1980,12 +1980,12 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Catatan / Keterangan Tambahan
                 </label>
-                <textarea
+                <Textarea
+                  radius="inset"
                   rows={2}
                   placeholder="Keterangan data barang atau peruntukan..."
                   value={newProdCatatan}
                   onChange={(e) => setNewProdCatatan(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.5rem] text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -2051,12 +2051,12 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Produk *
                 </label>
-                <input
+                <Input
                   type="text"
                   required
                   value={editProdNama}
                   onChange={(e) => setEditProdNama(e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-semibold"
+                  className="font-semibold"
                 />
               </div>
 
@@ -2065,40 +2065,38 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Perputaran
                   </label>
-                  <select
+                  <Select
                     value={editProdKategori}
-                    onChange={(e) => setEditProdKategori(e.target.value as any)}
-                    className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                    onChange={(e) => setEditProdKategori(e.target.value as 'fast_moving' | 'recycle')}
                   >
                     <option value="fast_moving">Fast Moving</option>
                     <option value="recycle">Recycle</option>
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Jenis Barang
                   </label>
-                  <select
+                  <Select
                     value={editProdKategoriBarang}
-                    onChange={(e) => setEditProdKategoriBarang(e.target.value as any)}
-                    className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                    onChange={(e) => setEditProdKategoriBarang(e.target.value as 'Alat' | 'Barang Habis Pakai')}
                   >
                     <option value="Barang Habis Pakai">Habis Pakai</option>
                     <option value="Alat">Alat</option>
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Satuan Stok
                   </label>
-                  <input
+                  <Input
                     type="text"
                     required
                     value={editProdTipeStok}
                     onChange={(e) => setEditProdTipeStok(e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-slate-100"
+                    mono
                   />
                 </div>
               </div>
@@ -2144,14 +2142,15 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Panjang per Roll Standar (meter) *
                   </label>
-                  <input
+                  <Input
                     type="number"
                     step="0.01"
                     min="0.01"
                     required
                     value={editProdRollLen}
                     onChange={(e) => setEditProdRollLen(e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono tabular-nums font-bold"
+                    mono
+                    className="tabular-nums font-bold"
                   />
                 </div>
               )}
@@ -2160,7 +2159,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Sumber ID Item
                 </label>
-                <select
+                <Select
                   value={editProdSumberId}
                   onChange={(e) => {
                     const next = e.target.value as 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
@@ -2170,7 +2169,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     }
                     setEditProdPolaIdError(null);
                   }}
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 >
                   <option value="scan_sn">scan_sn (Barcode / SN Pabrik)</option>
                   <option value="otomatis">otomatis (Generate Nomor Seri Sistem &amp; QR)</option>
@@ -2178,7 +2176,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   {editProdModeStok !== 'roll_meter' && (
                     <option value="tanpa_id">tanpa_id (Mode Stok Jumlah)</option>
                   )}
-                </select>
+                </Select>
               </div>
 
               {editProdSumberId === 'otomatis' && (
@@ -2186,12 +2184,12 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Prefix ID (Jika otomatis)
                   </label>
-                  <input
+                  <Input
                     type="text"
                     placeholder="Contoh: ADP12-"
                     value={editProdPrefixId}
                     onChange={(e) => setEditProdPrefixId(e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono"
+                    mono
                   />
                 </div>
               )}
@@ -2201,31 +2199,31 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300">
                     Pola Validasi ID (Opsional)
                   </label>
-                  <input
+                  <Input
                     ref={editProdPolaRef}
                     type="text"
-                    aria-invalid={Boolean(editProdPolaIdError)}
+                    invalid={Boolean(editProdPolaIdError)}
                     placeholder={editProdSumberId === 'scan_sn' ? 'Contoh: ^ZTEGD[0-9A-Fa-f]{7}$' : 'Contoh: ^SN[0-9]{8}$'}
                     value={editProdPolaId}
                     onChange={(e) => {
                       setEditProdPolaId(e.target.value);
                       if (editProdPolaIdError) setEditProdPolaIdError(null);
                     }}
-                    className={`w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border rounded-full text-slate-900 dark:text-slate-100 font-mono ${
-                      editProdPolaIdError ? 'border-rose-500' : 'border-slate-200 dark:border-slate-600/60'
-                    }`}
+                    mono
                   />
                   {editProdPolaIdError && (
                     <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">{editProdPolaIdError}</p>
                   )}
                   {editProdPolaId.trim() && (
                     <div className="flex items-center gap-2">
-                      <input
+                      <Input
+                        size="sm"
                         type="text"
                         placeholder="Tempel contoh SN untuk menguji pola"
                         value={editProdTestSn}
                         onChange={(e) => setEditProdTestSn(e.target.value)}
-                        className="flex-1 px-4 py-1.5 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-[11px] font-mono text-slate-900 dark:text-slate-100"
+                        mono
+                        className="!w-auto flex-1 min-w-0 !text-[11px]"
                       />
                       {editProdTestSn.trim() && (() => {
                         try {
@@ -2248,11 +2246,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Catatan Produk
                 </label>
-                <textarea
+                <Textarea
+                  radius="inset"
                   rows={2}
                   value={editProdCatatan}
                   onChange={(e) => setEditProdCatatan(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.5rem] text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -2268,27 +2266,28 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Alasan Perubahan Aturan ID *
                       </label>
-                      <input
+                      <Input
+                        size="sm"
                         type="text"
                         required
                         value={editProdAlasan}
                         onChange={(e) => setEditProdAlasan(e.target.value)}
                         placeholder="Jelaskan alasan perubahan aturan ID..."
-                        className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                       />
                     </div>
                     <div>
                       <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Ketik ulang nama produk persis <code className="font-mono text-amber-700 dark:text-amber-300">{editingProductTarget.nama}</code> *
                       </label>
-                      <input
+                      <Input
                         ref={editProdConfirmRef}
+                        size="sm"
                         type="text"
                         required
                         placeholder={editingProductTarget.nama}
                         value={editProdConfirmTyped}
                         onChange={(e) => setEditProdConfirmTyped(e.target.value)}
-                        className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono"
+                        mono
                       />
                     </div>
                     {editProdNeedsReauth && (
@@ -2296,14 +2295,15 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                         <label className="block font-semibold text-rose-700 dark:text-rose-300 mb-1">
                           Verifikasi Kata Sandi Akun Anda *
                         </label>
-                        <input
+                        <Input
                           ref={editProdReauthRef}
+                          size="sm"
                           type="password"
                           required
                           placeholder="Masukkan kata sandi Anda"
                           value={editProdReauthPassword}
                           onChange={(e) => setEditProdReauthPassword(e.target.value)}
-                          className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-rose-300 dark:border-rose-700/60 rounded-full text-slate-900 dark:text-slate-100"
+                          className="!border-rose-300 dark:!border-rose-700/60"
                         />
                       </div>
                     )}
@@ -2359,13 +2359,12 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Kategori * (Contoh: Adaptor, Modem/ONU, Router, SFP, Kabel)
                 </label>
-                <input
+                <Input
                   type="text"
                   required
                   placeholder="Contoh: Adaptor"
                   value={newJenisNama}
                   onChange={(e) => setNewJenisNama(e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -2373,28 +2372,27 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Sumber ID Bawaan untuk Kategori Ini
                 </label>
-                <select
+                <Select
                   value={newJenisSumberId}
-                  onChange={(e) => setNewJenisSumberId(e.target.value as any)}
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                  onChange={(e) => setNewJenisSumberId(e.target.value as 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id')}
                 >
                   <option value="scan_sn">scan_sn (Barcode / Nomor Seri (SN) Pabrik)</option>
                   <option value="otomatis">otomatis (Generate Nomor Seri Sistem &amp; QR)</option>
                   <option value="manual">manual (Ketik Manual Pengguna)</option>
                   <option value="tanpa_id">tanpa_id (Mode Stok Jumlah / Non-SN)</option>
-                </select>
+                </Select>
               </div>
 
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Prefix Bawaan (Opsional)
                 </label>
-                <input
+                <Input
                   type="text"
                   placeholder="Contoh: ADP"
                   value={newJenisPrefix}
                   onChange={(e) => setNewJenisPrefix(e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono"
+                  mono
                 />
               </div>
 
@@ -2473,12 +2471,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Nama Kategori *
                 </label>
-                <input
+                <Input
                   type="text"
                   required
                   value={editJenisNama}
                   onChange={(e) => setEditJenisNama(e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -2486,28 +2483,27 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Sumber ID Bawaan
                 </label>
-                <select
+                <Select
                   value={editJenisSumberId}
-                  onChange={(e) => setEditJenisSumberId(e.target.value as any)}
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                  onChange={(e) => setEditJenisSumberId(e.target.value as 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id')}
                 >
                   <option value="scan_sn">scan_sn (Barcode / Nomor Seri (SN) Pabrik)</option>
                   <option value="otomatis">otomatis (Generate Nomor Seri Sistem &amp; QR)</option>
                   <option value="manual">manual (Ketik Manual Pengguna)</option>
                   <option value="tanpa_id">tanpa_id (Mode Stok Jumlah / Non-SN)</option>
-                </select>
+                </Select>
               </div>
 
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Prefix Bawaan (Opsional)
                 </label>
-                <input
+                <Input
                   type="text"
                   value={editJenisPrefix}
                   onChange={(e) => setEditJenisPrefix(e.target.value)}
                   placeholder="Contoh: ADP"
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono"
+                  mono
                 />
               </div>
 
@@ -2564,11 +2560,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Kategori Tujuan *
                 </label>
-                <select
+                <Select
                   required
                   value={moveProdTargetJenisId}
                   onChange={(e) => setMoveProdTargetJenisId(e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 >
                   <option value="">-- Pilih Kategori Tujuan --</option>
                   {jenisList
@@ -2578,7 +2573,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                         {j.nama} ({j.total_produk || 0} produk)
                       </option>
                     ))}
-                </select>
+                </Select>
               </div>
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-600/50">
@@ -2656,10 +2651,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                         </span>
                       </div>
                       {catDeleteMode === 'move_products' && (
-                        <select
+                        <Select
+                          size="sm"
                           value={catDeleteMoveTargetId}
                           onChange={(e) => setCatDeleteMoveTargetId(e.target.value)}
-                          className="w-full px-2.5 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded text-slate-900 dark:text-slate-100"
                         >
                           {jenisList
                             .filter((j) => j.id !== categoryDeleteChoice.category.id)
@@ -2668,7 +2663,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                                 {j.nama}
                               </option>
                             ))}
-                        </select>
+                        </Select>
                       )}
                     </div>
                   </label>
