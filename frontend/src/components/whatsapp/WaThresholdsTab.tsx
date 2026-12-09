@@ -8,6 +8,7 @@ import { ThresholdMatrixItem, whatsappService } from '../../services/whatsappSer
 import { useToast } from '../../context/ToastContext';
 import { Button, IconButton } from '../common/Button';
 import { Input } from '../common/FormControls';
+import { Modal } from '../common/Modal';
 
 interface WaThresholdsTabProps {
   thresholdMatrix: ThresholdMatrixItem[];
@@ -219,89 +220,96 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
 
       {/* Modal Edit Ambang Khusus */}
       {editingItem && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-          <div className="ui-surface-modal rounded-3xl p-5 w-full max-w-md space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/70 pb-2">
-              <h4 className="font-bold text-slate-900 dark:text-white text-sm">
-                Atur Ambang Khusus: {editingItem.produkNama}
-              </h4>
-              <IconButton
-                variant="ghost"
-                size="xs"
-                onClick={() => setEditingItem(null)}
-                aria-label="Tutup"
-              >
-                <X className="w-4 h-4" />
-              </IconButton>
-            </div>
-
-            <div className="space-y-3">
-              <div className="p-2.5 rounded-[0.75rem] ui-surface-modal-sub text-xs">
-                <span className="text-slate-500 dark:text-slate-400">Target Ambang Produk:</span>{' '}
-                <strong className="text-slate-900 dark:text-white">{editingItem.produkNama}</strong>{' '}
-                <span className="font-mono text-slate-500 dark:text-slate-400">[{editingItem.kodeProduk}]</span>
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1">
-                  Ambang Stok Menipis{editingItem.isCable ? ' (roll)' : ''}
-                </label>
-                <Input
-                  size="sm"
-                  type="number"
-                  min="1"
-                  placeholder="Kosongkan untuk memakai pengaturan global"
-                  value={customLowStock}
-                  onChange={e => setCustomLowStock(e.target.value === '' ? '' : Number(e.target.value))}
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold mb-1">
-                  Ambang Peringatan Dini (Watchlist){editingItem.isCable ? ' (roll)' : ''}
-                </label>
-                <Input
-                  size="sm"
-                  type="number"
-                  min="1"
-                  placeholder="Kosongkan untuk memakai pengaturan global"
-                  value={customEarlyWarning}
-                  onChange={e => setCustomEarlyWarning(e.target.value === '' ? '' : Number(e.target.value))}
-                />
-              </div>
-
-              <label className="flex items-center gap-2 pt-1 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={customWatchlist}
-                  onChange={e => setCustomWatchlist(e.target.checked)}
-                  className="rounded-[0.25rem] text-emerald-600"
-                />
-                <span className="font-semibold text-slate-800 dark:text-slate-200">
-                  Masukkan ke Daftar Pantauan (Watchlist Peringatan Dini)
-                </span>
-              </label>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-700/70">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setEditingItem(null)}
-              >
-                Batal
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleSaveCustomThreshold}
-                className="font-bold"
-              >
-                Simpan Ambang
-              </Button>
-            </div>
+        <Modal
+          isOpen
+          onClose={() => setEditingItem(null)}
+          size="sm"
+          layer="nested"
+          closeOnBackdrop={false}
+          closeOnEsc={false}
+          labelledBy="wa-threshold-modal-title"
+          className="p-5 space-y-4 overflow-y-auto"
+        >
+          <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] pb-2">
+            <h4 id="wa-threshold-modal-title" className="font-bold text-slate-900 dark:text-white text-sm">
+              Atur Ambang Khusus: {editingItem.produkNama}
+            </h4>
+            <IconButton
+              variant="ghost"
+              size="xs"
+              onClick={() => setEditingItem(null)}
+              aria-label="Tutup"
+            >
+              <X className="w-4 h-4" />
+            </IconButton>
           </div>
-        </div>
+
+          <div className="space-y-3">
+            <div className="p-2.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-[var(--color-border-subtle)] text-xs">
+              <span className="text-slate-500 dark:text-slate-400">Target Ambang Produk:</span>{' '}
+              <strong className="text-slate-900 dark:text-white">{editingItem.produkNama}</strong>{' '}
+              <span className="font-mono text-slate-500 dark:text-slate-400">[{editingItem.kodeProduk}]</span>
+            </div>
+
+            <div>
+              <label className="block font-semibold mb-1">
+                Ambang Stok Menipis{editingItem.isCable ? ' (roll)' : ''}
+              </label>
+              <Input
+                size="sm"
+                type="number"
+                min="1"
+                placeholder="Kosongkan untuk memakai pengaturan global"
+                value={customLowStock}
+                onChange={e => setCustomLowStock(e.target.value === '' ? '' : Number(e.target.value))}
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold mb-1">
+                Ambang Peringatan Dini (Watchlist){editingItem.isCable ? ' (roll)' : ''}
+              </label>
+              <Input
+                size="sm"
+                type="number"
+                min="1"
+                placeholder="Kosongkan untuk memakai pengaturan global"
+                value={customEarlyWarning}
+                onChange={e => setCustomEarlyWarning(e.target.value === '' ? '' : Number(e.target.value))}
+              />
+            </div>
+
+            <label className="flex items-center gap-2 pt-1 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={customWatchlist}
+                onChange={e => setCustomWatchlist(e.target.checked)}
+                className="rounded-[0.25rem] text-emerald-600"
+              />
+              <span className="font-semibold text-slate-800 dark:text-slate-200">
+                Masukkan ke Daftar Pantauan (Watchlist Peringatan Dini)
+              </span>
+            </label>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setEditingItem(null)}
+            >
+              Batal
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSaveCustomThreshold}
+              className="font-bold"
+            >
+              Simpan Ambang
+            </Button>
+          </div>
+        </Modal>
       )}
     </div>
   );

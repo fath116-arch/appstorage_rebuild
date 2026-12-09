@@ -13,6 +13,7 @@ import {
   Share
 } from 'lucide-react';
 import { Button, IconButton } from './common/Button';
+import { Modal } from './common/Modal';
 
 export const PWAInstallButton: React.FC = () => {
   const { isInstallable, isInstalled, isIOS, isOnline, install } = usePWAInstall();
@@ -61,41 +62,45 @@ export const PWAInstallButton: React.FC = () => {
       </div>
 
       {/* iOS Modal Guide */}
-      {showIOSGuide && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-          <div className="ui-surface-modal rounded-3xl p-5 max-w-sm w-full border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <Smartphone className="w-4 h-4 text-blue-500" />
-                <span>Pasang di iPhone / iPad</span>
-              </h3>
-              <IconButton
-                size="xs"
-                onClick={() => setShowIOSGuide(false)}
-                aria-label="Tutup"
-              >
-                <X className="w-4 h-4" />
-              </IconButton>
-            </div>
-
-            <ol className="text-xs text-slate-600 dark:text-slate-300 space-y-2.5 list-decimal list-inside">
-              <li>Buka website ini menggunakan browser <strong>Safari</strong>.</li>
-              <li>Ketuk tombol <Share className="w-3.5 h-3.5 inline text-blue-500 mx-1" /> <strong>Bagikan (Share)</strong> di bagian bawah Safari.</li>
-              <li>Pilih menu <strong>"Tambah ke Layar Utama"</strong> (Add to Home Screen).</li>
-              <li>Ketuk <strong>Tambah</strong> di sudut kanan atas.</li>
-            </ol>
-
-            <Button
-              variant="primary"
-              fullWidth
-              onClick={() => setShowIOSGuide(false)}
-              className="font-bold"
-            >
-              Mengerti
-            </Button>
-          </div>
+      <Modal
+        isOpen={showIOSGuide}
+        onClose={() => setShowIOSGuide(false)}
+        size="sm"
+        closeOnBackdrop={false}
+        closeOnEsc={false}
+        labelledBy="ios-pwa-guide-title"
+        className="!max-w-sm p-5 space-y-4 overflow-y-auto"
+      >
+        <div className="flex items-center justify-between">
+          <h3 id="ios-pwa-guide-title" className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+            <Smartphone className="w-4 h-4 text-blue-500" />
+            <span>Pasang di iPhone / iPad</span>
+          </h3>
+          <IconButton
+            size="xs"
+            onClick={() => setShowIOSGuide(false)}
+            aria-label="Tutup"
+          >
+            <X className="w-4 h-4" />
+          </IconButton>
         </div>
-      )}
+
+        <ol className="text-xs text-slate-600 dark:text-slate-300 space-y-2.5 list-decimal list-inside">
+          <li>Buka website ini menggunakan browser <strong>Safari</strong>.</li>
+          <li>Ketuk tombol <Share className="w-3.5 h-3.5 inline text-blue-500 mx-1" /> <strong>Bagikan (Share)</strong> di bagian bawah Safari.</li>
+          <li>Pilih menu <strong>"Tambah ke Layar Utama"</strong> (Add to Home Screen).</li>
+          <li>Ketuk <strong>Tambah</strong> di sudut kanan atas.</li>
+        </ol>
+
+        <Button
+          variant="primary"
+          fullWidth
+          onClick={() => setShowIOSGuide(false)}
+          className="font-bold"
+        >
+          Mengerti
+        </Button>
+      </Modal>
     </>
   );
 };

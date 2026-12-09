@@ -4,6 +4,14 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage4b] - Migrasi 8 Modal Sederhana & Bertumpuk ke Komponen `Modal` Bersama - 2026-12-08
+- **Migrasi 8 Modal Tahap 4B ke `components/common/Modal.tsx`**:
+  - **Lapisan Bertumpuk (`layer="nested"`, `z-[60]`)**: `common/ConfirmDeleteModal.tsx` (`size="sm"`, mempertahankan konfirmasi ketik `"delete"`, alur re-autentikasi, dan `autoFocus`), `users/UserManagementTab.tsx` (`size="lg"`, modal *Atur Fitur Akun* dengan guard `isSavingFeatures`, `ModalHeader`/`ModalBody`/`ModalFooter`), serta `whatsapp/WaThresholdsTab.tsx` (`size="sm"`, modal *Atur Ambang Khusus* di atas `WhatsAppConfigModal`).
+  - **Lapisan Dasar (`layer="base"`, `z-50`)**: `SNPatternSettingsModal.tsx` (`size="lg"`), `SecurityReportModal.tsx` (`size="xl"`), `WhatsAppConfigModal.tsx` (`size="xl"`), `UserRoleSwitcher.tsx` (`size="xl"`, kompatibel `ModalSkeleton` lazy di `App.tsx`), serta `PWAInstallButton.tsx` (`size="sm"`, `!max-w-sm`). Keempat modal pengaturan tetap mempertahankan mode `embedded` pada `SettingsHub`.
+  - **Kesetaraan Perilaku & Token Tema**: Seluruh 8 modal secara eksplisit menetapkan `closeOnBackdrop={false}` dan `closeOnEsc={false}` agar tidak menambah jalur penutupan yang sebelumnya tidak ada, memakai `rounded-[var(--radius-inner)]` dan token `--color-surface-inset` / `--color-border-subtle` (menghapus `dark:bg-[#...]` dan border putih `border-slate-200` pada shell/header/footer).
+- **Modal Ditunda (`4C/4D`) & Tetap Individual**:
+  - 14 modal berisiko mutasi stok/ledger atau pemulihan/Go-Live (`TransactionHistory.tsx`, `StockInputModal.tsx`, `StockInOutModal.tsx`, `BoxContentModal.tsx`, `BoxManagerModal.tsx`, `CatalogImportModal.tsx`, `CableRollsModal.tsx`, 6 modal `CatalogV2Manager.tsx`, `DataRestoreModal.tsx`, `GoLiveModal.tsx`) ditunda ke Tahap 4C/4D; 3 modal cetak A4 dan `MobileInputScanSheet` tetap individual.
+
 ## 🛠️ [v1.4.1-ui-stage4a] - Komponen `Modal` Bersama & Migrasi 3 Modal Contoh - 2026-12-08
 - **Komponen Baru `frontend/src/components/common/Modal.tsx`**:
   - Menstandarkan shell `Modal` (plus slot opsional `ModalHeader`, `ModalBody`, `ModalFooter`) dengan ukuran `sm`/`md`/`lg`/`xl`, lapisan `layer?: 'base' | 'nested'` (`z-50` / `z-[60]`), backdrop seragam `.ui-modal-backdrop backdrop-blur-xs`, panel `ui-surface-modal ui-concentric rounded-3xl border-[var(--color-border-default)]`, dan animasi masuk standar `animate-in fade-in zoom-in-95 duration-200` tanpa animasi keluar.

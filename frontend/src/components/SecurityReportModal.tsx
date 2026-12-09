@@ -128,6 +128,7 @@ const auditFindings: FindingItem[] = [
 
 import { useAuth } from '../context/AuthContext';
 import { Button, IconButton } from './common/Button';
+import { Modal, ModalBody, ModalFooter } from './common/Modal';
 
 export const SecurityReportModal: React.FC<SecurityReportModalProps> = ({
   isOpen,
@@ -208,21 +209,17 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const innerCard = (
-    <div className={embedded
-      ? 'glass rounded-3xl border border-slate-200 w-full flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 transition-colors'
-      : 'ui-surface-modal rounded-3xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 transition-colors'
-    }>
-      
+  const innerContent = (
+    <>
       {/* Header Modal */}
-      <div className="p-4 sm:p-5 bg-slate-900 dark:bg-[#252e3c] text-white flex items-start justify-between border-b border-slate-800 dark:border-slate-600/50 shrink-0">
+      <div className="p-4 sm:p-5 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white flex items-start justify-between border-b border-slate-800 dark:border-[var(--color-border-subtle)] shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-[0.75rem] bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0">
             <ShieldAlert className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold font-display tracking-tight text-white">
+              <h2 id="security-report-modal-title" className="text-base sm:text-lg font-bold font-display tracking-tight text-white">
                 Laporan Audit Keamanan &amp; Performa Sistem
               </h2>
               <span className="text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
@@ -262,7 +259,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
       </div>
 
         {/* Top KPI Summary Banner */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-4 bg-slate-50 dark:bg-[#252e3c] border-b border-slate-200 dark:border-slate-600/50 shrink-0 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-4 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] shrink-0 text-xs">
           <div className="p-3 bg-white dark:bg-[#2a3445] border border-rose-200 dark:border-rose-700/50 rounded-[1rem] ui-shadow-1">
             <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 font-medium">
               <span>Critical Risk</span>
@@ -309,7 +306,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
         </div>
 
         {/* Tab Navigation Controls */}
-        <div className="px-4 pt-3 border-b border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648] shrink-0 text-xs font-medium">
+        <div className="px-4 pt-3 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] shrink-0 text-xs font-medium">
           <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Security report tabs" highlightClassName="bg-blue-600 dark:bg-blue-400" className="flex items-center gap-1 overflow-x-auto">
             <SlidingTab
               role="tab"
@@ -353,7 +350,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
         </div>
 
         {/* Tab Body Contents */}
-        <div className="p-5 overflow-y-auto flex-1 space-y-4">
+        <ModalBody className="space-y-4">
           
           {/* TAB 1: TEMUAN KEAMANAN */}
           {activeTab === 'findings' && (
@@ -399,7 +396,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                   return (
                     <div
                       key={finding.id}
-                      className={`p-3.5 rounded-[0.75rem] border transition-all ${
+                      className={`p-3.5 rounded-[var(--radius-inner)] border transition-all ${
                         finding.severity === 'CRITICAL'
                           ? 'bg-rose-50/40 dark:bg-rose-950/30 border-rose-200 dark:border-rose-700/50'
                           : finding.severity === 'HIGH'
@@ -495,7 +492,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
           {activeTab === 'performance' && (
             <div className="space-y-4 text-xs">
               
-              <div className="p-4 bg-slate-900 dark:bg-[#252e3c] text-white rounded-[0.75rem] border border-slate-800 dark:border-slate-600/50 space-y-3 ui-shadow-1">
+              <div className="p-4 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white rounded-[var(--radius-inner)] border border-slate-800 dark:border-[var(--color-border-subtle)] space-y-3 ui-shadow-1">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 font-bold font-display text-sm">
                     <Cpu className="w-4 h-4 text-blue-400" />
@@ -525,7 +522,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="p-3.5 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.75rem] ui-shadow-1 space-y-2">
+                <div className="p-3.5 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[var(--radius-inner)] ui-shadow-1 space-y-2">
                   <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <Layers className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                     <span>Penanggung Jawab Ukuran Bundle</span>
@@ -550,7 +547,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                   </ul>
                 </div>
 
-                <div className="p-3.5 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.75rem] ui-shadow-1 space-y-2">
+                <div className="p-3.5 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[var(--radius-inner)] ui-shadow-1 space-y-2">
                   <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <Zap className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     <span>Langkah Optimasi yang Diimplementasi</span>
@@ -575,7 +572,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
           {activeTab === 'checklist' && (
             <div className="space-y-4 text-xs">
               
-              <div className="p-4 bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-700/50 rounded-[0.75rem] flex items-center justify-between">
+              <div className="p-4 bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-700/50 rounded-[var(--radius-inner)] flex items-center justify-between">
                 <div>
                   <h3 className="font-bold text-emerald-900 dark:text-emerald-200 text-sm">
                     Status Progres Remidiasi Keamanan
@@ -596,7 +593,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                   return (
                     <label
                       key={item.id}
-                      className={`p-3.5 rounded-[0.75rem] border flex items-start gap-3 cursor-pointer transition-all ${
+                      className={`p-3.5 rounded-[var(--radius-inner)] border flex items-start gap-3 cursor-pointer transition-all ${
                         isChecked
                           ? 'bg-slate-50 dark:bg-[#252e3c] border-slate-200 dark:border-slate-600/50 opacity-80'
                           : 'bg-white dark:bg-[#2a3445] border-slate-300 dark:border-slate-600/60 hover:border-blue-500 ui-shadow-1'
@@ -634,10 +631,10 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
             </div>
           )}
 
-        </div>
+        </ModalBody>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-slate-50 dark:bg-[#2c3648] border-t border-slate-200 dark:border-slate-600/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs shrink-0">
+        <ModalFooter className="!p-4 flex-col sm:flex-row !justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-mono text-[11px]">
             <Lock className="w-3.5 h-3.5 text-emerald-500" />
             <span>Dokumen Rahasia Internal • AUDIT_REPORT.md (v{APP_VERSION})</span>
@@ -653,17 +650,28 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
               </Button>
             )}
           </div>
-        </div>
-    </div>
+        </ModalFooter>
+    </>
   );
 
   if (embedded) {
-    return innerCard;
+    return (
+      <div className="glass w-full flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 transition-colors">
+        {innerContent}
+      </div>
+    );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 ui-modal-backdrop backdrop-blur-md animate-in fade-in duration-200">
-      {innerCard}
-    </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="xl"
+      closeOnBackdrop={false}
+      closeOnEsc={false}
+      labelledBy="security-report-modal-title"
+    >
+      {innerContent}
+    </Modal>
   );
 };

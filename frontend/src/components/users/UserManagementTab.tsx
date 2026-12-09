@@ -10,7 +10,6 @@ import {
   KeyRound,
   Trash2,
   Sliders,
-  X,
   RotateCcw,
   CheckCircle2,
   AlertCircle
@@ -26,6 +25,7 @@ import {
 } from '../../utils/permissions';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { Button, IconButton } from '../common/Button';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
 
 interface UserManagementTabProps {
   currentUserId?: string;
@@ -287,120 +287,119 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
 
       {/* Developer-only Per-Account Feature Slider Modal */}
       {editingUser && draftState && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-          <div className="ui-surface-modal rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95">
-            {/* Modal Header */}
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-600/40 flex items-center justify-between bg-slate-50 dark:bg-[#2c3648]/90">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-[0.75rem] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-                  <Sliders className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Atur Fitur Akun: {editingUser.name} (@{editingUser.username})
-                  </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Peran Dasar: <strong>{getRoleDisplayLabel(editingUser.role)}</strong> &bull; Gunakan slider ON/OFF untuk mengizinkan atau membatasi fitur secara spesifik.
-                  </p>
-                </div>
+        <Modal
+          isOpen
+          onClose={closeFeatureModal}
+          size="lg"
+          layer="nested"
+          closeOnBackdrop={false}
+          closeOnEsc={false}
+          labelledBy="user-features-modal-title"
+          className="max-h-[88vh]"
+        >
+          {/* Modal Header */}
+          <ModalHeader onClose={closeFeatureModal} className="!px-5">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-[0.75rem] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <Sliders className="w-5 h-5" />
               </div>
-              <IconButton
-                variant="ghost"
-                size="sm"
-                onClick={closeFeatureModal}
-                aria-label="Tutup"
-              >
-                <X className="w-5 h-5" />
-              </IconButton>
+              <div className="min-w-0">
+                <h3 id="user-features-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                  Atur Fitur Akun: {editingUser.name} (@{editingUser.username})
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Peran Dasar: <strong>{getRoleDisplayLabel(editingUser.role)}</strong> &bull; Gunakan slider ON/OFF untuk mengizinkan atau membatasi fitur secara spesifik.
+                </p>
+              </div>
             </div>
+          </ModalHeader>
 
+          {/* Slider List */}
+          <ModalBody className="space-y-5">
             {modalError && (
-              <div className="mx-5 mt-3 p-3 rounded-[0.75rem] bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-[var(--radius-inner)] bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{modalError}</span>
               </div>
             )}
 
-            {/* Slider List */}
-            <div className="p-5 overflow-y-auto flex-1 space-y-5">
-              {groupedCatalog.map((group) => (
-                <div key={group.category} className="space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">
-                    {group.category}
-                  </div>
-                  <div className="divide-y divide-slate-100 dark:divide-slate-600/40 rounded-[0.75rem] overflow-hidden ui-surface-modal-sub">
-                    {group.items.map((item) => {
-                      const isChecked = Boolean(draftState[item.key]);
-                      return (
-                        <div
-                          key={item.key}
-                          className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                              {item.label}
-                            </div>
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                              {item.description}
-                            </div>
-                          </div>
-
-                          <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={(e) => handleToggleFeature(item.key, e.target.checked)}
-                              className="sr-only peer"
-                            />
-                            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-600"></div>
-                            <span className={`ml-2.5 font-mono text-[11px] font-bold w-8 ${
-                              isChecked ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
-                            }`}>
-                              {isChecked ? 'ON' : 'OFF'}
-                            </span>
-                          </label>
-                        </div>
-                      );
-                    })}
-                  </div>
+            {groupedCatalog.map((group) => (
+              <div key={group.category} className="space-y-2">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">
+                  {group.category}
                 </div>
-              ))}
-            </div>
+                <div className="divide-y divide-[var(--color-border-subtle)] border border-[var(--color-border-subtle)] rounded-[var(--radius-inner)] overflow-hidden ui-surface-modal-sub">
+                  {group.items.map((item) => {
+                    const isChecked = Boolean(draftState[item.key]);
+                    return (
+                      <div
+                        key={item.key}
+                        className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                            {item.label}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            {item.description}
+                          </div>
+                        </div>
 
-            {/* Footer */}
-            <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-600/40 bg-slate-50 dark:bg-[#2c3648]/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(e) => handleToggleFeature(item.key, e.target.checked)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-600"></div>
+                          <span className={`ml-2.5 font-mono text-[11px] font-bold w-8 ${
+                            isChecked ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
+                          }`}>
+                            {isChecked ? 'ON' : 'OFF'}
+                          </span>
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </ModalBody>
+
+          {/* Footer */}
+          <ModalFooter className="!px-5 !py-3.5 flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <Button
+              variant="outline"
+              size="md"
+              onClick={handleResetToRoleDefaults}
+              disabled={isSavingFeatures}
+              leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
+            >
+              <span>Reset ke Bawaan Peran</span>
+            </Button>
+
+            <div className="flex items-center justify-end gap-2">
               <Button
                 variant="outline"
                 size="md"
-                onClick={handleResetToRoleDefaults}
+                onClick={closeFeatureModal}
                 disabled={isSavingFeatures}
-                leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
               >
-                <span>Reset ke Bawaan Peran</span>
+                Batal
               </Button>
-
-              <div className="flex items-center justify-end gap-2">
-                <Button
-                  variant="outline"
-                  size="md"
-                  onClick={closeFeatureModal}
-                  disabled={isSavingFeatures}
-                >
-                  Batal
-                </Button>
-                <Button
-                  variant="emerald"
-                  size="md"
-                  onClick={handleSaveFeatures}
-                  loading={isSavingFeatures}
-                  leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
-                >
-                  <span>{isSavingFeatures ? 'Menyimpan...' : 'Simpan Pengaturan Fitur'}</span>
-                </Button>
-              </div>
+              <Button
+                variant="emerald"
+                size="md"
+                onClick={handleSaveFeatures}
+                loading={isSavingFeatures}
+                leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
+              >
+                <span>{isSavingFeatures ? 'Menyimpan...' : 'Simpan Pengaturan Fitur'}</span>
+              </Button>
             </div>
-          </div>
-        </div>
+          </ModalFooter>
+        </Modal>
       )}
     </div>
   );

@@ -9,6 +9,7 @@ import { api } from '../../services/api';
 import { triggerFieldShake } from '../../utils/formValidation';
 import { Button, IconButton } from './Button';
 import { Input } from './FormControls';
+import { Modal } from './Modal';
 
 export interface DeleteConfirmTarget {
   actionType: 'delete_kind' | 'delete_product' | 'delete_type' | 'delete_box' | 'delete_attribute' | 'delete_item' | 'delete_stok_jumlah';
@@ -107,17 +108,25 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-      <div className="ui-surface-modal rounded-3xl border border-slate-200 max-w-md w-full p-5 space-y-4">
-        <div className="flex items-start justify-between border-b border-slate-100 dark:border-slate-600/50 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className={`p-2 rounded-[0.75rem] ${target.blockerMessage ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'}`}>
-              {target.blockerMessage ? <AlertTriangle className="w-5 h-5" /> : <Trash2 className="w-5 h-5" />}
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-900 dark:text-slate-100 text-base">
-                {target.blockerMessage ? `Tidak Dapat Menghapus ${target.entityLabel}` : `Hapus ${target.entityLabel}`}
-              </h3>
+    <Modal
+      isOpen
+      onClose={onClose}
+      size="sm"
+      layer="nested"
+      closeOnBackdrop={false}
+      closeOnEsc={false}
+      labelledBy="confirm-delete-modal-title"
+      className="p-5 space-y-4 overflow-y-auto"
+    >
+      <div className="flex items-start justify-between border-b border-[var(--color-border-subtle)] pb-3">
+        <div className="flex items-center gap-2.5">
+          <div className={`p-2 rounded-[0.75rem] ${target.blockerMessage ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'}`}>
+            {target.blockerMessage ? <AlertTriangle className="w-5 h-5" /> : <Trash2 className="w-5 h-5" />}
+          </div>
+          <div>
+            <h3 id="confirm-delete-modal-title" className="font-bold text-slate-900 dark:text-slate-100 text-base">
+              {target.blockerMessage ? `Tidak Dapat Menghapus ${target.entityLabel}` : `Hapus ${target.entityLabel}`}
+            </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                 {target.itemCount && target.itemCount > 1
                   ? `${target.itemCount} item terpilih`
@@ -136,13 +145,13 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
 
         {target.blockerMessage ? (
           <div className="space-y-4 text-xs">
-            <div className="p-3.5 rounded-[0.75rem] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 leading-relaxed">
+            <div className="p-3.5 rounded-[var(--radius-inner)] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 leading-relaxed">
               {target.blockerMessage}
             </div>
             <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
               Kosongkan stok / selesaikan atau pindahkan data terkait terlebih dahulu sebelum menghapus {target.entityLabel.toLowerCase()} ini.
             </p>
-            <div className="flex justify-end pt-2 border-t border-slate-100 dark:border-slate-600/50">
+            <div className="flex justify-end pt-2 border-t border-[var(--color-border-subtle)]">
               <Button variant="secondary" onClick={onClose}>
                 Mengerti
               </Button>
@@ -150,12 +159,12 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
-            <div className="p-3 rounded-[0.75rem] bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-300">
+            <div className="p-3 rounded-[var(--radius-inner)] bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-300">
               Data yang dihapus akan dicatat ke Audit Log{target.actionType !== 'delete_attribute' ? ' dan dipindahkan ke Kotak Sampah (retensi 14 hari)' : ''}.
             </div>
 
             {target.itemLabels && target.itemLabels.length > 0 && (
-              <div className="p-2.5 rounded-[0.75rem] bg-slate-50 ui-surface-modal-sub border border-slate-200 max-h-28 overflow-y-auto space-y-1">
+              <div className="p-2.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-[var(--color-border-subtle)] max-h-28 overflow-y-auto space-y-1">
                 <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Daftar target penghapusan:</div>
                 {target.itemLabels.slice(0, 8).map((lbl, idx) => (
                   <div key={idx} className="text-[11px] font-mono text-slate-700 dark:text-slate-300 truncate">
@@ -206,12 +215,12 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
             )}
 
             {errorMsg && (
-              <div className="p-2.5 rounded-[0.75rem] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-medium">
+              <div className="p-2.5 rounded-[var(--radius-inner)] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-medium">
                 {errorMsg}
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-600/50">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">
               <Button variant="secondary" onClick={onClose}>
                 Batal
               </Button>
@@ -227,7 +236,6 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 };

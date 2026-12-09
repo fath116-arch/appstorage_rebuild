@@ -25,8 +25,9 @@ import { getRoleDisplayLabel, isDeveloperRole, isFeatureEnabled } from '../utils
 import { WaConfigTab } from './whatsapp/WaConfigTab';
 import { WaThresholdsTab } from './whatsapp/WaThresholdsTab';
 import { WaLogsTab } from './whatsapp/WaLogsTab';
-import { X, Settings, History, ListFilter, BellRing, Lock } from 'lucide-react';
-import { Button, IconButton } from './common/Button';
+import { Settings, History, ListFilter, BellRing, Lock } from 'lucide-react';
+import { Button } from './common/Button';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
 interface WhatsAppConfigModalProps {
   isOpen: boolean;
@@ -246,20 +247,16 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
     }
   };
 
-  const cardContent = (
-    <div className={embedded
-      ? 'glass w-full flex flex-col overflow-hidden'
-      : 'ui-surface-modal rounded-3xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95'
-    }>
-
+  const innerContent = (
+    <>
       {/* Modal Header */}
-      <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-600/50 flex items-center justify-between bg-slate-50 dark:bg-[#2c3648] shrink-0">
+      <ModalHeader onClose={!embedded ? onClose : undefined} className="!px-5 !py-3.5">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded-[0.75rem]">
+          <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded-[0.75rem] shrink-0">
             <BellRing className="w-5 h-5" />
           </div>
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+          <div className="min-w-0">
+            <h2 id="wa-config-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
               Pengaturan WhatsApp Alert{canManageCredentials ? ' & Gateway Ganda' : ''}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -267,17 +264,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
             </p>
           </div>
         </div>
-
-        {!embedded && (
-          <IconButton
-            size="sm"
-            onClick={onClose}
-            aria-label="Tutup"
-          >
-            <X className="w-5 h-5" />
-          </IconButton>
-        )}
-      </div>
+      </ModalHeader>
 
       {/* Role Banners */}
       {!canEdit ? (
@@ -297,7 +284,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
       ) : null}
 
       {/* Tab Navigation */}
-      <div className="px-5 pt-3 border-b border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2a3445]/60 shrink-0">
+      <div className="px-5 pt-3 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] shrink-0">
       <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="WhatsApp configuration tabs" className="flex items-center gap-2 overflow-x-auto">
         <SlidingTab
           role="tab"
@@ -341,7 +328,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
       </div>
 
       {/* Tab Content */}
-      <div className="p-5 overflow-y-auto flex-1 text-xs space-y-5">
+      <ModalBody className="text-xs space-y-5">
         {activeTab === 'config' && (
           <WaConfigTab
             config={config}
@@ -373,27 +360,38 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
             onRefreshLogs={() => { whatsappService.getLogs(50).then(setLogs); }}
           />
         )}
-      </div>
+      </ModalBody>
 
       {!embedded && (
-        <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-600/50 bg-slate-50 dark:bg-[#2c3648] flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 shrink-0">
+        <ModalFooter className="!px-5 !justify-between text-xs text-slate-500 dark:text-slate-400">
           <span>FieldOps IT WhatsApp Alert Integration</span>
           <Button variant="secondary" size="sm" onClick={onClose}>
             Tutup
           </Button>
-        </div>
+        </ModalFooter>
       )}
-    </div>
+    </>
   );
 
   if (embedded) {
-    return cardContent;
+    return (
+      <div className="glass w-full flex flex-col overflow-hidden">
+        {innerContent}
+      </div>
+    );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 ui-modal-backdrop backdrop-blur-xs">
-      {cardContent}
-    </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="xl"
+      closeOnBackdrop={false}
+      closeOnEsc={false}
+      labelledBy="wa-config-modal-title"
+    >
+      {innerContent}
+    </Modal>
   );
 };
 

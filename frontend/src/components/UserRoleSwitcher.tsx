@@ -15,7 +15,6 @@ import { UserManagementTab } from './users/UserManagementTab';
 import { CreateUserTab } from './users/CreateUserTab';
 import { UserActivityLogsTab } from './users/UserActivityLogsTab';
 import {
-  X,
   ShieldCheck,
   CheckCircle2,
   LogOut,
@@ -26,8 +25,9 @@ import {
   Clock,
   Activity
 } from 'lucide-react';
-import { Button, IconButton } from './common/Button';
+import { Button } from './common/Button';
 import { Input } from './common/FormControls';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
 interface UserRoleSwitcherProps {
   isOpen: boolean;
@@ -163,21 +163,65 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
     }
   };
 
-  const innerCard = (
-    <div className={embedded
-      ? 'glass rounded-3xl border border-slate-200 w-full overflow-hidden'
-      : 'ui-surface-modal rounded-3xl border border-slate-200 w-full max-w-4xl overflow-hidden animate-in fade-in zoom-in-95'
-    }>
+  const tabsBody = (
+    <>
+      {activeTab === 'matrix' && (
+        <RoleMatrixTab currentUserRole={user?.role} />
+      )}
 
+      {activeTab === 'approvals' && (
+        <UserApprovalsTab
+          pendingUsers={pendingUsers}
+          isDeveloper={isDeveloper}
+          onRefresh={loadUsers}
+          onApprove={handleApprove}
+          onReject={handleReject}
+        />
+      )}
+
+      {activeTab === 'users' && (
+        <UserManagementTab
+          currentUserId={user?.id}
+          isDeveloper={isDeveloper}
+          usersList={usersList}
+          isLoadingUsers={isLoadingUsers}
+          onAddUserClick={() => setActiveTab('add')}
+          onApprove={handleApprove}
+          onToggleStatus={handleToggleStatus}
+          onResetPassword={handleAdminResetPassword}
+          onDeleteUser={handleDeleteUser}
+          onRefreshUsers={loadUsers}
+          onFeatureNotice={showNotice}
+        />
+      )}
+
+      {activeTab === 'add' && (
+        <CreateUserTab
+          isDeveloper={isDeveloper}
+          onUserCreated={() => {
+            loadUsers();
+            setTimeout(() => setActiveTab('users'), 1000);
+          }}
+        />
+      )}
+
+      {activeTab === 'logs' && hasAdminAccess && (
+        <UserActivityLogsTab refreshTrigger={logsRefreshCounter} />
+      )}
+    </>
+  );
+
+  const innerContent = (
+    <>
       {/* Header */}
-      <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-600/50 flex items-center justify-between bg-slate-50 dark:bg-[#2c3648]">
+      <ModalHeader onClose={!embedded ? onClose : undefined} className="!px-6">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-[0.75rem] bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/50 flex items-center justify-center p-1 ui-shadow-1 overflow-hidden shrink-0">
             <img src="/logo-128.webp" alt="FieldOps IT Logo" className="w-full h-full object-contain" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-bold text-slate-900 dark:text-white text-base font-display">
+              <h3 id="user-role-modal-title" className="font-bold text-slate-900 dark:text-white text-base font-display">
                 Manajemen Akun, Peran &amp; Persetujuan
               </h3>
               <span className="text-[10px] font-mono font-bold bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 px-2.5 py-0.5 rounded-full border border-cyan-300 dark:border-cyan-800">
@@ -191,20 +235,11 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
             </p>
           </div>
         </div>
-        {!embedded && (
-          <IconButton
-            size="sm"
-            onClick={onClose}
-            aria-label="Tutup"
-          >
-            <X className="w-5 h-5" />
-          </IconButton>
-        )}
-      </div>
+      </ModalHeader>
 
       {/* Inline Confirmation / Reset Password Banner */}
       {pendingAction && (
-        <div className="mx-5 mt-4 p-3.5 rounded-[0.75rem] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/50 text-xs space-y-2">
+        <div className="mx-5 mt-4 p-3.5 rounded-[var(--radius-inner)] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/50 text-xs space-y-2 shrink-0">
           <div className="font-semibold text-amber-900 dark:text-amber-200">
             {pendingAction.type === 'reject' && `Konfirmasi tolak pendaftaran akun "@${pendingAction.username}"?`}
             {pendingAction.type === 'delete' && `Konfirmasi hapus permanen akun "@${pendingAction.username}"? Tindakan ini tidak dapat dibatalkan.`}
@@ -241,7 +276,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
       {/* Action Notice */}
       {actionNotice && (
-        <div className={`mx-5 mt-4 p-3 rounded-[0.75rem] text-xs flex items-center gap-2 ${
+        <div className={`mx-5 mt-4 p-3 rounded-[var(--radius-inner)] text-xs flex items-center gap-2 shrink-0 ${
           actionNotice.type === 'error'
             ? 'bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400'
             : 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
@@ -253,7 +288,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
         {/* Current Active Session Info */}
         {user && (
-          <div className="p-4 bg-slate-50 dark:bg-[#252e3c] border-b border-slate-100 dark:border-slate-600/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="p-4 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shrink-0">
             <div className="flex items-center gap-3.5">
               <div className={`w-10 h-10 rounded-[0.75rem] flex items-center justify-center font-extrabold text-sm shrink-0 ui-shadow-1 text-white ${
                 normalizeRole(user.role) === 'developer' ? 'bg-cyan-600' : normalizeRole(user.role) === 'admin' ? 'bg-emerald-600' : 'bg-blue-600'
@@ -298,7 +333,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         )}
 
         {/* Tab Navigation */}
-        <div className="px-6 pt-3 border-b border-slate-100 dark:border-slate-600/50 bg-white dark:bg-[#2c3648]">
+        <div className="px-6 pt-3 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] shrink-0">
           <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="User management tabs" className="flex items-center gap-2 overflow-x-auto">
             <SlidingTab
               role="tab"
@@ -382,69 +417,40 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className={embedded ? 'p-5 space-y-6' : 'p-5 max-h-[58vh] overflow-y-auto space-y-6'}>
-          {activeTab === 'matrix' && (
-            <RoleMatrixTab currentUserRole={user?.role} />
-          )}
-
-          {activeTab === 'approvals' && (
-            <UserApprovalsTab
-              pendingUsers={pendingUsers}
-              isDeveloper={isDeveloper}
-              onRefresh={loadUsers}
-              onApprove={handleApprove}
-              onReject={handleReject}
-            />
-          )}
-
-          {activeTab === 'users' && (
-            <UserManagementTab
-              currentUserId={user?.id}
-              isDeveloper={isDeveloper}
-              usersList={usersList}
-              isLoadingUsers={isLoadingUsers}
-              onAddUserClick={() => setActiveTab('add')}
-              onApprove={handleApprove}
-              onToggleStatus={handleToggleStatus}
-              onResetPassword={handleAdminResetPassword}
-              onDeleteUser={handleDeleteUser}
-              onRefreshUsers={loadUsers}
-              onFeatureNotice={showNotice}
-            />
-          )}
-
-          {activeTab === 'add' && (
-            <CreateUserTab
-              isDeveloper={isDeveloper}
-              onUserCreated={() => {
-                loadUsers();
-                setTimeout(() => setActiveTab('users'), 1000);
-              }}
-            />
-          )}
-
-          {activeTab === 'logs' && hasAdminAccess && (
-            <UserActivityLogsTab refreshTrigger={logsRefreshCounter} />
-          )}
-        </div>
+        {embedded ? (
+          <div className="p-5 space-y-6">{tabsBody}</div>
+        ) : (
+          <ModalBody className="space-y-6">{tabsBody}</ModalBody>
+        )}
 
         {!embedded && (
-          <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-600/50 bg-slate-50 dark:bg-[#2c3648] flex items-center justify-end text-xs text-slate-500 dark:text-slate-400">
+          <ModalFooter className="!px-6 text-xs text-slate-500 dark:text-slate-400">
             <Button variant="secondary" size="sm" onClick={onClose}>
               Tutup
             </Button>
-          </div>
+          </ModalFooter>
         )}
-    </div>
+    </>
   );
 
   if (embedded) {
-    return innerCard;
+    return (
+      <div className="glass w-full overflow-hidden flex flex-col">
+        {innerContent}
+      </div>
+    );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-      {innerCard}
-    </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="xl"
+      closeOnBackdrop={false}
+      closeOnEsc={false}
+      labelledBy="user-role-modal-title"
+    >
+      {innerContent}
+    </Modal>
   );
 };

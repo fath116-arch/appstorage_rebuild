@@ -34,6 +34,7 @@ import {
 } from '../utils/snPatternUtils';
 import { Button, IconButton } from './common/Button';
 import { Input } from './common/FormControls';
+import { Modal, ModalBody, ModalFooter } from './common/Modal';
 
 interface SNPatternSettingsModalProps {
   isOpen: boolean;
@@ -229,19 +230,15 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
     : false;
 
   const innerContent = (
-    <div className={embedded
-      ? 'glass w-full overflow-hidden flex flex-col transition-colors'
-      : 'ui-surface-modal rounded-3xl border border-slate-200 w-full max-w-2xl overflow-hidden max-h-[92vh] flex flex-col transition-colors'
-    }>
-      
+    <>
       {/* Modal Header */}
-      <div className="px-5 py-4 bg-slate-900 dark:bg-[#252e3c] text-white border-b border-slate-800 dark:border-slate-600/50 flex items-center justify-between shrink-0">
+      <div className="px-5 py-4 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white border-b border-slate-800 dark:border-[var(--color-border-subtle)] flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-[0.75rem] bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
             <Settings className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-base font-bold flex items-center gap-2">
+            <h2 id="sn-pattern-modal-title" className="text-base font-bold flex items-center gap-2">
               <span>Pengaturan Pola Nomor Seri (SN)</span>
             </h2>
             <p className="text-xs text-slate-300">
@@ -262,9 +259,9 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
       </div>
 
         {/* Modal Body */}
-        <div className="p-5 overflow-y-auto space-y-5 text-xs flex-1">
+        <ModalBody className="space-y-5 text-xs">
           {!canManagePatterns && (
-            <div className="p-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/50 rounded-[0.75rem] text-amber-800 dark:text-amber-300 flex items-center gap-2">
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700/50 rounded-[var(--radius-inner)] text-amber-800 dark:text-amber-300 flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <span>
                 Peran Anda (<strong className="font-semibold">{user?.role}</strong>) hanya dapat membaca daftar pola SN aktif. Perubahan konfigurasi tersedia untuk akun dengan izin kelola Pola SN (Developer atau Admin).
@@ -290,7 +287,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
               </Button>
             </div>
 
-            <div className="border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] rounded-[0.75rem] overflow-hidden">
+            <div className="border border-[var(--color-border-subtle)] bg-white dark:bg-[#2a3445] rounded-[var(--radius-inner)] overflow-hidden">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-[#2c3648] border-b border-slate-200 dark:border-slate-600/50 text-[11px] font-bold text-slate-700 dark:text-slate-300">
@@ -381,7 +378,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
           </div>
 
           {/* Guide Symbol Legend Banner */}
-          <div className="p-3 ui-surface-modal-sub rounded-[0.75rem] border border-slate-200 space-y-1.5">
+          <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-1.5">
             <span className="font-bold text-slate-800 dark:text-slate-200 block text-[11px]">
               Panduan Format Sederhana:
             </span>
@@ -403,7 +400,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
 
           {/* Form Create / Edit Pattern (Admin/Dev/Warehouse Admin) */}
           {canManagePatterns && (
-            <form onSubmit={handleSubmitPattern} className="p-3.5 ui-surface-modal-sub rounded-[0.75rem] border border-slate-200 space-y-3">
+            <form onSubmit={handleSubmitPattern} className="p-3.5 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-3">
               <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-600/50 pb-2">
                 <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
@@ -605,25 +602,36 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
               </div>
             </form>
           )}
-        </div>
+        </ModalBody>
 
       {!embedded && (
-        <div className="px-5 py-3 bg-slate-100 dark:bg-[#2c3648] border-t border-slate-200 dark:border-slate-600/50 flex justify-end shrink-0">
+        <ModalFooter className="!px-5">
           <Button variant="secondary" onClick={onClose}>
             Tutup
           </Button>
-        </div>
+        </ModalFooter>
       )}
-    </div>
+    </>
   );
 
   if (embedded) {
-    return innerContent;
+    return (
+      <div className="glass w-full overflow-hidden flex flex-col transition-colors">
+        {innerContent}
+      </div>
+    );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="lg"
+      closeOnBackdrop={false}
+      closeOnEsc={false}
+      labelledBy="sn-pattern-modal-title"
+    >
       {innerContent}
-    </div>
+    </Modal>
   );
 };
