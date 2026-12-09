@@ -8,7 +8,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Card } from '../common/Card';
 import { Select } from '../common/FormControls';
 import { Pagination } from '../common/Pagination';
-import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
+import { Segmented } from '../common/Tabs';
 import {
   LayoutGrid,
   Table2,
@@ -156,30 +156,20 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
     <>
       <div className="flex flex-wrap items-center gap-2.5">
         {!hideModeSwitch && (
-          <SlidingTabsTrack
-            role="group"
+          <Segmented
+            surface="card"
+            size="sm"
             ariaLabel="Mode Tampilan Data"
-            highlightClassName="bg-white dark:bg-[#354053] ui-shadow-1"
-            className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#28303f] rounded-full"
-          >
-            {modeOptions.map((opt) => {
-              const active = displayMode === opt.id;
-              return (
-                <SlidingTab
-                  key={opt.id}
-                  active={active}
-                  ariaPressed={active}
-                  onClick={() => onChangeDisplayMode(opt.id)}
-                  className="px-2.5 py-1.5 rounded-full font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                  activeClassName="text-slate-900 dark:text-slate-100 font-semibold"
-                  inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                >
-                  {opt.icon}
-                  <span>{opt.label}</span>
-                </SlidingTab>
-              );
-            })}
-          </SlidingTabsTrack>
+            value={displayMode}
+            onChange={onChangeDisplayMode}
+            bordered={false}
+            items={modeOptions.map((opt) => ({
+              value: opt.id,
+              label: opt.label,
+              icon: opt.icon,
+            }))}
+            itemClassName="!font-medium"
+          />
         )}
 
         <span className="text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">

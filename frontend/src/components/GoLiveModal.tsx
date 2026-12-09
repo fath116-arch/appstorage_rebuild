@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
+import { Tabs } from './common/Tabs';
 import { useInventory } from '../context/InventoryContext';
 import { APP_VERSION } from '../constants/version';
 import { 
@@ -123,63 +123,31 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
 
       {/* Tab switcher inside modal */}
       <div className="px-6 pt-3 pb-2 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <SlidingTabsTrack role="tablist" ariaLabel="Go-Live tabs" highlightClassName="bg-white dark:bg-[var(--color-surface-modal-elevated)] ui-shadow-1" className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
-          <SlidingTab
-            role="tab"
-            ariaSelected={activeTabSection === 'checklist'}
-            active={activeTabSection === 'checklist'}
-            onClick={() => setActiveTabSection('checklist')}
-            className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap"
-            activeClassName="text-slate-900 dark:text-white"
-            inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-          >
-            Test Checklist ({completedCount}/6)
-          </SlidingTab>
-          <SlidingTab
-            role="tab"
-            ariaSelected={activeTabSection === 'cloudflare'}
-            active={activeTabSection === 'cloudflare'}
-            onClick={() => setActiveTabSection('cloudflare')}
-            className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap"
-            activeClassName="text-teal-800 dark:text-teal-300 font-bold"
-            inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-          >
-            Cloudflare Tunnel
-          </SlidingTab>
-          <SlidingTab
-            role="tab"
-            ariaSelected={activeTabSection === 'deployment'}
-            active={activeTabSection === 'deployment'}
-            onClick={() => setActiveTabSection('deployment')}
-            className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap"
-            activeClassName="text-slate-900 dark:text-white"
-            inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-          >
-            Setup &amp; .env
-          </SlidingTab>
-          <SlidingTab
-            role="tab"
-            ariaSelected={activeTabSection === 'changelog'}
-            active={activeTabSection === 'changelog'}
-            onClick={() => setActiveTabSection('changelog')}
-            className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap"
-            activeClassName="text-emerald-800 dark:text-emerald-300 font-bold"
-            inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-          >
-            Changelog
-          </SlidingTab>
-          <SlidingTab
-            role="tab"
-            ariaSelected={activeTabSection === 'architecture'}
-            active={activeTabSection === 'architecture'}
-            onClick={() => setActiveTabSection('architecture')}
-            className="px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap"
-            activeClassName="text-slate-900 dark:text-white"
-            inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-          >
-            System Readiness
-          </SlidingTab>
-        </SlidingTabsTrack>
+        <Tabs<'checklist' | 'cloudflare' | 'deployment' | 'changelog' | 'architecture'>
+          variant="pill"
+          surface="bare"
+          size="sm"
+          bordered={false}
+          ariaLabel="Go-Live tabs"
+          value={activeTabSection}
+          onChange={setActiveTabSection}
+          className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto"
+          items={[
+            { value: 'checklist', label: `Test Checklist (${completedCount}/6)` },
+            {
+              value: 'cloudflare',
+              label: 'Cloudflare Tunnel',
+              activeClassName: 'text-teal-800 dark:text-teal-300 font-bold',
+            },
+            { value: 'deployment', label: 'Setup & .env' },
+            {
+              value: 'changelog',
+              label: 'Changelog',
+              activeClassName: 'text-emerald-800 dark:text-emerald-300 font-bold',
+            },
+            { value: 'architecture', label: 'System Readiness' },
+          ]}
+        />
 
         <div className="flex items-center gap-2 text-xs font-mono">
           <span className="text-slate-500 dark:text-slate-400">Kesiapan:</span>

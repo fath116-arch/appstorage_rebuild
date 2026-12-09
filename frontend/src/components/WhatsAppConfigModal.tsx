@@ -10,7 +10,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
+import { Tabs } from './common/Tabs';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -291,46 +291,32 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
       {/* Tab Navigation */}
       <div className="px-5 pt-3 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] shrink-0">
-      <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="WhatsApp configuration tabs" className="flex items-center gap-2 overflow-x-auto">
-        <SlidingTab
-          role="tab"
-          ariaSelected={activeTab === 'config'}
-          active={activeTab === 'config'}
-          onClick={() => setActiveTab('config')}
-          className="px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
-          activeClassName="text-emerald-700 dark:text-emerald-400 font-bold"
-          inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-        >
-          <Settings className="w-4 h-4" />
-          <span>Settings &amp; Cooldown</span>
-        </SlidingTab>
-
-        <SlidingTab
-          role="tab"
-          ariaSelected={activeTab === 'thresholds'}
-          active={activeTab === 'thresholds'}
-          onClick={() => setActiveTab('thresholds')}
-          className="px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
-          activeClassName="text-emerald-700 dark:text-emerald-400 font-bold"
-          inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-        >
-          <ListFilter className="w-4 h-4" />
-          <span>Thresholds &amp; Watchlist</span>
-        </SlidingTab>
-
-        <SlidingTab
-          role="tab"
-          ariaSelected={activeTab === 'logs'}
-          active={activeTab === 'logs'}
-          onClick={() => setActiveTab('logs')}
-          className="px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5"
-          activeClassName="text-emerald-700 dark:text-emerald-400 font-bold"
-          inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-        >
-          <History className="w-4 h-4" />
-          <span>Delivery Logs ({logs.length})</span>
-        </SlidingTab>
-      </SlidingTabsTrack>
+        <Tabs<'config' | 'thresholds' | 'logs'>
+          tone="emerald"
+          size="sm"
+          ariaLabel="WhatsApp configuration tabs"
+          value={activeTab}
+          onChange={setActiveTab}
+          className="!gap-2"
+          itemClassName="!px-3.5 !py-2"
+          items={[
+            {
+              value: 'config',
+              label: 'Settings & Cooldown',
+              icon: <Settings className="w-4 h-4" />,
+            },
+            {
+              value: 'thresholds',
+              label: 'Thresholds & Watchlist',
+              icon: <ListFilter className="w-4 h-4" />,
+            },
+            {
+              value: 'logs',
+              label: `Delivery Logs (${logs.length})`,
+              icon: <History className="w-4 h-4" />,
+            },
+          ]}
+        />
       </div>
 
       {/* Tab Content */}

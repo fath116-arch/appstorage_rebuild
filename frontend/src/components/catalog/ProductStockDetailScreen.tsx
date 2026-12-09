@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
+import { Tabs } from '../common/Tabs';
 import {
   ArrowLeft,
   ArrowRightLeft,
@@ -495,28 +495,22 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
       <Card padding="none" className="overflow-hidden">
         {/* 3 Condition Tabs */}
         <div className="border-b border-slate-200 dark:border-slate-600/50 px-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
-          <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Kondisi stok" className="flex items-center gap-1 sm:gap-2 overflow-x-auto">
-            {tabs.map((tab) => {
-              const isSelected = activeTab === tab.id;
-              return (
-                <SlidingTab
-                  key={tab.id}
-                  role="tab"
-                  ariaSelected={isSelected}
-                  active={isSelected}
-                  onClick={() => handleSwitchTab(tab.id)}
-                  className="py-3.5 px-3 text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap shrink-0"
-                  activeClassName="text-slate-900 dark:text-white"
-                  inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-                >
-                  <span>{tab.label}</span>
-                  <span className={`font-mono tabular-nums font-bold ${isSelected ? tab.accent : 'text-slate-500 dark:text-slate-400'}`}>
-                    {tab.count}
-                  </span>
-                </SlidingTab>
-              );
-            })}
-          </SlidingTabsTrack>
+          <Tabs
+            tone="emerald"
+            ariaLabel="Kondisi stok"
+            value={activeTab}
+            onChange={handleSwitchTab}
+            itemClassName="!py-3.5 !px-3 !text-xs sm:!text-sm !gap-2"
+            items={tabs.map((tab) => ({
+              value: tab.id,
+              label: tab.label,
+              count: tab.count,
+              activeClassName: 'text-slate-900 dark:text-white',
+              countClassName: `font-mono tabular-nums font-bold ${
+                activeTab === tab.id ? tab.accent : 'text-slate-500 dark:text-slate-400'
+              }`,
+            }))}
+          />
 
           <div className="text-[11px] text-slate-500 dark:text-slate-400 py-2">
             New / Good hanya kondisi <strong>Baru</strong> ({counts.baru}) &amp; <strong>Baik</strong> ({counts.baik})

@@ -10,7 +10,7 @@ import { Button, IconButton } from './common/Button';
 import { Card, CardInset } from './common/Card';
 import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
-import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
+import { Segmented } from './common/Tabs';
 import { HeroTab, HeroTabsTrack, PageHeroCard, StatusPill } from './common/CardKit';
 import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
 import { useInventory } from '../context/InventoryContext';
@@ -1102,32 +1102,20 @@ $data = json_decode($response, true);
                 </p>
               </div>
 
-              <SlidingTabsTrack
+              <Segmented<'consume' | 'refund'>
+                surface="card"
+                size="xs"
+                bordered={false}
                 ariaLabel="Simulator mode"
-                highlightClassName="bg-white dark:bg-[#354053] ui-shadow-1"
-                className="flex items-center gap-1 bg-slate-100 dark:bg-[#28303f] p-1 rounded-full text-xs shrink-0 self-start sm:self-auto"
-              >
-                <SlidingTab
-                  active={simMode === 'consume'}
-                  ariaPressed={simMode === 'consume'}
-                  onClick={() => setSimMode('consume')}
-                  className="px-2.5 py-1 rounded-full font-medium whitespace-nowrap"
-                  activeClassName="text-slate-900 dark:text-slate-100 font-semibold"
-                  inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                >
-                  Deduct Stock
-                </SlidingTab>
-                <SlidingTab
-                  active={simMode === 'refund'}
-                  ariaPressed={simMode === 'refund'}
-                  onClick={() => setSimMode('refund')}
-                  className="px-2.5 py-1 rounded-full font-medium whitespace-nowrap"
-                  activeClassName="text-slate-900 dark:text-slate-100 font-semibold"
-                  inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
-                >
-                  Refund Stock
-                </SlidingTab>
-              </SlidingTabsTrack>
+                value={simMode}
+                onChange={setSimMode}
+                className="p-1 shrink-0 self-start sm:self-auto"
+                itemClassName="!px-2.5 !py-1 !text-xs !font-medium"
+                items={[
+                  { value: 'consume', label: 'Deduct Stock' },
+                  { value: 'refund', label: 'Refund Stock' },
+                ]}
+              />
             </div>
 
             <form onSubmit={handleRunSimulation} className="space-y-4 text-xs">

@@ -25,6 +25,7 @@ import { useInventory } from '../context/InventoryContext';
 import { Button, IconButton } from './common/Button';
 import { Card } from './common/Card';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
+import { Segmented } from './common/Tabs';
 
 interface MobileAccessModalProps {
   isOpen: boolean;
@@ -264,28 +265,18 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                 <Sparkles className="w-4 h-4 text-amber-500" />
                 Cara Memasang di Layar Utama HP (Terasa Seperti Aplikasi Native)
               </h3>
-              <div className="flex items-center bg-slate-100 dark:bg-[#252e3c] p-0.5 rounded-full border border-slate-200 dark:border-slate-600/60 text-xs font-medium">
-                <button
-                  onClick={() => setMobileOsTab('android')}
-                  className={`px-2.5 py-1 rounded-full transition ${
-                    mobileOsTab === 'android'
-                      ? 'bg-white dark:bg-[#3a465c] text-slate-900 dark:text-white font-semibold ui-shadow-1'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  Android (Chrome)
-                </button>
-                <button
-                  onClick={() => setMobileOsTab('ios')}
-                  className={`px-2.5 py-1 rounded-full transition ${
-                    mobileOsTab === 'ios'
-                      ? 'bg-white dark:bg-[#3a465c] text-slate-900 dark:text-white font-semibold ui-shadow-1'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  iPhone (Safari)
-                </button>
-              </div>
+              <Segmented<'android' | 'ios'>
+                surface="inset"
+                size="xs"
+                ariaLabel="Pilih panduan sistem operasi ponsel"
+                value={mobileOsTab}
+                onChange={setMobileOsTab}
+                itemClassName="!py-1 !text-xs !font-medium"
+                items={[
+                  { value: 'android', label: 'Android (Chrome)' },
+                  { value: 'ios', label: 'iPhone (Safari)' },
+                ]}
+              />
             </div>
 
             {mobileOsTab === 'android' ? (

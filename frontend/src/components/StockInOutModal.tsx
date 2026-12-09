@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
+import { Segmented } from './common/Tabs';
 import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
 import { EmptyState } from './common/EmptyState';
@@ -858,31 +858,19 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
                 <div>
                   <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Cara Pengeluaran</label>
-                  <SlidingTabsTrack
+                  <Segmented<'meter_fifo' | 'roll_utuh'>
+                    surface="dark"
+                    size="xs"
+                    fullWidth
                     ariaLabel="Cara pengeluaran kabel"
-                    className="grid grid-cols-2 gap-1 p-0.5 rounded-full bg-[var(--color-surface-inset)] border border-[var(--color-border-subtle)]"
-                  >
-                    <SlidingTab
-                      active={cableOutMode === 'meter_fifo'}
-                      ariaPressed={cableOutMode === 'meter_fifo'}
-                      onClick={() => setCableOutMode('meter_fifo')}
-                      className="py-1 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap"
-                      activeClassName="text-white"
-                      inactiveClassName="text-slate-600 dark:text-slate-300"
-                    >
-                      Meter FIFO
-                    </SlidingTab>
-                    <SlidingTab
-                      active={cableOutMode === 'roll_utuh'}
-                      ariaPressed={cableOutMode === 'roll_utuh'}
-                      onClick={() => setCableOutMode('roll_utuh')}
-                      className="py-1 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap"
-                      activeClassName="text-white"
-                      inactiveClassName="text-slate-600 dark:text-slate-300"
-                    >
-                      Full Roll
-                    </SlidingTab>
-                  </SlidingTabsTrack>
+                    value={cableOutMode}
+                    onChange={setCableOutMode}
+                    className="!bg-[var(--color-surface-inset)]"
+                    items={[
+                      { value: 'meter_fifo', label: 'Meter FIFO' },
+                      { value: 'roll_utuh', label: 'Full Roll' },
+                    ]}
+                  />
                 </div>
 
                 <div className="flex items-center gap-1.5">

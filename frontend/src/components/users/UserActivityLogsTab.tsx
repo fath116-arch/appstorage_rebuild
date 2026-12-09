@@ -30,6 +30,7 @@ import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/FormControls';
+import { Segmented } from '../common/Tabs';
 import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
 interface UserActivityLogsTabProps {
@@ -230,22 +231,18 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#28303f] p-1 rounded-full text-xs border border-slate-200/70 dark:border-slate-600/50">
-            {CATEGORY_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setCategory(tab.id)}
-                className={`px-2.5 py-1.5 rounded-full font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  category === tab.id
-                    ? 'bg-white dark:bg-[#354053] text-slate-900 dark:text-slate-100 ui-shadow-1 font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <Segmented<UserActivityCategory>
+            surface="card"
+            size="sm"
+            ariaLabel="Filter kategori log aktivitas user"
+            value={category}
+            onChange={setCategory}
+            itemClassName="!font-medium"
+            items={CATEGORY_TABS.map((tab) => ({
+              value: tab.id,
+              label: tab.label,
+            }))}
+          />
 
           <Button
             variant="outline"

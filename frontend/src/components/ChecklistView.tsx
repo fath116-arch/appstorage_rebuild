@@ -6,7 +6,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { TabSlideView } from './common/TabSlideView';
-import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
+import { Segmented } from './common/Tabs';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import { api, ToolBagRecord } from '../services/api';
@@ -1092,36 +1092,32 @@ export const ChecklistView: React.FC = () => {
           </CardInset>
 
           {/* Phase Selector */}
-          <SlidingTabsTrack
+          <Segmented<'KEBERANGKATAN' | 'KEPULANGAN'>
+            surface="dark"
+            size="md"
+            fullWidth
             ariaLabel="Inspection phase"
-            className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-[#28303f] rounded-full border border-slate-200 dark:border-slate-700/80"
-          >
-            <SlidingTab
-              active={inspectionPhase === 'KEBERANGKATAN'}
-              ariaPressed={inspectionPhase === 'KEBERANGKATAN'}
-              onClick={() => setInspectionPhase('KEBERANGKATAN')}
-              highlightClassName="bg-slate-900 dark:bg-[#354053] ui-shadow-1"
-              className="py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-2"
-              activeClassName="text-white"
-              inactiveClassName="text-slate-600 dark:text-slate-300"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Phase 1: Departure Check</span>
-            </SlidingTab>
-
-            <SlidingTab
-              active={inspectionPhase === 'KEPULANGAN'}
-              ariaPressed={inspectionPhase === 'KEPULANGAN'}
-              onClick={() => setInspectionPhase('KEPULANGAN')}
-              highlightClassName="bg-emerald-700 dark:bg-emerald-600 ui-shadow-1"
-              className="py-2 px-3 rounded-full text-xs font-bold flex items-center justify-center gap-2"
-              activeClassName="text-white"
-              inactiveClassName="text-slate-600 dark:text-slate-300"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-200" />
-              <span>Phase 2: Return Check</span>
-            </SlidingTab>
-          </SlidingTabsTrack>
+            value={inspectionPhase}
+            onChange={setInspectionPhase}
+            className="!gap-2"
+            itemClassName="!font-bold !gap-2"
+            items={[
+              {
+                value: 'KEBERANGKATAN',
+                label: 'Phase 1: Departure Check',
+                icon: <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />,
+                highlightClassName: 'bg-slate-900 dark:bg-[var(--color-surface-modal-elevated)] ui-shadow-1',
+                activeClassName: 'text-white font-bold',
+              },
+              {
+                value: 'KEPULANGAN',
+                label: 'Phase 2: Return Check',
+                icon: <ShieldCheck className="w-3.5 h-3.5 text-emerald-200" />,
+                highlightClassName: 'bg-emerald-700 dark:bg-emerald-600 ui-shadow-1',
+                activeClassName: 'text-white font-bold',
+              },
+            ]}
+          />
 
           {/* Summary Status Banner */}
           {inspectionPhase === 'KEBERANGKATAN' ? (

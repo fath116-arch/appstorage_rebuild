@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
+import { Tabs, TabOption } from './common/Tabs';
 import { useAuth } from '../context/AuthContext';
 import { api, UserProfile } from '../services/api';
 import { getRoleDisplayLabel, isDeveloperRole, isFeatureEnabled, normalizeRole } from '../utils/permissions';
@@ -337,86 +337,53 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
         {/* Tab Navigation */}
         <div className="px-6 pt-3 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] shrink-0">
-          <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="User management tabs" className="flex items-center gap-2 overflow-x-auto">
-            <SlidingTab
-              role="tab"
-              ariaSelected={activeTab === 'matrix'}
-              active={activeTab === 'matrix'}
-              onClick={() => setActiveTab('matrix')}
-              className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
-              activeClassName="text-emerald-600 dark:text-emerald-400"
-              inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-              highlightClassName="bg-emerald-500"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>Role Matrix</span>
-            </SlidingTab>
-
-            {hasAdminAccess && (
-              <>
-                <SlidingTab
-                  role="tab"
-                  ariaSelected={activeTab === 'approvals'}
-                  active={activeTab === 'approvals'}
-                  onClick={() => setActiveTab('approvals')}
-                  className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
-                  activeClassName="text-emerald-600 dark:text-emerald-400"
-                  inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-                  highlightClassName="bg-emerald-500"
-                >
-                  <Clock className="w-4 h-4 text-amber-500" />
-                  <span>Approvals</span>
-                  {pendingUsers.length > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
-                      {pendingUsers.length}
-                    </span>
-                  )}
-                </SlidingTab>
-
-                <SlidingTab
-                  role="tab"
-                  ariaSelected={activeTab === 'users'}
-                  active={activeTab === 'users'}
-                  onClick={() => setActiveTab('users')}
-                  className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
-                  activeClassName="text-emerald-600 dark:text-emerald-400"
-                  inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-                  highlightClassName="bg-emerald-500"
-                >
-                  <Users className="w-4 h-4" />
-                  <span>Users ({usersList.length})</span>
-                </SlidingTab>
-
-                <SlidingTab
-                  role="tab"
-                  ariaSelected={activeTab === 'add'}
-                  active={activeTab === 'add'}
-                  onClick={() => setActiveTab('add')}
-                  className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
-                  activeClassName="text-emerald-600 dark:text-emerald-400"
-                  inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-                  highlightClassName="bg-emerald-500"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>Create User</span>
-                </SlidingTab>
-
-                <SlidingTab
-                  role="tab"
-                  ariaSelected={activeTab === 'logs'}
-                  active={activeTab === 'logs'}
-                  onClick={() => setActiveTab('logs')}
-                  className="pb-2.5 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
-                  activeClassName="text-emerald-600 dark:text-emerald-400"
-                  inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-                  highlightClassName="bg-emerald-500"
-                >
-                  <Activity className="w-4 h-4" />
-                  <span>User Logs</span>
-                </SlidingTab>
-              </>
-            )}
-          </SlidingTabsTrack>
+          <Tabs<'matrix' | 'approvals' | 'users' | 'add' | 'logs'>
+            tone="emerald"
+            size="sm"
+            ariaLabel="User management tabs"
+            value={activeTab}
+            onChange={setActiveTab}
+            highlightClassName="bg-emerald-500"
+            className="!gap-2"
+            itemClassName="!pb-2.5 !pt-0 !px-0"
+            items={[
+              {
+                value: 'matrix',
+                label: 'Role Matrix',
+                icon: <ShieldCheck className="w-4 h-4" />,
+              },
+              ...(hasAdminAccess
+                ? ([
+                    {
+                      value: 'approvals',
+                      label: 'Approvals',
+                      icon: <Clock className="w-4 h-4 text-amber-500" />,
+                      badge:
+                        pendingUsers.length > 0 ? (
+                          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
+                            {pendingUsers.length}
+                          </span>
+                        ) : undefined,
+                    },
+                    {
+                      value: 'users',
+                      label: `Users (${usersList.length})`,
+                      icon: <Users className="w-4 h-4" />,
+                    },
+                    {
+                      value: 'add',
+                      label: 'Create User',
+                      icon: <UserPlus className="w-4 h-4" />,
+                    },
+                    {
+                      value: 'logs',
+                      label: 'User Logs',
+                      icon: <Activity className="w-4 h-4" />,
+                    },
+                  ] satisfies TabOption<'matrix' | 'approvals' | 'users' | 'add' | 'logs'>[])
+                : []),
+            ]}
+          />
         </div>
 
         {/* Content Body */}

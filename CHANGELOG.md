@@ -4,6 +4,18 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage8a] - Komponen `Tabs` & `Segmented` Bersama (Tahap 8A) - 2026-12-09
+- **Komponen Baru `Tabs` & `Segmented` (`frontend/src/components/common/Tabs.tsx`)**:
+  - Membungkus `SlidingTabsTrack` dan `SlidingTab` menjadi API deklaratif (`items`, `value`, `onChange`, `variant`: `'underline' | 'pill'`, `surface`, `tone`, `size`: `'xs' | 'sm' | 'md'`, `fullWidth`, `bordered`, `leadingSlot`, serta slot `icon`, `count`, `badge`, dan `disabled` per item).
+  - Menggunakan token desain `--color-surface-*` dan `--color-border-*` (tanpa hex gelap hardcoded `dark:bg-[#...]`), hover eksklusif pointer presisi, `aria-selected` untuk `role="tablist"` (`Tabs`), dan `aria-pressed` untuk `role="group"` (`Segmented`), serta mempertahankan perpindahan konten instan tanpa menambah animasi baru.
+- **Peningkatan `SlidingTabs.tsx` & `CardKit.tsx`**:
+  - Menambahkan dukungan navigasi panah keyboard (`ArrowLeft`, `ArrowRight`, `Home`, `End`) dan *roving `tabIndex`* otomatis pada `SlidingTabsTrack`/`SlidingTab`, serta menyelaraskan token `HeroSegmentedTrack` dan `aria-pressed` pada `HeroSegmentedButton`.
+- **Migrasi 13 Berkas (14 Kontrol Tab/Segmen)**:
+  - **Katalog & Stok**: `catalog/CatalogDisplayControls.tsx`, `catalog/ProductStockDetailScreen.tsx`, `catalog/CableRollsModal.tsx`, `StockInOutModal.tsx`, dan `stock/StockInputModal.tsx`.
+  - **Modal, Checklist, & Pengaturan**: `SecurityReportModal.tsx` (tab laporan & filter keparahan), `UserRoleSwitcher.tsx`, `WhatsAppConfigModal.tsx`, `GoLiveModal.tsx`, `ChecklistView.tsx` (*Inspection Phase*), `TicketIntegrationHub.tsx` (*Simulator Mode*), `users/UserActivityLogsTab.tsx`, dan `MobileAccessModal.tsx`.
+- **Tetap Individual**:
+  - Navigasi utama `Navbar.tsx` dan `MobileBottomNav.tsx` (memicu *View Transitions* & lekukan *spring*), `ThemeSelector.tsx` (`radiogroup` transisi tema 950 ms), serta grup tombol status baris alat di `ChecklistView.tsx`.
+
 ## 🛠️ [v1.4.1-ui-stage7b] - Komponen `Table` & `Pagination` Bersama (Tahap 7B) - 2026-12-09
 - **Komponen Baru `Table` (`frontend/src/components/common/Table.tsx`)**:
   - Menyediakan primitif `Table`, `THead`, `TBody`, `Tr`, `Th`, dan `Td` berbasis elemen HTML `<table>` asli di dalam pembungkus `overflow-x-auto` tanpa `transform` (mendukung `scrollClassName="print:overflow-visible"` untuk cetak browser).

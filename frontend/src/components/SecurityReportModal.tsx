@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
+import { Segmented, Tabs } from './common/Tabs';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -309,46 +309,32 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
 
         {/* Tab Navigation Controls */}
         <div className="px-4 pt-3 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] shrink-0 text-xs font-medium">
-          <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Security report tabs" highlightClassName="bg-blue-600 dark:bg-blue-400" className="flex items-center gap-1 overflow-x-auto">
-            <SlidingTab
-              role="tab"
-              ariaSelected={activeTab === 'findings'}
-              active={activeTab === 'findings'}
-              onClick={() => setActiveTab('findings')}
-              className="py-2.5 px-4 flex items-center gap-2 whitespace-nowrap"
-              activeClassName="text-blue-600 dark:text-blue-400 font-bold"
-              inactiveClassName="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-            >
-              <ShieldAlert className="w-4 h-4" />
-              <span>Security Findings ({auditFindings.length})</span>
-            </SlidingTab>
-
-            <SlidingTab
-              role="tab"
-              ariaSelected={activeTab === 'performance'}
-              active={activeTab === 'performance'}
-              onClick={() => setActiveTab('performance')}
-              className="py-2.5 px-4 flex items-center gap-2 whitespace-nowrap"
-              activeClassName="text-blue-600 dark:text-blue-400 font-bold"
-              inactiveClassName="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-            >
-              <BarChart2 className="w-4 h-4" />
-              <span>Performance &amp; Bundles</span>
-            </SlidingTab>
-
-            <SlidingTab
-              role="tab"
-              ariaSelected={activeTab === 'checklist'}
-              active={activeTab === 'checklist'}
-              onClick={() => setActiveTab('checklist')}
-              className="py-2.5 px-4 flex items-center gap-2 whitespace-nowrap"
-              activeClassName="text-blue-600 dark:text-blue-400 font-bold"
-              inactiveClassName="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-            >
-              <ListTodo className="w-4 h-4" />
-              <span>Remediation Checklist ({resolvedCount}/{totalRemediationTasks})</span>
-            </SlidingTab>
-          </SlidingTabsTrack>
+          <Tabs<'findings' | 'performance' | 'checklist'>
+            tone="blue"
+            size="sm"
+            ariaLabel="Security report tabs"
+            value={activeTab}
+            onChange={setActiveTab}
+            className="!gap-1"
+            itemClassName="!py-2.5 !px-4 !gap-2"
+            items={[
+              {
+                value: 'findings',
+                label: `Security Findings (${auditFindings.length})`,
+                icon: <ShieldAlert className="w-4 h-4" />,
+              },
+              {
+                value: 'performance',
+                label: 'Performance & Bundles',
+                icon: <BarChart2 className="w-4 h-4" />,
+              },
+              {
+                value: 'checklist',
+                label: `Remediation Checklist (${resolvedCount}/${totalRemediationTasks})`,
+                icon: <ListTodo className="w-4 h-4" />,
+              },
+            ]}
+          />
         </div>
 
         {/* Tab Body Contents */}
@@ -360,30 +346,27 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
               
               {/* Filter Buttons */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#252e3c] border border-slate-200/70 dark:border-slate-600/50 p-1 rounded-full">
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1">
-                    <Filter className="w-3 h-3" /> Filter:
-                  </span>
-                  {[
-                    { id: 'ALL', label: 'Semua' },
-                    { id: 'CRITICAL', label: `Critical (${criticalCount})` },
-                    { id: 'HIGH', label: `High (${highCount})` },
-                    { id: 'MEDIUM', label: `Medium (${mediumCount})` },
-                    { id: 'POSITIVE', label: `Positif (${positiveCount})` },
-                  ].map(item => (
-                    <button
-                      key={item.id}
-                      onClick={() => setSelectedSeverity(item.id)}
-                      className={`px-2.5 py-1 rounded-full font-medium transition-all ${
-                        selectedSeverity === item.id
-                          ? 'bg-white dark:bg-[#3a465c] text-slate-900 dark:text-white ui-shadow-1 font-bold'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
+                <Segmented<string>
+                  surface="inset"
+                  size="xs"
+                  ariaLabel="Filter tingkat temuan"
+                  value={selectedSeverity}
+                  onChange={setSelectedSeverity}
+                  className="p-1"
+                  itemClassName="!font-medium"
+                  leadingSlot={
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1 shrink-0">
+                      <Filter className="w-3 h-3" /> Filter:
+                    </span>
+                  }
+                  items={[
+                    { value: 'ALL', label: 'Semua' },
+                    { value: 'CRITICAL', label: `Critical (${criticalCount})` },
+                    { value: 'HIGH', label: `High (${highCount})` },
+                    { value: 'MEDIUM', label: `Medium (${mediumCount})` },
+                    { value: 'POSITIVE', label: `Positif (${positiveCount})` },
+                  ]}
+                />
 
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                   Menampilkan {filteredFindings.length} temuan

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { createContext, useContext, useId } from 'react';
+import React, { createContext, useContext, useId, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 
 /**
@@ -52,6 +52,44 @@ export const SlidingTabsTrack: React.FC<{
 }> = ({ children, variant = 'pill', highlightClassName, role, ariaLabel, className = '' }) => {
   const groupId = useId();
   const reduced = useReducedMotion() ?? false;
+  const trackRef = useRef<HTMLDivElement>(null);
+
+  const handleTrackKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (role !== 'tablist' && role !== 'group' && role !== 'radiogroup') return;
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+
+    const container = trackRef.current;
+    if (!container) return;
+
+    const buttons = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+    );
+    if (buttons.length <= 1) return;
+
+    const currentIndex = buttons.findIndex((btn) => btn === document.activeElement);
+    if (currentIndex === -1) return;
+
+    let nextIndex = currentIndex;
+    if (e.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % buttons.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + buttons.length) % buttons.length;
+    } else if (e.key === 'Home') {
+      nextIndex = 0;
+    } else if (e.key === 'End') {
+      nextIndex = buttons.length - 1;
+    }
+
+    if (nextIndex !== currentIndex) {
+      e.preventDefault();
+      const target = buttons[nextIndex];
+      target.focus();
+      if (role === 'tablist' || role === 'radiogroup') {
+        target.click();
+      }
+    }
+  };
 
   return (
     <SlidingTabsContext.Provider
@@ -63,7 +101,14 @@ export const SlidingTabsTrack: React.FC<{
       }}
     >
       {/* layoutScroll: highlight tetap akurat saat jalur tab digeser ke samping di layar sempit */}
-      <motion.div layoutScroll role={role} aria-label={ariaLabel} className={`scrollbar-none ${className}`}>
+      <motion.div
+        ref={trackRef}
+        layoutScroll
+        role={role}
+        aria-label={ariaLabel}
+        onKeyDown={handleTrackKeyDown}
+        className={`scrollbar-none ${className}`}
+      >
         {children}
       </motion.div>
     </SlidingTabsContext.Provider>
@@ -87,6 +132,9 @@ export const SlidingTab: React.FC<{
   ariaPressed?: boolean;
   title?: string;
   disabled?: boolean;
+  tabIndex?: number;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
+  buttonRef?: React.Ref<HTMLButtonElement>;
 }> = ({
   active,
   onClick,
@@ -100,6 +148,9 @@ export const SlidingTab: React.FC<{
   ariaPressed,
   title,
   disabled,
+  tabIndex,
+  onKeyDown,
+  buttonRef,
 }) => {
   const ctx = useContext(SlidingTabsContext);
   if (!ctx) {
@@ -107,16 +158,20 @@ export const SlidingTab: React.FC<{
   }
   const { groupId, variant, reduced } = ctx;
   const color = highlightClassName ?? ctx.highlightClassName;
+  const resolvedTabIndex = tabIndex ?? (role === 'tab' ? (active ? 0 : -1) : undefined);
 
   return (
     <button
+      ref={buttonRef}
       type="button"
       role={role}
       aria-selected={ariaSelected}
       aria-pressed={ariaPressed}
       title={title}
       disabled={disabled}
+      tabIndex={resolvedTabIndex}
       onClick={onClick}
+      onKeyDown={onKeyDown}
       // isolate: highlight (-z-10) tetap di belakang isi tombol, tidak ikut ke belakang jalur
       className={`relative isolate transition-colors ${className} ${active ? activeClassName : inactiveClassName}`}
     >

@@ -6,6 +6,12 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ---
 
+## 🛠️ [v1.4.1-ui-stage8a] - Komponen `Tabs` & `Segmented` Bersama (Tahap 8A) - 2026-12-09
+- **Komponen Baru `Tabs` & `Segmented` (`frontend/src/components/common/Tabs.tsx`)**:
+  - Menyatukan sub-tab dan segmen mode/filter di luar `PageHeroCard` berbasis `SlidingTabs` (`items`, `value`, `onChange`, `size`, `fullWidth`, `ariaLabel`, slot `icon`/`count`/`badge`, dan token *Slate Charcoal* tanpa `dark:bg-[#...]`).
+  - Memperluas `SlidingTabs.tsx` (`ArrowLeft`/`ArrowRight`/`Home`/`End` + *roving `tabIndex`*) serta `HeroSegmentedTrack`/`HeroSegmentedButton` di `CardKit.tsx` (`aria-pressed` & token desain).
+  - Memigrasikan 13 berkas (`CatalogDisplayControls`, `ProductStockDetailScreen`, `CableRollsModal`, `StockInOutModal`, `StockInputModal`, `SecurityReportModal`, `UserRoleSwitcher`, `WhatsAppConfigModal`, `GoLiveModal`, `ChecklistView`, `TicketIntegrationHub`, `UserActivityLogsTab`, `MobileAccessModal`), sementara `Navbar`, `MobileBottomNav`, `ThemeSelector`, dan status baris `ChecklistView` tetap individual.
+
 ## 🛠️ [v1.4.1-ui-stage2] - Migrasi Menyeluruh Komponen Bersama `Button` & `IconButton` - 2026-12-07
 - **Komponen Bersama `Button` & `IconButton` (`frontend/src/components/common/Button.tsx`, `frontend/src/index.css`)**:
   - Menyatukan primitif tombol pill (`rounded-full`) dengan 14 varian `Button` (`primary` `bg-slate-900 dark:bg-emerald-600`, `emerald`, `emerald-soft`, `secondary`, `outline`, `ghost`, `link`, `danger`, `danger-soft`, `amber`, `amber-soft`, `info`, `info-soft`, `contrast`), ukuran `xs`/`sm`/`md`/`lg`, prop `loading` (spinner `animate-spin` tetap berputar saat `prefers-reduced-motion` + `disabled` otomatis), `leftIcon`/`rightIcon`, `fullWidth`, dan `IconButton` (`aria-label` wajib).

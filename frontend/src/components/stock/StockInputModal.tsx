@@ -26,6 +26,7 @@ import { Button, IconButton } from '../common/Button';
 import { Input, Select, Textarea } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
 import { Spinner } from '../common/Spinner';
+import { Segmented } from '../common/Tabs';
 
 interface StockInputModalProps {
   isOpen: boolean;
@@ -518,58 +519,36 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {currentProduct.mode_stok === 'roll_meter' ? (
-                    <button
-                      type="button"
-                      onClick={() => setInputMode('cable_roll')}
-                      className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600 text-white"
-                    >
-                      Input Roll Kabel
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setInputMode('single_scan')}
-                        disabled={currentProduct.sumber_id === 'tanpa_id'}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                          inputMode === 'single_scan'
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
-                        }`}
-                      >
-                        Scan / Manual ID
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setInputMode('bulk_auto')}
-                        disabled={currentProduct.sumber_id !== 'otomatis'}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                          inputMode === 'bulk_auto'
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
-                        }`}
-                      >
-                        Auto N-Unit
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setInputMode('quantity')}
-                        disabled={currentProduct.sumber_id !== 'tanpa_id'}
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                          inputMode === 'quantity'
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40'
-                        }`}
-                      >
-                        Stok Jumlah
-                      </button>
-                    </>
-                  )}
-                </div>
+                <Segmented<'single_scan' | 'bulk_auto' | 'quantity' | 'cable_roll'>
+                  surface="dark"
+                  size="xs"
+                  ariaLabel="Mode input stok"
+                  value={inputMode}
+                  onChange={setInputMode}
+                  highlightClassName="bg-emerald-600 ui-shadow-1"
+                  itemClassName="!text-[10px] !font-bold"
+                  items={
+                    currentProduct.mode_stok === 'roll_meter'
+                      ? [{ value: 'cable_roll', label: 'Input Roll Kabel' }]
+                      : [
+                          {
+                            value: 'single_scan',
+                            label: 'Scan / Manual ID',
+                            disabled: currentProduct.sumber_id === 'tanpa_id',
+                          },
+                          {
+                            value: 'bulk_auto',
+                            label: 'Auto N-Unit',
+                            disabled: currentProduct.sumber_id !== 'otomatis',
+                          },
+                          {
+                            value: 'quantity',
+                            label: 'Stok Jumlah',
+                            disabled: currentProduct.sumber_id !== 'tanpa_id',
+                          },
+                        ]
+                  }
+                />
               </div>
             )}
 

@@ -164,13 +164,13 @@ export const HeroSegmentedTrack: React.FC<{
   role?: string;
   ariaLabel?: string;
   className?: string;
-}> = ({ children, role, ariaLabel, className = '' }) => {
+}> = ({ children, role = 'group', ariaLabel, className = '' }) => {
   const compact = useContext(HeroCompactContext);
   return (
     <SlidingTabsTrack
       role={role}
       ariaLabel={ariaLabel}
-      className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-[#28303f] rounded-full font-semibold border border-slate-200/70 dark:border-slate-600/40 ${
+      className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-[var(--color-surface-elevated)] rounded-full font-semibold border border-[var(--color-border-default)] dark:border-[var(--color-border-subtle)] ${
         compact ? 'p-0.5 text-[11px]' : 'p-1 text-xs'
       } ${className}`}
     >
@@ -186,7 +186,8 @@ export const HeroSegmentedButton: React.FC<{
   children: React.ReactNode;
   role?: string;
   ariaSelected?: boolean;
-}> = ({ active, onClick, children, role, ariaSelected }) => {
+  ariaPressed?: boolean;
+}> = ({ active, onClick, children, role, ariaSelected, ariaPressed }) => {
   const compact = useContext(HeroCompactContext);
   return (
     <SlidingTab
@@ -194,11 +195,12 @@ export const HeroSegmentedButton: React.FC<{
       onClick={() => onClick()}
       role={role}
       ariaSelected={ariaSelected}
-      className={`rounded-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 ${
+      ariaPressed={ariaPressed ?? (role === 'tab' ? undefined : active)}
+      className={`rounded-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
         compact ? 'min-h-[28px] px-3 py-1' : 'min-h-[38px] sm:min-h-[36px] px-3.5 py-1.5'
       }`}
       activeClassName="text-white"
-      inactiveClassName="text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+      inactiveClassName="text-slate-600 dark:text-slate-400 [@media(hover:hover)_and_(pointer:fine)]:hover:text-slate-900 [@media(hover:hover)_and_(pointer:fine)]:hover:dark:text-white"
     >
       {children}
     </SlidingTab>

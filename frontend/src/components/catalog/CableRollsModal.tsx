@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
+import { Tabs, TabOption } from '../common/Tabs';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
@@ -396,36 +396,31 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
 
       {/* Navigation Tabs */}
       <div className="px-5 sm:px-6 border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-4 shrink-0">
-        <SlidingTabsTrack variant="underline" role="tablist" ariaLabel="Tampilan roll kabel" highlightClassName="bg-cyan-600 dark:bg-cyan-400" className="flex items-center gap-6">
-          <SlidingTab
-            role="tab"
-            ariaSelected={activeTab === 'rolls'}
-            active={activeTab === 'rolls'}
-            onClick={() => setActiveTab('rolls')}
-            className="py-3 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
-            activeClassName="text-cyan-700 dark:text-cyan-400"
-            inactiveClassName="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-          >
-            <Ruler className="w-3.5 h-3.5" />
-            <span>Roll List ({rolls.length})</span>
-          </SlidingTab>
-          {canManage && (
-            <SlidingTab
-              role="tab"
-              ariaSelected={activeTab === 'adjust'}
-              active={activeTab === 'adjust'}
-              onClick={() => setActiveTab('adjust')}
-              className="py-3 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
-              activeClassName="text-cyan-700 dark:text-cyan-400"
-              inactiveClassName="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>
-                Adjust Rolls {checkedRollIds.length > 0 ? `(${checkedRollIds.length})` : ''}
-              </span>
-            </SlidingTab>
-          )}
-        </SlidingTabsTrack>
+        <Tabs<'rolls' | 'adjust'>
+          tone="cyan"
+          size="sm"
+          ariaLabel="Tampilan roll kabel"
+          value={activeTab}
+          onChange={setActiveTab}
+          className="!gap-6"
+          itemClassName="!py-3 !px-0"
+          items={[
+            {
+              value: 'rolls',
+              label: `Roll List (${rolls.length})`,
+              icon: <Ruler className="w-3.5 h-3.5" />,
+            },
+            ...(canManage
+              ? [
+                  {
+                    value: 'adjust',
+                    label: `Adjust Rolls ${checkedRollIds.length > 0 ? `(${checkedRollIds.length})` : ''}`.trim(),
+                    icon: <SlidersHorizontal className="w-3.5 h-3.5" />,
+                  } satisfies TabOption<'rolls' | 'adjust'>,
+                ]
+              : []),
+          ]}
+        />
 
         {activeTab === 'rolls' && (
           <div className="flex items-center gap-2 py-2">
