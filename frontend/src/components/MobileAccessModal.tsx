@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useInventory } from '../context/InventoryContext';
 import { Button, IconButton } from './common/Button';
+import { Modal, ModalBody, ModalFooter } from './common/Modal';
 
 interface MobileAccessModalProps {
   isOpen: boolean;
@@ -104,18 +105,10 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
     window.open(`https://api.whatsapp.com/send?text=${message}`, '_blank');
   };
 
-  const innerCard = (
-    <div 
-      className={embedded
-        ? 'glass w-full overflow-hidden flex flex-col transition-colors'
-        : 'ui-surface-modal rounded-3xl max-w-2xl w-full border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150 transition-colors'
-      }
-      role={embedded ? undefined : 'dialog'}
-      aria-modal={embedded ? undefined : 'true'}
-      aria-labelledby="mobile-modal-title"
-    >
+  const innerContent = (
+    <>
       {/* Modal Header */}
-      <div className="bg-gradient-to-r from-emerald-600 to-teal-700 dark:from-emerald-800 dark:to-teal-900 px-6 py-4 text-white flex items-center justify-between">
+      <div className="bg-gradient-to-r from-emerald-600 to-teal-700 dark:from-emerald-800 dark:to-teal-900 px-6 py-4 text-white flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-[0.75rem] bg-white/15 flex items-center justify-center text-white backdrop-blur-xs">
             <Smartphone className="w-5 h-5 text-emerald-100" />
@@ -146,13 +139,13 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
         )}
       </div>
 
-        {/* Modal Body */}
-        <div className="p-5 overflow-y-auto space-y-6">
-          {/* Top Section: QR Code & Direct Link */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-            {/* Left: QR Code Box */}
-            <div className="md:col-span-5 flex flex-col items-center">
-              <div className="p-3 bg-white rounded-[0.75rem] border-2 border-slate-200 dark:border-slate-600/60 ui-shadow-2 relative group">
+      {/* Modal Body */}
+      <ModalBody className="space-y-6">
+        {/* Top Section: QR Code & Direct Link */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          {/* Left: QR Code Box */}
+          <div className="md:col-span-5 flex flex-col items-center">
+            <div className="p-3 bg-white rounded-[var(--radius-inner)] border-2 border-slate-200 dark:border-slate-600/60 ui-shadow-2 relative group">
                 {qrDataUrl ? (
                   <img 
                     src={qrDataUrl} 
@@ -295,7 +288,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
             </div>
 
             {mobileOsTab === 'android' ? (
-              <div className="bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] p-4 text-xs space-y-2 text-slate-700 dark:text-slate-300">
+              <div className="bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/50 rounded-[var(--radius-inner)] p-4 text-xs space-y-2 text-slate-700 dark:text-slate-300">
                 <div className="flex items-start gap-2.5">
                   <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold flex items-center justify-center shrink-0 text-[11px]">
                     1
@@ -322,7 +315,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] p-4 text-xs space-y-2 text-slate-700 dark:text-slate-300">
+              <div className="bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/50 rounded-[var(--radius-inner)] p-4 text-xs space-y-2 text-slate-700 dark:text-slate-300">
                 <div className="flex items-start gap-2.5">
                   <span className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 font-bold flex items-center justify-center shrink-0 text-[11px]">
                     1
@@ -352,7 +345,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
           </div>
 
           {/* Test Scenarios Checklist for Mobile Field Techs */}
-          <div className="bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/80 rounded-[0.75rem] p-4">
+          <div className="bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/80 rounded-[var(--radius-inner)] p-4">
             <h4 className="text-xs font-bold text-emerald-950 dark:text-emerald-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               Rekomendasi Skenario Uji di HP Teknisi:
@@ -376,28 +369,32 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
               </div>
             </div>
           </div>
-        </div>
+      </ModalBody>
 
-        {!embedded && (
-          <div className="px-6 py-3 bg-slate-50 dark:bg-[#2c3648] border-t border-slate-200 dark:border-slate-600/50 flex items-center justify-between">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-              Tidak memerlukan instalasi dari Google Play Store / App Store
-            </span>
-            <Button variant="secondary" onClick={onClose}>
-              Tutup
-            </Button>
-          </div>
-        )}
-    </div>
+      {!embedded && (
+        <ModalFooter className="justify-between">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+            Tidak memerlukan instalasi dari Google Play Store / App Store
+          </span>
+          <Button variant="secondary" onClick={onClose}>
+            Tutup
+          </Button>
+        </ModalFooter>
+      )}
+    </>
   );
 
   if (embedded) {
-    return innerCard;
+    return (
+      <div className="glass w-full overflow-hidden flex flex-col transition-colors">
+        {innerContent}
+      </div>
+    );
   }
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto ui-modal-backdrop backdrop-blur-xs flex items-center justify-center p-4">
-      {innerCard}
-    </div>
+    <Modal isOpen={isOpen} onClose={onClose} size="lg" labelledBy="mobile-modal-title">
+      {innerContent}
+    </Modal>
   );
 };

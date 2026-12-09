@@ -6,6 +6,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { TabSlideView } from './common/TabSlideView';
 import { Button, IconButton } from './common/Button';
+import { Input, Select } from './common/FormControls';
 import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import { HeroTab, HeroTabsTrack, PageHeroCard } from './common/CardKit';
 import { useInventory } from '../context/InventoryContext';
@@ -1132,18 +1133,17 @@ $data = json_decode($response, true);
                   <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Sistem Tiket Sumber
                   </label>
-                  <select
+                  <Select
                     required
                     value={selectedSystem}
                     onChange={e => setSelectedSystem(e.target.value)}
-                    className="w-full py-2 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     <option value="Jira Service Management">Jira Service Management</option>
                     <option value="Zendesk IT Support">Zendesk Helpdesk</option>
                     <option value="GLPI Helpdesk On-Prem">GLPI IT Asset Management</option>
                     <option value="ServiceNow Incident API">ServiceNow Incident</option>
                     <option value="Portal Web Internal">Portal Web Internal</option>
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
@@ -1161,12 +1161,13 @@ $data = json_decode($response, true);
                       <span>Pertahankan ID</span>
                     </label>
                   </div>
-                  <input
+                  <Input
                     type="text"
                     value={simTicketId}
                     onChange={e => setSimTicketId(e.target.value)}
                     required
-                    className="w-full py-2 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono text-slate-900 dark:text-slate-100 font-medium"
+                    mono
+                    className="font-medium"
                   />
                 </div>
               </div>
@@ -1177,7 +1178,7 @@ $data = json_decode($response, true);
                     ? 'Deskripsi / Judul Tiket'
                     : 'Alasan Pengembalian / Pembatalan Tiket'}
                 </label>
-                <input
+                <Input
                   type="text"
                   value={simMode === 'consume' ? simTicketTitle : simRefundReason}
                   onChange={e =>
@@ -1186,7 +1187,6 @@ $data = json_decode($response, true);
                       : setSimRefundReason(e.target.value)
                   }
                   required
-                  className="w-full py-2 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -1194,11 +1194,10 @@ $data = json_decode($response, true);
                 <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Teknisi yang Mengerjakan
                 </label>
-                <input
+                <Input
                   type="text"
                   value={simTechnician}
                   onChange={e => setSimTechnician(e.target.value)}
-                  className="w-full py-2 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -1243,30 +1242,34 @@ $data = json_decode($response, true);
                         >
                           <div className="flex items-center gap-2">
                             {selected.useCustomSku ? (
-                              <input
+                              <Input
+                                size="sm"
                                 type="text"
                                 required
                                 value={selected.customSku}
                                 onChange={e => handleUpdateSimItem(idx, 'customSku', e.target.value)}
                                 placeholder="Ketik nomor seri (SN) atau SKU..."
-                                className="flex-1 min-w-0 py-1 px-2 text-xs font-mono bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded text-slate-900 dark:text-slate-100"
+                                mono
+                                className="!w-auto flex-1 min-w-0"
                               />
                             ) : (
-                              <select
+                              <Select
+                                size="sm"
                                 required
                                 value={selected.sku}
                                 onChange={e => handleUpdateSimItem(idx, 'sku', e.target.value)}
-                                className="flex-1 min-w-0 py-1 px-2 text-xs bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded text-slate-900 dark:text-slate-100"
+                                className="!w-auto flex-1 min-w-0"
                               >
                                 {produkOptions.map(p => (
                                   <option key={p.produkId} value={p.sku}>
                                     [{p.sku}] {p.name} ({p.modeStok === 'roll_meter' ? 'Roll Meter' : p.modeStok === 'jumlah' ? 'Qty' : 'Serial'} · Tersedia: {p.avail} {p.modeStok === 'roll_meter' ? 'meter' : p.unit})
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                             )}
 
-                            <input
+                            <Input
+                              size="sm"
                               type="number"
                               required={!isQtyLocked}
                               min={isCableProduct ? 0.01 : 1}
@@ -1284,10 +1287,9 @@ $data = json_decode($response, true);
                                     : (parseInt(e.target.value, 10) || 1)
                                 )
                               }
-                              className={`w-16 py-1 px-2 text-xs font-mono tabular-nums font-bold border border-slate-200 dark:border-slate-600/70 rounded ${
-                                isQtyLocked
-                                  ? 'bg-slate-100 dark:bg-[#2c3648] text-slate-500 dark:text-slate-400 cursor-not-allowed'
-                                  : 'bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100'
+                              mono
+                              className={`!w-16 !px-2.5 tabular-nums font-bold ${
+                                isQtyLocked ? 'opacity-70 cursor-not-allowed' : ''
                               }`}
                             />
 
@@ -1318,10 +1320,12 @@ $data = json_decode($response, true);
 
                           {!selected.useCustomSku && isSerialProduct && simMode === 'consume' && (
                             <div className="flex items-center gap-2">
-                              <select
+                              <Select
+                                size="sm"
                                 value={selected.serialCode}
                                 onChange={e => handleUpdateSimItem(idx, 'serialCode', e.target.value)}
-                                className="flex-1 min-w-0 py-1 px-2 text-[11px] font-mono bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded text-slate-900 dark:text-slate-100"
+                                mono
+                                className="!w-auto flex-1 min-w-0 !text-[11px]"
                               >
                                 <option value="">
                                   {snState?.loading
@@ -1335,7 +1339,7 @@ $data = json_decode($response, true);
                                     {sn.kode_id} · Box {sn.box_kode || '-'} ({sn.kondisi || 'Baik'})
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                             </div>
                           )}
 
@@ -1347,10 +1351,11 @@ $data = json_decode($response, true);
 
                           <div className="flex flex-wrap items-center gap-2">
                             {!(simMode === 'consume' && isCableProduct && !selected.useCustomSku) && (
-                              <select
+                              <Select
+                                size="sm"
                                 value={selected.boxKode}
                                 onChange={e => handleUpdateSimItem(idx, 'boxKode', e.target.value)}
-                                className="flex-1 min-w-[170px] py-1 px-2 text-[11px] bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded text-slate-700 dark:text-slate-200"
+                                className="!w-auto flex-1 min-w-[170px] !text-[11px]"
                               >
                                 <option value="">
                                   {simMode === 'consume'
@@ -1370,22 +1375,23 @@ $data = json_decode($response, true);
                                       {b.keterangan ? ` · ${b.keterangan}` : ''}
                                     </option>
                                   ))}
-                              </select>
+                              </Select>
                             )}
 
                             {simMode === 'refund' && (
-                              <select
+                              <Select
+                                size="sm"
                                 value={selected.condition}
                                 onChange={e =>
                                   handleUpdateSimItem(idx, 'condition', e.target.value as ItemCondition)
                                 }
-                                className="py-1 px-2 text-[11px] bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded text-slate-700 dark:text-slate-200"
+                                className="!w-auto !text-[11px]"
                               >
                                 <option value="Baru">Kondisi: Baru</option>
                                 <option value="Baik">Kondisi: Baik</option>
                                 <option value="Perlu Perbaikan">Kondisi: Perlu Perbaikan</option>
                                 <option value="Rusak">Kondisi: Rusak</option>
-                              </select>
+                              </Select>
                             )}
 
                             <Button
@@ -1599,31 +1605,29 @@ $data = json_decode($response, true);
                   <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Nama Aplikasi / Kunci
                   </label>
-                  <input
+                  <Input
                     type="text"
                     required
                     placeholder="Contoh: Zendesk Production Webhook"
                     value={newKeyName}
                     onChange={e => setNewKeyName(e.target.value)}
-                    className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Target Sistem
                   </label>
-                  <select
+                  <Select
                     required
                     value={newKeySystem}
                     onChange={e => setNewKeySystem(e.target.value)}
-                    className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     <option value="Jira Service Management">Jira Service Management</option>
                     <option value="Zendesk IT Helpdesk">Zendesk IT Helpdesk</option>
                     <option value="GLPI IT Support">GLPI IT Support</option>
                     <option value="ServiceNow">ServiceNow</option>
                     <option value="Custom Script / Web">Custom Script / Web</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -1632,11 +1636,10 @@ $data = json_decode($response, true);
                   <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Masa Berlaku Token
                   </label>
-                  <select
+                  <Select
                     required
                     value={newKeyExpiryPreset}
                     onChange={e => setNewKeyExpiryPreset(e.target.value as ExpiryPreset)}
-                    className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     <option value="never">Tanpa Batas Waktu</option>
                     <option value="30d">30 Hari dari Sekarang</option>
@@ -1644,7 +1647,7 @@ $data = json_decode($response, true);
                     <option value="180d">180 Hari dari Sekarang</option>
                     <option value="365d">365 Hari (1 Tahun)</option>
                     <option value="custom">Pilih Tanggal Kustom</option>
-                  </select>
+                  </Select>
                 </div>
 
                 {newKeyExpiryPreset === 'custom' && (
@@ -1652,12 +1655,13 @@ $data = json_decode($response, true);
                     <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Tanggal Kedaluwarsa (WIB)
                     </label>
-                    <input
+                    <Input
                       type="date"
                       required
                       value={newKeyCustomExpiryDate}
                       onChange={e => setNewKeyCustomExpiryDate(e.target.value)}
-                      className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
+                      mono
+                      className="tabular-nums"
                     />
                   </div>
                 )}
@@ -1666,14 +1670,15 @@ $data = json_decode($response, true);
                   <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Rate Limit (Req / Menit)
                   </label>
-                  <input
+                  <Input
                     type="number"
                     min={1}
                     max={5000}
                     required
                     value={newKeyRateLimit}
                     onChange={e => setNewKeyRateLimit(Math.max(1, parseInt(e.target.value, 10) || 60))}
-                    className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
+                    mono
+                    className="tabular-nums"
                   />
                 </div>
               </div>
@@ -1873,7 +1878,8 @@ $data = json_decode($response, true);
                                   <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
                                     Rate Limit (Req/Mnt)
                                   </label>
-                                  <input
+                                  <Input
+                                    size="sm"
                                     type="number"
                                     min={1}
                                     max={5000}
@@ -1881,17 +1887,19 @@ $data = json_decode($response, true);
                                     onChange={e =>
                                       setEditRateLimit(Math.max(1, parseInt(e.target.value, 10) || 60))
                                     }
-                                    className="w-32 py-1.5 px-2.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
+                                    mono
+                                    className="!w-32 !px-3 tabular-nums"
                                   />
                                 </div>
                                 <div>
                                   <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
                                     Perbarui Kedaluwarsa
                                   </label>
-                                  <select
+                                  <Select
+                                    size="sm"
                                     value={editExpiryPreset}
                                     onChange={e => setEditExpiryPreset(e.target.value as ExpiryPreset)}
-                                    className="py-1.5 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
+                                    className="!w-auto"
                                   >
                                     <option value="never">Tanpa Batas Waktu</option>
                                     <option value="30d">+30 Hari</option>
@@ -1899,18 +1907,20 @@ $data = json_decode($response, true);
                                     <option value="180d">+180 Hari</option>
                                     <option value="365d">+365 Hari</option>
                                     <option value="custom">Tanggal Kustom</option>
-                                  </select>
+                                  </Select>
                                 </div>
                                 {editExpiryPreset === 'custom' && (
                                   <div>
                                     <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
                                       Tanggal Baru (WIB)
                                     </label>
-                                    <input
+                                    <Input
+                                      size="sm"
                                       type="date"
                                       value={editCustomDate}
                                       onChange={e => setEditCustomDate(e.target.value)}
-                                      className="py-1.5 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
+                                      mono
+                                      className="!w-auto tabular-nums"
                                     />
                                   </div>
                                 )}
@@ -2201,7 +2211,8 @@ $data = json_decode($response, true);
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
               <div className="md:col-span-5 relative">
                 <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
+                <Input
+                  size="sm"
                   type="text"
                   value={logSearch}
                   onChange={e => {
@@ -2209,56 +2220,58 @@ $data = json_decode($response, true);
                     setLogPage(1);
                   }}
                   placeholder="Cari no. tiket, API Key, AKT-..., SKU, box, keterangan..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
+                  className="!pl-8 !pr-3"
                 />
               </div>
 
               <div className="md:col-span-3">
-                <select
+                <Select
+                  size="sm"
                   value={logSourceFilter}
                   onChange={e => {
                     setLogSourceFilter(e.target.value as typeof logSourceFilter);
                     setLogPage(1);
                   }}
-                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                 >
                   <option value="ALL">Semua Sumber</option>
                   <option value="WEBHOOK">Webhook Eksternal</option>
                   <option value="SIMULATOR">Simulator UI</option>
                   <option value="ADMIN_UI">Kelola API Key</option>
-                </select>
+                </Select>
               </div>
 
               <div className="md:col-span-2">
-                <select
+                <Select
+                  size="sm"
                   value={logStatusFilter}
                   onChange={e => {
                     setLogStatusFilter(e.target.value as typeof logStatusFilter);
                     setLogPage(1);
                   }}
-                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                 >
                   <option value="all">Semua Status</option>
                   <option value="success">Sukses (2xx)</option>
                   <option value="failed">Gagal (4xx/5xx)</option>
-                </select>
+                </Select>
               </div>
 
               <div className="md:col-span-2">
-                <select
+                <Select
+                  size="sm"
                   value={logBatchSize}
                   onChange={e => {
                     setLogBatchSize(Number(e.target.value) as CatalogBatchSize);
                     setLogPage(1);
                   }}
-                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full font-mono tabular-nums text-slate-900 dark:text-slate-100"
+                  mono
+                  className="tabular-nums"
                 >
                   {CATALOG_BATCH_OPTIONS.map(opt => (
                     <option key={opt} value={opt}>
                       {opt} per halaman
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
           </div>

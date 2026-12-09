@@ -37,6 +37,7 @@ import {
   StatusPill
 } from './common/CardKit';
 import { Button, IconButton } from './common/Button';
+import { Input, Select } from './common/FormControls';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 import { shakeFormInvalidFields, triggerFieldShake } from '../utils/formValidation';
 
@@ -659,26 +660,24 @@ export const ChecklistView: React.FC = () => {
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Nama Tas *
                   </label>
-                  <input
+                  <Input
                     type="text"
                     required
                     minLength={2}
                     placeholder="Contoh: Tas FO 1 - Splicing"
                     value={bagName}
                     onChange={e => setBagName(e.target.value)}
-                  className="w-full px-4 py-2 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Keterangan / Lokasi Penyimpanan
                   </label>
-                  <input
+                  <Input
                     type="text"
                     placeholder="Contoh: Rak Alat Tim Cluster Utara"
                     value={bagNotes}
                     onChange={e => setBagNotes(e.target.value)}
-                    className="w-full px-4 py-2 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
@@ -699,12 +698,12 @@ export const ChecklistView: React.FC = () => {
                   </label>
                 </div>
 
-                <input
+                <Input
+                  size="sm"
                   type="text"
                   placeholder="Cari nama produk atau kode alat..."
                   value={catalogSearch}
                   onChange={e => setCatalogSearch(e.target.value)}
-                  className="w-full px-4 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 />
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
@@ -712,10 +711,9 @@ export const ChecklistView: React.FC = () => {
                     <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
                       Produk Katalog
                     </label>
-                    <select
+                    <Select
                       value={pickProdukId}
                       onChange={e => setPickProdukId(e.target.value ? Number(e.target.value) : '')}
-                      className="w-full px-4 py-2 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                     >
                       {catalogProductOptions.length === 0 ? (
                         <option value="">Item tidak ditemukan</option>
@@ -726,7 +724,7 @@ export const ChecklistView: React.FC = () => {
                           </option>
                         ))
                       )}
-                    </select>
+                    </Select>
                   </div>
 
                   <div className="sm:col-span-2">
@@ -738,13 +736,14 @@ export const ChecklistView: React.FC = () => {
                           <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
                             {isCablePick ? 'Panjang (m)' : 'Jumlah'}
                           </label>
-                          <input
+                          <Input
                             type="number"
                             min={isCablePick ? 0.01 : 1}
                             step={isCablePick ? '0.01' : 1}
                             value={pickQty}
                             onChange={e => setPickQty(e.target.value)}
-                            className="w-full px-4 py-2 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-slate-100 tabular-nums"
+                            mono
+                            className="tabular-nums"
                           />
                         </>
                       );
@@ -756,12 +755,12 @@ export const ChecklistView: React.FC = () => {
                       <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
                         SN Khusus (Opsional)
                       </label>
-                      <input
+                      <Input
                         type="text"
                         placeholder="Kosongkan atau isi SN"
                         value={pickKodeId}
                         onChange={e => setPickKodeId(e.target.value)}
-                        className="w-full px-4 py-2 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-slate-100"
+                        mono
                       />
                     </div>
                     <Button
@@ -1043,10 +1042,10 @@ export const ChecklistView: React.FC = () => {
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 Pilih Tas Kerja yang Diperiksa
               </label>
-              <select
+              <Select
                 value={selectedBagId}
                 onChange={e => handleSelectInspectionBag(e.target.value)}
-                className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full font-semibold text-slate-900 dark:text-slate-100"
+                className="font-semibold"
               >
                 {bags.map(b => (
                   <option key={b.id} value={b.id}>
@@ -1054,19 +1053,19 @@ export const ChecklistView: React.FC = () => {
                   </option>
                 ))}
                 <option value="">Daftar Alat Bawaan Standar</option>
-              </select>
+              </Select>
             </div>
 
             <div className="md:col-span-5 min-w-0">
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                 Catatan Pengecekan / Tim / Lokasi (Opsional)
               </label>
-              <input
+              <Input
                 type="text"
                 value={inspectorNote}
                 onChange={e => setInspectorNote(e.target.value)}
                 placeholder="Contoh: Tim Shift Pagi - Area Utara"
-                className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full font-medium text-slate-900 dark:text-white text-xs outline-hidden"
+                className="font-medium"
               />
             </div>
 
@@ -1185,13 +1184,14 @@ export const ChecklistView: React.FC = () => {
 
           {isAddingCustomTool && (
             <form onSubmit={handleConfirmAddCustomTool} className="ui-inset flex items-center gap-2 p-2.5">
-              <input
+              <Input
+                size="sm"
                 type="text"
                 required
                 value={customToolName}
                 onChange={e => setCustomToolName(e.target.value)}
                 placeholder="Nama alat/perlengkapan tambahan yang ikut dicek..."
-                className="flex-1 py-1.5 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-white"
+                className="!w-auto flex-1 min-w-0"
               />
               <Button
                 type="submit"

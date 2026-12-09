@@ -4,6 +4,22 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage4a] - Komponen `Modal` Bersama & Migrasi 3 Modal Contoh - 2026-12-08
+- **Komponen Baru `frontend/src/components/common/Modal.tsx`**:
+  - Menstandarkan shell `Modal` (plus slot opsional `ModalHeader`, `ModalBody`, `ModalFooter`) dengan ukuran `sm`/`md`/`lg`/`xl`, lapisan `layer?: 'base' | 'nested'` (`z-50` / `z-[60]`), backdrop seragam `.ui-modal-backdrop backdrop-blur-xs`, panel `ui-surface-modal ui-concentric rounded-3xl border-[var(--color-border-default)]`, dan animasi masuk standar `animate-in fade-in zoom-in-95 duration-200` tanpa animasi keluar.
+  - Menyertakan aksesibilitas `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, penutupan via `Escape` berbasis tumpukan modal aktif (hanya menutup modal teratas), klik backdrop aman (`onMouseDown` + `onClick`), dan pemulihan fokus ke pemicu saat tutup tanpa mencuri fokus dari elemen ber-`autoFocus` atau fokus otomatis ref di dalam panel.
+- **Migrasi 3 Modal Contoh**:
+  - `DownloadModal.tsx`: beralih ke `Modal` (`size="md"`), `ModalHeader`, `ModalBody`, `ModalFooter`, serta sudut dalam `--radius-inner`.
+  - `TrashModal.tsx`: beralih ke `Modal` (`size="xl"`, `className="max-h-[85vh]"`), `ModalHeader`, `ModalBody`, `ModalFooter`, serta sudut dalam `--radius-inner` sambil menjaga toolbar cari & `Input`.
+  - `MobileAccessModal.tsx`: beralih ke `Modal` (`size="lg"`), `ModalBody`, `ModalFooter`, serta sudut dalam `--radius-inner` pada mode dialog dengan tetap mempertahankan header gradien emerald dan mode `embedded` untuk `TunnelSetupPanel`.
+
+## 🛠️ [v1.4.1-ui-stage3b4b] - Migrasi `FormControls` Batch 3B-4b & Penutup Tahap 3B (`ChecklistView`, `TicketIntegrationHub`) - 2026-12-08
+- **Migrasi `Input` & `Select` pada 2 Berkas Terakhir Batch 3B-4b (31 kontrol dimigrasi; 5 checkbox dilewati)**:
+  - `ChecklistView.tsx`: memigrasikan 9 kontrol (`7 Input`, `2 Select`) — identitas tas & catatan inspeksi (`:663, :676, :1063`), filter katalog & alat kustom `size="sm"` (`:701, :1187`), pilih produk/tas (`:714, :1045`), jumlah `number` (`:739`), dan nomor seri (`:758`) dengan mempertahankan nilai, urutan fase `KEBERANGKATAN`/`KEPULANGAN`, dan validasi; melewati 1 `<input type="checkbox">` filter kategori Alat (`:691`).
+  - `TicketIntegrationHub.tsx`: memigrasikan 22 kontrol (`11 Input`, `11 Select`) — form simulator & baris item `size="sm"` (`:1136–:1382`, mempertahankan `readOnly={isQtyLocked}`, `min`/`step`/`max`, `parseFloat`/`parseInt`), buat API key baru (`:1608–:1673`), edit inline API key `size="sm"` (`:1881–:1917`), serta filter log integrasi `size="sm"` (`:2214–:2259`, wrapper `.relative` ikon `Search` utuh); melewati 4 `<input type="checkbox">` (`:1155, :1692, :1703, :1714`).
+- **Audit Penutup Tahap 3B (`frontend/src`)**:
+  - Total 49 elemen `<input>`/`<select>`/`<textarea>` manual tersisa (di luar 3 definisi primitif `common/FormControls.tsx` dan 2 komentar JSDoc `utils/timezone.ts`): 48 sengaja individual (36 checkbox, 6 radio, 4 input file, 2 kolom cari global `Navbar.tsx`) dan 1 kontrol di luar daftar cakupan sebelumnya (`catalog/CatalogDisplayControls.tsx:204` `<select>` *Batch Tampil*). Seluruh kontrol form aktif telah bebas dari `dark:bg-[#...]`.
+
 ## 🛠️ [v1.4.1-ui-stage3b4a] - Migrasi `FormControls` Batch 3B-4a (Auth, Keamanan, Audit, Laporan, Cetak Label) - 2026-12-08
 - **Migrasi `Input` & `Select` pada 9 Berkas (24 kontrol dimigrasi; 11 kontrol dilewati)**:
   - `LoginScreen.tsx`: memigrasikan 4 `Input` (`:184` username, `:203` email, `:236` password, `:255` confirmPassword) dengan mempertahankan wrapper `.relative`, ikon kiri (`!pl-10 !pr-4 !py-2.5 !text-sm`), `ref`, `required`, serta alur masuk/reset kata sandi.

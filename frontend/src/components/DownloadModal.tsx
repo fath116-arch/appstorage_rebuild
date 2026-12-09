@@ -7,7 +7,6 @@ import React, { useState } from 'react';
 import { useInventory } from '../context/InventoryContext';
 import { downloadProjectZip, downloadJsonBackup } from '../utils/projectDownloader';
 import { 
-  X, 
   Download, 
   FileCode, 
   Database, 
@@ -24,7 +23,8 @@ interface DownloadModalProps {
 }
 
 import { useAuth } from '../context/AuthContext';
-import { Button, IconButton } from './common/Button';
+import { Button } from './common/Button';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
 export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose }) => {
   const { user } = useAuth();
@@ -68,32 +68,26 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ui-modal-backdrop backdrop-blur-xs">
-      <div className="ui-surface-modal rounded-3xl border border-slate-200 w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-600/50 flex items-center justify-between bg-slate-50 dark:bg-[#2c3648]">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-[0.75rem] bg-slate-900 dark:bg-[#3a465c] text-white flex items-center justify-center">
-              <Download className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-                Unduh Kode Sumber &amp; Cadangan Data
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Unduh paket lengkap proyek untuk dijalankan di laptop atau server lokal Anda
-              </p>
-            </div>
+    <Modal isOpen={isOpen} onClose={onClose} size="md" labelledBy="download-modal-title">
+      <ModalHeader onClose={onClose}>
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-[0.75rem] bg-slate-900 dark:bg-[#3a465c] text-white flex items-center justify-center shrink-0">
+            <Download className="w-4 h-4" />
           </div>
-          <IconButton aria-label="Tutup" variant="ghost" size="sm" onClick={onClose}>
-            <X className="w-5 h-5" />
-          </IconButton>
+          <div>
+            <h2 id="download-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
+              Unduh Kode Sumber &amp; Cadangan Data
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Unduh paket lengkap proyek untuk dijalankan di laptop atau server lokal Anda
+            </p>
+          </div>
         </div>
+      </ModalHeader>
 
-        {/* Content */}
-        <div className="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
-          {/* Option 1: Full Source Code ZIP */}
-          <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] hover:border-slate-300 dark:hover:border-slate-500 transition-all ui-shadow-1 space-y-3">
+      <ModalBody className="space-y-4 text-xs">
+        {/* Option 1: Full Source Code ZIP */}
+        <div className="p-3.5 rounded-[var(--radius-inner)] border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] hover:border-slate-300 dark:hover:border-slate-500 transition-all ui-shadow-1 space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-[0.25rem] bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 flex items-center justify-center shrink-0">
@@ -127,7 +121,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
           </div>
 
           {/* Option 2: Database Backup JSON */}
-          <div className="p-3.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] hover:border-slate-300 dark:hover:border-slate-500 transition-all ui-shadow-1 space-y-3">
+          <div className="p-3.5 rounded-[var(--radius-inner)] border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] hover:border-slate-300 dark:hover:border-slate-500 transition-all ui-shadow-1 space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-[0.25rem] bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -160,7 +154,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
           </div>
 
           {/* Option 3: Automated Server Backend Daily Backup (Express 5) */}
-          <div className="p-3.5 rounded-[0.75rem] border border-blue-200 dark:border-blue-700/50 bg-blue-50/50 dark:bg-blue-950/30 hover:border-blue-300 transition-all ui-shadow-1 space-y-3">
+          <div className="p-3.5 rounded-[var(--radius-inner)] border border-blue-200 dark:border-blue-700/50 bg-blue-50/50 dark:bg-blue-950/30 hover:border-blue-300 transition-all ui-shadow-1 space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-[0.25rem] bg-blue-500/20 text-blue-700 dark:text-blue-300 flex items-center justify-center shrink-0">
@@ -201,32 +195,30 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({ isOpen, onClose })
             </div>
           </div>
 
-          {/* How to run locally instructions */}
-          <div className="ui-surface-modal-sub p-3.5 rounded-[0.75rem] border border-slate-200 space-y-2.5">
-            <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <Terminal className="w-4 h-4 text-slate-700 dark:text-slate-300" />
-              <span>Panduan Menjalankan di Komputer / Server Lokal:</span>
-            </h4>
-            <ol className="list-decimal list-inside space-y-1 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-              <li>Ekstrak file <code className="bg-white dark:bg-[#2a3445] px-1 py-0.5 rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 font-mono">.zip</code> ke folder di komputer Anda.</li>
-              <li>Buka terminal di folder tersebut lalu install dependensi:
-                <pre className="mt-1 p-2 bg-slate-900 dark:bg-[#1b222c] text-emerald-400 rounded-[0.25rem] font-mono text-[11px]">npm install</pre>
-              </li>
-              <li>Jalankan server aplikasi:
-                <pre className="mt-1 p-2 bg-slate-900 dark:bg-[#1b222c] text-emerald-400 rounded-[0.25rem] font-mono text-[11px]">npm run dev</pre>
-              </li>
-              <li>Buka browser di alamat: <code className="font-mono text-slate-800 dark:text-slate-200 font-bold">http://localhost:3000</code>.</li>
-            </ol>
-          </div>
+        {/* How to run locally instructions */}
+        <div className="ui-surface-modal-sub p-3.5 rounded-[var(--radius-inner)] border border-slate-200 space-y-2.5">
+          <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+            <Terminal className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+            <span>Panduan Menjalankan di Komputer / Server Lokal:</span>
+          </h4>
+          <ol className="list-decimal list-inside space-y-1 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+            <li>Ekstrak file <code className="bg-white dark:bg-[#2a3445] px-1 py-0.5 rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 font-mono">.zip</code> ke folder di komputer Anda.</li>
+            <li>Buka terminal di folder tersebut lalu install dependensi:
+              <pre className="mt-1 p-2 bg-slate-900 dark:bg-[#1b222c] text-emerald-400 rounded-[0.25rem] font-mono text-[11px]">npm install</pre>
+            </li>
+            <li>Jalankan server aplikasi:
+              <pre className="mt-1 p-2 bg-slate-900 dark:bg-[#1b222c] text-emerald-400 rounded-[0.25rem] font-mono text-[11px]">npm run dev</pre>
+            </li>
+            <li>Buka browser di alamat: <code className="font-mono text-slate-800 dark:text-slate-200 font-bold">http://localhost:3000</code>.</li>
+          </ol>
         </div>
+      </ModalBody>
 
-        {/* Footer */}
-        <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-600/50 bg-slate-50 dark:bg-[#2c3648] flex items-center justify-end">
-          <Button variant="secondary" size="sm" onClick={onClose}>
-            Tutup
-          </Button>
-        </div>
-      </div>
-    </div>
+      <ModalFooter>
+        <Button variant="secondary" size="sm" onClick={onClose}>
+          Tutup
+        </Button>
+      </ModalFooter>
+    </Modal>
   );
 };
