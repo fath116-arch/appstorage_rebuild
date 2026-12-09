@@ -36,6 +36,7 @@ import { getErrorMessage } from '../../utils/errorUtils';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 import { Button, IconButton } from '../common/Button';
+import { Input, Select } from '../common/FormControls';
 
 interface ProductStockDetailScreenProps {
   produk: Produk;
@@ -527,27 +528,29 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               <>
                 <div className="relative flex-1 max-w-sm">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
+                  <Input
+                    size="sm"
                     type="text"
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
                     placeholder="Cari Kode ID, SN, atau Box..."
-                    className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                    className="pl-8 pr-3"
                   />
                 </div>
 
-                <select
+                <Select
+                  size="sm"
                   value={statusFilter}
                   onChange={(e) => {
                     setStatusFilter(e.target.value as 'ALL' | 'aktif' | 'dipesan');
                     setPage(1);
                   }}
-                  className="px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-800 dark:text-slate-200 font-medium"
+                  className="!w-auto font-medium"
                 >
                   <option value="ALL">Semua Status</option>
                   <option value="aktif">Aktif Tersedia</option>
                   <option value="dipesan">Dipesan</option>
-                </select>
+                </Select>
               </>
             )}
           </div>
@@ -614,29 +617,30 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
                   Kondisi untuk {editingItem.kode_id}
                 </label>
-                <select
+                <Select
+                  size="sm"
                   required
                   value={editKondisi}
-                  onChange={(e) => setEditKondisi(e.target.value as any)}
-                  className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full font-semibold text-slate-900 dark:text-slate-100"
+                  onChange={(e) => setEditKondisi(e.target.value as 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak')}
+                  className="font-semibold"
                 >
                   {CONDITION_OPTIONS.map((k) => (
                     <option key={k} value={k}>
                       {k}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div className="flex-1">
                 <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1">
                   Catatan Kondisi (Opsional)
                 </label>
-                <input
+                <Input
+                  size="sm"
                   type="text"
                   value={editCatatanKondisi}
                   onChange={(e) => setEditCatatanKondisi(e.target.value)}
                   placeholder="Contoh: Port LAN 2 mati / baru masuk segel..."
-                  className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -686,10 +690,10 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Pindah ke Storage Box
                   </label>
-                  <select
+                  <Select
+                    size="sm"
                     value={moveBoxId}
                     onChange={(e) => setMoveBoxId(e.target.value)}
-                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     <option value="">-- Tetap di Box Asal --</option>
                     {boxesList.map((b) => (
@@ -697,17 +701,17 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                         {b.kode} {b.keterangan ? `(${b.keterangan})` : ''}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Pindah ke Produk Lain (Mode Sama)
                   </label>
-                  <select
+                  <Select
+                    size="sm"
                     value={moveProdukId}
                     onChange={(e) => setMoveProdukId(e.target.value)}
-                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     <option value="SAME">-- Tetap di Produk Saat Ini --</option>
                     {compatibleDestinationProducts.map((p) => (
@@ -715,7 +719,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                         {p.nama} ({p.jenis_nama || '-'})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -725,14 +729,15 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Jumlah Dipindah (Maks bebas: {moveTarget.maxQty || 1})
                     </label>
-                    <input
+                    <Input
+                      size="sm"
+                      mono
                       type="number"
                       required
                       min={1}
                       max={moveTarget.maxQty || 1}
                       value={moveQty}
                       onChange={(e) => setMoveQty(e.target.value)}
-                      className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-slate-100"
                     />
                   </div>
                 )}
@@ -741,12 +746,12 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Catatan Mutasi (Opsional)
                   </label>
-                  <input
+                  <Input
+                    size="sm"
                     type="text"
                     value={moveNote}
                     onChange={(e) => setMoveNote(e.target.value)}
                     placeholder="Alasan pemindahan..."
-                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
@@ -817,14 +822,16 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <input
+                <Input
+                  size="sm"
+                  mono
                   type="number"
                   required
                   min={1}
                   max={Math.max(1, deleteSjTarget.freeQty)}
                   value={deleteSjQty}
                   onChange={(e) => setDeleteSjQty(e.target.value)}
-                  className="w-24 px-2.5 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-rose-300 dark:border-rose-700 rounded-full font-mono text-slate-900 dark:text-slate-100"
+                  className="!w-24 !px-2.5"
                 />
                 <Button
                   variant="secondary"

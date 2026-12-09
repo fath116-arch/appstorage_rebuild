@@ -28,6 +28,7 @@ import {
 import { Jenis, Produk } from '../../services/catalogApi';
 import { useInventory } from '../../context/InventoryContext';
 import { Button, IconButton } from '../common/Button';
+import { Input, Select } from '../common/FormControls';
 import {
   CatalogDisplayToolbar,
   CatalogPaginationFooter,
@@ -355,10 +356,10 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               </div>
             )}
 
-            <select
+            <Select
               value={prodCategoryFilter}
               onChange={(e) => setProdCategoryFilter(e.target.value)}
-              className="px-4 py-2 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+              className="!w-auto"
             >
               <option value="ALL">Semua Kategori ({categories.length})</option>
               {categories.map((c) => (
@@ -366,7 +367,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   {c.nama}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {canManageCatalog && filteredProducts.length > 0 && (
@@ -392,10 +393,10 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               {selectedProductsList.length > 0 && (
                 <>
                   <div className="flex items-center gap-1.5">
-                    <select
+                    <Select
                       value={bulkMoveTargetJenisId}
                       onChange={(e) => setBulkMoveTargetJenisId(e.target.value)}
-                      className="px-4 py-2 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                      className="!w-auto"
                       aria-label="Pilih kategori tujuan pindah produk massal"
                     >
                       {categories.map((c) => (
@@ -403,7 +404,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                           Ke: {c.nama}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <Button
                       variant="emerald"
                       size="md"
@@ -1085,12 +1086,13 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
+                    <Input
+                      size="sm"
                       type="text"
                       value={memberSearchQuery}
                       onChange={(e) => setMemberSearchQuery(e.target.value)}
                       placeholder="Cari produk dari kategori lain..."
-                      className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                      className="pl-8 pr-3"
                     />
                   </div>
 

@@ -4,6 +4,11 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage3b3b] - Migrasi `FormControls` Batch 3B-3b (`CatalogManageTab`, `ProductStockDetailScreen`) - 2026-12-08
+- **Migrasi `Input` & `Select` pada 2 Berkas Katalog (12 kontrol dimigrasi; 12 checkbox dilewati)**:
+  - `catalog/CatalogManageTab.tsx`: memigrasikan 2 `Select` (`:359` filter kategori produk dan `:396` tujuan pindah kategori massal dengan `className="!w-auto"`) dan 1 `Input` pencarian anggota kategori berikon `Search` (`:1089`, `size="sm"`, `className="pl-8 pr-3"`, wrapper `.relative` utuh), serta melewati 10 `<input type="checkbox">` pilih-massal (`:471, :558, :628, :816, :887, :953, :1117, :1244, :1309, :1368`).
+  - `catalog/ProductStockDetailScreen.tsx`: memigrasikan 9 kontrol (`5 Input`, `4 Select`) seluruhnya `size="sm"` pada toolbar cari & filter status (`:531` `Input` `pl-8 pr-3` dengan debounce 220ms utuh, `:541` `Select` `!w-auto`), drawer ubah kondisi (`:620` `Select`, `:638` `Input`), drawer pindah box/produk/jumlah (`:693, :711` `Select`, `:732` `Input` `mono` `number`, `:749` `Input`), dan form hapus parsial stok jumlah (`:825` `Input` `mono` `number` `!w-24 !px-2.5` dengan pemanggilan `ConfirmDeleteModal` Tier 3 `"delete"` & `freeQty` tetap identik), serta melewati 2 `<input type="checkbox">` (`:1000`, `:1045`).
+
 ## 🛠️ [v1.4.1-ui-stage3b3a] - Migrasi `FormControls` Batch 3B-3a (`catalog/` Bagian 1) - 2026-12-08
 - **Migrasi `Input` & `Select` pada `CatalogImportModal.tsx` & `CableRollsModal.tsx` (5 kontrol dimigrasi; 2 berkas tab tanpa kontrol form lokal)**:
   - `catalog/CatalogImportModal.tsx`: memigrasikan kolom URL Google Spreadsheet (`:319`) ke `Input` (`mono`, `type="url"`, `className="flex-1 min-w-0"`), dengan tetap mempertahankan penuh handler validasi URL/pratinjau serta melewati `<input type="file">` (`.xlsx`/`.csv` di `:296`) dan 2 `<input type="radio">` mode konflik (`:345`, `:357`).
