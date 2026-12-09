@@ -25,6 +25,7 @@ import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
+import { Checkbox } from '../common/Checkbox';
 import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 import { Modal, ModalBody, ModalHeader } from '../common/Modal';
@@ -639,8 +640,8 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                   }`}
                                 >
                                   {canMove && (
-                                    <input
-                                      type="checkbox"
+                                    <Checkbox
+                                      size="sm"
                                       checked={isChecked}
                                       onChange={() => {
                                         setSelectedItemIds((prev) =>
@@ -648,7 +649,6 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                         );
                                       }}
                                       aria-label={`Pilih item ${it.kode_id}`}
-                                      className="h-3.5 w-3.5 rounded-[0.25rem] border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
                                     />
                                   )}
                                   <span className="font-bold text-slate-900 dark:text-white">{it.kode_id}</span>
@@ -727,8 +727,8 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                           }`}>
                             <div className="flex items-center gap-2">
                               {canManageCatalog && (
-                                <input
-                                  type="checkbox"
+                                <Checkbox
+                                  size="sm"
                                   checked={isSjChecked}
                                   onChange={() => {
                                     setSelectedSjProdukIds((prev) =>
@@ -738,7 +738,6 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                     );
                                   }}
                                   aria-label={`Pilih stok non-SN ${produkNama}`}
-                                  className="h-3.5 w-3.5 rounded-[0.25rem] border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
                                 />
                               )}
                               <span className="font-medium text-emerald-900 dark:text-emerald-300">

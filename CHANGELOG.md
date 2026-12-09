@@ -4,6 +4,18 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage8b] - Komponen `Checkbox`, `Radio`, & `Switch` Bersama (Tahap 8B) - 2026-12-09
+- **Komponen Baru `Checkbox`, `Radio`, & `Switch` (`frontend/src/components/common/`)**:
+  - `Checkbox.tsx`: merender `<input type="checkbox">` asli (`peer sr-only`) dengan dukungan `label`, `description`, `indeterminate` (sinkron via `ref`), ukuran `sm`/`md`, nada warna `emerald`/`blue`, serta perluasan area sentuh mobile ≥ 44px (`min-h-[44px] sm:min-h-0` berlabel atau overlay sentuh `-inset-3.5 sm:inset-0` tanpa memperbesar tinggi baris tabel padat).
+  - `Radio.tsx`: merender `<input type="radio">` asli dengan dukungan `label`, `description`, ukuran `sm`/`md`, dan nada warna `emerald`/`rose` berbasis token tema terang & *Slate Charcoal*.
+  - `Switch.tsx`: merender `<input type="checkbox" role="switch">` asli (`aria-checked`) dengan thumb simetris, `statusText` (`ON`/`OFF`/`Aktif`/`Nonaktif`), track gelap berbasis token `--color-surface-elevated` + `--color-border-subtle` (tanpa hex gelap hardcoded maupun border putih), serta cincin fokus emerald dan status `disabled` yang jelas.
+- **Migrasi 16 Berkas di 3 Grup Folder**:
+  - **Grup 1 (`settings/`, `whatsapp/`, `users/`)**: `settings/TunnelSetupPanel.tsx`, `settings/DatabaseSetupPanel.tsx`, `whatsapp/WaConfigTab.tsx` (saklar master, 3 kejadian alert, saklar 4 slot penerima, & saklar dual gateway), `whatsapp/WaThresholdsTab.tsx`, dan `users/UserManagementTab.tsx` (19 slider `FeatureKey`).
+  - **Grup 2 (`catalog/`, `stock/`)**: `catalog/ProductStockDetailScreen.tsx` (select-all `indeterminate` + baris), `catalog/CatalogManageTab.tsx` (10 checkbox tabel/kartu/daftar produk, kategori, assign anggota, & box dengan `stopPropagation`), `catalog/CatalogV2Manager.tsx` (4 radio), `catalog/CatalogImportModal.tsx` (2 radio), dan `stock/BoxContentModal.tsx` (2 checkbox item & non-SN).
+  - **Grup 3 (Root `components/`)**: `ChecklistView.tsx`, `BatchLabelPrintModal.tsx`, `SNPatternSettingsModal.tsx` (4 checkbox), `WeeklyReport.tsx` (3 penandatangan), `SecurityReportModal.tsx` (daftar remediasi `tone="blue"`), dan `TicketIntegrationHub.tsx` (4 checkbox).
+- **Tetap Individual**:
+  - Tombol pilih roll kabel berbasis `<button>`/`IconButton` (`catalog/CableRollsModal.tsx`), kartu pilih kategori label klik (`BatchLabelPrintModal.tsx`), serta tombol toolbar `Pilih Semua` berbasis `Button` + ikon `CheckSquare`/`Square`.
+
 ## 🛠️ [v1.4.1-ui-stage8a] - Komponen `Tabs` & `Segmented` Bersama (Tahap 8A) - 2026-12-09
 - **Komponen Baru `Tabs` & `Segmented` (`frontend/src/components/common/Tabs.tsx`)**:
   - Membungkus `SlidingTabsTrack` dan `SlidingTab` menjadi API deklaratif (`items`, `value`, `onChange`, `variant`: `'underline' | 'pill'`, `surface`, `tone`, `size`: `'xs' | 'sm' | 'md'`, `fullWidth`, `bordered`, `leadingSlot`, serta slot `icon`, `count`, `badge`, dan `disabled` per item).

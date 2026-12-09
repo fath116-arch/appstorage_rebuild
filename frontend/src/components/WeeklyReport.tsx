@@ -39,6 +39,7 @@ import { Skeleton } from './common/Skeleton';
 import { BentoKpiTile, CardHeader, StatusPill } from './common/CardKit';
 import { Button } from './common/Button';
 import { Card, CardInset } from './common/Card';
+import { Checkbox } from './common/Checkbox';
 import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
 import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
@@ -763,15 +764,14 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                           onChange={(e) => handleSignerChange(slotIdx, { title: e.target.value })}
                         />
                       </div>
-                      <label className="flex items-center gap-2 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
-                        <input
-                          type="checkbox"
-                          checked={signer.useCurrentUser}
-                          onChange={(e) => handleSignerChange(slotIdx, { useCurrentUser: e.target.checked })}
-                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                        />
-                        <span>Gunakan nama akun login ({user?.name || 'User'})</span>
-                      </label>
+                      <Checkbox
+                        size="sm"
+                        checked={signer.useCurrentUser}
+                        onChange={(e) => handleSignerChange(slotIdx, { useCurrentUser: e.target.checked })}
+                        label={`Gunakan nama akun login (${user?.name || 'User'})`}
+                        labelClassName="text-[11px] text-slate-700 dark:text-slate-300"
+                        wrapperClassName="pt-1"
+                      />
                     </div>
                   );
                 })}

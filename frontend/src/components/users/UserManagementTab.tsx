@@ -28,6 +28,7 @@ import { AlertBanner } from '../common/AlertBanner';
 import { StatusPill } from '../common/CardKit';
 import { EmptyState } from '../common/EmptyState';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
+import { Switch } from '../common/Switch';
 
 interface UserManagementTabProps {
   currentUserId?: string;
@@ -351,20 +352,15 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                           </div>
                         </div>
 
-                        <label className="relative inline-flex items-center cursor-pointer shrink-0">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={(e) => handleToggleFeature(item.key, e.target.checked)}
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-600"></div>
-                          <span className={`ml-2.5 font-mono text-[11px] font-bold w-8 ${
+                        <Switch
+                          checked={isChecked}
+                          onChange={(e) => handleToggleFeature(item.key, e.target.checked)}
+                          statusText={isChecked ? 'ON' : 'OFF'}
+                          statusTextClassName={`w-8 ${
                             isChecked ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
-                          }`}>
-                            {isChecked ? 'ON' : 'OFF'}
-                          </span>
-                        </label>
+                          }`}
+                          wrapperClassName="shrink-0"
+                        />
                       </div>
                     );
                   })}

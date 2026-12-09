@@ -8,6 +8,7 @@ import { TabSlideView } from './common/TabSlideView';
 import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
 import { Card, CardInset } from './common/Card';
+import { Checkbox } from './common/Checkbox';
 import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { Segmented } from './common/Tabs';
@@ -1142,15 +1143,13 @@ $data = json_decode($response, true);
                     <label className="font-medium text-slate-700 dark:text-slate-300">
                       Nomor Tiket Insiden
                     </label>
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={keepTicketIdForRetry}
-                        onChange={e => setKeepTicketIdForRetry(e.target.checked)}
-                        className="rounded border-slate-300 text-emerald-600"
-                      />
-                      <span>Pertahankan ID</span>
-                    </label>
+                    <Checkbox
+                      size="sm"
+                      checked={keepTicketIdForRetry}
+                      onChange={e => setKeepTicketIdForRetry(e.target.checked)}
+                      label="Pertahankan ID"
+                      labelClassName="text-[11px] text-slate-500 dark:text-slate-400"
+                    />
                   </div>
                   <Input
                     type="text"
@@ -1680,39 +1679,39 @@ $data = json_decode($response, true);
                   Izin Endpoint API Key
                 </div>
                 <div className="flex flex-wrap gap-4">
-                  <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={newKeyPermConsume}
-                      onChange={e => setNewKeyPermConsume(e.target.checked)}
-                      className="rounded border-slate-300 text-emerald-600"
-                    />
-                    <span>
-                      <code className="font-mono font-semibold">tickets.consume</code> · Potong Stok (POST /consume)
-                    </span>
-                  </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={newKeyPermRefund}
-                      onChange={e => setNewKeyPermRefund(e.target.checked)}
-                      className="rounded border-slate-300 text-emerald-600"
-                    />
-                    <span>
-                      <code className="font-mono font-semibold">tickets.refund</code> · Pengembalian Stok (POST /refund)
-                    </span>
-                  </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={newKeyPermRead}
-                      onChange={e => setNewKeyPermRead(e.target.checked)}
-                      className="rounded border-slate-300 text-emerald-600"
-                    />
-                    <span>
-                      <code className="font-mono font-semibold">inventory.read</code> · Cek Stok Katalog (GET /stock)
-                    </span>
-                  </label>
+                  <Checkbox
+                    size="sm"
+                    checked={newKeyPermConsume}
+                    onChange={e => setNewKeyPermConsume(e.target.checked)}
+                    label={
+                      <span>
+                        <code className="font-mono font-semibold">tickets.consume</code> · Potong Stok (POST /consume)
+                      </span>
+                    }
+                    labelClassName="text-slate-700 dark:text-slate-200"
+                  />
+                  <Checkbox
+                    size="sm"
+                    checked={newKeyPermRefund}
+                    onChange={e => setNewKeyPermRefund(e.target.checked)}
+                    label={
+                      <span>
+                        <code className="font-mono font-semibold">tickets.refund</code> · Pengembalian Stok (POST /refund)
+                      </span>
+                    }
+                    labelClassName="text-slate-700 dark:text-slate-200"
+                  />
+                  <Checkbox
+                    size="sm"
+                    checked={newKeyPermRead}
+                    onChange={e => setNewKeyPermRead(e.target.checked)}
+                    label={
+                      <span>
+                        <code className="font-mono font-semibold">inventory.read</code> · Cek Stok Katalog (GET /stock)
+                      </span>
+                    }
+                    labelClassName="text-slate-700 dark:text-slate-200"
+                  />
                 </div>
               </div>
 

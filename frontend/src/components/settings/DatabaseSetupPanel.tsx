@@ -19,6 +19,7 @@ import { useToast } from '../../context/ToastContext';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
 import { Card } from '../common/Card';
+import { Checkbox } from '../common/Checkbox';
 import { Input } from '../common/FormControls';
 
 interface DatabaseSetupPanelProps {
@@ -213,15 +214,13 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-600/50">
-          <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={reloadPool}
-              onChange={(e) => setReloadPool(e.target.checked)}
-              className="rounded text-emerald-600"
-            />
-            <span>Muat ulang pool koneksi runtime &amp; jalankan migrasi jika terhubung</span>
-          </label>
+          <Checkbox
+            size="sm"
+            checked={reloadPool}
+            onChange={(e) => setReloadPool(e.target.checked)}
+            label="Muat ulang pool koneksi runtime & jalankan migrasi jika terhubung"
+            labelClassName="text-xs text-slate-700 dark:text-slate-300"
+          />
 
           <Button
             type="submit"

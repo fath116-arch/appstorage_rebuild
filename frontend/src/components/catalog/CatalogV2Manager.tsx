@@ -32,6 +32,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Skeleton } from '../common/Skeleton';
 import { AlertBanner } from '../common/AlertBanner';
 import { EmptyState } from '../common/EmptyState';
+import { Radio } from '../common/Radio';
 import {
   HeroTab,
   HeroTabsTrack,
@@ -1710,25 +1711,23 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Kategori Perputaran *
                 </label>
-                <div className="flex items-center gap-4">
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="newProdKategori"
-                      checked={newProdKategori === 'fast_moving'}
-                      onChange={() => setNewProdKategori('fast_moving')}
-                    />
-                    <span className="text-slate-800 dark:text-slate-200">Fast Moving (Pengadaan Baru)</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="newProdKategori"
-                      checked={newProdKategori === 'recycle'}
-                      onChange={() => setNewProdKategori('recycle')}
-                    />
-                    <span className="text-slate-800 dark:text-slate-200">Recycle (Bekas Tarikan / Servis)</span>
-                  </label>
+                <div className="flex flex-wrap items-center gap-4">
+                  <Radio
+                    size="sm"
+                    name="newProdKategori"
+                    checked={newProdKategori === 'fast_moving'}
+                    onChange={() => setNewProdKategori('fast_moving')}
+                    label="Fast Moving (Pengadaan Baru)"
+                    labelClassName="text-slate-800 dark:text-slate-200"
+                  />
+                  <Radio
+                    size="sm"
+                    name="newProdKategori"
+                    checked={newProdKategori === 'recycle'}
+                    onChange={() => setNewProdKategori('recycle')}
+                    label="Recycle (Bekas Tarikan / Servis)"
+                    labelClassName="text-slate-800 dark:text-slate-200"
+                  />
                 </div>
               </div>
 
@@ -2624,30 +2623,25 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             <ModalBody className="space-y-3.5">
               <div className="space-y-2">
                 {jenisList.some((j) => j.id !== categoryDeleteChoice.category.id) && (
-                  <label
-                    className={`flex items-start gap-2.5 p-3 rounded-[var(--radius-inner)] border cursor-pointer transition-colors ${
+                  <div
+                    className={`p-3 rounded-[var(--radius-inner)] border transition-colors space-y-2 ${
                       catDeleteMode === 'move_products'
                         ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40'
                         : 'ui-surface-modal-sub'
                     }`}
                   >
-                    <input
-                      type="radio"
+                    <Radio
+                      size="sm"
                       name="catDeleteMode"
                       checked={catDeleteMode === 'move_products'}
                       onChange={() => setCatDeleteMode('move_products')}
-                      className="mt-0.5"
+                      label="Pindahkan semua produk ke kategori lain, lalu hapus kategori ini"
+                      description="Aman meskipun produk memiliki stok aktif atau riwayat mutasi."
+                      labelClassName="font-bold text-slate-900 dark:text-white"
+                      wrapperClassName="w-full"
                     />
-                    <div className="flex-1 space-y-2">
-                      <div>
-                        <span className="font-bold text-slate-900 dark:text-white block">
-                          Pindahkan semua produk ke kategori lain, lalu hapus kategori ini
-                        </span>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                          Aman meskipun produk memiliki stok aktif atau riwayat mutasi.
-                        </span>
-                      </div>
-                      {catDeleteMode === 'move_products' && (
+                    {catDeleteMode === 'move_products' && (
+                      <div className="pl-5.5">
                         <Select
                           size="sm"
                           value={catDeleteMoveTargetId}
@@ -2661,34 +2655,30 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                               </option>
                             ))}
                         </Select>
-                      )}
-                    </div>
-                  </label>
+                      </div>
+                    )}
+                  </div>
                 )}
 
-                <label
-                  className={`flex items-start gap-2.5 p-3 rounded-[var(--radius-inner)] border cursor-pointer transition-colors ${
+                <div
+                  className={`p-3 rounded-[var(--radius-inner)] border transition-colors ${
                     catDeleteMode === 'cascade'
                       ? 'border-rose-500 bg-rose-50/50 dark:bg-rose-950/40'
                       : 'ui-surface-modal-sub'
                   }`}
                 >
-                  <input
-                    type="radio"
+                  <Radio
+                    size="sm"
+                    tone="rose"
                     name="catDeleteMode"
                     checked={catDeleteMode === 'cascade'}
                     onChange={() => setCatDeleteMode('cascade')}
-                    className="mt-0.5"
+                    label="Hapus kategori beserta seluruh produknya (Cascade)"
+                    description="Hanya diizinkan jika seluruh produk di dalamnya sudah ber-stok 0 (tidak ada stok aktif/dipesan/rusak)."
+                    labelClassName="font-bold text-rose-800 dark:text-rose-300"
+                    wrapperClassName="w-full"
                   />
-                  <div>
-                    <span className="font-bold text-rose-800 dark:text-rose-300 block">
-                      Hapus kategori beserta seluruh produknya (Cascade)
-                    </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Hanya diizinkan jika seluruh produk di dalamnya sudah ber-stok 0 (tidak ada stok aktif/dipesan/rusak).
-                    </span>
-                  </div>
-                </label>
+                </div>
               </div>
             </ModalBody>
 

@@ -38,6 +38,7 @@ import {
 } from './common/CardKit';
 import { Button, IconButton } from './common/Button';
 import { Card, CardInset } from './common/Card';
+import { Checkbox } from './common/Checkbox';
 import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { useStaggerIn } from '../hooks/useStaggerIn';
@@ -691,15 +692,13 @@ export const ChecklistView: React.FC = () => {
                   <span className="font-bold text-slate-800 dark:text-slate-200">
                     Tambah Alat dari Katalog ke Tas
                   </span>
-                  <label className="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-400 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={onlyToolCategory}
-                      onChange={e => setOnlyToolCategory(e.target.checked)}
-                      className="rounded border-slate-300"
-                    />
-                    <span>Hanya produk kategori Alat</span>
-                  </label>
+                  <Checkbox
+                    size="sm"
+                    checked={onlyToolCategory}
+                    onChange={e => setOnlyToolCategory(e.target.checked)}
+                    label="Hanya produk kategori Alat"
+                    labelClassName="text-[11px] text-slate-600 dark:text-slate-400"
+                  />
                 </div>
 
                 <Input

@@ -36,6 +36,7 @@ import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
 import { Card } from './common/Card';
 import { StatusPill } from './common/CardKit';
+import { Checkbox } from './common/Checkbox';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
 import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
@@ -504,15 +505,13 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
 
               {/* Toggle Mode Lanjutan */}
               <div className="flex items-center justify-between pt-1">
-                <label className="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-300 text-[11px]">
-                  <input
-                    type="checkbox"
-                    checked={isAdvancedMode}
-                    onChange={(e) => setIsAdvancedMode(e.target.checked)}
-                    className="rounded text-emerald-600"
-                  />
-                  <span>Gunakan Mode Lanjutan (Regex Mentah)</span>
-                </label>
+                <Checkbox
+                  size="sm"
+                  checked={isAdvancedMode}
+                  onChange={(e) => setIsAdvancedMode(e.target.checked)}
+                  label="Gunakan Mode Lanjutan (Regex Mentah)"
+                  labelClassName="text-slate-600 dark:text-slate-300 text-[11px]"
+                />
 
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                   Regex Dihasilkan: <code className="text-slate-700 dark:text-slate-200">{currentEvaluatedRegex}</code>
@@ -554,35 +553,32 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   Opsi Normalisasi Barcode Terbaca
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <label className="flex items-center gap-1.5 p-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem] cursor-pointer text-[11px] text-slate-700 dark:text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={autoUppercase}
-                      onChange={(e) => setAutoUppercase(e.target.checked)}
-                      className="rounded text-emerald-600"
-                    />
-                    <span>Huruf Besar Otomatis</span>
-                  </label>
+                  <Checkbox
+                    size="sm"
+                    checked={autoUppercase}
+                    onChange={(e) => setAutoUppercase(e.target.checked)}
+                    label="Huruf Besar Otomatis"
+                    labelClassName="text-[11px] text-slate-700 dark:text-slate-200"
+                    wrapperClassName="w-full p-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem]"
+                  />
 
-                  <label className="flex items-center gap-1.5 p-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem] cursor-pointer text-[11px] text-slate-700 dark:text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={stripSpaces}
-                      onChange={(e) => setStripSpaces(e.target.checked)}
-                      className="rounded text-emerald-600"
-                    />
-                    <span>Hapus Spasi Barcode</span>
-                  </label>
+                  <Checkbox
+                    size="sm"
+                    checked={stripSpaces}
+                    onChange={(e) => setStripSpaces(e.target.checked)}
+                    label="Hapus Spasi Barcode"
+                    labelClassName="text-[11px] text-slate-700 dark:text-slate-200"
+                    wrapperClassName="w-full p-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem]"
+                  />
 
-                  <label className="flex items-center gap-1.5 p-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem] cursor-pointer text-[11px] text-slate-700 dark:text-slate-200">
-                    <input
-                      type="checkbox"
-                      checked={stripPrefixes}
-                      onChange={(e) => setStripPrefixes(e.target.checked)}
-                      className="rounded text-emerald-600"
-                    />
-                    <span>Buang Prefix S/N:, SN:</span>
-                  </label>
+                  <Checkbox
+                    size="sm"
+                    checked={stripPrefixes}
+                    onChange={(e) => setStripPrefixes(e.target.checked)}
+                    label="Buang Prefix S/N:, SN:"
+                    labelClassName="text-[11px] text-slate-700 dark:text-slate-200"
+                    wrapperClassName="w-full p-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem]"
+                  />
                 </div>
               </div>
 

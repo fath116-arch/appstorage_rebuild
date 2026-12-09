@@ -8,6 +8,7 @@ import { X, Printer, CheckSquare, Square, Sliders, QrCode, Grid } from 'lucide-r
 import qrcode from 'qrcode-generator';
 import { Button, IconButton } from './common/Button';
 import { StatusPill } from './common/CardKit';
+import { Checkbox } from './common/Checkbox';
 import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter } from './common/Modal';
@@ -452,15 +453,14 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
           </div>
 
           {/* Cut lines toggle */}
-          <div className="flex items-center justify-between p-3 rounded-[var(--radius-inner)] border ui-surface-modal-sub">
-            <span className="font-medium text-slate-800 dark:text-slate-200">Tampilkan Titik Potong Celah</span>
-            <input
-              type="checkbox"
-              checked={showDots}
-              onChange={e => setShowDots(e.target.checked)}
-              className="w-4 h-4 accent-emerald-500 cursor-pointer"
-            />
-          </div>
+          <Checkbox
+            size="md"
+            checked={showDots}
+            onChange={e => setShowDots(e.target.checked)}
+            label="Tampilkan Titik Potong Celah"
+            labelClassName="font-medium text-slate-800 dark:text-slate-200"
+            wrapperClassName="w-full flex-row-reverse justify-between p-3 rounded-[var(--radius-inner)] border ui-surface-modal-sub"
+          />
 
           {/* QR Base URL */}
           <div className="space-y-1.5">

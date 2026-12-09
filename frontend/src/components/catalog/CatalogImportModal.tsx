@@ -20,6 +20,7 @@ import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
 import { Input } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
+import { Radio } from '../common/Radio';
 import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
 interface CatalogImportModalProps {
@@ -338,30 +339,28 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                   Jika Produk sudah ada di katalog:
                 </span>
                 <div className="flex flex-wrap items-center gap-4">
-                  <label className="flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-300">
-                    <input
-                      type="radio"
-                      name="importConflictMode"
-                      checked={conflictMode === 'add_stock_only'}
-                      onChange={() => {
-                        setConflictMode('add_stock_only');
-                        setPreviewData(null);
-                      }}
-                    />
-                    <span>Tambahkan stok awal ke produk yang sudah ada</span>
-                  </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-300">
-                    <input
-                      type="radio"
-                      name="importConflictMode"
-                      checked={conflictMode === 'skip_existing'}
-                      onChange={() => {
-                        setConflictMode('skip_existing');
-                        setPreviewData(null);
-                      }}
-                    />
-                    <span>Lewati baris yang sudah ada</span>
-                  </label>
+                  <Radio
+                    size="sm"
+                    name="importConflictMode"
+                    checked={conflictMode === 'add_stock_only'}
+                    onChange={() => {
+                      setConflictMode('add_stock_only');
+                      setPreviewData(null);
+                    }}
+                    label="Tambahkan stok awal ke produk yang sudah ada"
+                    labelClassName="text-slate-700 dark:text-slate-300"
+                  />
+                  <Radio
+                    size="sm"
+                    name="importConflictMode"
+                    checked={conflictMode === 'skip_existing'}
+                    onChange={() => {
+                      setConflictMode('skip_existing');
+                      setPreviewData(null);
+                    }}
+                    label="Lewati baris yang sudah ada"
+                    labelClassName="text-slate-700 dark:text-slate-300"
+                  />
                 </div>
               </div>
 

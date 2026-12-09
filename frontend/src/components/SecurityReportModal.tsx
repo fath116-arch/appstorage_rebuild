@@ -30,6 +30,7 @@ import {
 import { useInventory } from '../context/InventoryContext';
 import { APP_VERSION } from '../constants/version';
 import { StatusPill } from './common/CardKit';
+import { Checkbox } from './common/Checkbox';
 
 interface SecurityReportModalProps {
   isOpen: boolean;
@@ -581,22 +582,19 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                   const isChecked = !!completedTasks[item.id];
 
                   return (
-                    <label
+                    <Checkbox
                       key={item.id}
-                      className={`p-3.5 rounded-[var(--radius-inner)] border flex items-start gap-3 cursor-pointer transition-all ${
+                      tone="blue"
+                      checked={isChecked}
+                      onChange={() => toggleTask(item.id)}
+                      labelClassName="flex-1"
+                      wrapperClassName={`w-full p-3.5 rounded-[var(--radius-inner)] border gap-3 transition-all ${
                         isChecked
                           ? 'bg-slate-50 dark:bg-[#252e3c] border-slate-200 dark:border-slate-600/50 opacity-80'
                           : 'bg-white dark:bg-[#2a3445] border-slate-300 dark:border-slate-600/60 hover:border-blue-500 ui-shadow-1'
                       }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => toggleTask(item.id)}
-                        className="mt-1 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
-                      />
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
+                      label={
+                        <span className="flex items-center gap-2">
                           <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
                             [{item.id}] {item.title}
                           </span>
@@ -605,15 +603,19 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                           }`}>
                             {item.severity}
                           </span>
-                        </div>
-                        <p className="text-slate-600 dark:text-slate-300 mt-1">
-                          {item.remediation}
-                        </p>
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                          File: {item.location}
-                        </p>
-                      </div>
-                    </label>
+                        </span>
+                      }
+                      description={
+                        <>
+                          <span className="block text-slate-600 dark:text-slate-300 mt-1">
+                            {item.remediation}
+                          </span>
+                          <span className="block text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                            File: {item.location}
+                          </span>
+                        </>
+                      }
+                    />
                   );
                 })}
               </div>

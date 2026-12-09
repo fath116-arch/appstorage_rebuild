@@ -7,6 +7,7 @@ import { X } from 'lucide-react';
 import { ThresholdMatrixItem, whatsappService } from '../../services/whatsappService';
 import { useToast } from '../../context/ToastContext';
 import { Button, IconButton } from '../common/Button';
+import { Checkbox } from '../common/Checkbox';
 import { EmptyState } from '../common/EmptyState';
 import { Input } from '../common/FormControls';
 import { Modal } from '../common/Modal';
@@ -282,17 +283,14 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
               />
             </div>
 
-            <label className="flex items-center gap-2 pt-1 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={customWatchlist}
-                onChange={e => setCustomWatchlist(e.target.checked)}
-                className="rounded-[0.25rem] text-emerald-600"
-              />
-              <span className="font-semibold text-slate-800 dark:text-slate-200">
-                Masukkan ke Daftar Pantauan (Watchlist Peringatan Dini)
-              </span>
-            </label>
+            <Checkbox
+              size="sm"
+              checked={customWatchlist}
+              onChange={e => setCustomWatchlist(e.target.checked)}
+              label="Masukkan ke Daftar Pantauan (Watchlist Peringatan Dini)"
+              labelClassName="font-semibold text-slate-800 dark:text-slate-200"
+              wrapperClassName="pt-1"
+            />
           </div>
 
           <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">

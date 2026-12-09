@@ -30,6 +30,7 @@ import { useInventory } from '../../context/InventoryContext';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
 import { Card } from '../common/Card';
+import { Checkbox } from '../common/Checkbox';
 import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
@@ -477,12 +478,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   <Tr key={prod.id} selected={isProdChecked} className="align-top">
                     {canManageCatalog && (
                       <Td>
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="md"
                           checked={isProdChecked}
                           onChange={() => onToggleProductSelect(prod.id)}
                           aria-label={`Pilih produk ${prod.nama}`}
-                          className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
                         />
                       </Td>
                     )}
@@ -563,12 +563,12 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0">
                       {canManageCatalog && (
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="md"
                           checked={isProdChecked}
                           onChange={() => onToggleProductSelect(prod.id)}
                           aria-label={`Pilih produk ${prod.nama}`}
-                          className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer shrink-0"
+                          wrapperClassName="mt-0.5 shrink-0"
                         />
                       )}
                       <div className="min-w-0">
@@ -633,12 +633,12 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 <div key={prod.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div className="flex items-start gap-2.5 min-w-0">
                     {canManageCatalog && (
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        size="md"
                         checked={isProdChecked}
                         onChange={() => onToggleProductSelect(prod.id)}
                         aria-label={`Pilih produk ${prod.nama}`}
-                        className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer shrink-0"
+                        wrapperClassName="mt-0.5 shrink-0"
                       />
                     )}
                     <div className="min-w-0">
@@ -821,12 +821,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       >
                         {canManageCatalog && (
                           <Td onClick={(e) => e.stopPropagation()}>
-                            <input
-                              type="checkbox"
+                            <Checkbox
+                              size="sm"
                               checked={isCatSelected}
                               onChange={() => onToggleCategorySelect(cat.id)}
                               aria-label={`Pilih kategori ${cat.nama}`}
-                              className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
                             />
                           </Td>
                         )}
@@ -891,14 +890,14 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-start gap-2 min-w-0">
                           {canManageCatalog && (
-                            <input
-                              type="checkbox"
-                              checked={isCatSelected}
-                              onClick={(e) => e.stopPropagation()}
-                              onChange={() => onToggleCategorySelect(cat.id)}
-                              aria-label={`Pilih kategori ${cat.nama}`}
-                              className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer shrink-0"
-                            />
+                            <div onClick={(e) => e.stopPropagation()} className="mt-0.5 shrink-0">
+                              <Checkbox
+                                size="sm"
+                                checked={isCatSelected}
+                                onChange={() => onToggleCategorySelect(cat.id)}
+                                aria-label={`Pilih kategori ${cat.nama}`}
+                              />
+                            </div>
                           )}
                           <div className="min-w-0">
                             <div className="font-bold text-slate-900 dark:text-white truncate">{cat.nama}</div>
@@ -957,14 +956,14 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     >
                       <div className="flex items-start gap-2.5 min-w-0">
                         {canManageCatalog && (
-                          <input
-                            type="checkbox"
-                            checked={isCatSelected}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={() => onToggleCategorySelect(cat.id)}
-                            aria-label={`Pilih kategori ${cat.nama}`}
-                            className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer shrink-0"
-                          />
+                          <div onClick={(e) => e.stopPropagation()} className="mt-0.5 shrink-0">
+                            <Checkbox
+                              size="sm"
+                              checked={isCatSelected}
+                              onChange={() => onToggleCategorySelect(cat.id)}
+                              aria-label={`Pilih kategori ${cat.nama}`}
+                            />
+                          </div>
                         )}
                         <div className="min-w-0">
                           <div className="font-bold text-slate-900 dark:text-white truncate">
@@ -1115,35 +1114,24 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       {productsOutsideActiveCategory.map((p) => {
                         const isPicked = selectedToAssignProdIds.includes(p.id);
                         return (
-                          <label
+                          <Checkbox
                             key={p.id}
-                            className={`px-3 py-2 flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                            size="sm"
+                            checked={isPicked}
+                            onChange={() => {
+                              setSelectedToAssignProdIds((prev) =>
+                                prev.includes(p.id) ? prev.filter((id) => id !== p.id) : [...prev, p.id]
+                              );
+                            }}
+                            label={p.nama}
+                            description={`Dari: ${p.jenis_nama || '-'} · ${formatProdStock(p)}`}
+                            labelClassName="font-semibold text-slate-800 dark:text-slate-100 truncate"
+                            wrapperClassName={`w-full px-3 py-2 flex items-center gap-2.5 transition-colors ${
                               isPicked
                                 ? 'bg-emerald-50/70 dark:bg-emerald-950/40'
                                 : 'hover:bg-slate-50 dark:hover:bg-[#28303f]/60'
                             }`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <input
-                                type="checkbox"
-                                checked={isPicked}
-                                onChange={() => {
-                                  setSelectedToAssignProdIds((prev) =>
-                                    prev.includes(p.id) ? prev.filter((id) => id !== p.id) : [...prev, p.id]
-                                  );
-                                }}
-                                className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 shrink-0"
-                              />
-                              <div className="min-w-0">
-                                <span className="font-semibold text-slate-800 dark:text-slate-100 truncate block">
-                                  {p.nama}
-                                </span>
-                                <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                                  Dari: {p.jenis_nama || '-'} · {formatProdStock(p)}
-                                </span>
-                              </div>
-                            </div>
-                          </label>
+                          />
                         );
                       })}
                     </div>
@@ -1256,12 +1244,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   <Tr key={box.id} selected={isSelected}>
                     {canManageCatalog && (
                       <Td>
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="md"
                           checked={isSelected}
                           onChange={() => onToggleBoxSelect(box.id)}
                           aria-label={`Pilih box ${box.kode}`}
-                          className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
                         />
                       </Td>
                     )}
@@ -1320,12 +1307,12 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0">
                       {canManageCatalog && (
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="md"
                           checked={isSelected}
                           onChange={() => onToggleBoxSelect(box.id)}
                           aria-label={`Pilih box ${box.kode}`}
-                          className="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer shrink-0"
+                          wrapperClassName="mt-0.5 shrink-0"
                         />
                       )}
                       <div className="min-w-0">
@@ -1379,12 +1366,12 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     {canManageCatalog && (
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        size="md"
                         checked={isSelected}
                         onChange={() => onToggleBoxSelect(box.id)}
                         aria-label={`Pilih box ${box.kode}`}
-                        className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer shrink-0"
+                        wrapperClassName="shrink-0"
                       />
                     )}
                     <div className="min-w-0">

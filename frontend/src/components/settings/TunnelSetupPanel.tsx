@@ -21,6 +21,7 @@ import { useToast } from '../../context/ToastContext';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
 import { Card } from '../common/Card';
+import { Checkbox } from '../common/Checkbox';
 import { Input } from '../common/FormControls';
 
 interface TunnelSetupPanelProps {
@@ -158,15 +159,18 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
               onChange={(e) => setPublicUrlInput(e.target.value)}
               placeholder="https://stok.domainanda.com"
             />
-            <label className="inline-flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 mt-1.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={testPublicUrl}
-                onChange={(e) => setTestPublicUrl(e.target.checked)}
-                className="rounded text-emerald-600"
-              />
-              <span>Uji jangkauan endpoint <code className="font-mono">/api/health</code> setelah menyimpan</span>
-            </label>
+            <Checkbox
+              size="sm"
+              checked={testPublicUrl}
+              onChange={(e) => setTestPublicUrl(e.target.checked)}
+              label={
+                <span>
+                  Uji jangkauan endpoint <code className="font-mono">/api/health</code> setelah menyimpan
+                </span>
+              }
+              labelClassName="text-[11px] text-slate-600 dark:text-slate-400"
+              wrapperClassName="mt-1.5"
+            />
           </div>
         </div>
 

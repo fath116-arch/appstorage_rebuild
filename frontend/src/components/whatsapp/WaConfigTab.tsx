@@ -14,7 +14,9 @@ import {
 import { useToast } from '../../context/ToastContext';
 import { Button, IconButton } from '../common/Button';
 import { CardInset } from '../common/Card';
+import { Checkbox } from '../common/Checkbox';
 import { Input, Select } from '../common/FormControls';
+import { Switch } from '../common/Switch';
 
 interface WaConfigTabProps {
   config: WhatsAppConfigData;
@@ -146,19 +148,13 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             </p>
           </div>
 
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={config.isEnabled}
-              onChange={e => setConfig(prev => ({ ...prev, isEnabled: e.target.checked }))}
-              disabled={!canEdit}
-              className="sr-only peer"
-            />
-            <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-600"></div>
-            <span className="ml-2.5 font-semibold text-slate-800 dark:text-slate-200 text-xs">
-              {config.isEnabled ? 'Aktif' : 'Nonaktif'}
-            </span>
-          </label>
+          <Switch
+            checked={config.isEnabled}
+            onChange={e => setConfig(prev => ({ ...prev, isEnabled: e.target.checked }))}
+            disabled={!canEdit}
+            statusText={config.isEnabled ? 'Aktif' : 'Nonaktif'}
+            statusTextClassName="font-sans font-semibold text-xs text-slate-800 dark:text-slate-200"
+          />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200 dark:border-slate-700">
@@ -224,47 +220,38 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-          <label className="flex items-start gap-2.5 p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={config.alertOnOutOfStock}
-              onChange={e => setConfig(prev => ({ ...prev, alertOnOutOfStock: e.target.checked }))}
-              disabled={!canEdit}
-              className="mt-0.5 rounded-[0.25rem] border-slate-300 text-emerald-600 focus:ring-emerald-500"
-            />
-            <div>
-              <span className="font-bold text-slate-900 dark:text-white block">Stok Habis</span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">Stok fisik tersedia = 0 unit</span>
-            </div>
-          </label>
+          <Checkbox
+            size="sm"
+            checked={config.alertOnOutOfStock}
+            onChange={e => setConfig(prev => ({ ...prev, alertOnOutOfStock: e.target.checked }))}
+            disabled={!canEdit}
+            label="Stok Habis"
+            description="Stok fisik tersedia = 0 unit"
+            labelClassName="font-bold text-slate-900 dark:text-white"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648]"
+          />
 
-          <label className="flex items-start gap-2.5 p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={config.alertOnLowStock}
-              onChange={e => setConfig(prev => ({ ...prev, alertOnLowStock: e.target.checked }))}
-              disabled={!canEdit}
-              className="mt-0.5 rounded-[0.25rem] border-slate-300 text-emerald-600 focus:ring-emerald-500"
-            />
-            <div>
-              <span className="font-bold text-slate-900 dark:text-white block">Stok Menipis</span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">Stok &le; ambang batas menipis</span>
-            </div>
-          </label>
+          <Checkbox
+            size="sm"
+            checked={config.alertOnLowStock}
+            onChange={e => setConfig(prev => ({ ...prev, alertOnLowStock: e.target.checked }))}
+            disabled={!canEdit}
+            label="Stok Menipis"
+            description="Stok ≤ ambang batas menipis"
+            labelClassName="font-bold text-slate-900 dark:text-white"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648]"
+          />
 
-          <label className="flex items-start gap-2.5 p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648] cursor-pointer">
-            <input
-              type="checkbox"
-              checked={config.alertOnEarlyWarning}
-              onChange={e => setConfig(prev => ({ ...prev, alertOnEarlyWarning: e.target.checked }))}
-              disabled={!canEdit}
-              className="mt-0.5 rounded-[0.25rem] border-slate-300 text-emerald-600 focus:ring-emerald-500"
-            />
-            <div>
-              <span className="font-bold text-slate-900 dark:text-white block">Peringatan Dini</span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">Khusus barang di daftar pantauan</span>
-            </div>
-          </label>
+          <Checkbox
+            size="sm"
+            checked={config.alertOnEarlyWarning}
+            onChange={e => setConfig(prev => ({ ...prev, alertOnEarlyWarning: e.target.checked }))}
+            disabled={!canEdit}
+            label="Peringatan Dini"
+            description="Khusus barang di daftar pantauan"
+            labelClassName="font-bold text-slate-900 dark:text-white"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648]"
+          />
         </div>
 
         {/* Nilai Ambang Global Bawaan */}
@@ -377,19 +364,14 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                   </div>
                 </div>
 
-                <label className="relative inline-flex items-center cursor-pointer shrink-0 sm:ml-2 justify-end">
-                  <input
-                    type="checkbox"
-                    checked={slot.enabled}
-                    onChange={(e) => handleSlotChange(idx, { enabled: e.target.checked })}
-                    disabled={!canEdit || !hasNumber}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-600 peer-disabled:opacity-50"></div>
-                  <span className="ml-2 font-mono text-[11px] font-bold w-8 text-slate-700 dark:text-slate-300">
-                    {isSlotOn ? 'ON' : 'OFF'}
-                  </span>
-                </label>
+                <Switch
+                  checked={slot.enabled}
+                  onChange={(e) => handleSlotChange(idx, { enabled: e.target.checked })}
+                  disabled={!canEdit || !hasNumber}
+                  statusText={isSlotOn ? 'ON' : 'OFF'}
+                  statusTextClassName="w-8"
+                  wrapperClassName="shrink-0 sm:ml-2 justify-end"
+                />
               </div>
             );
           })}
@@ -458,18 +440,12 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                       </div>
                     </div>
 
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={gw.enabled}
-                        onChange={(e) => handleGatewayPatch(gwId, { enabled: e.target.checked })}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-600"></div>
-                      <span className="ml-2 font-mono text-[11px] font-bold w-8 text-slate-700 dark:text-slate-300">
-                        {gw.enabled ? 'ON' : 'OFF'}
-                      </span>
-                    </label>
+                    <Switch
+                      checked={gw.enabled}
+                      onChange={(e) => handleGatewayPatch(gwId, { enabled: e.target.checked })}
+                      statusText={gw.enabled ? 'ON' : 'OFF'}
+                      statusTextClassName="w-8"
+                    />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

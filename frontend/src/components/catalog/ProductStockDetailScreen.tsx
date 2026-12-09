@@ -35,6 +35,7 @@ import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDelete
 import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
 import { Card, CardInset } from '../common/Card';
+import { Checkbox } from '../common/Checkbox';
 import { EmptyState } from '../common/EmptyState';
 import { Input, Select } from '../common/FormControls';
 import { Spinner } from '../common/Spinner';
@@ -200,6 +201,8 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
   };
 
   const visibleItemIds = useMemo(() => items.map((it) => String(it.id)), [items]);
+  const someVisibleSelected =
+    visibleItemIds.length > 0 && visibleItemIds.some((id) => selectedItemIds.includes(id));
   const allVisibleSelected =
     visibleItemIds.length > 0 && visibleItemIds.every((id) => selectedItemIds.includes(id));
 
@@ -1002,9 +1005,10 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   <Tr hoverable={false}>
                     {isActionAllowed && (
                       <Th className="!px-3 w-8">
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="sm"
                           checked={allVisibleSelected}
+                          indeterminate={someVisibleSelected && !allVisibleSelected}
                           onChange={() => {
                             if (allVisibleSelected) {
                               setSelectedItemIds((prev) =>
@@ -1017,7 +1021,6 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                             }
                           }}
                           aria-label="Pilih semua item di halaman"
-                          className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
                         />
                       </Th>
                     )}
@@ -1040,8 +1043,8 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                       <Tr key={it.id} selected={isChecked}>
                         {isActionAllowed && (
                           <Td className="!px-3">
-                            <input
-                              type="checkbox"
+                            <Checkbox
+                              size="sm"
                               checked={isChecked}
                               onChange={() =>
                                 setSelectedItemIds((prev) =>
@@ -1051,7 +1054,6 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                                 )
                               }
                               aria-label={`Pilih item ${it.kode_id}`}
-                              className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-emerald-600 cursor-pointer"
                             />
                           </Td>
                         )}

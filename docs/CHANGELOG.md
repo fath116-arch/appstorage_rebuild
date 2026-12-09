@@ -6,6 +6,11 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ---
 
+## 🛠️ [v1.4.1-ui-stage8b] - Komponen `Checkbox`, `Radio`, & `Switch` Bersama (Tahap 8B) - 2026-12-09
+- **Komponen Baru `Checkbox`, `Radio`, & `Switch` (`frontend/src/components/common/Checkbox.tsx`, `Radio.tsx`, `Switch.tsx`)**:
+  - Membungkus elemen `<input>` HTML asli (`peer sr-only`) dengan dukungan `label`, `description`, `indeterminate`, `size` (`sm`/`md`), nada `emerald`/`blue`/`rose`, target sentuh mobile ≥ 44px tanpa mengubah tinggi baris tabel padat, serta token desain terang & *Slate Charcoal* tanpa border putih atau hex hardcoded.
+  - Memigrasikan 16 berkas pada 3 grup folder (`settings/`, `whatsapp/`, `users/`, `catalog/`, `stock/`, dan root `components/`), sambil mempertahankan picker non-input di `CableRollsModal.tsx`, `BatchLabelPrintModal.tsx`, dan tombol toolbar `Pilih Semua` tetap individual.
+
 ## 🛠️ [v1.4.1-ui-stage8a] - Komponen `Tabs` & `Segmented` Bersama (Tahap 8A) - 2026-12-09
 - **Komponen Baru `Tabs` & `Segmented` (`frontend/src/components/common/Tabs.tsx`)**:
   - Menyatukan sub-tab dan segmen mode/filter di luar `PageHeroCard` berbasis `SlidingTabs` (`items`, `value`, `onChange`, `size`, `fullWidth`, `ariaLabel`, slot `icon`/`count`/`badge`, dan token *Slate Charcoal* tanpa `dark:bg-[#...]`).
