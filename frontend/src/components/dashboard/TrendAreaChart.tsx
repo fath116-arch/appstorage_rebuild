@@ -175,7 +175,7 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
           <span>Aktivitas terekam dari tiket Jira, Zendesk, dan form manual lapangan.</span>
         </span>
         <Button
-          variant="contrast"
+          variant="primary"
           size="sm"
           onClick={onViewDetails}
           rightIcon={<ArrowRight className="w-3 h-3" />}

@@ -90,7 +90,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
           <span className="text-amber-600 dark:text-amber-400 font-bold">Kuning</span> = stok &le; batas minimum
         </span>
         <Button
-          variant="contrast"
+          variant="primary"
           size="sm"
           onClick={onViewReport}
           rightIcon={<ArrowRight className="w-3 h-3" />}

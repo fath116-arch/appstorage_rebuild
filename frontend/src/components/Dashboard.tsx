@@ -590,7 +590,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="pt-4 mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span className="text-[11px]">Data diperbarui otomatis dari katalog dan log aktivitas.</span>
             <Button
-              variant="contrast"
+              variant="primary"
               size="sm"
               onClick={() => openReportsActivity('activity')}
             >

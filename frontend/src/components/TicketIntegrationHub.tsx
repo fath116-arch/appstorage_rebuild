@@ -1722,7 +1722,7 @@ $data = json_decode($response, true);
               <div className="flex justify-end gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   onClick={() => setIsAddingKey(false)}
                 >
@@ -1830,7 +1830,7 @@ $data = json_decode($response, true);
                                 </Button>
                                 <Button
                                   type="button"
-                                  variant="outline"
+                                  variant="secondary"
                                   size="xs"
                                   onClick={() => setConfirmDeleteKeyId(null)}
                                 >
@@ -1917,7 +1917,7 @@ $data = json_decode($response, true);
                                 <div className="flex items-center gap-2 ml-auto">
                                   <Button
                                     type="button"
-                                    variant="outline"
+                                    variant="secondary"
                                     size="sm"
                                     onClick={() => setEditingKeyId(null)}
                                   >

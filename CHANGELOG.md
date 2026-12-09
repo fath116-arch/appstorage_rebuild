@@ -4,6 +4,14 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage2d3] - Penyelarasan & Migrasi `Button` Batch 2D-3 (`Dashboard`, `dashboard/*`, `ChecklistView`, `TicketIntegrationHub`, `MobileInputScanSheet`) & Audit Global `<button>` - 2026-12-08
+- **Penyelarasan `contrast` → `primary` & Konsistensi Footer Modal Batch 2D-3**:
+  - Memetakan 3 tombol grafik/riwayat yang sebelumnya memakai `variant="contrast"` (`dark:bg-slate-100 dark:text-slate-900`) ke `variant="primary"` (`bg-slate-900 text-white dark:bg-emerald-600 dark:text-white`) pada `Dashboard.tsx:593` (*Semua Riwayat*), `dashboard/TrendAreaChart.tsx:178` (*Lihat Detail Mutasi*), dan `dashboard/TopMovingBarChart.tsx:93` (*Laporan Lengkap*), sehingga mode terang tetap slate gelap kontras tinggi dan mode gelap selaras dengan aksen sage-emerald tanpa pill putih mencolok.
+  - Menyeragamkan 3 tombol `Batal` modal di `TicketIntegrationHub.tsx` (`:1725, :1833, :1920`) dari `variant="outline"` ke `variant="secondary"`, sambil mempertahankan penuh seluruh handler API key, salin token, guard `loading`, urutan fase `KEBERANGKATAN`/`KEPULANGAN` di `ChecklistView.tsx`, grafik Recharts, animasi `motion`/`CountUp`/`data-anim-*`, serta tata letak bottom-sheet & modal `MobileInputScanSheet.tsx`.
+  - Total cakupan Batch 2D-3: 48 komponen `Button`/`IconButton` (41 `Button`, 7 `IconButton` seluruhnya ber-`aria-label`) di 9 berkas (`Dashboard.tsx`, 4 berkas `dashboard/*`, `ChecklistView.tsx`, `TicketIntegrationHub.tsx`, `MobileInputScanSheet.tsx`). Membiarkan utuh `Navbar.tsx`, `MobileBottomNav.tsx`, 3 `HeroSegmentedButton` rentang grafik, 4 `HeroTab` + 2 `SlidingTab`, 3 kartu KPI klik `BentoKpiTile`, 4 segmen bahasa kode di `TicketIntegrationHub.tsx`, serta 3 kartu opsi besar `<button>` di `MobileInputScanSheet.tsx`.
+- **Audit Global Sisa `<button>` Manual (`frontend/src`)**:
+  - Seluruh 49 kemunculan tag `<button` di `frontend/src` telah teraudit tuntas: 4 berasal dari primitif bersama (`Button.tsx` 2, `SlidingTabs.tsx` 1, `CardKit.tsx` 1), 45 merupakan kontrol individual yang memang sengaja dipertahankan (navigasi `Navbar`/`MobileBottomNav`, tab/segmen filter, kartu opsi/KPI, pemilih baris/mode stok, serta lencana mikro), dan **0** tombol CTA/aksi/ikon yang tersisa belum termigrasi.
+
 ## 🛠️ [v1.4.1-ui-stage2d2] - Penyelarasan & Migrasi `Button` Batch 2D-2 (`StockInOutModal`, `UserRoleSwitcher`, `SettingsHub`, `TransactionHistory`, `ReportsAndActivityView`, `WeeklyReport`) - 2026-12-08
 - **Penyelarasan Varian, Konfirmasi Destruktif, & Kelas Cetak Batch 2D-2**:
   - Memetakan tombol `+ Keranjang` (mode Tanpa SN / sebelumnya `sky-600` / `info`) di `StockInOutModal.tsx:793` ke `variant="primary"`, serta mempertahankan penuh seluruh *handler* Barang Keluar (Keranjang Keluar, Meter FIFO, Keluar Roll Utuh), perhitungan stok, dan guard `submitting`/`disabled`.
