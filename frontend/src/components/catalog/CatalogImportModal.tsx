@@ -19,6 +19,7 @@ import {
 import { catalogApi } from '../../services/catalogApi';
 import { useInventory } from '../../context/InventoryContext';
 import { Button, IconButton } from '../common/Button';
+import { Input } from '../common/FormControls';
 
 interface CatalogImportModalProps {
   isOpen: boolean;
@@ -315,7 +316,8 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                   URL Google Spreadsheet (Pastikan akses disetel: &quot;Siapa saja yang memiliki tautan dapat melihat&quot;)
                 </label>
                 <div className="flex flex-col sm:flex-row gap-2">
-                  <input
+                  <Input
+                    mono
                     type="url"
                     placeholder="https://docs.google.com/spreadsheets/d/1ABC.../edit?usp=sharing"
                     value={googleSheetUrl}
@@ -323,7 +325,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                       setGoogleSheetUrl(e.target.value);
                       setPreviewData(null);
                     }}
-                    className="flex-1 px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono focus:outline-hidden focus:ring-2 focus:ring-emerald-500"
+                    className="flex-1 min-w-0"
                   />
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">

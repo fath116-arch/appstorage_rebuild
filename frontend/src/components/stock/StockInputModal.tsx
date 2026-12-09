@@ -24,6 +24,7 @@ import { getCurrentWibDateTimeLocalInput, getCurrentWibYear, wibLocalInputToUtcI
 import { TransactionAttributionFields } from './TransactionAttributionFields';
 import { shakeFormInvalidFields, triggerFieldShake } from '../../utils/formValidation';
 import { Button, IconButton } from '../common/Button';
+import { Input, Select, Textarea } from '../common/FormControls';
 
 interface StockInputModalProps {
   isOpen: boolean;
@@ -439,12 +440,13 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
             <div className="space-y-2.5">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
+                <Input
+                  size="sm"
                   type="text"
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
                   placeholder="Cari nama produk, prefix kode, atau jenis katalog..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                  className="pl-8 pr-3"
                 />
               </div>
 
@@ -453,11 +455,11 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     1. Pilih Produk *
                   </label>
-                  <select
+                  <Select
                     required
                     value={selectedProductId}
                     onChange={(e) => handleProductChange(Number(e.target.value))}
-                    className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-medium"
+                    className="font-medium"
                   >
                     {filteredProducts.length === 0 ? (
                       <option value="">Produk tidak ditemukan</option>
@@ -468,25 +470,26 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                         </option>
                       ))
                     )}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     2. Storage Box Tujuan *
                   </label>
-                  <select
+                  <Select
+                    mono
                     required
                     value={selectedBoxId}
                     onChange={(e) => setSelectedBoxId(e.target.value)}
-                    className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono font-bold"
+                    className="font-bold"
                   >
                     {contextBoxes.map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.kode}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
             </div>
@@ -636,8 +639,9 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                     Ketik ID / Nomor Seri (SN) (Tekan Enter atau klik Tambah untuk multi-item)
                   </label>
                   <div className="flex gap-2">
-                    <input
+                    <Input
                       ref={singleKodeRef}
+                      mono
                       type="text"
                       required={scannedList.length === 0}
                       placeholder="Masukkan SN atau scan barcode..."
@@ -649,7 +653,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                           handleAddSingleSN();
                         }
                       }}
-                      className="flex-1 px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono font-bold"
+                      className="flex-1 min-w-0 font-bold"
                     />
                     <Button
                       type="button"
@@ -711,8 +715,9 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                 <label className="block font-bold text-slate-800 dark:text-slate-200">
                   Jumlah Unit Otomatis Dihasilkan (N Unit)
                 </label>
-                <input
+                <Input
                   ref={autoCountRef}
+                  mono
                   type="text"
                   required
                   inputMode="numeric"
@@ -721,7 +726,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => setAutoCountInput(e.target.value.replace(/\D/g, ''))}
                   onBlur={() => { if (!autoCountInput || autoCountInput === '0') setAutoCountInput('10'); }}
-                  className="w-full px-4 py-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono font-bold"
+                  className="font-bold"
                 />
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                   Sistem membuat {autoCountInput || '0'} ID berurutan dengan prefix &ldquo;{currentProduct?.prefix_id || 'ITEM-'}&rdquo; dalam 1 transaksi.
@@ -735,8 +740,9 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                 <label className="block font-bold text-slate-800 dark:text-slate-200">
                   Jumlah Unit Masuk (Stok Jumlah)
                 </label>
-                <input
+                <Input
                   ref={quantityRef}
+                  mono
                   type="text"
                   required
                   inputMode="numeric"
@@ -745,7 +751,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   onFocus={(e) => e.target.select()}
                   onChange={(e) => setQuantityInput(e.target.value.replace(/\D/g, ''))}
                   onBlur={() => { if (!quantityInput || quantityInput === '0') setQuantityInput('10'); }}
-                  className="w-full px-4 py-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono font-bold"
+                  className="font-bold"
                 />
               </div>
             )}
@@ -758,8 +764,9 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                     <label className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
                       Jumlah Roll Kabel Masuk *
                     </label>
-                    <input
+                    <Input
                       ref={rollCountRef}
+                      mono
                       type="text"
                       required
                       inputMode="numeric"
@@ -768,22 +775,23 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                       onFocus={(e) => e.target.select()}
                       onChange={(e) => setRollCountInput(e.target.value.replace(/\D/g, ''))}
                       onBlur={() => { if (!rollCountInput || rollCountInput === '0') setRollCountInput('1'); }}
-                      className="w-full px-4 py-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono font-bold tabular-nums"
+                      className="font-bold tabular-nums"
                     />
                   </div>
                   <div>
                     <label className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
                       Panjang per Roll (meter) *
                     </label>
-                    <input
+                    <Input
                       ref={rollLengthRef}
+                      mono
                       type="number"
                       required
                       min="0.01"
                       step="0.01"
                       value={rollLengthInput}
                       onChange={(e) => setRollLengthInput(e.target.value)}
-                      className="w-full px-4 py-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono font-bold tabular-nums"
+                      className="font-bold tabular-nums"
                     />
                   </div>
                 </div>
@@ -793,12 +801,13 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Kode / Nomor Seri (SN) Roll Kustom (Opsional, pisahkan koma atau baris baru)
                     </label>
-                    <textarea
+                    <Textarea
+                      mono
+                      radius="sm"
                       rows={2}
                       placeholder="Kosongkan untuk dibuat otomatis dari prefix, atau ketik SN roll (contoh: ROLL-001, ROLL-002)"
                       value={customRollCodes}
                       onChange={(e) => setCustomRollCodes(e.target.value)}
-                      className="w-full px-3 py-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem] text-slate-900 dark:text-slate-100 font-mono"
                     />
                   </div>
                 )}
@@ -844,12 +853,11 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Catatan Transaksi / Nomor Surat Jalan PO (Opsional)
               </label>
-              <input
+              <Input
                 type="text"
                 placeholder={`Contoh: Penerimaan PO-${examplePoYear}-001 dari Suplier Utama`}
                 value={catatanInput}
                 onChange={(e) => setCatatanInput(e.target.value)}
-                className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
               />
             </div>
 

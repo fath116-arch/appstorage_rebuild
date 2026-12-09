@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useInventory } from '../../context/InventoryContext';
 import { canActOnBehalf, canOverrideOccurredAtLimit } from '../../utils/permissions';
 import { wibLocalInputToUtcIso } from '../../utils/timezone';
+import { Input, Select } from '../common/FormControls';
 
 interface TransactionAttributionFieldsProps {
   mode: 'IN' | 'OUT';
@@ -101,27 +102,26 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
             <span>Atas Nama (Pelaku Lapangan) *</span>
           </label>
           {allowOnBehalf ? (
-            <select
+            <Select
               required
               value={actorId}
               onChange={(e) => {
                 onActorIdChange(e.target.value);
               }}
-              className="w-full px-4 py-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-medium"
+              className="font-medium"
             >
               {actorOptions.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name} ({a.role}){user && a.id === user.id ? ' — Diri Sendiri' : ''}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
-            <input
+            <Input
               type="text"
               readOnly
               disabled
               value={`${user?.name || '-'} (${user?.role || 'technician'})`}
-              className="w-full px-4 py-2 bg-slate-100 dark:bg-[#252e3c] border border-slate-200 dark:border-slate-600/50 rounded-full text-slate-600 dark:text-slate-300 cursor-not-allowed"
             />
           )}
           <span className="px-4 text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
@@ -135,18 +135,15 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
             <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Waktu Kejadian (WIB) *</span>
           </label>
-          <input
+          <Input
             ref={occurredInputRef}
+            mono
             type="datetime-local"
             required
+            invalid={Boolean(timeError)}
             aria-invalid={Boolean(timeError)}
             value={occurredAtLocal}
             onChange={(e) => onOccurredAtLocalChange(e.target.value)}
-            className={`w-full px-4 py-2 bg-white dark:bg-[#2a3445] border rounded-full font-mono text-slate-900 dark:text-slate-100 ${
-              timeError
-                ? 'border-rose-500 focus:ring-rose-500'
-                : 'border-slate-200 dark:border-slate-600/60'
-            }`}
           />
           {timeError ? (
             <span className="px-4 text-[10px] text-rose-600 dark:text-rose-400 font-medium mt-1 block">
@@ -166,7 +163,7 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
           <label className="block font-semibold text-amber-800 dark:text-amber-300 mb-1">
             Alasan Mencatat Atas Nama Orang Lain * (Wajib min. 3 karakter)
           </label>
-          <input
+          <Input
             ref={onBehalfReasonRef}
             type="text"
             required
@@ -174,7 +171,6 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
             placeholder="Contoh: Teknisi sedang berada di lokasi pemasangan / serah terima gudang..."
             value={onBehalfReason}
             onChange={(e) => onBehalfReasonChange(e.target.value)}
-            className="w-full px-4 py-2 bg-white dark:bg-[#2a3445] border border-amber-300 dark:border-amber-700 rounded-full text-slate-900 dark:text-slate-100"
           />
         </div>
       )}

@@ -7,6 +7,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
 import { Button, IconButton } from '../common/Button';
+import { Input, Select } from '../common/FormControls';
 import {
   X,
   RefreshCw,
@@ -427,16 +428,17 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
           {activeTab === 'rolls' && (
             <div className="flex items-center gap-2 py-2">
               <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Status:</label>
-              <select
+              <Select
+                size="sm"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-                className="text-xs px-4 py-1.5 rounded-full border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] text-slate-800 dark:text-slate-200"
+                className="!w-auto"
               >
                 <option value="ALL">Semua Roll</option>
                 <option value="TERBUKA">Roll Terbuka</option>
                 <option value="UTUH">Roll Utuh</option>
                 <option value="HABIS">Roll Habis</option>
-              </select>
+              </Select>
             </div>
           )}
         </div>
@@ -761,12 +763,15 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                               </div>
 
                               <div className="flex items-center gap-2 shrink-0">
-                                <input
+                                <Input
+                                  size="sm"
+                                  mono
                                   type="number"
                                   required
                                   step="0.01"
                                   min={0}
                                   max={item.roll.length_initial}
+                                  invalid={Boolean(item.error)}
                                   aria-invalid={Boolean(item.error)}
                                   inputMode="decimal"
                                   value={remainingInputs[item.roll.id] ?? ''}
@@ -776,7 +781,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                                       [item.roll.id]: e.target.value
                                     }))
                                   }
-                                  className="w-28 px-2.5 py-1.5 text-right font-mono tabular-nums bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                                  className="!w-28 !px-2.5 text-right tabular-nums"
                                 />
                                 <span className="text-slate-500 dark:text-slate-400">m</span>
                                 <Button
@@ -803,7 +808,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                           <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                             Alasan Penyesuaian *
                           </label>
-                          <input
+                          <Input
                             ref={adjustReasonRef}
                             type="text"
                             required
@@ -811,21 +816,20 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                             value={adjustReason}
                             onChange={(e) => setAdjustReason(e.target.value)}
                             placeholder="Contoh: Penarikan kabel bersama dari 2 roll di cluster utara"
-                            className="w-full px-4 py-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                           />
                         </div>
                         <div>
                           <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                             Ketik <code className="font-mono text-cyan-700 dark:text-cyan-400">approve</code> untuk Konfirmasi *
                           </label>
-                          <input
+                          <Input
                             ref={confirmWordRef}
+                            mono
                             type="text"
                             required
                             value={confirmWord}
                             onChange={(e) => setConfirmWord(e.target.value)}
                             placeholder="approve"
-                            className="w-full px-4 py-2 font-mono bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                           />
                         </div>
                       </div>

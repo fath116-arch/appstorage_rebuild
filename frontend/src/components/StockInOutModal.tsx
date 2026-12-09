@@ -7,6 +7,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 import { Button, IconButton } from './common/Button';
+import { Input, Select, Textarea } from './common/FormControls';
 import {
   X,
   ArrowUpRight,
@@ -745,25 +746,26 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <div>
                   <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Produk</label>
-                  <select
+                  <Select
+                    size="sm"
                     value={nonSnProductId}
                     onChange={(e) => setNonSnProductId(Number(e.target.value))}
-                    className="w-full px-2 py-1.5 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     {quantityProducts.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.nama} (Sisa: {p.total_stok ?? 0})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
                   <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Box</label>
-                  <select
+                  <Select
+                    size="sm"
+                    mono
                     value={nonSnBoxId}
                     onChange={(e) => setNonSnBoxId(e.target.value)}
-                    className="w-full px-2 py-1.5 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-slate-100"
                   >
                     {availableBoxesForNonSn.length > 0 ? (
                       availableBoxesForNonSn.map((sb) => (
@@ -774,7 +776,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                     ) : (
                       <option value="">Stok box kosong</option>
                     )}
-                  </select>
+                  </Select>
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -782,12 +784,14 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                     <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                       Qty (Maks {maxAvailNonSnBox})
                     </label>
-                    <input
+                    <Input
+                      size="sm"
+                      mono
                       type="text"
                       inputMode="numeric"
                       value={nonSnQty}
                       onChange={(e) => setNonSnQty(e.target.value.replace(/\D/g, ''))}
-                      className="w-full px-2 py-1.5 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono font-bold text-slate-900 dark:text-white"
+                      className="font-bold"
                     />
                   </div>
                   <Button
@@ -826,10 +830,10 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <div>
                   <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Produk Kabel</label>
-                  <select
+                  <Select
+                    size="sm"
                     value={cableProdId}
                     onChange={(e) => setCableProdId(Number(e.target.value))}
-                    className="w-full px-2 py-1.5 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                   >
                     {cableProducts.map((p) => {
                       const totalM = p.cable_summary?.total_meter ?? 0;
@@ -839,7 +843,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                         </option>
                       );
                     })}
-                  </select>
+                  </Select>
                 </div>
 
                 <div>
@@ -877,13 +881,15 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                       <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                         Panjang Keluar (m)
                       </label>
-                      <input
+                      <Input
+                        size="sm"
+                        mono
                         type="number"
                         min="0.01"
                         step="0.01"
                         value={cableMeters}
                         onChange={(e) => setCableMeters(e.target.value)}
-                        className="w-full px-2 py-1.5 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono font-bold tabular-nums text-slate-900 dark:text-white"
+                        className="font-bold tabular-nums"
                       />
                     </div>
                   ) : (
@@ -891,12 +897,14 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                       <label className="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                         Roll Utuh (Tersedia: {availFullRolls})
                       </label>
-                      <input
+                      <Input
+                        size="sm"
+                        mono
                         type="text"
                         inputMode="numeric"
                         value={cableRollsCount}
                         onChange={(e) => setCableRollsCount(e.target.value.replace(/\D/g, ''))}
-                        className="w-full px-2 py-1.5 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono font-bold tabular-nums text-slate-900 dark:text-white"
+                        className="font-bold tabular-nums"
                       />
                     </div>
                   )}
@@ -1009,13 +1017,13 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Nomor Tiket / Referensi *
               </label>
-              <input
+              <Input
+                mono
                 type="text"
                 required
                 value={referenceNumber}
                 onChange={(e) => setReferenceNumber(e.target.value)}
                 placeholder={`Contoh: TCK-${getCurrentWibYear()}-1042`}
-                className="w-full py-2 px-4 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-white"
               />
             </div>
 
@@ -1023,12 +1031,11 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Tujuan Pemasangan / Teknisi Penerima
               </label>
-              <input
+              <Input
                 type="text"
                 value={recipientDestination}
                 onChange={(e) => setRecipientDestination(e.target.value)}
                 placeholder="Contoh: Pelanggan Cluster A / ODP Sektor 2"
-                className="w-full py-2 px-4 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-white"
               />
             </div>
           </div>
@@ -1037,12 +1044,12 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Keterangan / Catatan Lapangan
             </label>
-            <textarea
+            <Textarea
+              radius="modal"
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Alasan pengeluaran barang atau detail perbaikan..."
-              className="w-full py-2 px-3 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[1rem] text-slate-900 dark:text-white"
             />
           </div>
 

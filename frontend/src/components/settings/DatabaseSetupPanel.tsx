@@ -19,6 +19,7 @@ import {
 import { DataRestoreModal } from '../DataRestoreModal';
 import { useToast } from '../../context/ToastContext';
 import { Button } from '../common/Button';
+import { Input } from '../common/FormControls';
 
 interface DatabaseSetupPanelProps {
   settings: SystemMaskedSettings | null;
@@ -126,13 +127,13 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Host MariaDB (<code className="font-mono">DB_HOST</code>)
             </label>
-            <input
+            <Input
               type="text"
+              mono
               value={host}
               onChange={(e) => setHost(e.target.value)}
               placeholder="localhost atau mariadb"
               required
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
 
@@ -140,13 +141,14 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Port (<code className="font-mono">DB_PORT</code>)
             </label>
-            <input
+            <Input
               type="number"
+              mono
               value={port}
               onChange={(e) => setPort(e.target.value)}
               placeholder="3306"
               required
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono tabular-nums"
+              className="tabular-nums"
             />
           </div>
 
@@ -154,13 +156,13 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Nama Database (<code className="font-mono">DB_NAME</code>)
             </label>
-            <input
+            <Input
               type="text"
+              mono
               value={dbName}
               onChange={(e) => setDbName(e.target.value)}
               placeholder="fieldops_inventory"
               required
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
 
@@ -168,13 +170,13 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Username (<code className="font-mono">DB_USER</code>)
             </label>
-            <input
+            <Input
               type="text"
+              mono
               value={dbUser}
               onChange={(e) => setDbUser(e.target.value)}
               placeholder="fieldops_user"
               required
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
 
@@ -182,12 +184,12 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Kata Sandi User (<code className="font-mono">DB_PASSWORD</code>)
             </label>
-            <input
+            <Input
               type="password"
+              mono
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={settings?.database.password.hasValue ? `Tersimpan (${settings.database.password.masked})` : 'Masukkan kata sandi baru...'}
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
             <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
               Kosongkan untuk mempertahankan kata sandi tersimpan.
@@ -198,12 +200,12 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Kata Sandi Root Docker (<code className="font-mono">DB_ROOT_PASSWORD</code>, Opsional)
             </label>
-            <input
+            <Input
               type="password"
+              mono
               value={rootPassword}
               onChange={(e) => setRootPassword(e.target.value)}
               placeholder={settings?.database.rootPassword.hasValue ? `Tersimpan (${settings.database.rootPassword.masked})` : 'Opsional untuk container MariaDB'}
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
         </div>

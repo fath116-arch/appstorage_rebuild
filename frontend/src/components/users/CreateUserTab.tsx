@@ -9,6 +9,7 @@ import { getErrorMessage } from '../../utils/errorUtils';
 import { getRoleDisplayLabel } from '../../utils/permissions';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { Button } from '../common/Button';
+import { Input, Select } from '../common/FormControls';
 
 export type CreatableRole = 'developer' | 'admin' | 'technician';
 
@@ -98,13 +99,12 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
         <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
           Username *
         </label>
-        <input
+        <Input
           type="text"
           required
           value={newUsername}
           onChange={(e) => setNewUsername(e.target.value)}
           placeholder="Contoh: budi"
-          className="w-full px-4 py-2 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
@@ -112,12 +112,11 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
         <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
           Nama Lengkap
         </label>
-        <input
+        <Input
           type="text"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder="Contoh: Budi Santoso"
-          className="w-full px-4 py-2 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
@@ -125,12 +124,11 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
         <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
           Email
         </label>
-        <input
+        <Input
           type="email"
           value={newEmail}
           onChange={(e) => setNewEmail(e.target.value)}
           placeholder="Contoh: nama@perusahaan.com"
-          className="w-full px-4 py-2 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 
@@ -138,30 +136,28 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
         <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
           Peran Pengguna
         </label>
-        <select
+        <Select
           value={newRole}
           onChange={(e) => setNewRole(e.target.value as CreatableRole)}
-          className="w-full px-4 py-2 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         >
           {isDeveloper && (
             <option value="developer">Developer (Sistem Engineering, Atur Fitur Akun &amp; Gateway WA)</option>
           )}
           <option value="admin">Admin (Gudang, Request, Katalog, User Admin/Teknisi, WA Alert &amp; Pola SN)</option>
           <option value="technician">Teknisi Lapangan (Pengambilan Data Barang, Request &amp; Checklist)</option>
-        </select>
+        </Select>
       </div>
 
       <div className="space-y-1.5">
         <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
           Kata Sandi *
         </label>
-        <input
+        <Input
           type="password"
           required
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           placeholder="Masukkan kata sandi"
-          className="w-full px-4 py-2 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
         />
       </div>
 

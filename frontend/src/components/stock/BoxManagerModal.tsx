@@ -17,6 +17,7 @@ import { stockApi, Box } from '../../services/stockApi';
 import { useInventory } from '../../context/InventoryContext';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { Button, IconButton } from '../common/Button';
+import { Input } from '../common/FormControls';
 
 interface BoxManagerModalProps {
   isOpen: boolean;
@@ -117,12 +118,13 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
         <div className="flex items-center justify-between gap-3 text-xs">
           <div className="relative flex-1">
             <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
+            <Input
+              size="sm"
               type="text"
               placeholder="Cari kode box atau lokasi..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+              className="pl-8 pr-3"
             />
           </div>
 
@@ -147,24 +149,26 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
 
             <div>
               <label className="block text-slate-600 dark:text-slate-300 mb-1">Kode Box * (Contoh: BOX-A-01, BIN-22)</label>
-              <input
+              <Input
+                size="sm"
+                mono
                 type="text"
                 required
                 placeholder="Contoh: BOX-C-01"
                 value={newKode}
                 onChange={e => setNewKode(e.target.value.toUpperCase())}
-                className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono font-bold text-slate-900 dark:text-slate-100"
+                className="font-bold"
               />
             </div>
 
             <div>
               <label className="block text-slate-600 dark:text-slate-300 mb-1">Keterangan Lokasi Rak / Posisi</label>
-              <input
+              <Input
+                size="sm"
                 type="text"
                 placeholder="Contoh: Rak C Level 2 Sektor Barat"
                 value={newKeterangan}
                 onChange={e => setNewKeterangan(e.target.value)}
-                className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
               />
             </div>
 

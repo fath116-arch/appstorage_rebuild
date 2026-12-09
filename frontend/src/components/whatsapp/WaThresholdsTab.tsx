@@ -7,6 +7,7 @@ import { X } from 'lucide-react';
 import { ThresholdMatrixItem, whatsappService } from '../../services/whatsappService';
 import { useToast } from '../../context/ToastContext';
 import { Button, IconButton } from '../common/Button';
+import { Input } from '../common/FormControls';
 
 interface WaThresholdsTabProps {
   thresholdMatrix: ThresholdMatrixItem[];
@@ -82,12 +83,13 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          <input
+          <Input
+            size="sm"
             type="text"
             placeholder="Cari produk / kode..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-slate-100"
+            className="min-w-0 flex-1 sm:flex-none sm:w-52"
           />
           <Button
             variant={filterWatchlistOnly ? 'emerald' : 'outline'}
@@ -244,13 +246,13 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                 <label className="block font-semibold mb-1">
                   Ambang Stok Menipis{editingItem.isCable ? ' (roll)' : ''}
                 </label>
-                <input
+                <Input
+                  size="sm"
                   type="number"
                   min="1"
                   placeholder="Kosongkan untuk memakai pengaturan global"
                   value={customLowStock}
                   onChange={e => setCustomLowStock(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 
@@ -258,13 +260,13 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                 <label className="block font-semibold mb-1">
                   Ambang Peringatan Dini (Watchlist){editingItem.isCable ? ' (roll)' : ''}
                 </label>
-                <input
+                <Input
+                  size="sm"
                   type="number"
                   min="1"
                   placeholder="Kosongkan untuk memakai pengaturan global"
                   value={customEarlyWarning}
                   onChange={e => setCustomEarlyWarning(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                 />
               </div>
 

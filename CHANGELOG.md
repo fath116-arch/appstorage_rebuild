@@ -4,6 +4,39 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage3b3a] - Migrasi `FormControls` Batch 3B-3a (`catalog/` Bagian 1) - 2026-12-08
+- **Migrasi `Input` & `Select` pada `CatalogImportModal.tsx` & `CableRollsModal.tsx` (5 kontrol dimigrasi; 2 berkas tab tanpa kontrol form lokal)**:
+  - `catalog/CatalogImportModal.tsx`: memigrasikan kolom URL Google Spreadsheet (`:319`) ke `Input` (`mono`, `type="url"`, `className="flex-1 min-w-0"`), dengan tetap mempertahankan penuh handler validasi URL/pratinjau serta melewati `<input type="file">` (`.xlsx`/`.csv` di `:296`) dan 2 `<input type="radio">` mode konflik (`:345`, `:357`).
+  - `catalog/CableRollsModal.tsx`: memigrasikan 1 `Select` filter status (`:431`, `size="sm"`, `!w-auto`) dan 3 `Input` pada tab koreksi roll — sisa meter per roll (`:766`, `size="sm"`, `mono`, `invalid={Boolean(item.error)}`, `!w-28 !px-2.5 text-right tabular-nums`), alasan penyesuaian (`:811`, `ref={adjustReasonRef}`), dan kata konfirmasi `"approve"` (`:825`, `ref={confirmWordRef}`, `mono`) — sambil mempertahankan persis `step="0.01"`, `min`, `max`, `inputMode="decimal"`, pembulatan/konversi sentimeter, alur koreksi multi-roll (`adjust-batch`), `setCustomValidity`, dan konfirmasi `"approve"`.
+  - `catalog/CatalogBoxesTab.tsx` dan `catalog/CatalogBrowseCategoriesTab.tsx`: diperiksa dan dikonfirmasi memiliki 0 kontrol `<input>`/`<select>`/`<textarea>` lokal (memakai pencarian global & `CatalogDisplayToolbar`, tidak diubah).
+
+## 🛠️ [v1.4.1-ui-stage3b2] - Migrasi `FormControls` Batch 3B-2 (`stock/`, `reports/`) - 2026-12-08
+- **Migrasi `Input`, `Select`, & `Textarea` pada 4 Berkas `stock/` (24 kontrol dimigrasi; `reports/` 0 kontrol)**:
+  - `stock/StockInputModal.tsx`: memigrasikan 10 kontrol (7 `Input`, 2 `Select`, 1 `Textarea` `mono radius="sm"` pada SN roll kustom `:804`), termasuk kolom cari produk berikon `Search` (`:443`, wrapper `.relative` utuh) dan seluruh field ber-`ref`/`onKeyDown`/numeric/decimal (`:642`, `:718`, `:743`, `:767`, `:785`, `:856`) tanpa mengubah validasi, fokus pasca-scan, atau konversi meter/unit. Melewati 1 `<input type="file">` unggah foto scan (`:582`).
+  - `stock/TransactionAttributionFields.tsx`: memigrasikan 4 kontrol (1 `Select` `actorId` `:105` dan 3 `Input` termasuk `readOnly/disabled` `:120`, `datetime-local` ber-`ref` & `invalid` `:138`, serta alasan atas nama `:166`) sambil mempertahankan penuh pemisahan `actor_id` vs `recorded_by`, `setCustomValidity`, dan konversi waktu WIB.
+  - `stock/BoxContentModal.tsx`: memigrasikan 7 kontrol sub-dialog Pindah Box/Produk, Hapus Stok Non-SN, dan Ubah Kondisi (3 `Select` `size="sm"` di `:816, :835, :986` dan 4 `Input` `size="sm"` di `:855, :873, :928, :1004`), melewati 2 `<input type="checkbox">` pilih item/stok (`:631`, `:719`).
+  - `stock/BoxManagerModal.tsx`: memigrasikan 3 `Input` `size="sm"` (cari box berikon `Search` `:121`, kode box `mono` `:152`, dan keterangan lokasi `:166`).
+  - `reports/PrintReportModal.tsx`: diperiksa dan dikonfirmasi memiliki 0 kontrol `<input>`/`<select>`/`<textarea>` (tidak diubah).
+
+## 🛠️ [v1.4.1-ui-stage3b1] - Migrasi `FormControls` Batch 3B-1 (`users/`, `whatsapp/`, `settings/`) - 2026-12-08
+- **Migrasi `Input` & `Select` pada 5 Berkas (`users/`, `whatsapp/`, `settings/`)**:
+  - `users/UserActivityLogsTab.tsx`: memigrasikan kolom cari log (`:208`) ke `Input` dengan `className="pl-8 pr-7"` tanpa mengubah wrapper `.relative`, ikon `Search`, maupun tombol hapus `IconButton`.
+  - `whatsapp/WaConfigTab.tsx`: memigrasikan 10 `Input` (termasuk kolom cooldown berikon `Clock`, 2 input `time`, 2 ambang global, label/nomor 4 slot penerima, nama/URL/token dual gateway) serta 2 `Select` (`gatewayMode` & `provider` dengan `size="sm"`), sambil mempertahankan seluruh 6 checkbox/saklar ON/OFF (`sr-only peer`), tata letak slot, dan penanganan token/secret.
+  - `whatsapp/WaThresholdsTab.tsx`: memigrasikan kolom cari matriks ambang dan 2 input ambang modal (`dark:bg-[#2a3445]` → token `--color-surface-input`) ke `Input size="sm"`.
+  - `settings/TunnelSetupPanel.tsx`: memigrasikan input `CLOUDFLARE_TUNNEL_TOKEN` (`password`) dan `CLOUDFLARE_PUBLIC_URL` (`url`) ke `Input`.
+  - `settings/SystemCheckPanel.tsx`: memigrasikan 3 `Input` termasuk URL publik berikon `Globe` (`pl-9 pr-3`) serta kolom kata sandi diagnostik dengan tombol lihat/sembunyikan (`pl-3 pr-9`) tanpa mengubah tata letak toggle `showTestPassword` atau wrapper `.relative`.
+- **Konsistensi 3A & Pengecualian**:
+  - Memverifikasi `users/CreateUserTab.tsx` (4 `Input` + 1 `Select`) dan `settings/DatabaseSetupPanel.tsx` (6 `Input`) dari Tahap 3A tetap konsisten; melewati 10 `<input type="checkbox">` (termasuk 4 saklar ON/OFF `sr-only peer`) sesuai cakupan.
+
+## 🛠️ [v1.4.1-ui-stage3a] - Komponen Bersama `FormControls` (`Input`, `Select`, `Textarea`) & Migrasi 3 Berkas Contoh - 2026-12-08
+- **Komponen Bersama `FormControls` (`frontend/src/components/common/FormControls.tsx`)**:
+  - Membuat primitif `Input` (`rounded-full px-4`), `Select` (`rounded-full px-4`, panah bawaan browser konsisten tanpa wrapper tambahan), dan `Textarea` (`radius`: `'inner'` memakai formula `--r-outer`/`--r-pad` setara `--radius-inner`, serta `'modal'`, `'card'`, `'inset'`, `'sm'`) dengan dukungan React 19 `ref` sebagai prop, `size` (`sm` | `md`), `invalid`, `mono`, dan penerusan seluruh atribut native (`name`, `id`, `required`, `disabled`, `aria-*`, `data-*`).
+  - Menyatukan latar & border melalui token CSS (`bg-[var(--color-surface-input)]`, `border-[var(--color-border-default)]`, `text-[var(--color-text-main)]`, `placeholder:text-[var(--color-text-muted)]`) tanpa hex hardcoded dan tanpa border putih, dengan cincin fokus sage-emerald konsisten (`focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30`), sambil tetap menjaga selektor `label:has(+ :is(input, select).rounded-full)` (`index.css:401-404`) dan validasi global `formValidation.ts`.
+- **Migrasi 3 Berkas Contoh**:
+  - `components/users/CreateUserTab.tsx`: 4 `Input` + 1 `Select` dimigrasi (validasi `shakeFormInvalidFields` & pesan galat tetap identik).
+  - `components/settings/DatabaseSetupPanel.tsx`: 6 `Input` termasuk `password` & `number` dimigrasi (`checkbox` dilewati sesuai cakupan).
+  - `components/StockInOutModal.tsx` (dipilih sebagai contoh ber-`Textarea` berisiko terendah dibanding `CatalogV2Manager.tsx` dan `StockInputModal.tsx`): 5 `Input` + 3 `Select` + 1 `Textarea` (`radius="modal"`) dimigrasi; `<input type="file">` (`:583`) dan input cari berikon (`:625`) tetap dipertahankan.
+
 ## 🛠️ [v1.4.1-ui-stage2d3] - Penyelarasan & Migrasi `Button` Batch 2D-3 (`Dashboard`, `dashboard/*`, `ChecklistView`, `TicketIntegrationHub`, `MobileInputScanSheet`) & Audit Global `<button>` - 2026-12-08
 - **Penyelarasan `contrast` → `primary` & Konsistensi Footer Modal Batch 2D-3**:
   - Memetakan 3 tombol grafik/riwayat yang sebelumnya memakai `variant="contrast"` (`dark:bg-slate-100 dark:text-slate-900`) ke `variant="primary"` (`bg-slate-900 text-white dark:bg-emerald-600 dark:text-white`) pada `Dashboard.tsx:593` (*Semua Riwayat*), `dashboard/TrendAreaChart.tsx:178` (*Lihat Detail Mutasi*), dan `dashboard/TopMovingBarChart.tsx:93` (*Laporan Lengkap*), sehingga mode terang tetap slate gelap kontras tinggi dan mode gelap selaras dengan aksen sage-emerald tanpa pill putih mencolok.

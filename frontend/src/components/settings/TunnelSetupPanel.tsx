@@ -21,6 +21,7 @@ import {
 import { MobileAccessModal } from '../MobileAccessModal';
 import { useToast } from '../../context/ToastContext';
 import { Button } from '../common/Button';
+import { Input } from '../common/FormControls';
 
 interface TunnelSetupPanelProps {
   settings: SystemMaskedSettings | null;
@@ -132,12 +133,12 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Token Tunnel (<code className="font-mono">CLOUDFLARE_TUNNEL_TOKEN</code>)
             </label>
-            <input
+            <Input
               type="password"
+              mono
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
               placeholder={settings?.tunnel.token.hasValue ? `Tersimpan (${settings.tunnel.token.masked})` : 'Tempel token eyJhIjo... dari Zero Trust'}
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
             <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
               Kosongkan jika hanya ingin mengubah atau menguji URL publik.
@@ -148,12 +149,12 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
               URL Publik Tunnel (<code className="font-mono">CLOUDFLARE_PUBLIC_URL</code>, Opsional)
             </label>
-            <input
+            <Input
               type="url"
+              mono
               value={publicUrlInput}
               onChange={(e) => setPublicUrlInput(e.target.value)}
               placeholder="https://stok.domainanda.com"
-              className="w-full px-4 py-2 rounded-full border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[var(--color-surface-input)] text-slate-900 dark:text-slate-100 font-mono"
             />
             <label className="inline-flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400 mt-1.5 cursor-pointer">
               <input

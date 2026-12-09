@@ -27,6 +27,7 @@ import { formatWibDateTime } from '../../utils/timezone';
 import { getRoleDisplayLabel } from '../../utils/permissions';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { Button, IconButton } from '../common/Button';
+import { Input } from '../common/FormControls';
 
 interface UserActivityLogsTabProps {
   refreshTrigger?: number;
@@ -205,12 +206,12 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-          <input
+          <Input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama, @username, ID AKT-..., IP, atau catatan..."
-            className="w-full pl-8 pr-7 py-2 text-xs bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 dark:focus:ring-emerald-500"
+            className="pl-8 pr-7"
           />
           {searchQuery && (
             <IconButton

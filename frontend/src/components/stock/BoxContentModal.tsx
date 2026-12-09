@@ -24,6 +24,7 @@ import { isFeatureEnabled } from '../../utils/permissions';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 import { Button, IconButton } from '../common/Button';
+import { Input, Select } from '../common/FormControls';
 
 interface BoxContentModalProps {
   isOpen: boolean;
@@ -812,29 +813,30 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Lokasi Box Tujuan
                     </label>
-                    <select
+                    <Select
+                      size="sm"
                       required
                       value={targetBoxId}
                       onChange={e => setTargetBoxId(e.target.value)}
-                      className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-bold"
+                      className="font-bold"
                     >
                       {allBoxes.map(b => (
                         <option key={b.id} value={b.id}>
                           {b.kode}{b.id === data.box.id ? ' (Box Saat Ini)' : ''} {b.keterangan ? `- ${b.keterangan}` : ''}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Produk Tujuan ({movingTarget.mode === 'per_id' ? 'Mode Ber-ID' : 'Mode Jumlah'})
                     </label>
-                    <select
+                    <Select
+                      size="sm"
                       required
                       value={targetProdukId}
                       onChange={e => setTargetProdukId(e.target.value)}
-                      className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
                     >
                       <option value="SAME">Tetap sama ({movingTarget.sourceProdukLabel})</option>
                       {compatibleProdukOptions.map((p) => (
@@ -842,7 +844,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                           {p.nama} ({p.jenis_nama || 'Umum'})
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   {movingTarget.mode === 'jumlah' && (
@@ -850,7 +852,9 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                       <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
                         Jumlah Dipindah * (Tersedia: {movingTarget.jumlahAvailable})
                       </label>
-                      <input
+                      <Input
+                        size="sm"
+                        mono
                         type="text"
                         required
                         inputMode="numeric"
@@ -859,19 +863,19 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                         onFocus={(e) => e.target.select()}
                         onChange={e => setMoveQuantity(e.target.value.replace(/\D/g, ''))}
                         onBlur={() => { if (!moveQuantity || moveQuantity === '0') setMoveQuantity('1'); }}
-                        className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono font-bold"
+                        className="font-bold"
                       />
                     </div>
                   )}
                 </div>
 
                 <div>
-                  <input
+                  <Input
+                    size="sm"
                     type="text"
                     placeholder="Catatan alasan relokasi box / penyesuaian produk..."
                     value={moveCatatan}
                     onChange={e => setMoveCatatan(e.target.value)}
-                    className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 text-[11px]"
                   />
                 </div>
 
@@ -921,7 +925,9 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Jumlah yang Dihapus (Maks bebas: {deletingStokTarget.freeQty} unit)
                     </label>
-                    <input
+                    <Input
+                      size="sm"
+                      mono
                       type="text"
                       required
                       inputMode="numeric"
@@ -929,7 +935,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                       value={deleteStokQty}
                       onFocus={(e) => e.target.select()}
                       onChange={e => setDeleteStokQty(e.target.value.replace(/\D/g, ''))}
-                      className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-rose-300 dark:border-rose-700 rounded-full text-slate-900 dark:text-slate-100 font-mono font-bold"
+                      className="font-bold"
                     />
                   </div>
                   <div className="flex items-center gap-2">
@@ -977,29 +983,30 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Kondisi Fisik *
                     </label>
-                    <select
+                    <Select
+                      size="sm"
                       required
                       value={newKondisi}
                       onChange={e => setNewKondisi(e.target.value as 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak')}
-                      className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-bold"
+                      className="font-bold"
                     >
                       <option value="Baru">Baru</option>
                       <option value="Baik">Baik</option>
                       <option value="Perlu Perbaikan">Perlu Perbaikan</option>
                       <option value="Rusak">Rusak (Tidak Tersedia untuk Dipakai)</option>
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Catatan Kondisi (Opsional)
                     </label>
-                    <input
+                    <Input
+                      size="sm"
                       type="text"
                       placeholder="Contoh: Port 2 kendor, bodi lecet..."
                       value={catatanKondisiInput}
                       onChange={e => setCatatanKondisiInput(e.target.value)}
-                      className="w-full px-4 py-1.5 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 text-[11px]"
                     />
                   </div>
                 </div>

@@ -13,6 +13,7 @@ import {
 } from '../../services/whatsappService';
 import { useToast } from '../../context/ToastContext';
 import { Button, IconButton } from '../common/Button';
+import { Input, Select } from '../common/FormControls';
 
 interface WaConfigTabProps {
   config: WhatsAppConfigData;
@@ -166,15 +167,16 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               Jeda Minimum Antar Alert (Menit) <span className="text-red-500">*</span>
             </label>
             <div className="relative">
-              <input
+              <Input
                 type="number"
+                mono
                 min="1"
                 max="1440"
                 value={config.cooldownMinutes}
                 onChange={e => setConfig(prev => ({ ...prev, cooldownMinutes: Math.max(1, parseInt(e.target.value) || 1) }))}
                 disabled={!canEdit}
                 required
-                className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
+                className="font-bold pr-9"
               />
               <Clock className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
             </div>
@@ -189,19 +191,19 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               Jam Aktif Pengiriman (Opsional)
             </label>
             <div className="grid grid-cols-2 gap-2">
-              <input
+              <Input
                 type="time"
+                mono
                 value={config.activeHoursStart || ''}
                 onChange={e => setConfig(prev => ({ ...prev, activeHoursStart: e.target.value }))}
                 disabled={!canEdit}
-                className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono text-slate-900 dark:text-white"
               />
-              <input
+              <Input
                 type="time"
+                mono
                 value={config.activeHoursEnd || ''}
                 onChange={e => setConfig(prev => ({ ...prev, activeHoursEnd: e.target.value }))}
                 disabled={!canEdit}
-                className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono text-slate-900 dark:text-white"
               />
             </div>
             <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
@@ -270,13 +272,14 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             <label className="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
               Ambang Menipis Global Bawaan
             </label>
-            <input
+            <Input
               type="number"
+              mono
               min="1"
               value={config.globalLowStockThreshold}
               onChange={e => setConfig(prev => ({ ...prev, globalLowStockThreshold: Math.max(1, parseInt(e.target.value) || 1) }))}
               disabled={!canEdit}
-              className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono font-bold text-slate-900 dark:text-white"
+              className="font-bold"
             />
             <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
               Dipakai bila produk &amp; tipe tidak memiliki ambang khusus.
@@ -287,13 +290,14 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             <label className="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
               Ambang Peringatan Dini Global Bawaan
             </label>
-            <input
+            <Input
               type="number"
+              mono
               min="1"
               value={config.globalEarlyWarningThreshold}
               onChange={e => setConfig(prev => ({ ...prev, globalEarlyWarningThreshold: Math.max(1, parseInt(e.target.value) || 1) }))}
               disabled={!canEdit}
-              className="w-full py-2 px-4 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono font-bold text-slate-900 dark:text-white"
+              className="font-bold"
             />
             <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
               Dipakai untuk item daftar pantauan yang tidak punya ambang khusus.
@@ -338,22 +342,24 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                 </div>
 
                 <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
+                  <Input
+                    size="sm"
                     type="text"
                     placeholder={`Label (contoh: Gudang / Purchasing ${slot.slot})`}
                     value={slot.label}
                     onChange={(e) => handleSlotChange(idx, { label: e.target.value })}
                     disabled={!canEdit}
-                    className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-white disabled:opacity-60"
                   />
                   <div className="relative flex items-center">
-                    <input
+                    <Input
+                      size="sm"
+                      mono
                       type="text"
                       placeholder="0812xxxxxxxx atau ID Grup @g.us"
                       value={slot.number}
                       onChange={(e) => handleSlotChange(idx, { number: e.target.value })}
                       disabled={!canEdit}
-                      className="w-full py-1.5 pl-2.5 pr-8 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono tabular-nums text-slate-900 dark:text-white disabled:opacity-60"
+                      className="pl-2.5 pr-8 tabular-nums"
                     />
                     {canEdit && (hasNumber || slot.label) && (
                       <IconButton
@@ -411,7 +417,8 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                 Mode Pengiriman
               </label>
-              <select
+              <Select
+                size="sm"
                 value={gatewayMode}
                 onChange={(e) =>
                   setConfig((prev) => ({
@@ -419,11 +426,11 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                     gatewayMode: e.target.value === 'parallel' ? 'parallel' : 'failover'
                   }))
                 }
-                className="px-4 py-1.5 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 text-xs font-semibold text-slate-900 dark:text-white"
+                className="font-semibold"
               >
                 <option value="failover">Failover Otomatis (GW1 -&gt; GW2)</option>
                 <option value="parallel">Kirim Paralel (Keduanya Aktif)</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -469,31 +476,31 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                       <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Nama Gateway
                       </label>
-                      <input
+                      <Input
+                        size="sm"
                         type="text"
                         value={gw.name}
                         onChange={(e) => handleGatewayPatch(gwId, { name: e.target.value })}
                         placeholder={`Gateway ${idx + 1}`}
-                        className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
                       <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                         Provider
                       </label>
-                      <select
+                      <Select
+                        size="sm"
                         value={gw.provider}
                         onChange={(e) =>
                           handleGatewayPatch(gwId, {
                             provider: e.target.value as 'fonnte' | 'wablas' | 'webhook'
                           })
                         }
-                        className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-white"
                       >
                         <option value="fonnte">Fonnte</option>
                         <option value="wablas">Wablas</option>
                         <option value="webhook">Webhook JSON</option>
-                      </select>
+                      </Select>
                     </div>
                   </div>
 
@@ -501,12 +508,13 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Endpoint URL Gateway {idx + 1}
                     </label>
-                    <input
+                    <Input
+                      size="sm"
+                      mono
                       type="url"
                       value={gw.apiUrl}
                       onChange={(e) => handleGatewayPatch(gwId, { apiUrl: e.target.value })}
                       placeholder="https://api.fonnte.com/send"
-                      className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
 
@@ -514,12 +522,13 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                     <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Token / Secret Gateway {idx + 1}
                     </label>
-                    <input
+                    <Input
+                      size="sm"
+                      mono
                       type="password"
                       placeholder={gw.maskedToken || `Masukkan token Gateway ${idx + 1}...`}
                       value={gw.apiToken}
                       onChange={(e) => handleGatewayPatch(gwId, { apiToken: e.target.value })}
-                      className="w-full py-1.5 px-4 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono text-slate-900 dark:text-white"
                     />
                   </div>
 

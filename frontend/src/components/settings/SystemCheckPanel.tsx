@@ -31,6 +31,7 @@ import { useToast } from '../../context/ToastContext';
 import { useInventory } from '../../context/InventoryContext';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { Button, IconButton } from '../common/Button';
+import { Input } from '../common/FormControls';
 
 interface SystemCheckPanelProps {
   settings: SystemMaskedSettings | null;
@@ -204,12 +205,13 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             </label>
             <div className="relative">
               <Globe className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <Input
                 type="url"
+                mono
                 value={publicUrlInput}
                 onChange={(e) => setPublicUrlInput(e.target.value)}
                 placeholder="https://stok.domainanda.com"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono"
+                className="pl-9 pr-3"
               />
             </div>
           </div>
@@ -398,13 +400,13 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               Username Akun
             </label>
-            <input
+            <Input
               type="text"
+              mono
               required
               value={testUsername}
               onChange={(e) => setTestUsername(e.target.value)}
               placeholder="developer"
-              className="w-full px-4 py-2 text-xs bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100 font-mono"
             />
           </div>
           <div className="sm:col-span-5">
@@ -412,12 +414,12 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
               Kata Sandi (Opsional, isi untuk cek kecocokan hash)
             </label>
             <div className="relative">
-              <input
+              <Input
                 type={showTestPassword ? 'text' : 'password'}
                 value={testPassword}
                 onChange={(e) => setTestPassword(e.target.value)}
                 placeholder="Kosongkan untuk cek akun & struktur sesi saja"
-                className="w-full pl-3 pr-9 py-2 text-xs bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/60 rounded-full text-slate-900 dark:text-slate-100"
+                className="pl-3 pr-9"
               />
               <IconButton
                 variant="ghost"
