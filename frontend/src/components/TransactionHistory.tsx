@@ -31,6 +31,7 @@ import {
   HeroSegmentedTrack
 } from './common/CardKit';
 import { Button, IconButton } from './common/Button';
+import { Input } from './common/FormControls';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 import { triggerFieldShake } from '../utils/formValidation';
 
@@ -608,25 +609,26 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                     <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Alasan Koreksi Audit (wajib min. 5 karakter)
                     </label>
-                    <input
+                    <Input
+                      size="sm"
                       type="text"
                       required
                       minLength={5}
                       value={correctionReason}
                       onChange={(e) => setCorrectionReason(e.target.value)}
                       placeholder="Contoh: Salah input jam kejadian saat penarikan lapangan"
-                      className="w-full py-1.5 px-4 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-white"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Waktu Kejadian Terkoreksi (WIB)
                     </label>
-                    <input
+                    <Input
+                      size="sm"
                       type="datetime-local"
                       value={correctionOccurredLocal}
                       onChange={(e) => setCorrectionOccurredLocal(e.target.value)}
-                      className="w-full py-1.5 px-4 bg-white dark:bg-[#2a3445] border border-slate-300 dark:border-slate-600/60 rounded-full font-mono text-xs text-slate-900 dark:text-white"
+                      mono
                     />
                   </div>
                   <div className="flex justify-end gap-2">

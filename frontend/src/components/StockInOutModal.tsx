@@ -623,7 +623,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
             <div className="relative">
               <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <Input
                 type="text"
                 placeholder="Ketik SN (contoh: ZTEGD...), nama produk, atau kode box..."
                 value={searchQuery}
@@ -634,7 +634,8 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                     if (searchQuery.trim()) handleScannedCode(searchQuery);
                   }
                 }}
-                className="w-full py-2 pl-9 pr-3 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-white"
+                mono
+                className="!pl-9 !pr-3"
               />
             </div>
 

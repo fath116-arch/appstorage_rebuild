@@ -7,6 +7,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { X, Printer, CheckSquare, Square, Sliders, QrCode, Grid } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { Button, IconButton } from './common/Button';
+import { Input, Select } from './common/FormControls';
 
 interface LabelItem {
   id: string;
@@ -425,15 +426,15 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
               <label className="font-extrabold text-slate-200 uppercase tracking-wider text-[11px]">
                 Mulai Dari Slot A4
               </label>
-              <select
+              <Select
                 value={startSlot}
                 onChange={e => setStartSlot(Number(e.target.value))}
-                className="w-full bg-[#2a3445] border border-slate-600/60 text-slate-200 rounded-full px-3 py-2 font-medium focus:outline-none focus:border-emerald-500"
+                className="font-medium"
               >
                 <option value={1}>Slot 1 (Atas)</option>
                 <option value={2}>Slot 2 (Tengah)</option>
                 <option value={3}>Slot 3 (Bawah)</option>
-              </select>
+              </Select>
               <p className="text-[10px] text-slate-300">
                 Gunakan untuk mencetak ulang di kertas A4 stiker yang sudah terpakai sebagian.
               </p>
@@ -455,11 +456,12 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
               <label className="font-extrabold text-slate-200 uppercase tracking-wider text-[11px]">
                 URL Alamat QR Code
               </label>
-              <input
+              <Input
                 type="text"
                 value={baseUrl}
                 onChange={e => setBaseUrl(e.target.value)}
-                className="w-full bg-[#2a3445] border border-slate-600/60 text-slate-200 rounded-full px-3 py-2 font-mono text-[11px] focus:outline-none focus:border-emerald-500"
+                mono
+                className="!text-[11px]"
               />
             </div>
 

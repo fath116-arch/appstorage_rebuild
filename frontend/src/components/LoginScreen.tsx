@@ -10,6 +10,7 @@ import { api } from '../services/api';
 import { Lock, User, AlertCircle, ArrowRight, CheckCircle2, KeyRound, Mail, ArrowLeft } from 'lucide-react';
 import { shakeFormInvalidFields, triggerFieldShake } from '../utils/formValidation';
 import { Button } from './common/Button';
+import { Input } from './common/FormControls';
 
 interface LoginScreenProps {
   onLoginSuccess?: () => void;
@@ -180,14 +181,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             </label>
             <div className="relative">
               <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
+              <Input
                 ref={usernameRef}
                 type="text"
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Masukkan username..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
+                className="!pl-10 !pr-4 !py-2.5 !text-sm transition-all"
               />
             </div>
           </div>
@@ -199,12 +200,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
+                <Input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Contoh: nama@perusahaan.com (opsional)"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
+                  className="!pl-10 !pr-4 !py-2.5 !text-sm transition-all"
                 />
               </div>
             </div>
@@ -232,14 +233,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             </div>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
+              <Input
                 ref={passwordRef}
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={mode === 'forgot' ? 'Masukkan kata sandi baru...' : 'Masukkan kata sandi...'}
-                className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
+                className="!pl-10 !pr-4 !py-2.5 !text-sm transition-all"
               />
             </div>
           </div>
@@ -251,14 +252,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
+                <Input
                   ref={confirmPasswordRef}
                   type="password"
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Ulangi kata sandi baru..."
-                  className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/50 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-slate-900 dark:text-slate-100"
+                  className="!pl-10 !pr-4 !py-2.5 !text-sm transition-all"
                 />
               </div>
             </div>

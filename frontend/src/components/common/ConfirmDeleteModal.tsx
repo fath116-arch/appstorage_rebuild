@@ -8,6 +8,7 @@ import { Trash2, AlertTriangle, Lock, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { triggerFieldShake } from '../../utils/formValidation';
 import { Button, IconButton } from './Button';
+import { Input } from './FormControls';
 
 export interface DeleteConfirmTarget {
   actionType: 'delete_kind' | 'delete_product' | 'delete_type' | 'delete_box' | 'delete_attribute' | 'delete_item' | 'delete_stok_jumlah';
@@ -173,7 +174,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Ketik <code className="font-mono font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 rounded">delete</code> untuk konfirmasi:
               </label>
-              <input
+              <Input
                 ref={typedInputRef}
                 type="text"
                 autoFocus
@@ -181,7 +182,8 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
                 value={typedConfirm}
                 onChange={(e) => setTypedConfirm(e.target.value)}
                 placeholder="delete"
-                className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full font-mono text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-rose-500"
+                mono
+                className="focus:!border-rose-500 focus:!ring-rose-500/25"
               />
             </div>
 
@@ -191,14 +193,14 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
                   <Lock className="w-3.5 h-3.5 text-amber-500" />
                   <span>Verifikasi Ulang Kata Sandi Akun Anda *</span>
                 </label>
-                <input
+                <Input
                   ref={reauthInputRef}
                   type="password"
                   required
                   value={reauthPassword}
                   onChange={(e) => setReauthPassword(e.target.value)}
                   placeholder="Masukkan kata sandi"
-                  className="w-full px-4 py-2 bg-slate-50 dark:bg-[#2a3445] border border-amber-300 dark:border-amber-700 rounded-full text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-amber-500"
+                  className="!border-amber-300 dark:!border-amber-700 focus:!border-amber-500 focus:!ring-amber-500/25"
                 />
               </div>
             )}

@@ -33,6 +33,7 @@ import {
   validatePatternMatch 
 } from '../utils/snPatternUtils';
 import { Button, IconButton } from './common/Button';
+import { Input } from './common/FormControls';
 
 interface SNPatternSettingsModalProps {
   isOpen: boolean;
@@ -421,13 +422,14 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Nama Perangkat / Pola <span className="text-red-500">*</span>
                   </label>
-                  <input
+                  <Input
+                    size="sm"
                     type="text"
                     placeholder="Contoh: TP-Link EN020-F5"
                     value={namaInput}
                     onChange={(e) => setNamaInput(e.target.value)}
                     required
-                    className="w-full py-1.5 px-4 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs text-slate-900 dark:text-white font-medium"
+                    className="font-medium"
                   />
                 </div>
 
@@ -436,7 +438,8 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                     Contoh SN Valid <span className="text-red-500">*</span>
                   </label>
                   <div className="flex gap-1.5">
-                    <input
+                    <Input
+                      size="sm"
                       type="text"
                       placeholder="Contoh: 3213067005147"
                       value={contohInput}
@@ -445,7 +448,8 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                         setTestInput(e.target.value);
                       }}
                       required
-                      className="flex-1 py-1.5 px-4 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono font-bold text-slate-900 dark:text-white"
+                      mono
+                      className="!w-auto flex-1 min-w-0 font-bold"
                     />
                     <Button
                       variant="emerald"
@@ -466,8 +470,9 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Format Sederhana (#, A, ?, *)
                   </label>
-                  <input
+                  <Input
                     ref={polaSimpleRef}
+                    size="sm"
                     type="text"
                     placeholder="Contoh: ############# atau AA##-AA##"
                     value={polaSederhanaInput}
@@ -475,7 +480,8 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                       setPolaSederhanaInput(e.target.value);
                       setPolaRegexInput(convertSimplePatternToRegex(e.target.value));
                     }}
-                    className="w-full py-1.5 px-4 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400"
+                    mono
+                    className="font-bold !text-emerald-600 dark:!text-emerald-400"
                   />
                 </div>
               ) : (
@@ -484,14 +490,16 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                     <span>Mode Lanjutan Regex (Maksimal 100 Karakter)</span>
                     <span className="text-[10px] text-amber-500 font-mono">ReDoS Protected</span>
                   </label>
-                  <input
+                  <Input
                     ref={polaRegexRef}
+                    size="sm"
                     type="text"
                     maxLength={100}
                     placeholder="Contoh: ^[0-9]{13}$"
                     value={polaRegexInput}
                     onChange={(e) => setPolaRegexInput(e.target.value)}
-                    className="w-full py-1.5 px-4 bg-white dark:bg-[#2a3445] border border-amber-300 dark:border-amber-600/70 rounded-full text-xs font-mono font-bold text-amber-600 dark:text-amber-400"
+                    mono
+                    className="!border-amber-300 dark:!border-amber-600/70 font-bold !text-amber-600 dark:!text-amber-400"
                   />
                 </div>
               )}
@@ -519,12 +527,14 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   Uji Pola (Ketik SN Lain untuk Tes)
                 </label>
                 <div className="flex items-center gap-2">
-                  <input
+                  <Input
+                    size="sm"
                     type="text"
                     placeholder="Masukkan SN contoh uji..."
                     value={testInput}
                     onChange={(e) => setTestInput(e.target.value)}
-                    className="flex-1 py-1 px-3 bg-slate-50 dark:bg-[#252e3c] border border-slate-200 dark:border-slate-600/60 rounded-full text-xs font-mono text-slate-900 dark:text-slate-100"
+                    mono
+                    className="!w-auto flex-1 min-w-0 !py-1 !px-3"
                   />
                   {testInput.trim() ? (
                     isTestMatching ? (

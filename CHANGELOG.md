@@ -4,6 +4,19 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-stage3b4a] - Migrasi `FormControls` Batch 3B-4a (Auth, Keamanan, Audit, Laporan, Cetak Label) - 2026-12-08
+- **Migrasi `Input` & `Select` pada 9 Berkas (24 kontrol dimigrasi; 11 kontrol dilewati)**:
+  - `LoginScreen.tsx`: memigrasikan 4 `Input` (`:184` username, `:203` email, `:236` password, `:255` confirmPassword) dengan mempertahankan wrapper `.relative`, ikon kiri (`!pl-10 !pr-4 !py-2.5 !text-sm`), `ref`, `required`, serta alur masuk/reset kata sandi.
+  - `common/ConfirmDeleteModal.tsx`: memigrasikan 2 `Input` konfirmasi ketik `"delete"` (`:177`, `mono`) dan verifikasi sandi (`:196`) tanpa mengubah logika `trim().toLowerCase() === 'delete'` maupun fokus kesalahan.
+  - `UserRoleSwitcher.tsx`: memigrasikan `Input size="sm"` reset sandi (`:214`).
+  - `TrashModal.tsx`: memigrasikan `Input` pencarian kotak sampah (`:101`, `!pl-9 !pr-3`, wrapper `.relative` ikon `Search` utuh).
+  - `StockInOutModal.tsx`: memigrasikan `Input` pencarian SN/item berikon `Search` (`:626`, `mono !pl-9 !pr-3`, wrapper `.relative` & `Enter` scan utuh), melengkapi 9 kontrol lain dari Tahap 3A; melewati 1 `<input type="file">` scan foto (`:584`).
+  - `TransactionHistory.tsx`: memigrasikan 2 `Input size="sm"` koreksi audit (`:612` alasan `minLength={5}` dan `:626` `datetime-local` `mono` WIB).
+  - `WeeklyReport.tsx`: memigrasikan 6 `Input size="sm"` kop surat & penandatangan laporan (`:681, :692, :703, :727, :738, :751`), melewati 1 `<input type="checkbox">` ikuti nama akun login (`:759`).
+  - `SNPatternSettingsModal.tsx`: memigrasikan 5 `Input size="sm"` (`:425` nama, `:441` contoh SN `mono`, `:473` format sederhana `mono`, `:493` regex lanjutan `maxLength={100}` `mono`, `:530` uji pola `mono`), melewati 4 `<input type="checkbox">` (`:510, :560, :570, :580`).
+  - `BatchLabelPrintModal.tsx`: memigrasikan 1 `Select` (`:429` slot awal A4) dan 1 `Input` (`:459` `baseUrl` `mono`) di dalam sidebar `.no-print`, melewati 1 `<input type="checkbox">` titik potong (`:446`).
+  - **Pengecualian tercatat**: `SecurityReportModal.tsx` (`:605` `checkbox`), `Navbar.tsx` (`:664, :848` pencarian global individual), dan `MobileInputScanSheet.tsx` (`:276` `input[type="file"]`).
+
 ## 🛠️ [v1.4.1-ui-stage3b3c] - Migrasi `FormControls` Batch 3B-3c (`CatalogV2Manager.tsx`) - 2026-12-08
 - **Migrasi `Input`, `Select`, & `Textarea` pada `catalog/CatalogV2Manager.tsx` (35 kontrol dimigrasi; 4 radio dilewati)**:
   - **Filter Toolbar (`:1131`, `:1144`, `:1154`)**: memigrasikan 3 `Select` (`!w-auto`) tanpa mengubah penyaringan kategori/perputaran/jenis barang maupun state tampilan & paginasi.

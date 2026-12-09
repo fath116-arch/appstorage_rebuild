@@ -10,6 +10,7 @@ import { Trash2, X, Search, AlertTriangle, PackageOpen, Clock } from 'lucide-rea
 import { formatWibDateTime } from '../utils/timezone';
 import { isAdminOrDev } from '../utils/permissions';
 import { Button, IconButton } from './common/Button';
+import { Input } from './common/FormControls';
 
 interface TrashModalProps {
   isOpen: boolean;
@@ -97,12 +98,12 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
         <div className="p-4 border-b border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648]/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
+            <Input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Cari nama objek, jenis, ID, atau penghapus..."
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-full bg-slate-50 dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
+              className="!pl-9 !pr-3"
             />
           </div>
           {canPurge && (

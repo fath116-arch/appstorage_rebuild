@@ -27,6 +27,7 @@ import {
   Activity
 } from 'lucide-react';
 import { Button, IconButton } from './common/Button';
+import { Input } from './common/FormControls';
 
 interface UserRoleSwitcherProps {
   isOpen: boolean;
@@ -210,12 +211,13 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
             {pendingAction.type === 'reset-password' && `Masukkan kata sandi baru untuk akun "@${pendingAction.username}":`}
           </div>
           {pendingAction.type === 'reset-password' && (
-            <input
+            <Input
+              size="sm"
               type="password"
               value={resetPasswordValue}
               onChange={(e) => setResetPasswordValue(e.target.value)}
               placeholder="Kata sandi baru..."
-              className="w-full max-w-sm px-4 py-1.5 rounded-full border border-amber-300 dark:border-amber-600/70 bg-white dark:bg-[#2a3445] text-slate-900 dark:text-white"
+              className="max-w-sm !border-amber-300 dark:!border-amber-600/70"
             />
           )}
           <div className="flex items-center gap-2">

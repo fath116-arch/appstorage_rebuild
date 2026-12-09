@@ -38,6 +38,7 @@ import { PrintReportModal } from './reports/PrintReportModal';
 import { Skeleton } from './common/Skeleton';
 import { BentoKpiTile, CardHeader, StatusPill } from './common/CardKit';
 import { Button } from './common/Button';
+import { Input } from './common/FormControls';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 
 interface WeeklyRow {
@@ -677,33 +678,33 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Nama Perusahaan (Kop Surat)
                   </label>
-                  <input
+                  <Input
+                    size="sm"
                     type="text"
                     value={approvalConfig.companyName}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, companyName: e.target.value }))}
-                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Divisi / Unit Operasional
                   </label>
-                  <input
+                  <Input
+                    size="sm"
                     type="text"
                     value={approvalConfig.divisionName}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, divisionName: e.target.value }))}
-                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Alamat &amp; Kontak Kop
                   </label>
-                  <input
+                  <Input
+                    size="sm"
                     type="text"
                     value={approvalConfig.companyAddress}
                     onChange={(e) => setApprovalConfig((prev) => ({ ...prev, companyAddress: e.target.value }))}
-                    className="w-full px-4 py-1.5 bg-white dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                   />
                 </div>
               </div>
@@ -723,35 +724,35 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                         <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">
                           Label Peran
                         </label>
-                        <input
+                        <Input
+                          size="sm"
                           type="text"
                           value={signer.roleLabel}
                           onChange={(e) => handleSignerChange(slotIdx, { roleLabel: e.target.value })}
-                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                         />
                       </div>
                       <div>
                         <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">
                           Nama Penandatangan
                         </label>
-                        <input
+                        <Input
+                          size="sm"
                           type="text"
                           value={signer.name}
                           disabled={signer.useCurrentUser}
                           onChange={(e) => handleSignerChange(slotIdx, { name: e.target.value })}
                           placeholder={signer.useCurrentUser ? (user?.name || 'Mengikuti akun login') : 'Nama lengkap...'}
-                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100 disabled:opacity-60"
                         />
                       </div>
                       <div>
                         <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">
                           Jabatan
                         </label>
-                        <input
+                        <Input
+                          size="sm"
                           type="text"
                           value={signer.title}
                           onChange={(e) => handleSignerChange(slotIdx, { title: e.target.value })}
-                          className="w-full px-4 py-1.5 bg-slate-50 dark:bg-[var(--color-surface-input)] border border-slate-200 dark:border-slate-600/70 rounded-full text-slate-900 dark:text-slate-100"
                         />
                       </div>
                       <label className="flex items-center gap-2 text-[11px] text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
