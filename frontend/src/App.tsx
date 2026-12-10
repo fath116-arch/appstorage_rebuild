@@ -104,6 +104,12 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-[100dvh] w-full overflow-x-hidden flex flex-col bg-transparent text-slate-900 dark:text-slate-100 transition-colors duration-200">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[70] focus:px-4 focus:py-2 focus:rounded-full focus:bg-slate-900 focus:text-white dark:focus:bg-emerald-700 focus:text-xs focus:font-semibold ui-shadow-3"
+      >
+        Lewati ke konten utama
+      </a>
       <Navbar
         onOpenUserModal={() => setIsUserRoleOpen(true)}
         onOpenDownload={() => setIsDownloadOpen(true)}
@@ -113,7 +119,11 @@ const AppContent: React.FC = () => {
         onOpenLabelPrint={() => setIsLabelPrintOpen(true)}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 md:pb-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 md:pb-6 focus:outline-none"
+      >
         {isRefreshingPage ? (
           <PageSkeleton />
         ) : (
@@ -163,18 +173,18 @@ const AppContent: React.FC = () => {
       </main>
 
       <footer className="no-print border-t border-slate-200/60 dark:border-slate-700/40 glass py-4 pb-28 md:pb-6 mt-12 text-xs text-slate-600 dark:text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded-md bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/50 flex items-center justify-center p-0.5 shrink-0">
               <img src="/logo-128.webp" alt="FieldOps IT" className="w-full h-full object-contain" />
             </div>
-            <span className="font-bold text-slate-900 dark:text-slate-100">FieldOps IT</span>
+            <span className="font-semibold text-slate-900 dark:text-slate-100">FieldOps IT</span>
             <span className="font-medium text-slate-600 dark:text-slate-400">· Manajemen Inventaris Barang Lapangan</span>
             <StatusPill tone="emerald" size="xs" mono bordered>
               v{VERSION}
             </StatusPill>
           </div>
-          <div className="flex items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+          <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 font-mono">
             <Button
               variant="link"
               size="xs"

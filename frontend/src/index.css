@@ -42,6 +42,7 @@
   --color-surface-hover: #f1f5f9;
   --color-surface-active: #e2e8f0;
   --color-surface-input: #ffffff;
+  --color-surface-code: #0f172a;
 
   /* Typography Tokens (WCAG AA >= 4.5:1) */
   --color-text-main: #0f172a;
@@ -119,10 +120,17 @@
   --skeleton-base: #e2e8f0;
   --skeleton-shine: rgba(255, 255, 255, 0.75);
 
-  /* Chart colors (moderated saturation) */
+  /* Chart colors (moderated saturation & compliant Bagian 13 series slots) */
   --chart-inflow: #3e8567;
   --chart-outflow: #4c8fb8;
   --chart-axis: #586577;
+  --chart-slot-1: #2563eb;
+  --chart-slot-2: #0d9488;
+  --chart-slot-3: #7c3aed;
+  --chart-slot-4: #c026d3;
+  --chart-slot-5: #4d7c0f;
+  --chart-slot-6: #0891b2;
+  --chart-slot-other: #64748b;
 }
 
 .dark, [data-theme="dark"] {
@@ -140,6 +148,7 @@
   --color-surface-hover: #323c4e;
   --color-surface-active: #3c485d;
   --color-surface-input: #27303f;
+  --color-surface-code: #1b222c;
 
   /* Teks Halus & WCAG AA Compliant (>= 4.5:1 di semua layer) */
   --color-text-main: #e4e9f0;
@@ -241,6 +250,13 @@
   --chart-inflow: #70b394;
   --chart-outflow: #76b1d6;
   --chart-axis: #aab7c9;
+  --chart-slot-1: #60a5fa;
+  --chart-slot-2: #2dd4bf;
+  --chart-slot-3: #a78bfa;
+  --chart-slot-4: #e879f9;
+  --chart-slot-5: #a3e635;
+  --chart-slot-6: #22d3ee;
+  --chart-slot-other: #94a3b8;
 }
 
 @layer base {
@@ -592,7 +608,7 @@ svg.recharts-surface *,
 .recharts-tooltip-wrapper {
   pointer-events: none !important;
   outline: none !important;
-  z-index: 50 !important;
+  z-index: 20 !important;
 }
 
 /* Print Overrides: Always render clean light theme when printing or exporting PDF */

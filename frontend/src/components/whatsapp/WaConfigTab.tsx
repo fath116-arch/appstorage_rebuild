@@ -140,7 +140,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
       <CardInset padding="sm" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-sm">
+            <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
               Status Otomasi WhatsApp Alert
             </h3>
             <p className="text-slate-500 dark:text-slate-400 text-xs">
@@ -173,11 +173,11 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                 onChange={e => setConfig(prev => ({ ...prev, cooldownMinutes: Math.max(1, parseInt(e.target.value) || 1) }))}
                 disabled={!canEdit}
                 required
-                className="font-bold pr-9"
+                className="font-semibold pr-9"
               />
               <Clock className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 block">
               Default 15 menit (tidak boleh 0). Seluruh alert dalam rentang ini digabung jadi 1 pesan ringkasan.
             </span>
           </div>
@@ -203,7 +203,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                 disabled={!canEdit}
               />
             </div>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 block">
               Kosongkan untuk mengizinkan pengiriman 24 jam penuh.
             </span>
           </div>
@@ -212,10 +212,10 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
 
       {/* Tiga Jenis Pesan Otomatis */}
       <CardInset padding="sm" className="space-y-3">
-        <h3 className="font-bold text-slate-900 dark:text-white text-sm">
+        <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
           Kejadian Alert yang Dikirim (Otomatis dari Data Stok)
         </h3>
-        <p className="text-slate-500 dark:text-slate-400 text-[11px]">
+        <p className="text-slate-500 dark:text-slate-400 text-xs">
           Pesan disusun murni dari data stok tanpa teks bebas. Item berkondisi Rusak tidak dihitung sebagai stok tersedia.
         </p>
 
@@ -227,8 +227,8 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             disabled={!canEdit}
             label="Stok Habis"
             description="Stok fisik tersedia = 0 unit"
-            labelClassName="font-bold text-slate-900 dark:text-white"
-            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648]"
+            labelClassName="font-semibold text-slate-900 dark:text-white"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[var(--color-surface-elevated)]"
           />
 
           <Checkbox
@@ -238,8 +238,8 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             disabled={!canEdit}
             label="Stok Menipis"
             description="Stok ≤ ambang batas menipis"
-            labelClassName="font-bold text-slate-900 dark:text-white"
-            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648]"
+            labelClassName="font-semibold text-slate-900 dark:text-white"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[var(--color-surface-elevated)]"
           />
 
           <Checkbox
@@ -249,8 +249,8 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             disabled={!canEdit}
             label="Peringatan Dini"
             description="Khusus barang di daftar pantauan"
-            labelClassName="font-bold text-slate-900 dark:text-white"
-            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648]"
+            labelClassName="font-semibold text-slate-900 dark:text-white"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[var(--color-surface-elevated)]"
           />
         </div>
 
@@ -267,9 +267,9 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               value={config.globalLowStockThreshold}
               onChange={e => setConfig(prev => ({ ...prev, globalLowStockThreshold: Math.max(1, parseInt(e.target.value) || 1) }))}
               disabled={!canEdit}
-              className="font-bold"
+              className="font-semibold"
             />
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
+            <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 block">
               Dipakai bila produk &amp; tipe tidak memiliki ambang khusus.
             </span>
           </div>
@@ -285,9 +285,9 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               value={config.globalEarlyWarningThreshold}
               onChange={e => setConfig(prev => ({ ...prev, globalEarlyWarningThreshold: Math.max(1, parseInt(e.target.value) || 1) }))}
               disabled={!canEdit}
-              className="font-bold"
+              className="font-semibold"
             />
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
+            <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 block">
               Dipakai untuk item daftar pantauan yang tidak punya ambang khusus.
             </span>
           </div>
@@ -298,10 +298,10 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
       <CardInset padding="sm" className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-sm">
+            <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
               Nomor Penerima WhatsApp (Maksimal {MAX_WA_RECIPIENT_SLOTS} Nomor)
             </h3>
-            <p className="text-slate-500 dark:text-slate-400 text-[11px]">
+            <p className="text-slate-500 dark:text-slate-400 text-xs">
               Mendukung nomor HP (<code>0812...</code>) maupun ID Grup WhatsApp (<code>1203630...@g.us</code>). Hanya slot bersaklar ON yang menerima notifikasi.
             </p>
           </div>
@@ -317,14 +317,14 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             return (
               <div
                 key={slot.slot}
-                className={`p-3 rounded-[0.75rem] border transition-colors bg-white dark:bg-[#2c3648] flex flex-col sm:flex-row sm:items-center gap-2.5 ${
+                className={`p-3 rounded-[0.75rem] border transition-colors bg-white dark:bg-[var(--color-surface-elevated)] flex flex-col sm:flex-row sm:items-center gap-2.5 ${
                   isSlotOn
                     ? 'border-emerald-200 dark:border-emerald-700/70'
                     : 'border-slate-200 dark:border-slate-600/50 opacity-85'
                 }`}
               >
                 <div className="flex items-center justify-between sm:w-20 shrink-0">
-                  <span className="font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                  <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Slot {slot.slot}
                   </span>
                 </div>
@@ -387,17 +387,17 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                 <ServerCog className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-sm">
+                <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
                   Dual Gateway Notifikasi WhatsApp (Khusus Developer)
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Aktifkan Gateway 1 dan/atau Gateway 2 dengan saklar ON/OFF. Token disimpan aman di server dan tidak ditampilkan ke Admin/Teknisi.
                 </p>
               </div>
             </div>
 
             <div className="shrink-0">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
                 Mode Pengiriman
               </label>
               <Select
@@ -424,7 +424,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               return (
                 <div
                   key={gwId}
-                  className={`p-3 rounded-[0.75rem] border bg-white dark:bg-[#2c3648] space-y-3 transition-colors ${
+                  className={`p-3 rounded-[0.75rem] border bg-white dark:bg-[var(--color-surface-elevated)] space-y-3 transition-colors ${
                     gw.enabled
                       ? 'border-emerald-200 dark:border-emerald-700/70'
                       : 'border-slate-200 dark:border-slate-600/50 opacity-85'
@@ -432,10 +432,10 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                 >
                   <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-600/40">
                     <div>
-                      <div className="font-bold text-slate-900 dark:text-white text-xs">
+                      <div className="font-semibold text-slate-900 dark:text-white text-xs">
                         Gateway {idx + 1} {idx === 0 ? '(Utama)' : '(Cadangan)'}
                       </div>
-                      <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
                         {gw.provider.toUpperCase()}
                       </div>
                     </div>
@@ -571,7 +571,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             variant="primary"
             size="md"
             loading={loading}
-            className="px-5 font-bold"
+            className="px-5 font-semibold"
           >
             {loading ? 'Menyimpan...' : 'Simpan Pengaturan'}
           </Button>

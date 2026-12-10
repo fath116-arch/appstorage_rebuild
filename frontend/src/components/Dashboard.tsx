@@ -234,11 +234,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
       .slice(0, 7);
   }, [rangeTransactions, products]);
 
-  // Stock volume breakdown by canonical Jenis (saturasi moderat selaras mode gelap & terang)
+  // Stock volume breakdown by canonical Jenis (maksimal 6 irisan + Lainnya, token slot Bagian 13)
   const categoryData = useMemo(() => {
-    const colors = ['#4c78a8', '#4c9475', '#c89242', '#7d73b8', '#4697a8', '#b8688c', '#45948c'];
-    return jenisList
-      .map((jenis, idx) => {
+    const slotVars = [
+      'var(--chart-slot-1)',
+      'var(--chart-slot-2)',
+      'var(--chart-slot-3)',
+      'var(--chart-slot-4)',
+      'var(--chart-slot-5)',
+      'var(--chart-slot-6)',
+    ];
+    const sorted = jenisList
+      .map((jenis) => {
         const prods = products.filter(p => p.jenis_id === jenis.id);
         const totalQuantity = prods.reduce((sum, p) => sum + Number(p.total_stok || 0), 0);
         return {
@@ -246,10 +253,34 @@ export const Dashboard: React.FC<DashboardProps> = ({
           code: `JNS-${jenis.id}`,
           value: totalQuantity,
           itemCount: prods.length,
-          color: colors[idx % colors.length]
         };
       })
-      .filter(c => c.value > 0);
+      .filter(c => c.value > 0)
+      .sort((a, b) => b.value - a.value);
+
+    const topSix = sorted.slice(0, 6).map((item, idx) => ({
+      ...item,
+      color: slotVars[idx],
+    }));
+
+    if (sorted.length <= 6) {
+      return topSix;
+    }
+
+    const rest = sorted.slice(6);
+    const otherValue = rest.reduce((sum, item) => sum + item.value, 0);
+    const otherItemCount = rest.reduce((sum, item) => sum + item.itemCount, 0);
+
+    return [
+      ...topSix,
+      {
+        name: 'Lainnya',
+        code: 'JNS-OTHER',
+        value: otherValue,
+        itemCount: otherItemCount,
+        color: 'var(--chart-slot-other)',
+      },
+    ];
   }, [jenisList, products]);
 
   const totalInflow = useMemo(
@@ -426,8 +457,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <AlertTriangle className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  Perlu Koreksi Stok Kabel (Defisit) — {deficitAlerts.length} transaksi
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Perlu Koreksi Stok Kabel (Defisit) · {deficitAlerts.length} transaksi
                 </h2>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
                   Pemakaian kabel melebihi sisa meter tercatat. Catat roll masuk atau koreksi roll lalu tandai selesai.
@@ -451,15 +482,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 className="p-3 bg-slate-50/70 dark:bg-[var(--color-surface-inset)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
               >
                 <div className="space-y-0.5 min-w-0">
-                  <div className="font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
+                  <div className="font-semibold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
                     <span>
                       {alert.cable_produk_nama || `Kabel PROD-${alert.cable_produk_id ?? ''}`}
                     </span>
-                    <span className="font-mono text-rose-600 dark:text-rose-400 tabular-nums">
+                    <span className="font-mono text-rose-700 dark:text-rose-400 tabular-nums">
                       Defisit -{Number(alert.deficit_meters).toLocaleString('id-ID')} m (Diminta {Number(alert.requested_meters).toLocaleString('id-ID')} m)
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                     {alert.id_aktivitas}
                     {alert.external_ref ? ` · Ref: ${alert.external_ref}` : ''}
                     {alert.actor_nama ? ` · Teknisi: ${alert.actor_nama}` : ''}
@@ -561,7 +592,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           <div className="font-semibold text-slate-900 dark:text-white truncate">
                             {tx.item_name || '-'}
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5 font-mono">
+                          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5 font-mono">
                             <span className="text-slate-700 dark:text-slate-300 font-semibold">
                               {tx.reference_number || tx.id_aktivitas}
                             </span>
@@ -583,7 +614,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <div className="font-semibold text-slate-800 dark:text-slate-200">
                           {tx.actor_nama || tx.performed_by || '-'}
                         </div>
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
+                        <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
                           {formatWibShortDate(tx.occurred_at || tx.waktu)} WIB
                         </div>
                       </div>
@@ -594,7 +625,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
 
           <div className="pt-4 mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="text-[11px]">Data diperbarui otomatis dari katalog dan log aktivitas.</span>
+            <span className="text-xs">Data diperbarui otomatis dari katalog dan log aktivitas.</span>
             <Button
               variant="primary"
               size="sm"

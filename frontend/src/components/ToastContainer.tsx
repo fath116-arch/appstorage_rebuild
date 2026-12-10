@@ -14,7 +14,12 @@ export const ToastContainer: React.FC = () => {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 max-w-sm pointer-events-none">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="false"
+      className="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 max-w-sm pointer-events-none"
+    >
       {toasts.map((toast) => {
         const isSuccess = toast.type === 'success';
         const isError = toast.type === 'error';
@@ -24,10 +29,10 @@ export const ToastContainer: React.FC = () => {
             key={toast.id}
             className={`pointer-events-auto p-3.5 rounded-2xl ui-shadow-4 border flex items-start gap-2.5 text-xs animate-in slide-in-from-bottom-5 duration-200 ${
               isSuccess
-                ? 'bg-slate-900 dark:bg-[#384459] text-white dark:text-slate-100 border-slate-700/70 dark:border-slate-500/40'
+                ? 'bg-slate-900 dark:bg-[var(--color-surface-toast)] text-white dark:text-slate-100 border-slate-700/70 dark:border-[var(--color-border-default)]'
                 : isError
-                ? 'bg-rose-900 dark:bg-[#492a33] text-white dark:text-rose-100 border-rose-800 dark:border-rose-400/35'
-                : 'bg-white dark:bg-[#384459] text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-500/40'
+                ? 'bg-rose-900 dark:bg-rose-950 text-white dark:text-rose-100 border-rose-800 dark:border-[var(--color-danger-border)]'
+                : 'bg-white dark:bg-[var(--color-surface-toast)] text-slate-900 dark:text-slate-100 border-slate-200 dark:border-[var(--color-border-default)]'
             }`}
           >
             {isSuccess ? (

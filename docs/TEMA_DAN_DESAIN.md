@@ -1,6 +1,8 @@
 # Sistem Tema, Desain & Responsivitas - FieldOps IT (v1.4.1)
 
-Dokumen ini memuat spesifikasi sistem desain, token warna CSS di `frontend/src/index.css`, tema gelap **Slate Charcoal**, aturan *Concentric Nested Rounded Corners*, validasi formulir global, tipografi, responsivitas layout 5 menu + mobile `Input` tengah, serta isolasi cetak A4 pada **FieldOps IT (`v1.4.1`)**.
+Dokumen ini memuat spesifikasi sistem desain, token warna CSS di `frontend/src/index.css`, tema gelap **Slate Charcoal**, aturan *Concentric Nested Rounded Corners*, validasi formulir global, tipografi, responsivitas layout 5 menu + mobile `Input` tengah, serta isolasi cetak A4 pada **FieldOps IT (`v1.4.1`)**. Penanda versi seperti `v1.3.5` di dalam dokumen menunjukkan kapan sebuah aturan pertama kali berlaku, bukan versi dokumen.
+
+> **Peta dokumen.** Nama menu mengikuti `UX_WRITING.md`: Home, Catalog, Bag Check, Reports & Activity, Settings. Bagian 0 sampai 3 adalah identitas desain FieldOps yang berlaku (kartu bento `2rem`, pill, *Slate Charcoal*, *sage-emerald*, `motion`). Bagian 4 sampai 18 melengkapi aturan yang sebelumnya kurang rinci: prinsip, tata letak, aturan warna & kontras WCAG 2.2 AA, tipografi, elevasi, ikon, gerak, overlay, pola halaman, visualisasi data, aksesibilitas, performa, dan checklist PR. Bagian 4 sampai 18 **tidak mengubah** palet, bentuk, atau tata letak di bagian 0 sampai 3. Bila ada yang bertabrakan, bagian 0 sampai 3 yang menang.
 
 ---
 
@@ -18,12 +20,14 @@ Bagian ini menggantikan butir lama yang bertentangan (mis. `.glass` sebagai *fro
 - **Skala radius global** (`@theme` di `index.css`): `md 0.625rem`, `lg 0.875rem`, `xl 1.125rem`, `2xl 1.5rem`, `3xl 2rem`.
 - **Pill**: tab navigasi, tombol aksi, badge status, kolom input/select satu baris, serta segmen filter memakai `rounded-full` (dengan `px-4` pada input/select). Textarea di dalam modal/form mengikuti sudut konsentris wadahnya (`rounded-[0.75rem]` / `rounded-[0.5rem]` / `rounded-[0.25rem]`).
 - **Label di atas kolom pill** digeser `padding-left: 1rem` lewat aturan CSS `label:has(+ ... .rounded-full)` agar sejajar dengan teks di dalam kolom.
-- **Checkbox & radio** memakai `accent-color` emerald.
+- **Checkbox, Radio, & Switch** memakai komponen bersama (`Checkbox.tsx`, `Radio.tsx`, `Switch.tsx`) berbasis `<input>` asli dengan aksen emerald/blue/rose, target sentuh minimal 44 px di mobile, dan token permukaan *Slate Charcoal*.
 
 ### B. Komponen Bersama & Validasi Formulir
 - `components/common/Button.tsx`: `Button` (varian `primary`, `emerald`, `emerald-soft`, `secondary`, `outline`, `ghost`, `link`, `danger`, `danger-soft`, `amber`, `amber-soft`, `info`, `info-soft`, `contrast`; ukuran `xs`–`lg`; `loading` + `leftIcon`/`rightIcon`/`fullWidth`; hover khusus perangkat mouse) dan `IconButton` (`aria-label` wajib, varian `ghost`/`secondary`/`outline`/`danger`/`danger-soft`/`emerald-soft`/`amber-soft`/`info-soft`).
-- `components/common/CardKit.tsx`: `PageHeroCard` (hero banner terpadu 4 layar utama), `HeroTabsTrack` & `HeroTab`, `HeroSegmentedTrack` & `HeroSegmentedButton`, `BentoKpiTile` (kartu ringkasan bento konsentris), `CardHeader` (label kecil di atas judul), `IconCircle`, `StatusPill`, `SegmentBar` (bar bersegmen konsentris).
-- `components/common/SlidingTabs.tsx` & `components/common/TabSlideView.tsx`: highlight tab bergeser (`pill` / `underline` spring `380/34`) dan animasi geser isi antar-tab.
+- `components/common/FormControls.tsx`, `FormField.tsx`, `Checkbox.tsx`, `Radio.tsx`, `Switch.tsx`: `Input`, `Select`, `Textarea`, `FormField` (pembungkus label + pesan galat inline), `Checkbox` (termasuk `indeterminate` & target sentuh mobile ≥ 44 px), `Radio`, dan `Switch` (`role="switch"`).
+- `components/common/Modal.tsx`, `ConfirmDeleteModal.tsx`, `AlertBanner.tsx`, `EmptyState.tsx`, `Spinner.tsx`, `Table.tsx`, `Pagination.tsx`: cangkang dialog konsentris (`base` `z-50` / `nested` `z-[60]`), banner peringatan, status kosong, spinner standar, serta tabel & paginasi.
+- `components/common/Card.tsx` & `CardKit.tsx`: `Card`, `CardInset`, `PageHeroCard` (hero banner terpadu 4 layar utama), `HeroTabsTrack` & `HeroTab`, `HeroSegmentedTrack` & `HeroSegmentedButton`, `BentoKpiTile` (kartu ringkasan bento konsentris), `CardHeader` (label kecil di atas judul), `IconCircle`, `StatusPill`, `SegmentBar` (bar bersegmen konsentris).
+- `components/common/Tabs.tsx`, `SlidingTabs.tsx`, & `TabSlideView.tsx`: `Tabs` / `Segmented` deklaratif, highlight tab bergeser (`pill` / `underline` spring `380/34`, navigasi panah keyboard), dan animasi geser isi antar-tab halaman.
 - `components/common/CountUp.tsx`: angka berhitung (Motion).
 - `components/common/Skeleton.tsx`: `Skeleton` (shimmer), `PageSkeleton` (kerangka halaman penuh konsentris), `AppShellSkeleton` (verifikasi sesi pasca-muat ulang), `ModalSkeleton`.
 - `components/common/PageEnter.tsx`: fade + naik tipis saat halaman baru muncul.
@@ -76,8 +80,8 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
 - **Warning / Menipis**: `--color-warning-bg: #fffbeb` / `--color-warning-fg: #a14d08` / `--color-warning-hover` / `--color-warning-border` (terang) & `rgba(161, 98, 7, 0.24)` / `#ebd08b` (gelap).
 - **Info**: `--color-info-bg: #ecfeff` / `--color-info-fg: #0e7490` / `--color-info-hover` / `--color-info-border` (terang) & `rgba(14, 116, 144, 0.24)` / `#67e8f9` (gelap).
 - **Danger / Habis / Rusak**: `--color-danger-bg: #fef2f2` / `--color-danger-fg: #b91c1c` / `--color-danger-hover` / `--color-danger-border` (terang) & `rgba(159, 18, 57, 0.24)` / `#f3aeb7` (gelap).
-- **Permukaan Tombol Bersama (`Button.tsx`)**: `--color-btn-secondary-bg/hover/fg`, `--color-btn-outline-bg/hover`, dan `--color-btn-ghost-hover` pada mode terang dan gelap tanpa border putih atau hex gelap hardcoded.
-- **Validasi Input Global (`formValidation.ts`)**: Kontrol yang terisi valid ditandai `[data-field-valid="true"]` (ring emerald), sedangkan input invalid/kosong saat submit ditandai `[data-field-invalid="true"]` (ring rose) dan bergetar `420ms` (`[data-field-shake="true"]` / `@keyframes ui-field-shake`) tanpa pop-up tooltip bawaan browser.
+- **Permukaan Tombol Bersama (`Button.tsx`)**: `--color-btn-secondary-bg/hover/fg`, `--color-btn-outline-bg/hover`, `--color-btn-ghost-hover`, dan `--color-surface-code` (panel inspektor/kode) pada mode terang dan gelap tanpa border putih atau hex gelap hardcoded, serta token seri grafik `--chart-slot-1..6` dan `--chart-slot-other`.
+- **Validasi Input Global (`formValidation.ts`)**: Kontrol yang terisi valid ditandai `[data-field-valid="true"]` (ring emerald), sedangkan input invalid/kosong saat submit ditandai `[data-field-invalid="true"]` (ring rose) dan bergetar `420ms` (`[data-field-shake="true"]` / `@keyframes ui-field-shake`) tanpa pop-up tooltip bawaan browser; `FormField` menampilkan pesan galat inline di bawah kontrol.
 
 ### D. Tipografi
 - **UI & Display**: `Inter`, `Plus Jakarta Sans`, `Outfit`, `system-ui, sans-serif`.
@@ -111,3 +115,281 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
 - **Isolasi Cetak A4 (`@media print` & `.print-sheet`)**:
   - Aturan `@page { size: A4 portrait; margin: 0; }` otomatis memaksa warna cetak terang (putih/hitam) dan menyembunyikan navbar, footer, serta kontrol interaktif (`.no-print { display: none !important; }`).
   - Lembar cetak label QR Batch (`BatchLabelPrintModal.tsx`) menggunakan `.print-sheet` berdimensi presisi **`210mm × 296mm`** (`overflow: hidden`) dengan kartu label `190 × 89 mm` agar cetak 1–3 label selalu tepat dalam 1 halaman A4.
+
+---
+
+# Pelengkap Aturan Desain (Bagian 4 sampai 18)
+
+Bagian di bawah ini melengkapi detail yang belum ada di bagian 0 sampai 3. Semuanya ditulis dengan identitas FieldOps: kartu bento `2rem`, pill, palet *Slate Charcoal* / *sage-emerald* / amber / rose, `motion`, dan bahasa Indonesia. Angka ukuran yang berlaku untuk komponen yang akan dibuat ditandai **(standar komponen baru)**; komponen lama tidak perlu diubah sekaligus, cukup disesuaikan saat disentuh. Angka kontras sudah dihitung (rumus WCAG) dari palet Tailwind v4 dan token desain di bagian 1.
+
+---
+
+## 🧭 4. Prinsip Desain
+
+1. **Konten dulu, hiasan mundur.** Hindari kartu di dalam kartu. Satu-satunya pengecualian adalah tile konsentris `.ui-inset` / `CardInset` di bagian 0.A, dan itu pun maksimal satu lapis.
+2. **Satu pertanyaan per halaman.** Jawaban utama tampil di layar pertama tanpa menggulir (KPI atau daftar utama). Sisanya adalah rincian yang dibuka lewat klik.
+3. **Bahasa sehari-hari.** Istilah teknis (regex, payload, endpoint, hash, snake_case) tidak tampil di layar teknisi dan petugas gudang. Taruh di balik tombol atau bagian "Detail" dan hanya untuk layar admin/developer (selaras `UX_WRITING.md`).
+4. **Tunjukkan, jangan jelaskan.** Paling banyak satu kalimat di bawah judul.
+5. **Warna adalah makna.** Antarmuka didominasi slate. Emerald menandai aksi utama, pilihan aktif, dan fokus. Amber dan rose hanya untuk status.
+6. **Tidak ada halaman yang hanya dirancang untuk jalur mulus.** Kunjungan pertama (kosong), hari sibuk (data padat), dan kegagalan (galat, offline) dirancang juga.
+7. **Satu cara untuk satu hal.** Bila halaman butuh varian, kembangkan komponen bersama (`Button`, `FormControls`, `Checkbox`/`Radio`/`Switch`, `Modal`, `Tabs`, `CardKit`, `Table`), jangan membuat salinan sendiri.
+8. **Gerak hanya menunjukkan ke mana sesuatu pergi** (lihat bagian 10).
+9. **Keyboard dan sentuhan sama-sama utama.** Semua alur bisa diselesaikan tanpa mouse, dan semua target sentuh cukup besar (lihat bagian 14).
+
+---
+
+## 📐 5. Tata Letak, Jarak, & Kerapatan **(standar komponen baru)**
+
+- **Grid 4 px.** Semua jarak kelipatan 4 px (utilitas Tailwind `1`, `2`, `3`, `4`, ...).
+- **Padding halaman**: 16 px di mobile, 24 px dari `md`, 32 px dari `lg`.
+- **Jarak antar bagian** 32 px, di dalam satu bagian 16 px, antar kontrol yang berkaitan 8 px.
+- **Lebar konten**: halaman bacaan dan formulir dibatasi sekitar 1200 px; tabel, log, dan laporan boleh selebar layar.
+- **Kerapatan**: tinggi baris tabel 36 px (Tabel Padat 32 px), kontrol pill 36 px di desktop dan **minimal 44 px di layar sentuh**, kontrol kecil 28 px hanya untuk aksi sekunder di baris padat.
+- **Header**: menempel di atas (`header.glass`); jangan menambah bar kedua di atasnya.
+
+---
+
+## 🎯 6. Aturan Penggunaan Warna
+
+### A. Aturan umum
+- **Nama semantik saja.** Di komponen, pakai token CSS (`--color-*`) atau kelas semantik yang sudah ada (`bg-slate-*`, `text-slate-*`, `emerald-*`, `amber-*`, `rose-*`). Dilarang menulis hex gelap mentah di komponen dan dilarang memakai `white`/`black` murni untuk teks atau latar (kecuali pada lembar cetak A4).
+- **Status tidak pernah hanya warna.** Selalu titik atau ikon **plus kata** ("Aman", "Menipis", "Habis", "Rusak"). `StatusPill` wajib memuat teks.
+- **Angka tetap warna teks utama.** Penanda berwarna di sampingnya yang membawa makna, bukan angkanya.
+- **Emerald berperan ganda** (merek dan "Aman"). Agar tidak membingungkan: emerald sebagai **aksen** dipakai pada tombol utama, tab/segmen aktif, fokus, dan checkbox; emerald sebagai **status** selalu disertai kata "Aman/Berhasil". Amber dan rose tidak pernah dipakai sebagai warna aksen atau seri grafik.
+- **Bayangan dan scrim netral** (hitam transparan), tidak berwarna.
+
+### B. Kontras teks (WCAG 2.2 AA)
+Minimal 4,5:1 untuk teks biasa, 3:1 untuk teks besar dan penanda grafis. Nilai di bawah dihitung untuk palet standar (putih / `slate-50` pada mode terang dan permukaan kartu gelap); untuk pasangan warna baru di bawah 5:1, ukur ulang di perangkat di kedua mode tema (termasuk *Slate Charcoal* di bagian 1.B).
+
+| Peran | Terang (putih / `slate-50`) | Gelap (`slate-900` / `slate-800` / *Slate Charcoal*) |
+|---|---|---|
+| Teks utama | `slate-900` 17,9 / 17,1 | `slate-50` 17,1 / 14,0 (`--color-text-main: #e4e9f0`) |
+| Teks sekunder | `slate-600` 7,6 / 7,2 | `slate-300` 12,0 / 9,9 (`--color-text-sub: #c7d1de`) |
+| Teks redup (meta, label sumbu, timestamp) | `slate-500` 4,8 / 4,6 (batas bawah, jangan lebih terang) | `slate-400` 7,0 / 5,7 (`--color-text-muted: #a7b4c6`) |
+| Placeholder, disabled | boleh di bawah 4,5:1, **tidak untuk isi** | sama |
+| Teks aksen emerald | `emerald-700` 5,4 / 5,1 | `emerald-400` 9,2 / 7,6 |
+
+### C. Tombol berisi (fill) & penanda
+- **Teks putih hanya di atas isian `emerald-700` ke atas** (5,4:1). `emerald-600` standar Tailwind hanya 3,6:1 dan `emerald-500` 2,5:1 terhadap teks putih pada ukuran 13–14 px.
+- **Tombol utama standar proyek (`Button` / Opsi 3)**:
+  - Terang: `bg-slate-900 text-white` (17,8:1).
+  - Gelap: pertahankan token tombol proyek pada `Button.tsx` (untuk pasangan isian gelap baru berlatar `emerald-600`, gunakan teks gelap `dark:text-slate-950` 5,5:1 atau pastikan token `--color-emerald-600` memenuhi kontras teks 4,5:1).
+- **Varian emerald (mis. Login)**: terang `bg-emerald-700 text-white` (5,4:1), hover `hover:bg-emerald-800` (7,6:1); gelap mengikuti `Button.tsx`.
+- **Penanda saja** (titik, ikon, bar progres, checkbox) butuh 3:1 terhadap permukaannya: di tema terang pakai **`emerald-600`** (`--color-emerald-600: #33795c`, lolos >= 3:1 di atas putih), di tema gelap `emerald-500` (`--color-emerald-500: #4c9475`, lolos >= 3:1 di atas permukaan *Slate Charcoal*).
+
+### D. Status semantik (melengkapi bagian 1.C)
+
+| Status | Latar | Teks terang | Teks gelap | Kontras (terang / gelap) | Kata wajib |
+|---|---|---|---|---|---|
+| Aman / berhasil | `emerald-50` | `emerald-700` | `emerald-300` | 5,1 / 7,5 | "Aman", "Berhasil" |
+| Menipis / perlu dicek | `amber-50` | `amber-700` | `amber-300` | 4,9 / 7,8 | "Menipis" |
+| Habis / rusak / galat | `rose-50` | `rose-700` | `rose-300` | 5,5 / 6,9 | "Habis", "Rusak", "Gagal" |
+| Informasi netral | `blue-50` | `blue-700` | `blue-300` | 6,3 / 6,7 | (kata sesuai konteks) |
+
+Di tema gelap, latar status memakai token semantik (`--color-*-bg`) dengan opasitas sekitar 15–26% di atas permukaan kartu (`--color-surface-card` / `--color-surface-inset`), bukan blok solid terang. `amber-700` di atas `amber-50` (4,9:1) paling tipis; jangan dipakai untuk teks lebih kecil dari 12 px.
+
+---
+
+## 🔤 7. Tipografi: Peran & Ukuran **(standar komponen baru)**
+
+Keluarga huruf tetap seperti bagian 1.D. Tabel ini menetapkan peran.
+
+| Peran | Tailwind | Ukuran / tinggi baris | Bobot |
+|---|---|---|---|
+| Judul halaman (hero) | `text-xl font-semibold tracking-tight` | 20 / 28 | 600 |
+| Nilai KPI | `text-2xl font-semibold tabular-nums` | 24 / 32 | 600 |
+| Judul bagian / kartu | `text-sm font-semibold` | 14 / 20 | 600 |
+| Isi teks | `text-sm` | 14 / 20 | 400 |
+| UI (baris, menu, kontrol) | `text-[13px]` | 13 / 18 | 400, 500 saat aktif |
+| Meta dan label | `text-xs` | 12 / 16 | 400, 500 untuk label |
+| Kode, SN, SKU, timestamp | `font-mono text-xs` | 12 / 16 | 400 |
+
+- Tidak ada teks di bawah 12 px (pengecualian: lembar cetak label QR dan badge mikro yang ukurannya diatur terpisah).
+- Tanpa judul kecil berhuruf kapital semua (eyebrow uppercase) pada komponen baru. Label kecil di atas judul kartu (`CardHeader`) memakai huruf biasa.
+- Angka selalu `tabular-nums`. Bobot hanya 400, 500, dan 600.
+
+---
+
+## 🧱 8. Radius, Elevasi, & Lapisan
+
+Radius mengikuti bagian 0.A (kartu `2rem`, modal `rounded-3xl`, kontrol satu baris pill). Tabel berikut menambahkan aturan elevasi dan lapisan.
+
+| Material | Bentuk | Elevasi | Contoh |
+|---|---|---|---|
+| Kontrol | `rounded-full` (pill) | tanpa bayangan | Tombol, input, badge, tab, segmen |
+| Permukaan | kartu `2rem`, tile dalam konsentris | border 1 px + bayangan `.ui-shadow-1` lembut | Kartu bento, `BentoKpiTile`, bingkai tabel |
+| Melayang | `rounded-3xl` | border + bayangan overlay (`.ui-shadow-3`) | Dropdown, menu profil, hasil pencarian, toast |
+| Penuh layar | `rounded-3xl` | bayangan dialog (`.ui-shadow-4`) | Modal besar, bottom sheet, pratinjau cetak |
+
+- **Bayangan hanya pada permukaan melayang** dan kartu utama (`.ui-shadow-1..4`). Tidak pernah berwarna.
+- **Skala z-index acuan**: tooltip grafik `z-[20]`, `z-sticky` `z-30` (header), `z-rail` `z-40` (bar bawah mobile), `z-panel` `z-50` (`Modal` `layer="base"`), `z-dialog` `z-[60]` (`Modal` `layer="nested"` & `ModalSkeleton`), dropdown (`backdrop z-[64]`, popover `z-[65]`), dan `z-toast` `z-[70]` (`ToastContainer`). Dropdown yang dibuka dari dalam modal berada di atas modalnya; modal bertumpuk selain konfirmasi hapus (`ConfirmDeleteModal`) tidak dianjurkan (lihat bagian 11).
+
+---
+
+## 🔣 9. Ikon **(standar komponen baru)**
+
+- Satu pustaka ikon untuk seluruh aplikasi (`lucide-react`), gaya garis.
+- Ukuran 16 px (`size-4`) bawaan, 14 px di baris padat. Tebal garis seragam.
+- Item menu dan tombol ikon selalu berikon. Judul bagian dan sel tabel biasanya tanpa ikon.
+- **Tombol hanya-ikon (`IconButton`) wajib punya `aria-label` dan tooltip.** Ikon dekoratif diberi `aria-hidden`. Nama menu di bar bawah mobile sudah memakai `aria-label` pada tab tidak aktif; pertahankan.
+- Ikon status selalu berpasangan dengan kata (bagian 6.A).
+
+---
+
+## 🎞️ 10. Gerak: Durasi & Aturan
+
+Detail per komponen ada di [`UI_ANIMASI.md`](./UI_ANIMASI.md). Tabel ini adalah patokan durasi untuk animasi baru.
+
+| Durasi | Dipakai untuk |
+|---|---|
+| 120 sampai 150 ms | Warna hover, tekan tombol |
+| 150 sampai 200 ms | Dropdown, menu, tooltip, modal, sheet |
+| 300 sampai 350 ms | Konten halaman masuk (`PageEnter`), perubahan sub-bagian |
+| 500 sampai 600 ms | Kartu bento muncul bertahap, angka berhitung (maksimal 1,1 detik) |
+| 750 sampai 950 ms | Lingkaran melebar (pindah halaman, ganti tema) |
+
+- Animasi masuk memakai kurva *ease-out*; animasi keluar sedikit lebih cepat dari masuknya.
+- Total sebaran muncul bertahap dibatasi 0,5 detik (sudah di `useStaggerIn`).
+- Animasi tidak boleh menahan pengguna: konten bisa dibaca dan ditekan tanpa menunggu animasi selesai.
+- Semua animasi wajib patuh `prefers-reduced-motion` (bagian 0.C dan 14).
+
+---
+
+## 🪟 11. Overlay: Mana yang Dipakai
+
+| Kebutuhan | Pakai | Jangan |
+|---|---|---|
+| Rincian satu baris atau produk, lalu kembali ke daftar | **Drawer / layar rincian** di dalam tab (mis. `ProductStockDetailScreen`) | Modal di tengah layar |
+| Isi lebih panjang dari satu layar, atau perlu dibagikan | **Halaman / layar penuh** | Drawer tanpa ujung |
+| Konfirmasi tindakan yang tidak bisa dibatalkan | **`ConfirmDeleteModal`**: akibatnya dalam satu kalimat, tombol bahaya bernama sama dengan aksinya | Modal bertumpuk sembarangan |
+| Hapus massal | Konfirmasi ketik `delete` (sudah berlaku di Catalog) | Konfirmasi satu klik |
+| Formulir pendek (sampai 5 isian) | **Modal**, Enter mengirim | Formulir panjang di modal |
+| Input dan Scan dari mobile | **Bottom sheet** `MobileInputScanSheet` | Modal tengah di bawah 640 px |
+| Memilih nilai, filter, aksi baris | **Dropdown / popover** | Modal |
+| Menjelaskan ikon, nilai yang terpotong | **Tooltip** | Informasi penting |
+| Hasil sebuah aksi | **Toast**, dengan tombol Urungkan bila bisa dibatalkan | Modal konfirmasi untuk simpan yang bisa dibatalkan |
+
+Tidak ada `alert`/`confirm`/`prompt` bawaan browser (aturan bagian 2.3).
+
+---
+
+## 🧩 12. Pola Halaman
+
+**Anatomi halaman.** `PageHeroCard`, paling banyak satu banner peringatan (`AlertBanner`), jawaban utama (baris KPI atau daftar utama), lalu rincian di bawahnya.
+
+**Daftar.** Filter di atas, tabel atau kartu di bawah. Klik baris atau tekan `Enter` membuka rincian. Aksi massal muncul di bar bawah daftar setelah ada pilihan. Pilihan jumlah per halaman (10/25/50/100) dan mode tampilan (`Cards` / `Dense Table` / `Compact List`) sudah ada; tetap simpan pilihan terakhir.
+
+**Angka.**
+- Label `text-xs` warna redup, nilai `text-2xl font-semibold tabular-nums`.
+- Format Indonesia: titik untuk ribuan, koma untuk desimal (`Intl.NumberFormat('id-ID')`).
+- Satuan setelah spasi tak-terputus ("12 m", "3 Roll"). Satuan kabel konsisten dengan README: Roll aktif dengan sub-info total meter.
+- KPI boleh disingkat ("12,4 rb") dengan akhiran menempel; tabel selalu angka eksak.
+- Selisih (delta) bertanda panah dan baru berwarna bila arahnya jelas baik atau buruk.
+
+**Waktu.** Semua dalam WIB (`Asia/Jakarta`). Di daftar boleh relatif ("5 menit lalu") dengan waktu penuh di tooltip; di halaman rincian dan laporan selalu waktu penuh.
+
+**Keadaan kosong.** Menggunakan `EmptyState` menggantikan data: ikon 20 px, satu baris judul, satu kalimat, satu aksi utama (rumus di `UX_WRITING.md`). Kosong bukan `Skeleton`; skeleton hanya untuk memuat.
+
+**Memuat.** `Skeleton` untuk halaman dan kartu, dimensinya sama dengan tata letak akhir agar tidak bergeser saat data tiba. Tombol aksi memakai spinner kecil (`Button loading` / `Spinner`) di dalam tombol. Tidak ada spinner satu layar penuh.
+
+**Galat.** Bagian yang gagal menampilkan `AlertBanner` galat di tempatnya sendiri, sisa halaman tetap bisa dipakai. Kegagalan membaca berwarna rose dan menyebut langkah berikutnya.
+
+**Formulir.** Setiap kontrol berada dalam satu pembungkus yang memegang label dan pesan galatnya. Galat validasi tampil di bawah kolom, bukan hanya di toast.
+
+**Tindakan destruktif.** Yang tidak bisa kembali meminta konfirmasi bernama objek. Yang bisa kembali (mis. Kotak Sampah 14 hari) langsung terjadi dengan toast dan Urungkan.
+
+**Pengenal (SN, SKU, ID).** Font mono, dipotong di tengah bila panjang, ketuk untuk menyalin. Kolom isian SN dan hasil scan **tidak boleh memblokir tempel (paste)**.
+
+**Mutasi stok.** Perubahan stok memakai respons server sebagai sumber kebenaran (transaksi atomik, `AGENTS.md` invarian 5). Jangan memperbarui angka stok secara optimistis sebelum server menjawab.
+
+---
+
+## 📊 13. Visualisasi Data
+
+- Satu angka utama = KPI. Tren = garis atau batang. Bagian dari keseluruhan = `SegmentBar` atau donut.
+- **Donut** hanya untuk komposisi (mis. porsi stok per kategori) dengan paling banyak 6 irisan, total di tengah, dan legenda berkata (bukan hanya warna). Irisan ke-7 dan seterusnya digabung menjadi "Lainnya".
+- Warna seri diambil **berurutan**, tidak diulang, dan mengikuti entitasnya (satu kategori selalu satu warna di semua grafik).
+- **Warna status (emerald-sebagai-aman, amber, rose) tidak dipakai sebagai seri grafik.** Pengecualian yang sudah ada: pasangan Barang Masuk dan Barang Keluar pada grafik tren; pertahankan pasangan warna yang berlaku sekarang.
+- Garis 2 px, ujung batang membulat 4 px, satu sumbu Y, sumbu dan label memakai warna teks redup.
+- Animasi bawaan Recharts tetap dimatikan (bagian 0.C dan `UI_ANIMASI.md` bagian 2).
+- Setiap grafik punya alternatif teks (ringkasan angka atau tabel) untuk pembaca layar.
+
+**Slot warna seri.** Bila Home saat ini sudah memakai warna lain, pertahankan warna itu; tabel ini berlaku untuk grafik baru.
+
+| Slot | Warna | Terang | Gelap | Kontras terang (putih / `slate-50`) | Kontras gelap (`slate-800` / `slate-900`) |
+|---|---|---|---|---|---|
+| 1 | biru | `blue-600` | `blue-400` | 5,3 / 5,0 | 5,6 / 6,8 |
+| 2 | teal | `teal-600` | `teal-400` | 3,7 / 3,5 | 7,8 / 9,6 |
+| 3 | ungu | `violet-600` | `violet-400` | 5,9 / 5,6 | 5,1 / 6,3 |
+| 4 | fuchsia | `fuchsia-600` | `fuchsia-400` | 4,7 / 4,5 | 5,7 / 6,9 |
+| 5 | lime | `lime-700` | `lime-400` | 5,0 / 4,8 | 9,5 / 11,6 |
+| 6 | cyan | `cyan-600` | `cyan-400` | 3,6 / 3,5 | 8,1 / 9,9 |
+| Lainnya | abu | `slate-500` | `slate-400` | 4,8 / 4,6 | 5,6 / 6,8 |
+
+Semua slot lolos 3:1 untuk penanda grafis di kedua tema. Slot 2 dan 6 sama-sama kehijauan-kebiruan, jadi jangan menaruhnya bersebelahan tanpa legenda atau label langsung. Hijau status (`emerald`), kuning (`amber`), dan merah (`rose`) sengaja tidak ada di tabel ini.
+
+---
+
+## ♿ 14. Aksesibilitas (WCAG 2.2 AA)
+
+- Semua alur bisa dijalankan dengan keyboard. Fokus tampil memakai `:focus-visible` dengan cincin emerald 2 px dan jarak 2 px. Kolom isian pill cukup memperjelas border saat fokus (kursor sudah menunjukkan posisi); jangan memberi cincin ganda.
+- Target sentuh minimal 24 px (desktop) dan **44 px di layar sentuh**, termasuk tab bar bawah, tombol tengah `Input`, dan kontrol pilihan (`Checkbox`, `Radio`, `Switch`).
+- Kontras teks minimal 4,5:1, teks besar dan penanda grafis 3:1 (bagian 6.B).
+- Tombol hanya-ikon punya `aria-label`; ikon dekoratif `aria-hidden`.
+- Satu `h1` per halaman (judul `PageHeroCard`), urutan heading benar, landmark jelas, ada tautan lompat ke konten.
+- Hasil proses asinkron diumumkan lewat `aria-live="polite"` (toast sudah melakukannya).
+- Status tidak pernah hanya warna.
+- `prefers-reduced-motion` mematikan animasi dan kilau (bagian 0.C).
+- Kolom tidak memblokir tempel. Kolom isian di mobile berukuran 16 px agar iOS tidak memperbesar layar.
+- Tabel yang digeser ke samping tetap bisa dijangkau keyboard dan memberi tanda ada konten di sisi lain.
+
+---
+
+## ⚡ 15. Performa
+
+- Halaman dan modal berat dimuat malas (sudah: `ModalSkeleton`). Modal baru yang berat mengikuti pola yang sama.
+- Daftar lebih dari 200 baris dipaginasi (sudah, 10/25/50/100) atau divirtualisasi.
+- Pustaka grafik dan pemindai kamera diimpor malas, tidak di bundel awal.
+- Dimensi `Skeleton` sama dengan tata letak akhir.
+- Pembaruan latar (penyegaran senyap 5 menit di `InventoryContext`) tidak boleh menggeser posisi gulir atau menutup modal yang sedang dibuka.
+- Perubahan stok tidak diperbarui optimistis (lihat bagian 12). Optimistis hanya untuk preferensi tampilan (mode tampilan, jumlah per halaman).
+
+---
+
+## ✍️ 16. Isi & Teks
+
+Aturan lengkap ada di [`UX_WRITING.md`](./UX_WRITING.md). Penegasan untuk desain:
+
+- Tombol menyebut apa yang dilakukannya ("Simpan Barang Masuk", "Hapus Produk").
+- Tanpa tanda pisah panjang (—) pada teks antarmuka: label, tooltip, pesan, dan placeholder. Pakai titik atau koma.
+- Kosakata di `UX_WRITING.md` adalah daftar resmi. Istilah baru ditambahkan di sana lebih dulu, baru dipakai di layar.
+- Istilah teknis dan nama mesin tidak tampil di tampilan bawaan; taruh di bagian "Detail" untuk admin/developer.
+
+---
+
+## ✅ 17. Checklist Pull Request untuk Perubahan UI
+
+- [ ] Memakai komponen bersama (`components/common/`) dan token/kelas semantik yang ada, tanpa hex gelap mentah.
+- [ ] Prinsip 2, 3, 6, dan 7 (bagian 4) terpenuhi; aksesibilitas (14) dan performa (15) terpenuhi.
+- [ ] Diperiksa di tema **Terang dan Gelap (*Slate Charcoal*)**, lebar **mobile dan desktop**, dan dengan *kurangi gerakan* aktif.
+- [ ] Tangkapan layar keadaan **kosong**, **padat**, **memuat**, dan **galat**.
+- [ ] Kontras pasangan warna baru sudah diukur (bagian 6.B dan 6.C).
+- [ ] Bila menyangkut cetak: diuji di lembar A4 (bagian 3).
+- [ ] `UI_ANIMASI.md` diperbarui bila ada komponen atau animasi baru; `UX_WRITING.md` bila ada istilah baru; `CHANGELOG.md` untuk fitur baru (`AGENTS.md` bagian 6).
+- [ ] `npm run build` dan `npm run lint` lulus (`AGENTS.md` bagian 5).
+
+---
+
+## 🗺️ 18. Letak Berkas
+
+| Apa | Di mana |
+|---|---|
+| Token warna, radius, bayangan, tema | `frontend/src/index.css` |
+| Mode tampilan Terang/Gelap/Sistem | `frontend/src/context/ThemeContext.tsx` |
+| Primitif UI bersama (`Button`, `FormControls`, `FormField`, `Modal`, `Tabs`, `Checkbox`, `Radio`, `Switch`, `Table`, `Pagination`, `Card`, `CardKit`, `AlertBanner`, `EmptyState`, `Spinner`) | `frontend/src/components/common/` |
+| Skeleton, CountUp, PageEnter | `frontend/src/components/common/` |
+| Navigasi bawah mobile | `frontend/src/components/MobileBottomNav.tsx` |
+| Animasi muncul bertahap & pindah halaman | `frontend/src/hooks/useStaggerIn.ts`, `frontend/src/utils/pageTransition.ts` |
+| Pesan galat terpusat | `frontend/src/services/httpClient.ts`, `frontend/src/utils/errorUtils.ts` |
+| Daftar komponen dan animasi | [`UI_ANIMASI.md`](./UI_ANIMASI.md) |
+| Penulisan teks UI | [`UX_WRITING.md`](./UX_WRITING.md) |

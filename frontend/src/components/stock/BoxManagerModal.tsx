@@ -102,7 +102,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             <BoxIcon className="w-5 h-5" />
           </div>
           <div>
-            <h3 id="box-manager-modal-title" className="font-bold text-slate-900 dark:text-white text-base">
+            <h3 id="box-manager-modal-title" className="font-semibold text-slate-900 dark:text-white text-base">
               Daftar Lokasi Storage Box
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -134,7 +134,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             size="sm"
             onClick={() => setIsAdding(!isAdding)}
             leftIcon={<Plus className="w-3.5 h-3.5" />}
-            className="shrink-0 font-bold"
+            className="shrink-0 font-semibold"
           >
             {isAdding ? 'Tutup Form' : 'Tambah Box'}
           </Button>
@@ -143,7 +143,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
         {/* Form Tambah Box */}
         {isAdding && (
           <form onSubmit={handleCreateBox} className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-3 text-xs animate-in fade-in">
-            <span className="font-bold text-slate-800 dark:text-slate-200 block">
+            <span className="font-semibold text-slate-800 dark:text-slate-200 block">
               Buat Lokasi Box Baru:
             </span>
 
@@ -157,7 +157,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
                 placeholder="Contoh: BOX-C-01"
                 value={newKode}
                 onChange={e => setNewKode(e.target.value.toUpperCase())}
-                className="font-bold"
+                className="font-semibold"
               />
             </div>
 
@@ -185,7 +185,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
                 type="submit"
                 variant="emerald"
                 size="sm"
-                className="font-bold"
+                className="font-semibold"
               >
                 Simpan Box
               </Button>
@@ -213,14 +213,14 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
                 className="p-2.5 ui-surface-modal-sub ui-card-interactive border border-[var(--color-border-subtle)] rounded-[var(--radius-inner)] flex items-center justify-between hover:border-emerald-500 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-[var(--color-surface-inset)] font-mono font-bold text-slate-800 dark:text-slate-200 rounded-md">
+                  <div className="p-2 bg-[var(--color-surface-inset)] font-mono font-semibold text-slate-800 dark:text-slate-200 rounded-md">
                     {b.kode}
                   </div>
                   <div>
                     <span className="font-semibold text-slate-800 dark:text-slate-200 block">
                       {b.keterangan || 'Storage Box General'}
                     </span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                       Kapasitas Terisi: <strong>{b.total_item || 0} unit</strong>
                     </span>
                   </div>
@@ -235,7 +235,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
                       onSelectBox(b);
                       onClose();
                     }}
-                    className="font-bold"
+                    className="font-semibold"
                   >
                     Pilih Box Ini
                   </Button>

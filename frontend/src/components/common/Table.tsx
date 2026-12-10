@@ -40,7 +40,12 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
     ref
   ) => {
     const tableElement = (
-      <div className={`overflow-x-auto ${scrollClassName}`.trim()}>
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Tabel data, gunakan tombol panah untuk menggulir ke samping"
+        className={`overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/60 dark:focus-visible:ring-emerald-400/60 rounded-[inherit] ${scrollClassName}`.trim()}
+      >
         <table
           ref={ref}
           className={`w-full text-left border-collapse text-xs ${className}`.trim()}

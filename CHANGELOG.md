@@ -4,6 +4,18 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-ui-conformance] - Kesesuaian Sistem UI, Kontras WCAG 2.2 AA, Aksesibilitas, & Modal Cetak A4 - 2026-12-09
+- **Tahap 1 (Prioritas Tinggi — Kontras, Lapisan z-index, Mobile Input, & Fokus Tunggal)**:
+  - Menggelapkan latar tombol/badge/avatar berisi ke `emerald-700`/`800`, `amber-700`/`800`, `cyan-700`/`800`, dan `rose-700` agar teks putih memenuhi kontras WCAG 2.2 AA di mode terang dan gelap.
+  - Menyeragamkan skala `z-index` (tooltip grafik `z-[20]`, header `z-30`, bottom nav `z-40`, `Modal` `z-50`/`z-[60]`, dropdown `z-[64]`/`z-[65]`, toast `z-[70]`), menetapkan ukuran input mobile 16 px (`text-base sm:text-sm`) dan area sentuh minimal 44 px, serta menghilangkan cincin fokus ganda pada kontrol pill.
+- **Tahap 2 (Prioritas Sedang — Token *Slate Charcoal*, Tipografi, Visualisasi, & Aksesibilitas)**:
+  - Menghapus seluruh hex gelap hardcoded pada komponen antarmuka dan menggantinya dengan token CSS (`--color-surface-code`, `--chart-slot-1..6`, `--chart-slot-other`), menaikkan teks non-cetak `< 12px` ke `text-xs` (kecuali badge mikro `StatusPill`), membatasi bobot teks maksimal `font-semibold` (600), serta menghapus `uppercase` dekoratif pada header/eyebrow.
+  - Menambahkan komponen `FormField` (`components/common/FormField.tsx`) untuk pesan galat validasi inline (`LoginScreen`), *Tab/Shift+Tab focus trap* dan kunci gulir body di `Modal`, tabel dapat digulir keyboard di `Table`, `aria-live="polite"` di `ToastContainer`, tautan lompat ke `#main-content` di `App.tsx`, serta pengelompokan donat kategori `Dashboard` maksimal 6 irisan + `"Lainnya"` dengan ringkasan pembaca layar `.sr-only`.
+- **Tahap 3 (Prioritas Rendah — Keselarasan Tata Letak, Teks UI, & *Lazy Load*)**:
+  - Menyamakan padding horizontal header/main/footer (`px-4 sm:px-6 lg:px-8`), menyelaraskan urutan label menu utama `Navbar`, menghilangkan seluruh tanda pisah panjang (`—`) pada teks UI, serta memuat `StockInputModal` secara lazy (`React.lazy` + `ModalSkeleton`) di `CatalogV2Manager`.
+- **Tahap 4 (Tiga Modal Cetak A4 — `PrintDocumentModal`, `PrintReportModal`, & `BatchLabelPrintModal`)**:
+  - Merapikan bar kontrol layar `.no-print` memakai `ModalHeader`, `Segmented`, dan `Checkbox` bersama, mengganti `<h1>` kop surat ke `<h2>`/`<h3>`, serta mengonversi QR Code dan ikon kubus pada `BatchLabelPrintModal` ke elemen JSX `<svg>` murni tanpa `dangerouslySetInnerHTML`, sambil mempertahankan seluruh dimensi cetak fisik A4 `210mm × 296mm` dan label `190 × 89 mm`.
+
 ## 🛠️ [v1.4.1-ui-stage8b] - Komponen `Checkbox`, `Radio`, & `Switch` Bersama (Tahap 8B) - 2026-12-09
 - **Komponen Baru `Checkbox`, `Radio`, & `Switch` (`frontend/src/components/common/`)**:
   - `Checkbox.tsx`: merender `<input type="checkbox">` asli (`peer sr-only`) dengan dukungan `label`, `description`, `indeterminate` (sinkron via `ref`), ukuran `sm`/`md`, nada warna `emerald`/`blue`, serta perluasan area sentuh mobile ≥ 44px (`min-h-[44px] sm:min-h-0` berlabel atau overlay sentuh `-inset-3.5 sm:inset-0` tanpa memperbesar tinggi baris tabel padat).

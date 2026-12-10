@@ -32,7 +32,7 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+          <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
             Antrean Persetujuan Akun Baru
           </h4>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -83,7 +83,7 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
                       {getRoleDisplayLabel(u.role)}
                     </StatusPill>
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
                     <span>{u.email}</span>
                     <span>&bull;</span>
                     <span>{u.department || '-'}</span>
@@ -118,7 +118,7 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
                     </Button>
                   </div>
                 ) : (
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 italic shrink-0">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 italic shrink-0">
                     Memerlukan persetujuan Developer
                   </span>
                 )}

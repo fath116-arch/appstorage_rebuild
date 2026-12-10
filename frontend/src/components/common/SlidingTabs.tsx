@@ -33,7 +33,7 @@ interface SlidingTabsContextValue {
 const SlidingTabsContext = createContext<SlidingTabsContextValue | null>(null);
 
 const DEFAULT_HIGHLIGHT: Record<SlidingTabsVariant, string> = {
-  pill: 'bg-slate-900 dark:bg-emerald-600 ui-shadow-1',
+  pill: 'bg-slate-900 dark:bg-emerald-700 ui-shadow-1',
   underline: 'bg-emerald-600 dark:bg-emerald-400',
 };
 

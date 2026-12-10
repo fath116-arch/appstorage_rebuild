@@ -43,7 +43,7 @@ const ICON_TONE: Record<Tone, string> = {
   amber: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
   blue: 'bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400',
   rose: 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400',
-  slate: 'bg-slate-900/5 text-slate-600 dark:bg-[#2e3748] dark:text-slate-200',
+  slate: 'bg-slate-900/5 text-slate-600 dark:bg-[var(--color-surface-elevated)] dark:text-slate-200',
 };
 
 const BADGE_TONE: Record<StatusPillTone, string> = {
@@ -126,7 +126,7 @@ export const StatusPill: React.FC<StatusPillProps> = ({
   className = '',
 }) => (
   <span
-    className={`inline-flex items-center gap-1 rounded-full font-bold whitespace-nowrap ${PILL_SIZE[size]} ${BADGE_TONE[tone]} ${
+    className={`inline-flex items-center gap-1 rounded-full font-semibold whitespace-nowrap ${PILL_SIZE[size]} ${BADGE_TONE[tone]} ${
       bordered ? BADGE_BORDER_TONE[tone] : ''
     } ${mono ? 'font-mono tabular-nums' : ''} ${uppercase ? 'uppercase tracking-wider' : ''} ${className}`.trim()}
   >
@@ -171,7 +171,7 @@ export const HeroSegmentedTrack: React.FC<{
       role={role}
       ariaLabel={ariaLabel}
       className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-[var(--color-surface-elevated)] rounded-full font-semibold border border-[var(--color-border-default)] dark:border-[var(--color-border-subtle)] ${
-        compact ? 'p-0.5 text-[11px]' : 'p-1 text-xs'
+        compact ? 'p-0.5 text-xs' : 'p-1 text-xs'
       } ${className}`}
     >
       {children}
@@ -197,7 +197,7 @@ export const HeroSegmentedButton: React.FC<{
       ariaSelected={ariaSelected}
       ariaPressed={ariaPressed ?? (role === 'tab' ? undefined : active)}
       className={`rounded-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
-        compact ? 'min-h-[28px] px-3 py-1' : 'min-h-[38px] sm:min-h-[36px] px-3.5 py-1.5'
+        compact ? 'min-h-[44px] sm:min-h-[28px] px-3 py-1 text-xs' : 'min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 text-xs'
       }`}
       activeClassName="text-white"
       inactiveClassName="text-slate-600 dark:text-slate-400 [@media(hover:hover)_and_(pointer:fine)]:hover:text-slate-900 [@media(hover:hover)_and_(pointer:fine)]:hover:dark:text-white"
@@ -362,13 +362,13 @@ export const BentoKpiTile: React.FC<{
             <span>
               <CountUp value={value} prefix={prefix} />
               {suffix && <span className="text-sm font-medium ml-1 opacity-75">{suffix}</span>}
-              {extra && <span className="text-[11px] font-medium tabular-nums opacity-80 ml-2 align-middle">{extra}</span>}
+              {extra && <span className="text-xs font-medium tabular-nums opacity-80 ml-2 align-middle">{extra}</span>}
             </span>
           </div>
         </div>
       </div>
 
-      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-4 h-4 w-full truncate">
+      <div className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-4 h-4 w-full truncate">
         {caption}
       </div>
     </>
@@ -420,7 +420,7 @@ export const SegmentBar: React.FC<{
           key={i}
           data-anim-seg={i < filled ? '' : undefined}
           className={`h-2.5 flex-1 rounded-full ${
-            i < filled ? SEG_TONE[tone] : 'ui-stripe bg-slate-100 dark:bg-[#2a3342]'
+            i < filled ? SEG_TONE[tone] : 'ui-stripe bg-slate-100 dark:bg-[var(--color-surface-elevated)]'
           }`}
         />
       ))}

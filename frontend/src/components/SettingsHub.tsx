@@ -200,7 +200,7 @@ export const SettingsHub: React.FC = () => {
             <Lock className="w-6 h-6" />
           </div>
         }
-        title={<h2 className="text-base font-bold text-slate-900 dark:text-white">Akses Halaman Settings Dibatasi</h2>}
+        title={<h2 className="text-base font-semibold text-slate-900 dark:text-white">Akses Halaman Settings Dibatasi</h2>}
         description="Menu Settings hanya tersedia untuk modul yang diaktifkan pada peran Anda oleh Developer atau Admin."
       />
     );
@@ -251,11 +251,11 @@ export const SettingsHub: React.FC = () => {
                 Setting
               </Button>
               <ChevronRight className="w-3.5 h-3.5" />
-              <span className="font-bold text-slate-900 dark:text-white">{activeCard.title}</span>
+              <span className="font-semibold text-slate-900 dark:text-white">{activeCard.title}</span>
             </div>
           </div>
 
-          <div className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+          <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
             {activeCard.metaLabel}
           </div>
         </Card>
@@ -424,7 +424,7 @@ export const SettingsHub: React.FC = () => {
               className="group text-left w-full glass p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5"
             >
               <div className="flex items-start justify-between gap-2 w-full">
-                <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 leading-snug">
+                <div className="text-xs font-mono text-slate-500 dark:text-slate-400 leading-snug">
                   {card.metaLabel}
                 </div>
                 <StatusPill tone={card.developerOnly ? 'slate' : 'emerald'}>
@@ -447,7 +447,7 @@ export const SettingsHub: React.FC = () => {
               </CardInset>
 
               <div className="flex items-center justify-between gap-2 w-full text-xs">
-                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                   {liveSummary || 'Belum ada ringkasan status'}
                 </span>
                 <span className="inline-flex items-center gap-1 font-semibold text-slate-900 dark:text-emerald-400 shrink-0">

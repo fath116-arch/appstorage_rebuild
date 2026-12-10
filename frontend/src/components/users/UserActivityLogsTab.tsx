@@ -179,7 +179,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
       {/* Header & Summary Strip */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-700/80">
         <div>
-          <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+          <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
             Log Aktivitas User, Sesi &amp; Manajemen Akun
           </h4>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -277,17 +277,17 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
       )}
 
       {/* Table / List */}
-      <div className="border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] overflow-hidden bg-white dark:bg-[#252e3c]">
+      <div className="border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] overflow-hidden bg-white dark:bg-[var(--color-surface-inset)]">
         {isLoading && logs.length === 0 ? (
           <div className="divide-y divide-slate-100 dark:divide-slate-700/60">
             {[1, 2, 3, 4, 5].map((n) => (
               <div key={n} className="px-4 py-3 flex items-center justify-between gap-4 animate-pulse">
                 <div className="space-y-1.5 w-36">
-                  <div className="h-3 bg-slate-200 dark:bg-[#2c3648] rounded-[0.25rem] w-28" />
-                  <div className="h-2.5 bg-slate-100 dark:bg-[#354053] rounded-[0.25rem] w-20" />
+                  <div className="h-3 bg-slate-200 dark:bg-[var(--color-surface-elevated)] rounded-[0.25rem] w-28" />
+                  <div className="h-2.5 bg-slate-100 dark:bg-[var(--color-surface-hover)] rounded-[0.25rem] w-20" />
                 </div>
-                <div className="h-3 bg-slate-200 dark:bg-[#2c3648] rounded-[0.25rem] w-28" />
-                <div className="h-3 bg-slate-200 dark:bg-[#2c3648] rounded-[0.25rem] flex-1" />
+                <div className="h-3 bg-slate-200 dark:bg-[var(--color-surface-elevated)] rounded-[0.25rem] w-28" />
+                <div className="h-3 bg-slate-200 dark:bg-[var(--color-surface-elevated)] rounded-[0.25rem] flex-1" />
               </div>
             ))}
           </div>
@@ -339,9 +339,9 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
                     key={log.id_aktivitas || log.id}
                     className="align-top"
                   >
-                    <Td mono nowrap className="text-[11px] text-slate-700 dark:text-slate-300">
+                    <Td mono nowrap className="text-xs text-slate-700 dark:text-slate-300">
                       <div>{formatWibDateTime(log.occurred_at || log.waktu)}</div>
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
                         {log.id_aktivitas}
                       </div>
                     </Td>
@@ -357,7 +357,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
                       <div className="font-semibold text-slate-900 dark:text-white">
                         {actorName}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         {log.username_pelaku && (
                           <span className="font-mono">@{log.username_pelaku}</span>
                         )}

@@ -20,7 +20,7 @@ const SIZE_CLASSES: Record<EmptyStateSize, { container: string; title: string; d
   sm: {
     container: 'py-4 px-3 gap-1.5',
     title: 'text-xs font-semibold text-slate-700 dark:text-slate-200',
-    desc: 'text-[11px] text-slate-500 dark:text-slate-400',
+    desc: 'text-xs text-slate-500 dark:text-slate-400',
     iconWrap: 'text-slate-500 dark:text-slate-400 mb-0.5',
   },
   md: {
@@ -31,7 +31,7 @@ const SIZE_CLASSES: Record<EmptyStateSize, { container: string; title: string; d
   },
   lg: {
     container: 'py-12 px-6 gap-2.5',
-    title: 'text-sm font-bold text-slate-800 dark:text-slate-200',
+    title: 'text-sm font-semibold text-slate-800 dark:text-slate-200',
     desc: 'text-xs text-slate-500 dark:text-slate-400',
     iconWrap: 'text-slate-500 dark:text-slate-400 mb-1',
   },

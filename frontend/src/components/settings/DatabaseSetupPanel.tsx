@@ -102,11 +102,11 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-600/50 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-[#28303f] flex items-center justify-center text-slate-700 dark:text-slate-200">
+            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-[var(--color-surface-elevated)] flex items-center justify-center text-slate-700 dark:text-slate-200">
               <Database className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
                 Konfigurasi Koneksi MariaDB (.env)
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -119,7 +119,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
             <div className={settings?.database.runtimeActiveMariaDb ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-amber-600 dark:text-amber-400 font-semibold'}>
               {settings?.database.runtimeActiveMariaDb ? '● Pool MariaDB Aktif' : '● Mode Memori Lokal (Fallback)'}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               CLI: npm run setup:db
             </div>
           </div>
@@ -194,7 +194,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
               onChange={(e) => setPassword(e.target.value)}
               placeholder={settings?.database.password.hasValue ? `Tersimpan (${settings.database.password.masked})` : 'Masukkan kata sandi baru...'}
             />
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 block">
               Kosongkan untuk mempertahankan kata sandi tersimpan.
             </span>
           </div>
@@ -239,12 +239,12 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
             title={<span className="font-semibold">{statusMessage.text}</span>}
           >
             {testResult && testResult.connected && (
-              <div className="font-mono text-[11px] opacity-90 tabular-nums">
+              <div className="font-mono text-xs opacity-90 tabular-nums">
                 Server: {testResult.serverVersion || 'MariaDB'} · Latency: {testResult.latencyMs} ms · Tabel: {testResult.tableCount} · Skema Inti: {testResult.hasCoreTables ? 'Lengkap' : `Belum lengkap (${testResult.missingCoreTables.join(', ')})`}
               </div>
             )}
             {!statusMessage.ok && (
-              <div className="text-[11px] flex items-center gap-1.5 opacity-90">
+              <div className="text-xs flex items-center gap-1.5 opacity-90">
                 <Terminal className="w-3.5 h-3.5" />
                 <span>Alternatif terminal: <code className="font-mono">npm run setup:db</code></span>
               </div>

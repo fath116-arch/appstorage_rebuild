@@ -177,14 +177,14 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
       <Card padding="xl" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-white">
               Pemeriksaan Koneksi &amp; Kesiapan Sistem
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Menguji berkas lingkungan .env, MariaDB live ping, akun Admin aktif, Gateway WhatsApp, dan Cloudflare Tunnel.
             </p>
             {settings?.envSourceSummary && (
-              <p className="text-[11px] font-mono text-slate-600 dark:text-slate-300 mt-1">
+              <p className="text-xs font-mono text-slate-600 dark:text-slate-300 mt-1">
                 Sumber .env: {settings.envSourceSummary}
               </p>
             )}
@@ -233,7 +233,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
         {/* Diagnostics Table */}
         <Table framed>
           <THead>
-            <Tr hoverable={false} className="text-[11px]">
+            <Tr hoverable={false} className="text-xs">
               <Th>Komponen Sistem</Th>
               <Th>Status</Th>
               <Th>Ringkasan &amp; Detail</Th>
@@ -249,18 +249,18 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 <Td nowrap className="align-top">
                   {getStatusBadge(item.status)}
                   {item.latencyMs !== undefined && (
-                    <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
+                    <div className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
                       {item.latencyMs} ms
                     </div>
                   )}
                 </Td>
                 <Td className="text-slate-700 dark:text-slate-300 align-top space-y-1">
                   <div className="font-semibold text-slate-900 dark:text-white">{item.summary}</div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                     {item.details}
                   </div>
                   {item.hint && (
-                    <div className="text-[11px] text-amber-700 dark:text-amber-400">
+                    <div className="text-xs text-amber-700 dark:text-amber-400">
                       Saran: {item.hint}
                     </div>
                   )}
@@ -284,7 +284,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                       <span>{item.cliCommand}</span>
                     </Button>
                   ) : (
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">—</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">-</span>
                   )}
                 </Td>
               </Tr>
@@ -306,7 +306,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
           <div className="flex items-start gap-2.5">
             <Layers className="w-4 h-4 text-sky-600 dark:text-sky-400 mt-0.5 shrink-0" />
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Isolasi &amp; Visibilitas Data Demo (<code className="font-mono">DEMO_MODE</code>)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -341,36 +341,36 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <CardInset padding="xs">
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">Status DEMO_MODE</div>
-            <div className="font-bold text-slate-900 dark:text-slate-100 mt-1">
+            <div className="text-xs text-slate-500 dark:text-slate-400">Status DEMO_MODE</div>
+            <div className="font-semibold text-slate-900 dark:text-slate-100 mt-1">
               {(demoStatus?.enabled ?? settings?.app.demoMode ?? true)
                 ? 'Aktif (Data Demo Ditampilkan)'
                 : 'Nonaktif (Data Demo Disembunyikan)'}
             </div>
           </CardInset>
           <CardInset padding="xs">
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">Jumlah Entitas Demo (is_demo=1)</div>
-            <div className="font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
-              {demoStatus ? `${demoStatus.counts.demo.total} baris` : isLoadingDemo ? 'Memuat...' : '—'}
+            <div className="text-xs text-slate-500 dark:text-slate-400">Jumlah Entitas Demo (is_demo=1)</div>
+            <div className="font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
+              {demoStatus ? `${demoStatus.counts.demo.total} baris` : isLoadingDemo ? 'Memuat...' : '-'}
             </div>
             {demoStatus && (
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
                 Katalog: {demoStatus.counts.demo.jenis + demoStatus.counts.demo.produk} · Stok/Box: {demoStatus.counts.demo.box + demoStatus.counts.demo.item + demoStatus.counts.demo.stok_jumlah} · Log/Tiket: {demoStatus.counts.demo.transaksi + demoStatus.counts.demo.ticket_integration_logs}
               </div>
             )}
           </CardInset>
           <CardInset padding="xs">
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">Data Asli Terlindungi (is_demo=0)</div>
-            <div className="font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 mt-1">
-              {demoStatus ? `${demoStatus.counts.real.total} baris` : isLoadingDemo ? 'Memuat...' : '—'}
+            <div className="text-xs text-slate-500 dark:text-slate-400">Data Asli Terlindungi (is_demo=0)</div>
+            <div className="font-semibold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 mt-1">
+              {demoStatus ? `${demoStatus.counts.real.total} baris` : isLoadingDemo ? 'Memuat...' : '-'}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Tidak pernah tersentuh oleh demo:clean
             </div>
           </CardInset>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-600/50 text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-600/50 text-xs text-slate-500 dark:text-slate-400">
           <span>
             Kelola permanen via terminal: <code className="font-mono text-slate-700 dark:text-slate-200">npm run demo:seed</code> atau pratinjau hapus <code className="font-mono text-slate-700 dark:text-slate-200">npm run demo:clean -- --dry-run</code>.
           </span>
@@ -387,7 +387,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
               Diagnostik Tes Login &amp; Kesiapan Sesi Akun
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -462,7 +462,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                 </span>
               </div>
               {loginDiag.userSummary && (
-                <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
                   Peran: {loginDiag.userSummary.role} · Status: {loginDiag.userSummary.status}
                 </div>
               )}
@@ -478,7 +478,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
                   )}
                   <div>
                     <div className="font-semibold text-slate-900 dark:text-slate-100">{step.label}</div>
-                    <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">{step.detail}</div>
+                    <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{step.detail}</div>
                   </div>
                 </div>
               ))}
@@ -488,7 +488,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
               <AlertBanner
                 variant="warning"
                 icon={false}
-                className="rounded-none border-x-0 border-b-0 px-4 py-2.5 text-[11px]"
+                className="rounded-none border-x-0 border-b-0 px-4 py-2.5 text-xs"
               >
                 <span className="font-semibold">Saran Perbaikan:</span> {loginDiag.recommendation}
               </AlertBanner>
@@ -502,7 +502,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
         <div className="flex items-center gap-2.5">
           <Terminal className="w-4 h-4 text-slate-700 dark:text-slate-300" />
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
               Daftar Skrip CLI Server &amp; Setup
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -515,20 +515,20 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
           {cliScripts.map((script) => (
             <div
               key={script.command}
-              className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white dark:bg-[var(--color-surface-inset)] hover:bg-slate-50/70 dark:hover:bg-[#2a3444]"
+              className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white dark:bg-[var(--color-surface-inset)] hover:bg-slate-50/70 dark:hover:bg-[var(--color-surface-elevated)]"
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <code className="font-mono text-xs font-bold text-slate-900 dark:text-emerald-400">
+                  <code className="font-mono text-xs font-semibold text-slate-900 dark:text-emerald-400">
                     {script.command}
                   </code>
-                  <span className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
                     · {script.category}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{script.summary}</p>
                 {script.flags && (
-                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 break-all">
+                  <p className="text-xs font-mono text-slate-500 dark:text-slate-400 break-all">
                     Contoh: {script.command} {script.flags}
                   </p>
                 )}

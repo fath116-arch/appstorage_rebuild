@@ -63,7 +63,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
               <li key={`${item.sku}-${idx}`} className="space-y-1.5" title={`${item.fullName} (${item.sku})`}>
                 <div className="flex items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-5 h-5 rounded-full bg-slate-900/5 dark:bg-[#2d3748] text-[10px] font-bold text-slate-600 dark:text-slate-200 flex items-center justify-center shrink-0 tabular-nums">
+                    <span className="w-5 h-5 rounded-full bg-slate-900/5 dark:bg-[var(--color-surface-dropdown)] text-xs font-semibold text-slate-600 dark:text-slate-200 flex items-center justify-center shrink-0 tabular-nums">
                       {idx + 1}
                     </span>
                     <span className="font-semibold text-slate-900 dark:text-white truncate">{item.name}</span>
@@ -79,7 +79,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
                   max={maxConsumed}
                   tone={item.isLow ? 'amber' : 'emerald'}
                 />
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   {item.tickets} pekerjaan &middot; stok saat ini {item.stock} {item.stockUnit || item.unit}
                   {item.subInfo ? ` (${item.subInfo})` : ''}
                 </div>
@@ -90,8 +90,8 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
       </div>
 
       <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-        <span className="text-[11px]">
-          <span className="text-amber-600 dark:text-amber-400 font-bold">Kuning</span> = stok &le; batas minimum
+        <span className="text-xs">
+          <span className="text-amber-700 dark:text-amber-400 font-semibold">Kuning</span> = stok &le; batas minimum
         </span>
         <Button
           variant="primary"

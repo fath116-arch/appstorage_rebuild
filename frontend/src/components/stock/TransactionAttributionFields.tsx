@@ -112,7 +112,7 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
             >
               {actorOptions.map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.name} ({a.role}){user && a.id === user.id ? ' — Diri Sendiri' : ''}
+                  {a.name} ({a.role}){user && a.id === user.id ? ' · Diri Sendiri' : ''}
                 </option>
               ))}
             </Select>
@@ -124,7 +124,7 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
               value={`${user?.name || '-'} (${user?.role || 'technician'})`}
             />
           )}
-          <span className="px-4 text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
+          <span className="px-4 text-xs text-slate-500 dark:text-slate-400 mt-1 block">
             Dicatat oleh: <strong className="text-slate-700 dark:text-slate-300">{user?.name}</strong>
           </span>
         </div>
@@ -146,11 +146,11 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
             onChange={(e) => onOccurredAtLocalChange(e.target.value)}
           />
           {timeError ? (
-            <span className="px-4 text-[10px] text-rose-600 dark:text-rose-400 font-medium mt-1 block">
+            <span className="px-4 text-xs text-rose-600 dark:text-rose-400 font-medium mt-1 block">
               {timeError}
             </span>
           ) : (
-            <span className="px-4 text-[10px] text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="px-4 text-xs text-slate-500 dark:text-slate-400 mt-1 block">
               Disimpan UTC, ditampilkan WIB · Maks {allowBackdateOverride ? 'tak terbatas' : '7 hari'}
             </span>
           )}

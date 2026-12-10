@@ -165,10 +165,10 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-600/50 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white font-display">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white font-display">
               Input &amp; Scan Cepat
             </h2>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
               Catat mutasi barang atau pindai barcode SN &amp; Box
             </p>
           </div>
@@ -192,14 +192,14 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
               }}
               className="w-full min-h-[56px] p-3 rounded-[1rem] bg-emerald-50 dark:bg-emerald-950/45 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/80 flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
             >
-              <div className="w-10 h-10 rounded-[0.25rem] bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-[0.25rem] bg-emerald-700 text-white flex items-center justify-center shrink-0">
                 <ArrowDownLeft className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
+                <div className="text-xs font-semibold text-emerald-950 dark:text-emerald-200">
                   Catat Barang Masuk (+ Scan SN)
                 </div>
-                <div className="text-[11px] text-emerald-800/85 dark:text-emerald-300/90 truncate">
+                <div className="text-xs text-emerald-800/85 dark:text-emerald-300/90 truncate">
                   Tambah stok unit, roll kabel, atau pindai barcode kamera
                 </div>
               </div>
@@ -213,16 +213,16 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 onClose();
                 onOpenStockOut();
               }}
-              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-slate-900 dark:bg-[#3a465c] hover:bg-slate-800 dark:hover:bg-[#44526b] border border-slate-800 dark:border-slate-500/40 flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
+              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-slate-900 dark:bg-[var(--color-surface-modal-elevated)] hover:bg-slate-800 dark:hover:bg-[var(--color-btn-secondary-hover)] border border-slate-800 dark:border-slate-500/40 flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
             >
               <div className="w-10 h-10 rounded-[0.25rem] bg-white/10 text-emerald-400 flex items-center justify-center shrink-0">
                 <ArrowUpRight className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-white">
+                <div className="text-xs font-semibold text-white">
                   Catat Barang Keluar (+ Scan)
                 </div>
-                <div className="text-[11px] text-slate-300 truncate">
+                <div className="text-xs text-slate-300 truncate">
                   Ambil stok gudang untuk pemasangan atau tiket lapangan
                 </div>
               </div>
@@ -241,16 +241,16 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                   setScanPanelOpen(true);
                 }
               }}
-              className="w-full min-h-[56px] p-3 flex items-center gap-3.5 text-left hover:bg-slate-100/80 dark:hover:bg-[#44526b]/60 transition-colors"
+              className="w-full min-h-[56px] p-3 flex items-center gap-3.5 text-left hover:bg-slate-100/80 dark:hover:bg-[var(--color-btn-secondary-hover)]/60 transition-colors"
             >
-              <div className="w-10 h-10 rounded-[0.25rem] bg-slate-200 dark:bg-[#2a3445] text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-[0.25rem] bg-slate-200 dark:bg-[var(--color-surface-elevated)] text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0">
                 <QrCode className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 dark:text-white">
+                <div className="text-xs font-semibold text-slate-900 dark:text-white">
                   Scan Barcode / QR Cari Barang &amp; Box
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   Pindai SN perangkat atau label Box langsung menuju Catalog
                 </div>
               </div>
@@ -270,7 +270,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                     {isCameraActive ? 'Matikan Kamera' : 'Buka Kamera'}
                   </Button>
 
-                  <label className="min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-300 dark:border-slate-600/60 bg-white dark:bg-[#2a3445] text-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-100 dark:hover:bg-[#44526b] transition-colors">
+                  <label className="min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-300 dark:border-slate-600/60 bg-white dark:bg-[var(--color-surface-elevated)] text-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-100 dark:hover:bg-[var(--color-btn-secondary-hover)] transition-colors">
                     <Upload className="w-4 h-4" />
                     <span>{isPhotoScanning ? 'Memindai...' : 'Pilih Foto'}</span>
                     <input
@@ -285,7 +285,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 </div>
 
                 {scanError && (
-                  <AlertBanner variant="danger" className="p-2.5 text-[11px]">
+                  <AlertBanner variant="danger" className="p-2.5 text-xs">
                     {scanError}
                   </AlertBanner>
                 )}

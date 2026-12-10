@@ -54,13 +54,13 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 }
 
 const BASE_BUTTON_CLASSES =
-  'inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg-page)] disabled:opacity-50 disabled:cursor-not-allowed';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-slate-900 dark:bg-emerald-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-slate-800 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-emerald-500',
+    'bg-slate-900 dark:bg-emerald-700 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-slate-800 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-emerald-800',
   emerald:
-    'bg-emerald-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-emerald-500',
+    'bg-emerald-700 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-emerald-800',
   'emerald-soft':
     'bg-[var(--color-success-bg)] text-[var(--color-success-fg)] border border-[var(--color-success-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-success-hover)]',
   secondary:
@@ -70,19 +70,19 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   ghost:
     'bg-transparent text-[var(--color-text-sub)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-btn-ghost-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-[var(--color-text-main)]',
   link:
-    'bg-transparent text-emerald-600 dark:text-emerald-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:underline',
+    'bg-transparent text-emerald-700 dark:text-emerald-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:underline',
   danger:
-    'bg-rose-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-rose-500',
+    'bg-rose-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-rose-700',
   'danger-soft':
     'bg-[var(--color-danger-bg)] text-[var(--color-danger-fg)] border border-[var(--color-danger-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-danger-hover)]',
   amber:
-    'bg-amber-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-amber-500',
+    'bg-amber-700 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-amber-800',
   'amber-soft':
     'bg-[var(--color-warning-bg)] text-[var(--color-warning-fg)] border border-[var(--color-warning-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-warning-hover)]',
   warning:
-    'bg-amber-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-amber-500',
+    'bg-amber-700 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-amber-800',
   info:
-    'bg-cyan-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-cyan-500',
+    'bg-cyan-700 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-cyan-800',
   'info-soft':
     'bg-[var(--color-info-bg)] text-[var(--color-info-fg)] border border-[var(--color-info-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-info-hover)]',
   contrast:
@@ -90,23 +90,23 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  xs: 'px-2.5 py-1 text-[11px] gap-1',
-  sm: 'px-3.5 py-1.5 text-xs gap-1.5',
-  md: 'px-4 py-2 text-xs gap-1.5',
-  lg: 'px-5 py-3 text-sm gap-2',
+  xs: 'px-3 py-1.5 sm:px-2.5 sm:py-1 text-xs gap-1 min-h-[44px] sm:min-h-[28px]',
+  sm: 'px-3.5 py-1.5 text-xs gap-1.5 min-h-[44px] sm:min-h-[32px]',
+  md: 'px-4 py-2 text-xs gap-1.5 min-h-[44px] sm:min-h-[36px]',
+  lg: 'px-5 py-3 text-sm gap-2 min-h-[44px]',
 };
 
 const LINK_SIZE_CLASSES: Record<ButtonSize, string> = {
-  xs: 'px-1.5 py-0.5 text-[11px] gap-1',
-  sm: 'px-2 py-1 text-xs gap-1',
-  md: 'px-2.5 py-1 text-xs gap-1.5',
-  lg: 'px-3 py-1.5 text-sm gap-2',
+  xs: 'px-2 py-1 sm:px-1.5 sm:py-0.5 text-xs gap-1 min-h-[44px] sm:min-h-0',
+  sm: 'px-2 py-1 text-xs gap-1 min-h-[44px] sm:min-h-0',
+  md: 'px-2.5 py-1 text-xs gap-1.5 min-h-[44px] sm:min-h-0',
+  lg: 'px-3 py-1.5 text-sm gap-2 min-h-[44px] sm:min-h-0',
 };
 
 const ICON_SIZE_CLASSES: Record<IconButtonSize, string> = {
-  xs: 'p-1',
-  sm: 'p-1.5',
-  md: 'p-2',
+  xs: 'p-1 min-h-[44px] min-w-[44px] sm:min-h-[28px] sm:min-w-[28px]',
+  sm: 'p-1.5 min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px]',
+  md: 'p-2 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px]',
 };
 
 const SPINNER_SIZES: Record<ButtonSize, SpinnerSize> = {

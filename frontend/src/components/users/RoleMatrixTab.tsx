@@ -83,7 +83,7 @@ export const RoleMatrixTab: React.FC<RoleMatrixTabProps> = ({ currentUserRole })
               className={`p-4 rounded-[0.75rem] border transition-all ui-shadow-1 ${
                 isCurrentRole
                   ? 'border-emerald-500 bg-emerald-50/20 dark:bg-emerald-950/25 ring-1 ring-emerald-500'
-                  : 'border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[#2c3648]'
+                  : 'border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[var(--color-surface-elevated)]'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
@@ -125,12 +125,12 @@ export const RoleMatrixTab: React.FC<RoleMatrixTabProps> = ({ currentUserRole })
             Pembuatan Akun dari Halaman Login Dinonaktifkan (Khusus Server &amp; Web Internal)
           </span>
         }
-        className="!bg-[#212834] dark:!bg-[#252e3c] !text-slate-200 !border-slate-700/60 ui-shadow-1"
+        className="!bg-[var(--color-surface-code)] dark:!bg-[var(--color-surface-inset)] !text-slate-200 !border-slate-700/60 ui-shadow-1"
       >
         <p className="text-slate-300 leading-relaxed mb-2">
           Pendaftaran publik dari halaman Login telah dinonaktifkan. Akun baru hanya dapat dibuat oleh <strong>Admin</strong> (khusus peran Admin/Teknisi), oleh <strong>Developer</strong>, atau melalui terminal server CLI (termasuk inisialisasi akun Developer/Master):
         </p>
-        <code className="inline-block bg-[#2c3648] text-cyan-300 px-3 py-1.5 rounded-[0.25rem] font-mono text-[11px] border border-slate-600/60">
+        <code className="inline-block bg-slate-800 dark:bg-[var(--color-surface-elevated)] text-cyan-300 px-3 py-1.5 rounded-[0.25rem] font-mono text-xs border border-slate-600/60">
           npm run setup:admin
         </code>
       </AlertBanner>

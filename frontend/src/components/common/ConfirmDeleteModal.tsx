@@ -125,7 +125,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
             {target.blockerMessage ? <AlertTriangle className="w-5 h-5" /> : <Trash2 className="w-5 h-5" />}
           </div>
           <div>
-            <h3 id="confirm-delete-modal-title" className="font-bold text-slate-900 dark:text-slate-100 text-base">
+            <h3 id="confirm-delete-modal-title" className="font-semibold text-slate-900 dark:text-slate-100 text-base">
               {target.blockerMessage ? `Tidak Dapat Menghapus ${target.entityLabel}` : `Hapus ${target.entityLabel}`}
             </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
@@ -166,14 +166,14 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
 
             {target.itemLabels && target.itemLabels.length > 0 && (
               <div className="p-2.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-[var(--color-border-subtle)] max-h-28 overflow-y-auto space-y-1">
-                <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Daftar target penghapusan:</div>
+                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Daftar target penghapusan:</div>
                 {target.itemLabels.slice(0, 8).map((lbl, idx) => (
-                  <div key={idx} className="text-[11px] font-mono text-slate-700 dark:text-slate-300 truncate">
+                  <div key={idx} className="text-xs font-mono text-slate-700 dark:text-slate-300 truncate">
                     • {lbl}
                   </div>
                 ))}
                 {target.itemLabels.length > 8 && (
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400 italic">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 italic">
                     +{target.itemLabels.length - 8} item lainnya
                   </div>
                 )}
@@ -182,7 +182,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
 
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Ketik <code className="font-mono font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 rounded">delete</code> untuk konfirmasi:
+                Ketik <code className="font-mono font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 rounded">delete</code> untuk konfirmasi:
               </label>
               <Input
                 ref={typedInputRef}
@@ -193,14 +193,14 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
                 onChange={(e) => setTypedConfirm(e.target.value)}
                 placeholder="delete"
                 mono
-                className="focus:!border-rose-500 focus:!ring-rose-500/25"
+                className="focus:!border-rose-600"
               />
             </div>
 
             {needsReauth && (
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-amber-500" />
+                  <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>Verifikasi Ulang Kata Sandi Akun Anda *</span>
                 </label>
                 <Input
@@ -210,7 +210,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
                   value={reauthPassword}
                   onChange={(e) => setReauthPassword(e.target.value)}
                   placeholder="Masukkan kata sandi"
-                  className="!border-amber-300 dark:!border-amber-700 focus:!border-amber-500 focus:!ring-amber-500/25"
+                  className="!border-amber-300 dark:!border-amber-700 focus:!border-amber-600"
                 />
               </div>
             )}
@@ -230,7 +230,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
                 variant="danger"
                 loading={submitting}
                 leftIcon={<Trash2 className="w-3.5 h-3.5" />}
-                className="font-bold"
+                className="font-semibold"
               >
                 {submitting ? 'Menghapus...' : `Hapus ${target.entityLabel}`}
               </Button>

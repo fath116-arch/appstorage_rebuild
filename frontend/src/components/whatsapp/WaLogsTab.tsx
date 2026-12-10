@@ -19,7 +19,7 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+          <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
             Riwayat Log Pengiriman WhatsApp
           </h3>
           <p className="text-slate-500 dark:text-slate-400 text-xs">
@@ -46,7 +46,7 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
             <Th align="center">Status</Th>
           </Tr>
         </THead>
-        <TBody className="font-mono text-[11px]">
+        <TBody className="font-mono text-xs">
           {logs.length === 0 ? (
             <Tr hoverable={false}>
               <Td colSpan={5} className="!p-0 font-sans">
@@ -71,12 +71,12 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
                 <Td className="max-w-md font-sans text-slate-700 dark:text-slate-300">
                   <div>{lg.message_snippet}</div>
                   {lg.fonnte_response && (
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono italic">
+                    <div className="text-xs text-slate-500 dark:text-slate-400 font-mono italic">
                       Gateway: {lg.fonnte_response}
                     </div>
                   )}
                 </Td>
-                <Td align="center" className="font-bold font-sans">
+                <Td align="center" className="font-semibold font-sans">
                   {lg.fonnte_status === 'SUCCESS' ? (
                     <span className="text-emerald-700 dark:text-emerald-400">BERHASIL</span>
                   ) : lg.fonnte_status === 'SIMULATED' ? (

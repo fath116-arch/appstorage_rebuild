@@ -110,11 +110,11 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-600/50 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-[#28303f] flex items-center justify-center text-slate-700 dark:text-slate-200">
+            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-[var(--color-surface-elevated)] flex items-center justify-center text-slate-700 dark:text-slate-200">
               <Cloud className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
                 Konfigurasi Cloudflare Tunnel (.env)
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -127,7 +127,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
             <div className={activeInspection?.validFormat ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-amber-600 dark:text-amber-400 font-semibold'}>
               {activeInspection?.validFormat ? '● Token Valid' : '● Token Belum Diatur / Invalid'}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400">CLI: npm run setup:tunnel</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">CLI: npm run setup:tunnel</div>
           </div>
         </div>
 
@@ -143,7 +143,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
               onChange={(e) => setTokenInput(e.target.value)}
               placeholder={settings?.tunnel.token.hasValue ? `Tersimpan (${settings.tunnel.token.masked})` : 'Tempel token eyJhIjo... dari Zero Trust'}
             />
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 block">
               Kosongkan jika hanya ingin mengubah atau menguji URL publik.
             </span>
           </div>
@@ -168,7 +168,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
                   Uji jangkauan endpoint <code className="font-mono">/api/health</code> setelah menyimpan
                 </span>
               }
-              labelClassName="text-[11px] text-slate-600 dark:text-slate-400"
+              labelClassName="text-xs text-slate-600 dark:text-slate-400"
               wrapperClassName="mt-1.5"
             />
           </div>
@@ -227,18 +227,18 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
           >
             <div className="space-y-1.5">
               {activeInspection?.tunnelId && (
-                <div className="font-mono text-[11px] opacity-90">
+                <div className="font-mono text-xs opacity-90">
                   Tunnel ID: {activeInspection.tunnelId} · Account: {activeInspection.accountTagPreview}
                 </div>
               )}
               {lastResult?.publicUrlProbe && (
-                <div className="font-mono text-[11px] tabular-nums">
+                <div className="font-mono text-xs tabular-nums">
                   {lastResult.publicUrlProbe.reachable
                     ? `URL Publik Terjangkau: ${lastResult.publicUrlProbe.url} (${lastResult.publicUrlProbe.latencyMs} ms)`
                     : `URL Publik Gagal Dijangkau: ${lastResult.publicUrlProbe.error}`}
                 </div>
               )}
-              <div className="pt-2 border-t border-current/20 flex items-center gap-2 text-[11px] opacity-90">
+              <div className="pt-2 border-t border-current/20 flex items-center gap-2 text-xs opacity-90">
                 <Terminal className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   Sinkron Docker Container: <code className="font-mono">docker compose up -d --force-recreate cloudflared</code>

@@ -71,7 +71,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     const activeClasses = isMarked
       ? tone === 'blue'
         ? 'bg-blue-600 border-blue-600 text-white dark:bg-blue-500 dark:border-blue-400'
-        : 'bg-emerald-600 border-emerald-600 text-white dark:bg-emerald-600 dark:border-emerald-500'
+        : 'bg-emerald-700 border-emerald-700 text-white dark:bg-emerald-700 dark:border-emerald-500'
       : 'bg-[var(--color-surface-input)] border-[var(--color-border-strong)] dark:border-[var(--color-border-default)] text-transparent [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-emerald-500/70';
 
     return (
@@ -122,7 +122,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               <span className="block text-[inherit] leading-snug">{label}</span>
             )}
             {description && (
-              <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+              <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                 {description}
               </span>
             )}

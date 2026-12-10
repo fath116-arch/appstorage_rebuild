@@ -4,14 +4,15 @@
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { X, Printer, CheckSquare, Square, Sliders, QrCode, Grid } from 'lucide-react';
+import { Printer, Grid } from 'lucide-react';
 import qrcode from 'qrcode-generator';
-import { Button, IconButton } from './common/Button';
+import { Button } from './common/Button';
 import { StatusPill } from './common/CardKit';
 import { Checkbox } from './common/Checkbox';
 import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
-import { Modal, ModalBody, ModalFooter } from './common/Modal';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
+import { Segmented } from './common/Tabs';
 
 interface LabelItem {
   id: string;
@@ -107,8 +108,8 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
     };
   }, [isOpen, defaultJenisId]);
 
-  // SVG QR Code Generator (Crisp High-Res Vector SVG)
-  const generateQrSvg = (text: string) => {
+  // SVG QR Code Generator (Crisp High-Res Vector SVG Data)
+  const buildQrSvgData = (text: string): { count: number; pathD: string } | null => {
     try {
       const q = qrcode(0, 'M');
       q.addData(text);
@@ -124,13 +125,9 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
         }
       }
 
-      return `
-        <svg viewBox="0 0 ${count} ${count}" shape-rendering="crispEdges" style="width:100%;height:100%;display:block">
-          <path d="${pathD}" fill="#000" />
-        </svg>
-      `;
+      return { count, pathD };
     } catch {
-      return `<svg viewBox="0 0 10 10"><text x="5" y="6" text-anchor="middle" font-size="3">QR</text></svg>`;
+      return null;
     }
   };
 
@@ -192,9 +189,6 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
   const handlePrint = () => {
     window.print();
   };
-
-  const logoSvg = `<svg viewBox="0 0 40 40" style="width:11mm"><path d="M6 36 17 5h21l-2 7H23l-1.5 5H33l-2 7H19.500L15 36z" fill="#0a9f4a"/><path d="M6 36 17 5h6L12 36z" fill="#056d31"/></svg>`;
-  const cubeSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" style="width:9.5mm"><path d="M12 2.500 20.500 7v10L12 21.500 3.500 17V7z"/><path d="M3.500 7 12 11.500 20.500 7M12 11.500v10"/></svg>`;
 
   return (
     <Modal
@@ -315,46 +309,38 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
       `}</style>
 
       {/* Header Modal */}
-      <div className="no-print flex items-center justify-between gap-3 p-4 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-[var(--radius-inner)] bg-emerald-600 text-white flex items-center justify-center font-bold ui-shadow-1 shrink-0">
-            <Printer className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id="batch-label-modal-title" className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white font-display">
-                Cetak Label Batch A4 Presisi
-              </h2>
-              <StatusPill tone="emerald" size="xs" mono bordered>
-                190 × 89 mm
-              </StatusPill>
+      <ModalHeader onClose={onClose} closeAriaLabel="Tutup" className="no-print !p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-[var(--radius-inner)] bg-emerald-700 text-white flex items-center justify-center font-semibold ui-shadow-1 shrink-0">
+              <Printer className="w-5 h-5" />
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-300 mt-0.5">
-              Layout 2 tabel 5×3 per label, SVG QR tajam, &amp; titik potong celah 195 × 94 mm.
-            </p>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id="batch-label-modal-title" className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white font-display">
+                  Cetak Label Batch A4 Presisi
+                </h2>
+                <StatusPill tone="emerald" size="xs" mono bordered>
+                  190 × 89 mm
+                </StatusPill>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-300 mt-0.5">
+                Layout 2 tabel 5×3 per label, SVG QR tajam, &amp; titik potong celah 195 × 94 mm.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="emerald"
             onClick={handlePrint}
             disabled={pages.length === 0}
             leftIcon={<Printer className="w-4 h-4" />}
-            className="font-bold no-print"
+            className="no-print shrink-0"
           >
             Cetak Sekarang (Ctrl+P)
           </Button>
-          <IconButton
-            size="md"
-            onClick={onClose}
-            aria-label="Tutup"
-            className="no-print"
-          >
-            <X className="w-5 h-5" />
-          </IconButton>
         </div>
-      </div>
+      </ModalHeader>
 
       {/* Content Body */}
       <ModalBody className="batch-label-content-body !p-0 grid grid-cols-1 lg:grid-cols-12 gap-0">
@@ -363,9 +349,9 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
           {/* Catalog Selector */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">
+              <span className="font-semibold text-slate-700 dark:text-slate-200 text-xs">
                 Pilih Katalog Barang
-              </label>
+              </span>
               <Button variant="link" size="xs" onClick={toggleSelectAll} className="no-print">
                 {selectedIds.size === data.length ? 'Kosongkan' : 'Pilih Semua'}
               </Button>
@@ -378,32 +364,31 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                 {data.map(item => {
                   const isChecked = selectedIds.has(item.id);
                   return (
-                    <div
+                    <Checkbox
                       key={item.id}
-                      onClick={() => {
+                      size="sm"
+                      checked={isChecked}
+                      onChange={() => {
                         const next = new Set(selectedIds);
                         if (isChecked) next.delete(item.id);
                         else next.add(item.id);
                         setSelectedIds(next);
                       }}
-                      className={`flex items-center justify-between p-2.5 rounded-[var(--radius-inner)] border cursor-pointer transition-colors ${
+                      label={
+                        <div className="flex items-center justify-between gap-2 w-full">
+                          <span className="truncate">{item.nama}</span>
+                          <StatusPill tone="slate" size="xs" mono bordered className="!font-normal shrink-0">
+                            {item.p.length} produk
+                          </StatusPill>
+                        </div>
+                      }
+                      labelClassName="flex-1 min-w-0"
+                      wrapperClassName={`w-full p-2.5 rounded-[var(--radius-inner)] border transition-colors ${
                         isChecked
                           ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500/40 text-emerald-800 dark:text-emerald-300 font-semibold'
-                          : 'ui-surface-modal-sub text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[var(--color-surface-hover)]'
+                          : 'ui-surface-modal-sub text-slate-700 dark:text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-slate-100 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)]'
                       }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        {isChecked ? (
-                          <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        ) : (
-                          <Square className="w-4 h-4 text-slate-400 shrink-0" />
-                        )}
-                        <span className="truncate">{item.nama}</span>
-                      </div>
-                      <StatusPill tone="slate" size="xs" mono bordered className="!font-normal">
-                        {item.p.length} produk
-                      </StatusPill>
-                    </div>
+                    />
                   );
                 })}
               </div>
@@ -412,33 +397,31 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
 
           {/* Labels per sheet */}
           <div className="space-y-2">
-            <label className="font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">
+            <span className="block font-semibold text-slate-700 dark:text-slate-200 text-xs">
               Jumlah Label per Lembar A4
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {[1, 2, 3].map(num => (
-                <button
-                  key={num}
-                  type="button"
-                  onClick={() => setPerSheet(num)}
-                  className={`py-2 text-center font-bold rounded-[var(--radius-inner)] border transition-all ${
-                    perSheet === num
-                      ? 'bg-emerald-600 border-emerald-500 text-white ui-shadow-1'
-                      : 'ui-surface-modal-sub text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[var(--color-surface-hover)]'
-                  }`}
-                >
-                  {num} Label
-                </button>
-              ))}
-            </div>
+            </span>
+            <Segmented<'1' | '2' | '3'>
+              fullWidth
+              surface="inset"
+              size="sm"
+              value={String(perSheet) as '1' | '2' | '3'}
+              onChange={(val) => setPerSheet(Number(val))}
+              ariaLabel="Jumlah Label per Lembar A4"
+              items={[
+                { value: '1', label: '1 Label' },
+                { value: '2', label: '2 Label' },
+                { value: '3', label: '3 Label' },
+              ]}
+            />
           </div>
 
           {/* Starting slot */}
           <div className="space-y-1.5">
-            <label className="font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">
+            <label htmlFor="batch-start-slot" className="block font-semibold text-slate-700 dark:text-slate-200 text-xs">
               Mulai Dari Slot A4
             </label>
             <Select
+              id="batch-start-slot"
               value={startSlot}
               onChange={e => setStartSlot(Number(e.target.value))}
               className="font-medium"
@@ -447,7 +430,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
               <option value={2}>Slot 2 (Tengah)</option>
               <option value={3}>Slot 3 (Bawah)</option>
             </Select>
-            <p className="text-[10px] text-slate-500 dark:text-slate-300">
+            <p className="text-xs text-slate-500 dark:text-slate-300">
               Gunakan untuk mencetak ulang di kertas A4 stiker yang sudah terpakai sebagian.
             </p>
           </div>
@@ -458,33 +441,33 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
             checked={showDots}
             onChange={e => setShowDots(e.target.checked)}
             label="Tampilkan Titik Potong Celah"
-            labelClassName="font-medium text-slate-800 dark:text-slate-200"
+            labelClassName="font-medium text-slate-800 dark:text-slate-200 text-xs"
             wrapperClassName="w-full flex-row-reverse justify-between p-3 rounded-[var(--radius-inner)] border ui-surface-modal-sub"
           />
 
           {/* QR Base URL */}
           <div className="space-y-1.5">
-            <label className="font-extrabold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[11px]">
+            <label htmlFor="batch-qr-base-url" className="block font-semibold text-slate-700 dark:text-slate-200 text-xs">
               URL Alamat QR Code
             </label>
             <Input
+              id="batch-qr-base-url"
               type="text"
               value={baseUrl}
               onChange={e => setBaseUrl(e.target.value)}
               mono
-              className="!text-[11px]"
             />
           </div>
 
           {/* Summary */}
           <div className="p-3.5 rounded-[var(--radius-inner)] border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 space-y-1">
-            <div className="font-bold flex items-center justify-between">
+            <div className="font-semibold flex items-center justify-between">
               <span>Total Label Dihasilkan:</span>
               <span className="font-mono text-sm">{labelCards.length} Kartu</span>
             </div>
-            <div className="text-[11px] text-emerald-700 dark:text-emerald-300/90 flex items-center justify-between">
+            <div className="text-xs text-emerald-700 dark:text-emerald-300/90 flex items-center justify-between">
               <span>Total Lembar Kertas A4:</span>
-              <span className="font-mono text-sm font-bold">{pages.length} Lembar</span>
+              <span className="font-mono text-sm font-semibold">{pages.length} Lembar</span>
             </div>
           </div>
         </div>
@@ -555,7 +538,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                             );
                           };
 
-                          const qrSvgContent = generateQrSvg(`${baseUrl}${label.d.id}`);
+                          const qrData = buildQrSvgData(`${baseUrl}${label.d.id}`);
 
                           return (
                             <div
@@ -580,14 +563,28 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                                   </small>
                                 </div>
                                 <div className="ttl flex-1 min-w-0">
-                                  <h2 className="m-0 font-extrabold leading-tight whitespace-nowrap overflow-hidden text-ellipsis" style={{ fontSize: titleFontSize }}>
+                                  <h3 className="m-0 font-extrabold leading-tight whitespace-nowrap overflow-hidden text-ellipsis" style={{ fontSize: titleFontSize }}>
                                     {labelTitle}
-                                  </h2>
+                                  </h3>
                                   <small className="block text-[5.4pt] tracking-widest mt-1 font-semibold text-slate-700">
                                     DATA BARANG • LEBIH TERTIB • LEBIH MUDAH
                                   </small>
                                 </div>
-                                <div className="ico w-[16mm] h-[16mm] bg-emerald-600 rounded-[3.5mm] grid place-items-center shrink-0" dangerouslySetInnerHTML={{ __html: cubeSvg }} />
+                                <div className="ico w-[16mm] h-[16mm] bg-emerald-600 rounded-[3.5mm] grid place-items-center shrink-0">
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="#fff"
+                                    strokeWidth={1.8}
+                                    strokeLinejoin="round"
+                                    strokeLinecap="round"
+                                    style={{ width: '9.5mm' }}
+                                    aria-hidden="true"
+                                  >
+                                    <path d="M12 2.500 20.500 7v10L12 21.500 3.500 17V7z" />
+                                    <path d="M3.500 7 12 11.500 20.500 7M12 11.500v10" />
+                                  </svg>
+                                </div>
                               </div>
 
                               {/* Label Body (2 Tables + QR Code) */}
@@ -598,7 +595,23 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                                 </div>
                                 <div className="qr border-l-[0.5mm] border-slate-900 pl-[3mm] flex flex-col items-center justify-center">
                                   <div className="qb w-[31mm] h-[31mm] p-[2mm] border-[0.6mm] border-emerald-600 rounded-[3mm]">
-                                    <div dangerouslySetInnerHTML={{ __html: qrSvgContent }} className="w-full h-full" />
+                                    {qrData ? (
+                                      <svg
+                                        viewBox={`0 0 ${qrData.count} ${qrData.count}`}
+                                        shapeRendering="crispEdges"
+                                        className="w-full h-full block"
+                                        role="img"
+                                        aria-label={`QR Code ${label.d.nama}`}
+                                      >
+                                        <path d={qrData.pathD} fill="#000" />
+                                      </svg>
+                                    ) : (
+                                      <svg viewBox="0 0 10 10" className="w-full h-full block" aria-hidden="true">
+                                        <text x="5" y="6" textAnchor="middle" fontSize="3">
+                                          QR
+                                        </text>
+                                      </svg>
+                                    )}
                                   </div>
                                   <span className="text-[6pt] font-extrabold text-center mt-2 leading-tight text-slate-900">
                                     SCAN UNTUK<br />LIHAT DETAIL

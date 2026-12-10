@@ -222,7 +222,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 id="user-role-modal-title" className="font-bold text-slate-900 dark:text-white text-base font-display">
+              <h3 id="user-role-modal-title" className="font-semibold text-slate-900 dark:text-white text-base font-display">
                 Manajemen Akun, Peran &amp; Persetujuan
               </h3>
               <StatusPill tone="cyan" mono bordered>
@@ -289,15 +289,15 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         {user && (
           <div className="p-4 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shrink-0">
             <div className="flex items-center gap-3.5">
-              <div className={`w-10 h-10 rounded-[0.75rem] flex items-center justify-center font-extrabold text-sm shrink-0 ui-shadow-1 text-white ${
-                normalizeRole(user.role) === 'developer' ? 'bg-cyan-600' : normalizeRole(user.role) === 'admin' ? 'bg-emerald-600' : 'bg-blue-600'
+              <div className={`w-10 h-10 rounded-[0.75rem] flex items-center justify-center font-semibold text-sm shrink-0 ui-shadow-1 text-white ${
+                normalizeRole(user.role) === 'developer' ? 'bg-cyan-700' : normalizeRole(user.role) === 'admin' ? 'bg-emerald-700' : 'bg-blue-600'
               }`}>
                 {normalizeRole(user.role) === 'developer' ? <Code2 className="w-5 h-5" /> : user.name.charAt(0)}
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-slate-900 dark:text-white text-sm">{user.name}</span>
-                  <StatusPill tone="slate" size="md" mono bordered className="!font-semibold bg-white dark:bg-[#2a3445]">
+                  <span className="font-semibold text-slate-900 dark:text-white text-sm">{user.name}</span>
+                  <StatusPill tone="slate" size="md" mono bordered className="!font-semibold bg-white dark:bg-[var(--color-surface-elevated)]">
                     @{user.username}
                   </StatusPill>
                   <StatusPill
@@ -308,7 +308,6 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                         ? 'emerald'
                         : 'blue'
                     }
-                    uppercase
                     bordered
                   >
                     {getRoleDisplayLabel(user.role)}
@@ -316,7 +315,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                 </div>
                 <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 flex items-center gap-3">
                   <span>Divisi: <strong>{user.department}</strong></span>
-                  <span>Status: <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{user.status}</strong></span>
+                  <span>Status: <strong className="text-emerald-600 dark:text-emerald-400 font-semibold">{user.status}</strong></span>
                 </div>
               </div>
             </div>
@@ -360,7 +359,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                       icon: <Clock className="w-4 h-4 text-amber-500" />,
                       badge:
                         pendingUsers.length > 0 ? (
-                          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white animate-pulse">
+                          <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-amber-700 text-white animate-pulse">
                             {pendingUsers.length}
                           </span>
                         ) : undefined,

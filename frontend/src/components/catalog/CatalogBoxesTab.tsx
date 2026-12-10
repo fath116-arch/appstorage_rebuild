@@ -155,7 +155,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
             <TBody>
               {boxPagination.pagedItems.map((box: any) => (
                 <Tr key={box.id}>
-                  <Td mono nowrap className="font-bold text-slate-900 dark:text-white">
+                  <Td mono nowrap className="font-semibold text-slate-900 dark:text-white">
                     {box.kode}
                   </Td>
                   <Td className="text-slate-600 dark:text-slate-300">
@@ -200,11 +200,11 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           {boxPagination.pagedItems.map((box: any) => (
             <div
               key={box.id}
-              className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50/70 dark:hover:bg-[#28303f]/60"
+              className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50/70 dark:hover:bg-[var(--color-surface-elevated)]/60"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">{box.kode}</span>
+                  <span className="font-mono font-semibold text-sm text-slate-900 dark:text-white">{box.kode}</span>
                   <span className="font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
                     {box.total_item ?? 0} item
                   </span>
@@ -259,7 +259,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                   </span>
                 </div>
 
-                <h4 className="font-bold text-slate-900 dark:text-white text-base mt-2.5 font-mono">
+                <h4 className="font-semibold text-slate-900 dark:text-white text-base mt-2.5 font-mono">
                   {box.kode}
                 </h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">

@@ -64,6 +64,8 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | `ModalSkeleton` | Overlay dan kartu kerangka konsentris (`rounded-3xl`) untuk modal dan sheet yang dimuat lazy (`StockInputModal`, `StockInOutModal`, `MobileInputScanSheet`, dll.) | Shimmer (CSS) | `common/Skeleton.tsx`, `App.tsx` |
 | `SlidingTabsTrack` + `SlidingTab` | Dasar semua tombol pindah tab: satu highlight (`layoutId`) yang bergeser ke tab aktif. Varian `pill` dan `underline`, plus navigasi panah keyboard (`ArrowLeft`/`ArrowRight`/`Home`/`End`) & *roving `tabIndex`* pada `tablist` | Highlight meluncur dengan spring (M) | `common/SlidingTabs.tsx` |
 | `Tabs` & `Segmented` | Komponen tab (`underline`, `role="tablist"`) & segmen (`pill`, `role="group"`) deklaratif bersama untuk modal, filter, dan panel di luar `PageHeroCard` (desktop & mobile). Mendukung slot ikon, jumlah, badge, `disabled`, dan lebar penuh | Highlight meluncur lewat `SlidingTabs` (M); perpindahan konten tetap instan tanpa menambah animasi baru | `common/Tabs.tsx` |
+| `FormField` & `FormControls` | Pembungkus label + pesan galat inline (`aria-invalid` / `role="alert"`) dan kontrol input/select/textarea pill | Transisi fokus single-border & getar invalid `ui-field-shake` (CSS) | `common/FormField.tsx`, `common/FormControls.tsx` |
+| `Modal` (`base` / `nested`) | Dialog konsentris terpadu (`z-50` / `z-[60]`) dengan *Tab focus trap*, kunci gulir body, dan pengembalian fokus ke pemicu | Panel fade + membesar dari 95%, 200 ms (TW `animate-in fade-in zoom-in-95`) | `common/Modal.tsx` |
 | `Checkbox`, `Radio`, & `Switch` | Kontrol pilihan boolean dan opsi eksklusif berbasis `<input>` HTML asli tersembunyi (`peer sr-only`, `Switch` dengan `role="switch"`). Mendukung label, deskripsi, `indeterminate` (pilih semua), ukuran `sm`/`md`, area sentuh minimal 44px di mobile (`min-h-[44px]` atau hit-target perluasan `-inset-3.5 sm:inset-0` untuk baris tabel padat), cincin fokus emerald/rose/blue, serta token warna *Slate Charcoal* | Transisi warna & geser thumb `Switch` (TW `transition-colors` / `transition-transform`, menghormati `prefers-reduced-motion`) | `common/Checkbox.tsx`, `common/Radio.tsx`, `common/Switch.tsx` |
 | `PageHeroCard` | Kartu hero di puncak halaman. Atas: eyebrow, judul, deskripsi, tombol aksi (kanan atas). Bawah: baris tab bergaris bawah yang menempel di tepi kartu, posisinya sama di semua layar | - | `common/CardKit.tsx` |
 | `HeroTabsTrack` + `HeroTab` | Tab halaman (Laporan/Log, sub-tab Katalog, tampilan Checklist, menu Integrasi Tiket). Garis bawah emerald meluncur ke tab aktif | Garis bawah bergeser lewat `SlidingTabs` (M) | `common/CardKit.tsx` |
@@ -72,8 +74,6 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | `TabSlideView` | Pembungkus konten tab yang bergeser sesuai arah pindah tab. Dipakai di Katalog, Laporan & Aktifitas, Checklist Tas, dan Integrasi Tiket | Geser + fade, 0,34 detik (M) | `common/TabSlideView.tsx` |
 | `PageEnter` | Pembungkus konten halaman | Fade + naik 8px, 0,32 detik (M) | `common/PageEnter.tsx` |
 | `CountUp` | Angka berhitung naik/turun | Berhitung 1,1 detik, easeOut; mulai setelah jeda 0,2 detik (0,4 detik saat lingkaran). Saat nilai berubah, bergerak dari nilai yang sedang tampil (M) | `common/CountUp.tsx` |
-| `PageHeroCard` | Hero banner terpadu (eyebrow, judul display `h1`, deskripsi, jalur sub-tab segmen, & aksi) untuk Dashboard, Katalog, Checklist Tas, dan Laporan & Aktifitas | Kartu masuk bertahap bila `animated` (M) | `common/CardKit.tsx` |
-| `BentoKpiTile` | Kartu ringkasan bento seragam (`.glass` + `.ui-inset` + `IconCircle` + `CountUp`, opsional klik-filter) | Kartu masuk bertahap (M) & hitung angka (`CountUp`) | `common/CardKit.tsx` |
 | `CardHeader` | Label kecil di atas judul kartu | - | `common/CardKit.tsx` |
 | `IconCircle` | Ikon dalam lingkaran | - | `common/CardKit.tsx` |
 | `StatusPill` | Badge status berbentuk pill | - | `common/CardKit.tsx` |
@@ -88,8 +88,8 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 
 | Atribut | Dipakai untuk | Animasi |
 |---|---|---|
-| `data-anim-card` | Kartu utama halaman (Dashboard, ringkasan Katalog) | Fade, naik, sedikit membesar, muncul bertahap |
-| `data-anim-item` | Baris tabel, item daftar, dan kartu produk di Katalog | Fade + naik, muncul bertahap |
+| `data-anim-card` | Kartu utama halaman (Home, ringkasan Catalog) | Fade, naik, sedikit membesar, muncul bertahap |
+| `data-anim-item` | Baris tabel, item daftar, dan kartu produk di Catalog | Fade + naik, muncul bertahap |
 | `data-anim-seg` | Segmen terisi pada `SegmentBar` | Memanjang dari kiri, bertahap |
 
 ---
@@ -100,7 +100,7 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
-| **Header (sticky)** | Kartu putih, sudut bawah membulat, menempel di atas | Transisi warna 200 ms (TW) |
+| **Header (sticky)** & **Skip-to-content** | Kartu solid (`z-30`), sudut bawah membulat, menempel di atas; tautan `.sr-only` *Lewati ke konten utama* langsung menuju `#main-content` | Transisi warna 200 ms (TW) |
 | **Tombol logo + dropdown utama** | Daftar datar berurutan tanpa pengelompokan: `Home`, `Catalog`, `Reports & Activity`, `Bag Check`, `Weekly Reports`, `Batch QR Labels`, `Catalog Excel Export`, `Mobile Access & PWA`, `Download Source Code`, `Settings`, lalu pemilih tema dan refresh | Dropdown masuk fade + turun 8px, 200 ms (TW). `ThemeSelector` varian penuh ada di bagian bawah |
 | **Kolom cari global** (768px ke atas) | Cari produk/SN, dengan daftar hasil | Tanpa animasi; daftar hasil muncul langsung (-) |
 | **Tab halaman** (1280px ke atas) | `Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`; berbentuk pill | Satu highlight pill meluncur ke tab yang diklik (M). Warna teks berubah saat hover (TW). Klik juga memicu **lingkaran melebar** dari tab (VT 750 ms) |
@@ -190,11 +190,11 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 
 | Modal | Animasi masuk |
 |---|---|
-| Catat Barang Masuk (`StockInputModal`), Catat Barang Keluar (`StockInOutModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW `animate-in fade-in zoom-in-95`); spinner saat memuat data (TW) |
+| Catat Barang Masuk (`StockInputModal`), Catat Barang Keluar (`StockInOutModal`) | Dimuat lazy (`React.lazy` + `ModalSkeleton`) di Katalog dan App; panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW `animate-in fade-in zoom-in-95`); spinner saat memuat data (TW) |
 | Isi Box (`BoxContentModal`), Kelola Box (`BoxManagerModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); form inline di Kelola Box fade (TW) |
 | Roll Kabel (`CableRollsModal`), Impor Katalog (`CatalogImportModal`), Buat Produk Baru (`CatalogV2Manager`), Pola SN | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner pada aksi (TW) |
 | Konfirmasi Hapus (`ConfirmDeleteModal`, `layer="nested"`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner saat proses (TW) |
-| Pemulihan Data (`DataRestoreModal`), Go-Live (`GoLiveModal`), Detail Transaksi (`TransactionHistory`), Cetak Dokumen, Cetak Laporan, Cetak Label Massal | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW `animate-in fade-in zoom-in-95`); `@media print` menetralkan transform/overflow pembungkus `.print-modal-panel` saat mencetak |
+| Pemulihan Data (`DataRestoreModal`), Go-Live (`GoLiveModal`), Detail Transaksi (`TransactionHistory`), Cetak Dokumen, Cetak Laporan, Cetak Label Massal | Kontrol layar (`.no-print`) memakai `ModalHeader`, `Segmented`, & `Checkbox` bersama dan SVG QR/ikon JSX murni; `@media print` menetralkan transform/overflow `.print-modal-panel` serta mempertahankan presisi A4 `210mm × 296mm` |
 | Pengalih Peran (`UserRoleSwitcher`), Laporan Keamanan, WhatsApp, Edit Pengguna, Ubah/Pindah/Hapus Produk & Kategori (`CatalogV2Manager`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); `ConfirmDeleteModal` bertumpuk memakai `layer="nested"` (`z-[60]`) |
 | Unduh (`DownloadModal`), Mobile Access (`MobileAccessModal`), Kotak Sampah (`TrashModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW) |
 | Modal dan sheet yang dimuat lazy (`StockInputModal`, `StockInOutModal`, `MobileInputScanSheet`, `UserRoleSwitcher`, dll.) | Selama chunk diunduh pertama kali tampil `ModalSkeleton` (`z-[60]`, shimmer CSS) |
@@ -225,7 +225,7 @@ Komponen dan animasi yang sama dengan Desktop tetap berlaku kecuali disebutkan l
 | Ikon di dalam lingkaran | Pop saat tab berganti: naik 6px, membesar dari 60% (spring) (M) |
 | Ikon tab tidak aktif | Menghilang ke atas saat tab menjadi aktif, fade 300 ms (TW) |
 | Nama menu | Hanya tampil pada tab aktif, di bawah notch; fade dan naik tipis 300 ms (TW). Tab tidak aktif hanya ikon, dengan `aria-label` berisi nama menu |
-| Titik amber stok menipis (tab Katalog) | Tanpa animasi (-) |
+| Titik amber stok menipis (tab Catalog) | Tanpa animasi (-) |
 | Tombol tengah Input & Scan (lingkaran emerald) | Mengecil sedikit saat ditekan (TW `active:scale-95`) |
 | Klik tab | Memicu **lingkaran melebar** dari tab yang ditekan (VT 750 ms) |
 | Kurangi gerakan | Lekukan dan lingkaran langsung pindah tanpa spring |
@@ -279,7 +279,7 @@ Animasi masuk sama seperti A.8, dengan catatan:
 - Pindah tab di modal dan panel (konten berganti langsung); geser konten hanya dipasang di tab halaman.
 - Animasi bawaan grafik Recharts (dimatikan agar tidak berebut dengan animasi kartu).
 - Animasi keluar toast, dialog konfirmasi, dan sebagian besar modal.
-- Tabel besar di layar Setting dan Laporan (tanpa stagger agar tidak lambat).
+- Tabel besar di layar Settings dan Reports & Activity (tanpa stagger agar tidak lambat).
 
 ## 3. Panduan menambah animasi pada komponen baru
 

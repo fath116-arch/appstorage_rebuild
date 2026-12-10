@@ -71,12 +71,12 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
 
   const headerTitleContent = (
     <div className="flex items-center gap-3">
-      <div className="w-10 h-10 rounded-[var(--radius-inner)] bg-slate-900 dark:bg-emerald-600 text-white flex items-center justify-center font-bold text-sm ui-shadow-1 shrink-0">
+      <div className="w-10 h-10 rounded-[var(--radius-inner)] bg-slate-900 dark:bg-emerald-700 text-white flex items-center justify-center font-semibold text-sm ui-shadow-1 shrink-0">
         <RotateCcw className="w-5 h-5" />
       </div>
       <div>
         <div className="flex items-center gap-2">
-          <h2 id="data-restore-modal-title" className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white font-display">
+          <h2 id="data-restore-modal-title" className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white font-display">
             Cadangan Data &amp; Pemulihan Server
           </h2>
           <StatusPill tone="emerald" size="xs" mono bordered>
@@ -110,7 +110,7 @@ export const DataRestoreModal: React.FC<DataRestoreModalProps> = ({ isOpen, onCl
                 <Download className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="font-bold text-sm text-slate-900 dark:text-white">Unduh Cadangan Inventaris (JSON)</h4>
+                <h4 className="font-semibold text-sm text-slate-900 dark:text-white">Unduh Cadangan Inventaris (JSON)</h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Mengekspor data barang master, kategori, dan transaksi aktif secara terisolasi tanpa data sensitif akun.
                 </p>

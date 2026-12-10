@@ -34,7 +34,6 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
         label="Barang Masuk"
         value={totalInflow}
         prefix="+"
-        valueClass="text-emerald-600 dark:text-emerald-400"
         iconTone="emerald"
         icon={<ArrowDownLeft className="w-4 h-4" />}
         extra={totalInMeters > 0 ? <>+{totalInMeters.toLocaleString('id-ID')} m kabel</> : undefined}
@@ -62,7 +61,6 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
       <BentoKpiTile
         label="Item Perlu Restock"
         value={criticalItemsCount}
-        valueClass="text-amber-600 dark:text-amber-400"
         iconTone="amber"
         icon={<AlertTriangle className="w-4 h-4" />}
         badge={criticalItemsCount > 0 ? <StatusPill tone="amber">Perlu tindakan</StatusPill> : undefined}

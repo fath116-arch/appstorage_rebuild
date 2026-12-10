@@ -59,12 +59,12 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
         {(label || description) && (
           <span className="min-w-0 flex-1">
             {label && (
-              <span className="block text-xs font-bold text-slate-900 dark:text-slate-100">
+              <span className="block text-xs font-semibold text-slate-900 dark:text-slate-100">
                 {label}
               </span>
             )}
             {description && (
-              <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {description}
               </span>
             )}
@@ -103,7 +103,7 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
 
         {statusText !== undefined && (
           <span
-            className={`font-mono text-[11px] font-bold ${
+            className={`font-mono text-xs font-semibold ${
               statusTextClassName || 'text-slate-700 dark:text-slate-300'
             }`}
           >

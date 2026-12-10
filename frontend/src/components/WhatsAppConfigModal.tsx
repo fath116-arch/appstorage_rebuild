@@ -258,7 +258,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
             <BellRing className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h2 id="wa-config-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 id="wa-config-modal-title" className="text-base font-semibold text-slate-900 dark:text-white">
               Pengaturan WhatsApp Alert{canManageCredentials ? ' & Gateway Ganda' : ''}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -283,7 +283,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
           variant="info"
           role="none"
           icon={<Lock className="w-3.5 h-3.5" />}
-          className="rounded-none border-x-0 border-t-0 px-5 py-2 text-[11px] shrink-0"
+          className="rounded-none border-x-0 border-t-0 px-5 py-2 text-xs shrink-0"
         >
           Anda dapat mengatur 4 slot penerima WhatsApp, jam aktif, ambang stok, &amp; daftar pantauan. Pengaturan Gateway &amp; Token API WA dikelola khusus oleh peran <strong>Developer</strong>.
         </AlertBanner>

@@ -131,20 +131,20 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
   const renderStatusText = (status: string) => {
     if (status === 'habis') {
       return (
-        <span className="text-[11px] font-medium text-rose-600 dark:text-rose-400 inline-flex items-center gap-1 whitespace-nowrap">
+        <span className="text-xs font-medium text-rose-600 dark:text-rose-400 inline-flex items-center gap-1 whitespace-nowrap">
           <XCircle className="w-3.5 h-3.5" /> Habis
         </span>
       );
     }
     if (status === 'menipis') {
       return (
-        <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400 inline-flex items-center gap-1 whitespace-nowrap">
+        <span className="text-xs font-medium text-amber-600 dark:text-amber-400 inline-flex items-center gap-1 whitespace-nowrap">
           <AlertTriangle className="w-3.5 h-3.5" /> Menipis
         </span>
       );
     }
     return (
-      <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 whitespace-nowrap">
+      <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 whitespace-nowrap">
         <CheckCircle2 className="w-3.5 h-3.5" /> Aman
       </span>
     );
@@ -164,7 +164,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
     }
     const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
     return (
-      <span className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
+      <span className="font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
         {avail} {prod.tipe_stok || 'unit'}
       </span>
     );
@@ -249,7 +249,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       interactive
                       onClick={() => setSelectedCategoryId(cat.id)}
                     >
-                      <Td className="font-bold text-slate-900 dark:text-white">
+                      <Td className="font-semibold text-slate-900 dark:text-white">
                         {cat.nama}
                       </Td>
                       <Td mono className="text-slate-500 dark:text-slate-400">
@@ -305,11 +305,11 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                       setSelectedCategoryId(cat.id);
                     }
                   }}
-                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/80 dark:hover:bg-[#28303f]/60 cursor-pointer transition-colors"
+                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/80 dark:hover:bg-[var(--color-surface-elevated)]/60 cursor-pointer transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white">{cat.nama}</span>
+                      <span className="font-semibold text-sm text-slate-900 dark:text-white">{cat.nama}</span>
                       {renderStatusText(cat.status)}
                     </div>
                     <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap font-mono tabular-nums mt-0.5">
@@ -366,14 +366,14 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                 >
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-[1rem] bg-slate-100 dark:bg-[#2d3748] text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 group-hover:bg-slate-200 dark:group-hover:bg-[#3a465c] transition-colors">
+                      <div className="w-9 h-9 rounded-[1rem] bg-slate-100 dark:bg-[var(--color-surface-dropdown)] text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 group-hover:bg-slate-200 dark:group-hover:bg-[var(--color-surface-modal-elevated)] transition-colors">
                         <Folder className="w-4 h-4 text-emerald-500" />
                       </div>
                       <div className="min-w-0">
-                        <h4 className="font-bold text-sm text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
+                        <h4 className="font-semibold text-sm text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
                           {cat.nama}
                         </h4>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                        <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                           Prefix: {cat.prefix_id_bawaan || '-'}
                         </span>
                       </div>
@@ -438,7 +438,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                 <span aria-hidden="true">/</span>
                 <span className="text-slate-900 dark:text-white font-semibold">{activeCategory?.nama}</span>
               </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <Folder className="w-4 h-4 text-emerald-500" />
                 <span>{activeCategory?.nama}</span>
                 <span className="text-xs font-normal text-slate-500 dark:text-slate-400 font-mono tabular-nums">
@@ -450,7 +450,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
             <div className="flex items-center gap-3 flex-wrap">
               <div className="text-right">
                 <span className="text-xs text-slate-500 dark:text-slate-400 block">Total Stok Tersedia:</span>
-                <span className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+                <span className="text-base font-semibold font-mono tabular-nums text-slate-900 dark:text-white">
                   {activeCategory?.totalStock} unit/roll
                 </span>
               </div>
@@ -517,13 +517,13 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                     return (
                       <Tr key={prod.id} className="align-top">
                         <Td>
-                          <div className="font-bold text-slate-900 dark:text-white">{prod.nama}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <div className="font-semibold text-slate-900 dark:text-white">{prod.nama}</div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
                             {prod.kategori_barang || 'Barang Habis Pakai'}
                             {prod.prefix_id ? ` · Prefix ${prod.prefix_id}` : ''}
                           </div>
                         </Td>
-                        <Td mono className="text-[11px] text-slate-600 dark:text-slate-300">
+                        <Td mono className="text-xs text-slate-600 dark:text-slate-300">
                           <div>
                             Total {prod.stok_total ?? avail} · Normal {prod.stok_baru_normal ?? avail} · Rusak {prod.stok_rusak ?? 0}
                           </div>
@@ -579,11 +579,11 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                   <div key={prod.id} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-sm text-slate-900 dark:text-white">{prod.nama}</span>
+                        <span className="font-semibold text-sm text-slate-900 dark:text-white">{prod.nama}</span>
                         <span className="text-slate-500 dark:text-slate-400">· {prod.kategori_barang || 'Barang Habis Pakai'}</span>
                         <span>· {renderStockSummary(prod)}</span>
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                         Total: {prod.stok_total ?? avail} · Baru/Normal: {prod.stok_baru_normal ?? avail} · Rusak: {prod.stok_rusak ?? 0}
                       </div>
                     </div>
@@ -640,14 +640,14 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate">{prod.nama}</h4>
+                          <h4 className="text-sm font-semibold text-slate-900 dark:text-white truncate">{prod.nama}</h4>
                           {isOut ? (
-                            <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">· Habis</span>
+                            <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">· Habis</span>
                           ) : isLow ? (
-                            <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">· Menipis</span>
+                            <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">· Menipis</span>
                           ) : null}
                         </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                           {prod.kategori_barang || 'Barang Habis Pakai'} · {prod.sumber_id}
                           {prod.prefix_id ? ` · ${prod.prefix_id}` : ''}
                         </div>
@@ -664,8 +664,8 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                         onClick={() => onOpenProductDetail(prod, 'all')}
                         className="p-2 rounded-[1rem] ui-inset ui-card-interactive hover:border-slate-400 dark:hover:border-slate-500 text-left"
                       >
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Total</div>
-                        <div className="font-mono tabular-nums font-bold text-slate-900 dark:text-white">
+                        <div className="text-xs text-slate-500 dark:text-slate-400">Total</div>
+                        <div className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
                           {prod.stok_total ?? avail}
                         </div>
                       </button>
@@ -674,8 +674,8 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                         onClick={() => onOpenProductDetail(prod, 'normal')}
                         className="p-2 rounded-[1rem] ui-inset ui-card-interactive hover:border-emerald-500 text-left"
                       >
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Baru / Normal</div>
-                        <div className="font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
+                        <div className="text-xs text-slate-500 dark:text-slate-400">Baru / Normal</div>
+                        <div className="font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
                           {prod.stok_baru_normal ?? avail}
                         </div>
                       </button>
@@ -684,15 +684,15 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                         onClick={() => onOpenProductDetail(prod, 'rusak')}
                         className="p-2 rounded-[1rem] ui-inset ui-card-interactive hover:border-rose-500 text-left"
                       >
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400">Rusak</div>
-                        <div className="font-mono tabular-nums font-bold text-rose-700 dark:text-rose-400">
+                        <div className="text-xs text-slate-500 dark:text-slate-400">Rusak</div>
+                        <div className="font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-400">
                           {prod.stok_rusak ?? 0}
                         </div>
                       </button>
                     </div>
 
                     <div className="pt-2 border-t border-slate-100 dark:border-slate-600/50 flex items-center justify-between gap-2 text-xs">
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
                         {prod.sebaran_box && prod.sebaran_box.length > 0
                           ? `Box: ${prod.sebaran_box.map((b) => `${b.box_kode} (${b.jumlah})`).join(', ')}`
                           : 'Belum ditempatkan di box'}
@@ -716,7 +716,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                             onClick={() => onOpenStockOut(prod)}
                             disabled={isOut}
                             leftIcon={<Ticket className="w-3 h-3" />}
-                            className="!font-bold"
+                            className="!font-semibold"
                           >
                             Pakai
                           </Button>

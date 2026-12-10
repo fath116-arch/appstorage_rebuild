@@ -84,7 +84,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 id="trash-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
+              <h2 id="trash-modal-title" className="text-base font-semibold text-slate-900 dark:text-white">
                 Kotak Sampah &amp; Retensi 14 Hari
               </h2>
               <StatusPill tone="slate" size="md" mono>
@@ -140,24 +140,24 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
             {filtered.map(({ entry, label }) => (
               <div
                 key={entry.id}
-                className="p-3.5 bg-white dark:bg-[#2a3445] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                className="p-3.5 bg-white dark:bg-[var(--color-surface-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <StatusPill tone="slate" size="xs" mono uppercase>
+                    <StatusPill tone="slate" size="xs" mono>
                       {entry.jenis_objek}
                     </StatusPill>
-                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                       #{entry.objek_id}
                     </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
                       oleh <strong className="text-slate-700 dark:text-slate-200">{entry.nama_penghapus || entry.dihapus_oleh}</strong>
                     </span>
                   </div>
                   <h4 className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
                     {label}
                   </h4>
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono">
                     <span>Dihapus: {formatWibDateTime(entry.dihapus_pada)}</span>
                     <span>·</span>
                     <span>Purge: {formatWibDateTime(entry.purge_setelah)}</span>
@@ -169,7 +169,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
                     <Clock className="w-3 h-3" />
                     {typeof entry.sisa_hari === 'number' ? `${entry.sisa_hari} hari tersisa` : entry.status}
                   </StatusPill>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                     Log: {entry.aktivitas_id}
                   </span>
                 </div>
@@ -180,7 +180,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
       </ModalBody>
 
       <ModalFooter className="justify-between text-xs">
-        <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+        <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
           Pemulihan arsip snapshot permanen dijalankan oleh administrator via skrip retensi server.
         </span>

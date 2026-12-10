@@ -99,10 +99,10 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="go-live-modal-title" className="text-base font-bold">
+              <h2 id="go-live-modal-title" className="text-base font-semibold">
                 Panduan Peluncuran, Akses Jarak Jauh & Keamanan v{APP_VERSION}
               </h2>
-              <span className="font-mono text-[10px] font-bold bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 px-2 py-0.5 rounded-full">
+              <span className="font-mono text-xs font-semibold bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 px-2 py-0.5 rounded-full">
                 v{APP_VERSION}
               </span>
             </div>
@@ -137,13 +137,13 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
             {
               value: 'cloudflare',
               label: 'Cloudflare Tunnel',
-              activeClassName: 'text-teal-800 dark:text-teal-300 font-bold',
+              activeClassName: 'text-teal-800 dark:text-teal-300 font-semibold',
             },
             { value: 'deployment', label: 'Setup & .env' },
             {
               value: 'changelog',
               label: 'Changelog',
-              activeClassName: 'text-emerald-800 dark:text-emerald-300 font-bold',
+              activeClassName: 'text-emerald-800 dark:text-emerald-300 font-semibold',
             },
             { value: 'architecture', label: 'System Readiness' },
           ]}
@@ -151,7 +151,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
 
         <div className="flex items-center gap-2 text-xs font-mono">
           <span className="text-slate-500 dark:text-slate-400">Kesiapan:</span>
-          <span className={`font-bold ${readinessPercent === 100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-blue-700 dark:text-blue-400'}`}>
+          <span className={`font-semibold ${readinessPercent === 100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-blue-700 dark:text-blue-400'}`}>
             {readinessPercent}%
           </span>
         </div>
@@ -162,7 +162,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
         {/* SECTION 1: CHECKLIST SKENARIO PENGUJIAN */}
         {activeTabSection === 'checklist' && (
           <div className="space-y-3">
-            <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
+            <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
               Centang setiap skenario setelah tim IT Anda menguji alurnya di smartphone maupun PC.
             </div>
 
@@ -182,7 +182,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
                       1. Uji UI Smartphone & Navigasi Menu Dropdown Compact
                     </h3>
                     <Button
@@ -195,7 +195,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                       Uji Katalog HP
                     </Button>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
+                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
                     Pastikan navigasi dropdown di header seluler & menu drawer slide-over berjalan responsif pada layar smartphone (320px–480px).
                   </p>
                 </div>
@@ -217,7 +217,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
                       2. Uji Ekspor Data Katalog & Laporan ke Format Excel (.xlsx)
                     </h3>
                     <Button
@@ -229,7 +229,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                       Uji Ekspor Excel
                     </Button>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
+                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
                     Unduh file Excel <code>.xlsx</code> untuk katalog dan laporan mingguan. Verifikasi header berwarna, autowidth, dan formula total nilai aset.
                   </p>
                 </div>
@@ -251,14 +251,14 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
                       3. Uji Keamanan Akun & Hashing Kata Sandi SHA-256 (Web Crypto)
                     </h3>
                     <StatusPill tone="emerald" size="md" mono bordered className="!font-semibold">
                       SHA-256 Active
                     </StatusPill>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
+                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
                     Verifikasi autentikasi berbasis Web Crypto API + Salt untuk peran akun Teknisi, Admin, dan Developer.
                   </p>
                 </div>
@@ -280,7 +280,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
                       4. Uji Pengambilan Data Barang Lapangan via Barcode HP
                     </h3>
                     <Button
@@ -293,7 +293,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                       Uji Ambil Barang
                     </Button>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
+                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
                     Uji pemakaian barang langsung dari smartphone dengan scanning barcode 899.. untuk tiket insiden lapangan.
                   </p>
                 </div>
@@ -315,7 +315,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
                       5. Uji Sambung Cloudflare Tunnel Remote (`cloudflared`)
                     </h3>
                     <Button
@@ -328,7 +328,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                       Panduan Tunnel
                     </Button>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
+                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
                     Verifikasi rute tunnel HTTPS aman dari Cloudflare menuju <code>http://localhost:3000</code> agar aplikasi dapat diakses teknisi di luar kantor.
                   </p>
                 </div>
@@ -350,7 +350,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
                       6. Uji Integrasi Tiket Jira / Webhook Auto-Deduct
                     </h3>
                     <Button
@@ -363,7 +363,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                       Uji Webhook
                     </Button>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
+                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
                     Verifikasi pengurangan stok otomatis saat tiket diselesaikan melalui API Key yang terenkripsi.
                   </p>
                 </div>
@@ -375,34 +375,34 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
           {activeTabSection === 'cloudflare' && (
             <div className="space-y-4">
               <div className="p-3.5 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/80 rounded-[0.75rem] space-y-2 text-teal-900 dark:text-teal-200">
-                <div className="font-bold text-xs flex items-center gap-2 text-teal-800 dark:text-teal-300">
+                <div className="font-semibold text-xs flex items-center gap-2 text-teal-800 dark:text-teal-300">
                   <Globe className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                   <span>Panduan Menyambungkan ke Cloudflare Tunnel (Akses Dimana Saja)</span>
                 </div>
-                <p className="text-[11px] leading-relaxed opacity-90">
+                <p className="text-xs leading-relaxed opacity-90">
                   Karena Anda sudah membuat tunnel di Cloudflare, gunakan perintah <code>cloudflared</code> di bawah ini untuk menghubungkan aplikasi lokal ke domain/URL HTTPS publik Cloudflare Anda.
                 </p>
               </div>
 
               <div className="p-3.5 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white rounded-[var(--radius-inner)] space-y-3 border border-slate-800 dark:border-[var(--color-border-subtle)]">
                 <div className="flex items-center justify-between border-b border-slate-800 dark:border-[var(--color-border-subtle)] pb-2">
-                  <span className="font-bold text-xs text-teal-400 font-mono flex items-center gap-2">
+                  <span className="font-semibold text-xs text-teal-400 font-mono flex items-center gap-2">
                     <Terminal className="w-4 h-4" />
                     Perintah Terminal Cloudflare Tunnel Run
                   </span>
-                  <span className="text-[10px] text-slate-300 font-mono">cloudflared CLI</span>
+                  <span className="text-xs text-slate-300 font-mono">cloudflared CLI</span>
                 </div>
 
-                <div className="space-y-2 text-[11px]">
+                <div className="space-y-2 text-xs">
                   <div>
-                    <span className="text-slate-300 text-[10px] block mb-1">Cara Quick Tunnel (Seketika Tanpa Login Cloudflare):</span>
+                    <span className="text-slate-300 text-xs block mb-1">Cara Quick Tunnel (Seketika Tanpa Login Cloudflare):</span>
                     <pre className="p-3 bg-slate-950 dark:bg-[var(--color-bg-page)] rounded-[0.25rem] text-emerald-400 font-mono overflow-x-auto border border-slate-800 dark:border-[var(--color-border-subtle)]">
 cloudflared tunnel --url http://localhost:3000
                     </pre>
                   </div>
 
                   <div>
-                    <span className="text-slate-300 text-[10px] block mb-1">Cara dengan Named Tunnel / Domain Cloudflare yang Sudah Dibuat:</span>
+                    <span className="text-slate-300 text-xs block mb-1">Cara dengan Named Tunnel / Domain Cloudflare yang Sudah Dibuat:</span>
                     <pre className="p-3 bg-slate-950 dark:bg-[var(--color-bg-page)] rounded-[0.25rem] text-emerald-400 font-mono overflow-x-auto border border-slate-800 dark:border-[var(--color-border-subtle)]">
 # 1. Jalankan tunnel yang sudah ada (ganti NAMA_TUNNEL dengan nama tunnel Anda)
 cloudflared tunnel run NAMA_TUNNEL
@@ -415,11 +415,11 @@ cloudflared tunnel run --config /path/to/config.yml
               </div>
 
               <div className="p-3.5 ui-surface-modal-sub border rounded-[var(--radius-inner)] space-y-2 text-slate-700 dark:text-slate-300">
-                <h4 className="font-bold text-xs text-slate-900 dark:text-white flex items-center gap-2">
+                <h4 className="font-semibold text-xs text-slate-900 dark:text-white flex items-center gap-2">
                   <Smartphone className="w-4 h-4 text-slate-700 dark:text-slate-300" />
                   <span>Petunjuk Akses di Smartphone Teknisi Lapangan</span>
                 </h4>
-                <ol className="list-decimal list-inside space-y-1.5 text-[11px] leading-relaxed">
+                <ol className="list-decimal list-inside space-y-1.5 text-xs leading-relaxed">
                   <li>Jalankan aplikasi di komputer lokal: <code>npm run dev</code> (port 3000).</li>
                   <li>Jalankan Cloudflare Tunnel: <code>cloudflared tunnel run NAMA_TUNNEL</code> atau <code>cloudflared tunnel --url http://localhost:3000</code>.</li>
                   <li>Salin URL HTTPS publik yang dihasilkan (contoh <code>https://inventori-it.domain-anda.com</code>) atau bagikan QR Code ke smartphone teknisi.</li>
@@ -439,7 +439,7 @@ cloudflared tunnel run --config /path/to/config.yml
                 title={`Apakah Cara Setup Berubah di v${APP_VERSION}?`}
                 className="p-3.5"
               >
-                <p className="text-[11px] leading-relaxed opacity-90">
+                <p className="text-xs leading-relaxed opacity-90">
                   <strong>Perintah dasar tetap sama:</strong> <code>npm install</code>, <code>npm run dev</code>, dan <code>npm run build</code>.
                   Versi ini sudah mendukung <strong>ekspor Excel (.xlsx)</strong>, <strong>hashing kata sandi PBKDF2 SHA-256</strong>, serta <strong>navigasi mobile ringkas</strong>.
                 </p>
@@ -453,25 +453,25 @@ cloudflared tunnel run --config /path/to/config.yml
                 title="Panduan Menggunakan File .env & Menjalankan Salinan (Multi-Instance)"
                 className="p-3.5"
               >
-                <div className="space-y-1.5 font-mono text-[11px] mt-1">
+                <div className="space-y-1.5 font-mono text-xs mt-1">
                   <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-[var(--color-warning-border)] text-slate-800 dark:text-slate-200">
-                    <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px] block font-semibold mb-0.5">1. Cara menyalin file environment:</span>
-                    <code>copy .env.example .env</code> <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px]">(Windows CMD)</span><br />
-                    <code>cp .env.example .env</code> <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px]">(macOS / Linux / Git Bash)</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-sans text-xs block font-semibold mb-0.5">1. Cara menyalin file environment:</span>
+                    <code>copy .env.example .env</code> <span className="text-slate-500 dark:text-slate-400 font-sans text-xs">(Windows CMD)</span><br />
+                    <code>cp .env.example .env</code> <span className="text-slate-500 dark:text-slate-400 font-sans text-xs">(macOS / Linux / Git Bash)</span>
                   </div>
                   <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-[var(--color-warning-border)] text-slate-800 dark:text-slate-200">
-                    <span className="text-slate-500 dark:text-slate-400 font-sans text-[10px] block font-semibold mb-0.5">2. Menjalankan salinan port berbeda (contoh 3001):</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-sans text-xs block font-semibold mb-0.5">2. Menjalankan salinan port berbeda (contoh 3001):</span>
                     <code>npm run dev -- --port=3001</code>
                   </div>
                 </div>
               </AlertBanner>
 
               <div className="p-3.5 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white rounded-[var(--radius-inner)] space-y-2 border border-slate-800 dark:border-[var(--color-border-subtle)]">
-                <div className="flex items-center gap-2 font-bold text-xs text-emerald-400">
+                <div className="flex items-center gap-2 font-semibold text-xs text-emerald-400">
                   <Terminal className="w-4 h-4" />
                   <span>Langkah Lengkap Eksekusi Lokal & Jaringan HP</span>
                 </div>
-                <pre className="p-3 bg-slate-950 dark:bg-[var(--color-bg-page)] rounded-[0.25rem] text-emerald-400 font-mono text-[11px] overflow-x-auto leading-relaxed border border-slate-800 dark:border-[var(--color-border-subtle)]">
+                <pre className="p-3 bg-slate-950 dark:bg-[var(--color-bg-page)] rounded-[0.25rem] text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed border border-slate-800 dark:border-[var(--color-border-subtle)]">
 # 1. Install seluruh dependensi (.npmrc legacy-peer-deps aktif)
 npm install
 
@@ -494,54 +494,54 @@ npm run build
               <div className="p-3.5 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/50 rounded-[var(--radius-inner)] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <StatusPill tone="emerald" size="md" mono className="!bg-emerald-600 !text-white">
+                    <StatusPill tone="emerald" size="md" mono className="!bg-emerald-700 !text-white">
                       v0.2.9
                     </StatusPill>
-                    <span className="font-bold text-emerald-950 dark:text-emerald-200 text-xs">Penyempurnaan Tema Gelap (Dark Mode), Perbaikan Divider & Pop-up Profil</span>
+                    <span className="font-semibold text-emerald-950 dark:text-emerald-200 text-xs">Penyempurnaan Tema Gelap (Dark Mode), Perbaikan Divider & Pop-up Profil</span>
                   </div>
                   <StatusPill tone="emerald" size="sm" mono className="!font-normal">Rilis v0.2.9</StatusPill>
                 </div>
-                <p className="text-[11px] text-emerald-900 dark:text-emerald-200 leading-relaxed">
+                <p className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">
                   Fitur baru dan penyempurnaan visual yang diselesaikan dalam rilis versi 0.2.9:
                 </p>
 
                 <div className="space-y-2 pt-1">
                   <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-700/50">
-                    <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
+                    <span className="font-semibold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                       <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       1. Dark Mode Harmony untuk Master Dropdown & Sub-Dropdown
                     </span>
-                    <p className="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5">
+                    <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">
                       Menghilangkan garis putih terang yang mencolok pada pembatas antar kelompok dan sub-menu dengan menambahkan styling <code>dark:divide-slate-700</code> dan border yang selaras.
                     </p>
                   </div>
 
                   <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-700/50">
-                    <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
+                    <span className="font-semibold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                       <UserCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                       2. Dark Mode Pop-up Profil Pengguna & Header Badge
                     </span>
-                    <p className="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5">
+                    <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">
                       Memperbarui pop-up profil pengguna di header (`userDropdownOpen`), tombol avatar badge, serta seluruh kartu info akun agar otomatis menyesuaikan tema gelap secara mulus tanpa bentrok visual putih.
                     </p>
                   </div>
 
                   <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-700/50">
-                    <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
+                    <span className="font-semibold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                       <Smartphone className="w-4 h-4 text-teal-600 dark:text-teal-400" />
                       3. Responsive Smartphone UI & Menu Dropdown Compact Header
                     </span>
-                    <p className="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5">
+                    <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">
                       Navigasi khusus smartphone dengan selector dropdown di header dan touch drawer slide-over untuk pengoperasian dengan satu jempol di lokasi perbaikan.
                     </p>
                   </div>
 
                   <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-700/50">
-                    <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
+                    <span className="font-semibold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                       <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                       4. Ekspor Data ke Format Excel (.xlsx) & Enkripsi SHA-256
                     </span>
-                    <p className="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5">
+                    <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">
                       Kemampuan mengunduh katalog inventori ke Excel (.xlsx) serta enkripsi kata sandi akun berbasis Web Crypto API SHA-256.
                     </p>
                   </div>
@@ -554,7 +554,7 @@ npm run build
                   <StatusPill tone="slate" size="md" mono className="!font-semibold">
                     v0.1.2
                   </StatusPill>
-                  <span className="font-bold text-slate-800 dark:text-slate-200 text-xs">Fix npm ERESOLVE, react-is & multi-instance .env</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200 text-xs">Fix npm ERESOLVE, react-is & multi-instance .env</span>
                 </div>
               </div>
             </div>
@@ -574,28 +574,28 @@ npm run build
                 <TBody>
                   <Tr hoverable={false}>
                     <Td className="font-semibold text-slate-900 dark:text-white">UI Smartphone &amp; Dropdown</Td>
-                    <Td className="text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</Td>
-                    <Td className="text-slate-500 dark:text-slate-400 text-[11px]">Compact dropdown &amp; touch drawer active</Td>
+                    <Td className="text-emerald-700 dark:text-emerald-400 font-semibold">READY (PASS)</Td>
+                    <Td className="text-slate-500 dark:text-slate-400 text-xs">Compact dropdown &amp; touch drawer active</Td>
                   </Tr>
                   <Tr hoverable={false}>
                     <Td className="font-semibold text-slate-900 dark:text-white">Ekspor Format Excel (.xlsx)</Td>
-                    <Td className="text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</Td>
-                    <Td className="text-slate-500 dark:text-slate-400 text-[11px]">Styled spreadsheet exporter active</Td>
+                    <Td className="text-emerald-700 dark:text-emerald-400 font-semibold">READY (PASS)</Td>
+                    <Td className="text-slate-500 dark:text-slate-400 text-xs">Styled spreadsheet exporter active</Td>
                   </Tr>
                   <Tr hoverable={false}>
                     <Td className="font-semibold text-slate-900 dark:text-white">Enkripsi SHA-256 Web Crypto</Td>
-                    <Td className="text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</Td>
-                    <Td className="text-slate-500 dark:text-slate-400 text-[11px]">Salted password hashing enabled</Td>
+                    <Td className="text-emerald-700 dark:text-emerald-400 font-semibold">READY (PASS)</Td>
+                    <Td className="text-slate-500 dark:text-slate-400 text-xs">Salted password hashing enabled</Td>
                   </Tr>
                   <Tr hoverable={false}>
                     <Td className="font-semibold text-slate-900 dark:text-white">Cloudflare Tunnel Integration</Td>
-                    <Td className="text-teal-700 dark:text-teal-400 font-bold">READY (PASS)</Td>
-                    <Td className="text-slate-500 dark:text-slate-400 text-[11px]">cloudflared CLI setup guide verified</Td>
+                    <Td className="text-teal-700 dark:text-teal-400 font-semibold">READY (PASS)</Td>
+                    <Td className="text-slate-500 dark:text-slate-400 text-xs">cloudflared CLI setup guide verified</Td>
                   </Tr>
                   <Tr hoverable={false}>
                     <Td className="font-semibold text-slate-900 dark:text-white">Auto-Deduct Webhook API</Td>
-                    <Td className="text-emerald-700 dark:text-emerald-400 font-bold">READY (PASS)</Td>
-                    <Td className="text-slate-500 dark:text-slate-400 text-[11px]">Jira/Zendesk webhook simulator active</Td>
+                    <Td className="text-emerald-700 dark:text-emerald-400 font-semibold">READY (PASS)</Td>
+                    <Td className="text-slate-500 dark:text-slate-400 text-xs">Jira/Zendesk webhook simulator active</Td>
                   </Tr>
                 </TBody>
               </Table>

@@ -6,6 +6,13 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ---
 
+## 🛠️ [v1.4.1-ui-conformance] - Kesesuaian Sistem UI, Kontras WCAG 2.2 AA, Aksesibilitas, & Modal Cetak A4 - 2026-12-09
+- **Kesesuaian Aturan Desain & UI (`TEMA_DAN_DESAIN.md` & `UI_ANIMASI.md`)**:
+  - **Tahap 1**: Memenuhi kontras WCAG 2.2 AA pada tombol/badge/avatar berisi (`emerald-700`/`800`, `amber-700`/`800`, `cyan-700`/`800`, `rose-700`), menstandarkan skala `z-index` (header `z-30`, dropdown `z-[64]`/`z-[65]`, toast `z-[70]`, tooltip Recharts `z-[20]`), ukuran input mobile 16 px (`min-h-[44px]`), dan fokus border tunggal.
+  - **Tahap 2**: Menghapus seluruh hex gelap hardcoded di komponen ke token `--color-*` / `--chart-slot-*`, menaikkan teks non-cetak ke ≥ 12 px dan bobot ≤ 600, menambahkan `FormField`, *focus trap* + kunci gulir `Modal`, gulir keyboard `Table`, `aria-live="polite"` toast, tautan lompat `#main-content`, serta pengelompokan donat kategori maksimal 6 irisan + `"Lainnya"` dengan ringkasan `.sr-only`.
+  - **Tahap 3**: Menyamakan padding `px-4 sm:px-6 lg:px-8` header/main/footer, menyelaraskan daftar menu `Navbar`, menghapus em-dash (`—`) pada teks UI, dan memuat `StockInputModal` secara lazy di `CatalogV2Manager`.
+  - **Tahap 4**: Menggunakan `ModalHeader`, `Segmented`, dan `Checkbox` di kontrol `.no-print` pada `PrintDocumentModal`, `PrintReportModal`, dan `BatchLabelPrintModal`, menyesuaikan hierarki heading kop surat (`h2`/`h3`), dan mengganti string `dangerouslySetInnerHTML` QR & ikon kubus menjadi JSX `<svg>` murni tanpa mengubah ukuran fisik A4 (`210mm × 296mm` / `190 × 89 mm`).
+
 ## 🛠️ [v1.4.1-ui-stage8b] - Komponen `Checkbox`, `Radio`, & `Switch` Bersama (Tahap 8B) - 2026-12-09
 - **Komponen Baru `Checkbox`, `Radio`, & `Switch` (`frontend/src/components/common/Checkbox.tsx`, `Radio.tsx`, `Switch.tsx`)**:
   - Membungkus elemen `<input>` HTML asli (`peer sr-only`) dengan dukungan `label`, `description`, `indeterminate`, `size` (`sm`/`md`), nada `emerald`/`blue`/`rose`, target sentuh mobile ≥ 44px tanpa mengubah tinggi baris tabel padat, serta token desain terang & *Slate Charcoal* tanpa border putih atau hex hardcoded.

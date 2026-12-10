@@ -84,6 +84,12 @@ export const Modal: React.FC<ModalProps> = ({
     const previousFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
+    const hadOpenModal = openModalStack.length > 0;
+    const previousBodyOverflow = !hadOpenModal ? document.body.style.overflow : '';
+    if (!hadOpenModal) {
+      document.body.style.overflow = 'hidden';
+    }
+
     openModalStack.push(modalId);
 
     const panelEl = panelRef.current;
@@ -95,11 +101,50 @@ export const Modal: React.FC<ModalProps> = ({
       }
     }
 
+    const getFocusable = (): HTMLElement[] => {
+      if (!panelEl) return [];
+      const selector = [
+        'a[href]',
+        'button:not([disabled])',
+        'input:not([disabled]):not([type="hidden"])',
+        'select:not([disabled])',
+        'textarea:not([disabled])',
+        '[tabindex]:not([tabindex="-1"])',
+      ].join(',');
+      return Array.from(panelEl.querySelectorAll<HTMLElement>(selector)).filter(
+        (el) => el.offsetParent !== null || el === document.activeElement
+      );
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !closeOnEscRef.current) return;
       if (openModalStack[openModalStack.length - 1] !== modalId) return;
-      e.stopPropagation();
-      onCloseRef.current();
+
+      if (e.key === 'Escape' && closeOnEscRef.current) {
+        e.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+
+      if (e.key === 'Tab' && panelEl) {
+        const focusables = getFocusable();
+        if (focusables.length === 0) {
+          e.preventDefault();
+          panelEl.focus({ preventScroll: true });
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first || active === panelEl || !panelEl.contains(active)) {
+            e.preventDefault();
+            last.focus({ preventScroll: true });
+          }
+        } else if (active === last || !panelEl.contains(active)) {
+          e.preventDefault();
+          first.focus({ preventScroll: true });
+        }
+      }
     };
 
     document.addEventListener('keydown', handleKeyDown);
@@ -110,6 +155,10 @@ export const Modal: React.FC<ModalProps> = ({
       const idx = openModalStack.lastIndexOf(modalId);
       if (idx !== -1) {
         openModalStack.splice(idx, 1);
+      }
+
+      if (openModalStack.length === 0) {
+        document.body.style.overflow = previousBodyOverflow;
       }
 
       if (previousFocus && previousFocus.isConnected) {

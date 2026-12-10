@@ -330,10 +330,10 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                     className="group"
                     onClick={() => setSelectedTx(tx)}
                   >
-                    <Td mono nowrap className="text-slate-600 dark:text-slate-300 text-[11px]">
+                    <Td mono nowrap className="text-slate-600 dark:text-slate-300 text-xs">
                       <div>{formatWibDateTime(tx.occurred_at || tx.waktu)}</div>
                       {tx.recorded_at && tx.occurred_at && tx.recorded_at !== tx.occurred_at && (
-                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
                           Dicatat: {formatWibDateTime(tx.recorded_at)}
                         </div>
                       )}
@@ -367,7 +367,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                         )}
                       </span>
                       {tx.correction_of_id && (
-                        <div className="text-[10px] text-amber-600 dark:text-amber-400 font-mono mt-0.5">
+                        <div className="text-xs text-amber-600 dark:text-amber-400 font-mono mt-0.5">
                           Koreksi dari {tx.correction_of_id}
                         </div>
                       )}
@@ -377,7 +377,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                       <div className="font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-emerald-400 transition-colors truncate">
                         {tx.item_name || '-'}
                       </div>
-                      <div className="font-mono text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      <div className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate">
                         {tx.item_sku || '-'}
                       </div>
                     </Td>
@@ -385,7 +385,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                     <Td align="right" mono nowrap>
                       <div>
                         <span
-                          className={`font-bold text-sm ${
+                          className={`font-semibold text-sm ${
                             isIn
                               ? 'text-emerald-700 dark:text-emerald-400'
                               : isOut
@@ -400,17 +400,17 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                         </span>
                       </div>
                       {tx.sub_info && (
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                        <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                           {tx.sub_info}
                         </div>
                       )}
                     </Td>
 
                     <Td nowrap>
-                      <div className="font-mono font-bold text-slate-900 dark:text-white">
+                      <div className="font-mono font-semibold text-slate-900 dark:text-white">
                         {tx.reference_number || '-'}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-slate-500 dark:text-slate-400">
                         {getReferenceLabel(tx)}
                       </div>
                     </Td>
@@ -420,7 +420,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                         {tx.actor_nama || tx.performed_by || '-'}
                       </div>
                       {tx.is_on_behalf && (
-                        <div className="text-[10px] text-amber-700 dark:text-amber-300 flex items-center gap-1 mt-0.5">
+                        <div className="text-xs text-amber-700 dark:text-amber-300 flex items-center gap-1 mt-0.5">
                           <UserCheck className="w-3 h-3 shrink-0" />
                           <span className="truncate max-w-[180px]" title={tx.on_behalf_reason || ''}>
                             Dibuatkan oleh {tx.recorded_by_nama}
@@ -484,10 +484,10 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                 <ArrowLeftRight className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
               )}
               <div className="min-w-0">
-                <h3 id="tx-detail-modal-title" className="font-bold text-slate-900 dark:text-white text-sm truncate">
+                <h3 id="tx-detail-modal-title" className="font-semibold text-slate-900 dark:text-white text-sm truncate">
                   Detail Mutasi: {selectedTx.reference_number || selectedTx.id_aktivitas}
                 </h3>
-                <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
                   ID Log: {selectedTx.id_aktivitas}
                 </p>
               </div>
@@ -497,12 +497,12 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
           <ModalBody className="space-y-3 text-xs">
             <div className="ui-surface-modal-sub p-3 rounded-[var(--radius-inner)] space-y-1">
               <div className="text-slate-500 dark:text-slate-400 font-medium">Data Barang:</div>
-              <div className="font-bold text-slate-900 dark:text-white text-sm">{selectedTx.item_name}</div>
+              <div className="font-semibold text-slate-900 dark:text-white text-sm">{selectedTx.item_name}</div>
               <div className="font-mono text-slate-500 dark:text-slate-400">{selectedTx.item_sku}</div>
               <div className="pt-2 flex flex-wrap items-baseline gap-2">
                 <span className="text-slate-500 dark:text-slate-400">Volume Mutasi:</span>
                 <span
-                  className={`text-base font-bold font-mono tabular-nums ${
+                  className={`text-base font-semibold font-mono tabular-nums ${
                     selectedTx.type === 'IN'
                       ? 'text-emerald-700 dark:text-emerald-400'
                       : 'text-slate-900 dark:text-white'
@@ -557,7 +557,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   title={`Transaksi Atas Nama (Dibuatkan oleh ${selectedTx.recorded_by_nama})`}
                   className="p-2.5"
                 >
-                  <span className="text-[11px]">Alasan: {selectedTx.on_behalf_reason || '-'}</span>
+                  <span className="text-xs">Alasan: {selectedTx.on_behalf_reason || '-'}</span>
                 </AlertBanner>
               )}
 
@@ -566,7 +566,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   variant="info"
                   role="none"
                   icon={false}
-                  className="p-2.5 !bg-[var(--color-surface-inset)] !border-[var(--color-border-subtle)] !text-slate-700 dark:!text-slate-300 font-mono text-[11px]"
+                  className="p-2.5 !bg-[var(--color-surface-inset)] !border-[var(--color-border-subtle)] !text-slate-700 dark:!text-slate-300 font-mono text-xs"
                 >
                   Entri Koreksi untuk Log Asli: <strong>{selectedTx.correction_of_id}</strong>
                 </AlertBanner>
@@ -579,7 +579,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   </div>
                   <div className="max-h-36 overflow-y-auto ui-surface-modal-sub rounded-[var(--radius-inner)] divide-y divide-slate-200/60 dark:divide-slate-600/40">
                     {selectedTx.details.map((d) => (
-                      <div key={d.id} className="p-2 flex items-center justify-between gap-2 text-[11px]">
+                      <div key={d.id} className="p-2 flex items-center justify-between gap-2 text-xs">
                         <div className="truncate">
                           <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                             {d.nama_snapshot}
@@ -588,7 +588,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                             <div className="font-mono text-slate-500 dark:text-slate-400">{d.kode_id}</div>
                           )}
                         </div>
-                        <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-white shrink-0">
+                        <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white shrink-0">
                           {d.jumlah} {selectedTx.detail_unit || 'unit'}
                         </span>
                       </div>
@@ -617,15 +617,15 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   onSubmit={handleSubmitCorrection}
                   className="p-3 rounded-[var(--radius-inner)] bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-2.5"
                 >
-                  <div className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                  <div className="font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                     <ShieldAlert className="w-4 h-4" />
                     <span>Catat Entri Koreksi Audit</span>
                   </div>
-                  <p className="text-[11px] text-amber-800 dark:text-amber-300">
+                  <p className="text-xs text-amber-800 dark:text-amber-300">
                     Catatan asli tetap permanen. Sistem menambahkan entri koreksi baru yang merujuk ke {selectedTx.id_aktivitas}.
                   </p>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Alasan Koreksi Audit (wajib min. 5 karakter)
                     </label>
                     <Input
@@ -639,7 +639,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Waktu Kejadian Terkoreksi (WIB)
                     </label>
                     <Input

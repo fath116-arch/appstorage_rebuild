@@ -74,7 +74,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
   return (
     <form onSubmit={handleCreateUser} className="space-y-4 max-w-lg mx-auto">
       <div>
-        <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+        <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
           Pembuatan Akun Langsung (Server-Side)
         </h4>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">

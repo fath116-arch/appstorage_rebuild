@@ -243,7 +243,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
             <Settings className="w-4 h-4" />
           </div>
           <div>
-            <h2 id="sn-pattern-modal-title" className="text-base font-bold flex items-center gap-2">
+            <h2 id="sn-pattern-modal-title" className="text-base font-semibold flex items-center gap-2">
               <span>Pengaturan Pola Nomor Seri (SN)</span>
             </h2>
             <p className="text-xs text-slate-300">
@@ -278,7 +278,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
           {/* Table List of Existing Patterns */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
+              <span className="font-semibold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                 <span>Daftar Pola SN Aktif ({patterns.length})</span>
               </span>
               <Button
@@ -287,14 +287,14 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                 loading={loading}
                 onClick={loadPatterns}
                 leftIcon={<RefreshCw className="w-3 h-3" />}
-                className="text-[10px]"
+                className="text-xs"
               >
                 Muat Ulang
               </Button>
             </div>
 
             <Table size="sm" framed className="bg-[var(--color-surface-card)]">
-              <THead className="text-[11px] font-bold">
+              <THead className="text-xs font-semibold">
                 <Tr hoverable={false}>
                   <Th>Nama Pola</Th>
                   <Th>Format Sederhana</Th>
@@ -303,17 +303,17 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   {canManagePatterns && <Th align="right">Aksi</Th>}
                 </Tr>
               </THead>
-              <TBody className="font-mono text-[11px]">
+              <TBody className="font-mono text-xs">
                 {patterns.map((pat) => (
                   <Tr
                     key={pat.id}
                     selected={editingId === pat.id}
                   >
-                    <Td className="font-sans font-bold text-slate-900 dark:text-slate-100">
+                    <Td className="font-sans font-semibold text-slate-900 dark:text-slate-100">
                       {pat.nama}
                     </Td>
                     <Td>
-                      <code className="text-emerald-600 dark:text-emerald-400 font-bold bg-[var(--color-surface-inset)] px-1.5 py-0.5 rounded">
+                      <code className="text-emerald-600 dark:text-emerald-400 font-semibold bg-[var(--color-surface-inset)] px-1.5 py-0.5 rounded">
                         {pat.pola_sederhana || 'Custom Regex'}
                       </code>
                     </Td>
@@ -326,7 +326,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                         size="xs"
                         onClick={() => handleToggleAktif(pat)}
                         disabled={!canManagePatterns}
-                        className="text-[10px] font-bold"
+                        className="text-xs font-semibold"
                       >
                         {pat.aktif ? 'Aktif' : 'Nonaktif'}
                       </Button>
@@ -381,21 +381,21 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
 
           {/* Guide Symbol Legend Banner */}
           <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-1.5">
-            <span className="font-bold text-slate-800 dark:text-slate-200 block text-[11px]">
+            <span className="font-semibold text-slate-800 dark:text-slate-200 block text-xs">
               Panduan Format Sederhana:
             </span>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
-              <div className="p-1.5 bg-white dark:bg-[#2a3445] rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 font-mono">
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">#</span> = 1 Angka (0-9)
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div className="p-1.5 bg-white dark:bg-[var(--color-surface-elevated)] rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 font-mono">
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400">#</span> = 1 Angka (0-9)
               </div>
-              <div className="p-1.5 bg-white dark:bg-[#2a3445] rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 font-mono">
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">A</span> = 1 Huruf Besar (A-Z)
+              <div className="p-1.5 bg-white dark:bg-[var(--color-surface-elevated)] rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 font-mono">
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400">A</span> = 1 Huruf Besar (A-Z)
               </div>
-              <div className="p-1.5 bg-white dark:bg-[#2a3445] rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 font-mono">
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">?</span> = 1 Huruf / Angka
+              <div className="p-1.5 bg-white dark:bg-[var(--color-surface-elevated)] rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 font-mono">
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400">?</span> = 1 Huruf / Angka
               </div>
-              <div className="p-1.5 bg-white dark:bg-[#2a3445] rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 font-mono">
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">*</span> = Bebas (0+ karakter)
+              <div className="p-1.5 bg-white dark:bg-[var(--color-surface-elevated)] rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 font-mono">
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400">*</span> = Bebas (0+ karakter)
               </div>
             </div>
           </div>
@@ -404,7 +404,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
           {canManagePatterns && (
             <form onSubmit={handleSubmitPattern} className="p-3.5 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-3">
               <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-600/50 pb-2">
-                <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <span className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
                   <span>{editingId ? 'Edit Pola SN' : 'Tambah Pola SN Baru'}</span>
                 </span>
@@ -448,7 +448,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                       }}
                       required
                       mono
-                      className="!w-auto flex-1 min-w-0 font-bold"
+                      className="!w-auto flex-1 min-w-0 font-semibold"
                     />
                     <Button
                       variant="emerald"
@@ -480,14 +480,14 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                       setPolaRegexInput(convertSimplePatternToRegex(e.target.value));
                     }}
                     mono
-                    className="font-bold !text-emerald-600 dark:!text-emerald-400"
+                    className="font-semibold !text-emerald-600 dark:!text-emerald-400"
                   />
                 </div>
               ) : (
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center justify-between">
                     <span>Mode Lanjutan Regex (Maksimal 100 Karakter)</span>
-                    <span className="text-[10px] text-amber-500 font-mono">ReDoS Protected</span>
+                    <span className="text-xs text-amber-500 font-mono">ReDoS Protected</span>
                   </label>
                   <Input
                     ref={polaRegexRef}
@@ -498,7 +498,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                     value={polaRegexInput}
                     onChange={(e) => setPolaRegexInput(e.target.value)}
                     mono
-                    className="!border-amber-300 dark:!border-amber-600/70 font-bold !text-amber-600 dark:!text-amber-400"
+                    className="!border-amber-300 dark:!border-amber-600/70 font-semibold !text-amber-600 dark:!text-amber-400"
                   />
                 </div>
               )}
@@ -510,17 +510,17 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   checked={isAdvancedMode}
                   onChange={(e) => setIsAdvancedMode(e.target.checked)}
                   label="Gunakan Mode Lanjutan (Regex Mentah)"
-                  labelClassName="text-slate-600 dark:text-slate-300 text-[11px]"
+                  labelClassName="text-slate-600 dark:text-slate-300 text-xs"
                 />
 
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                   Regex Dihasilkan: <code className="text-slate-700 dark:text-slate-200">{currentEvaluatedRegex}</code>
                 </div>
               </div>
 
               {/* Interactive Pattern Tester */}
-              <div className="p-3 bg-white dark:bg-[#2a3445] rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 space-y-1.5">
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 text-[11px]">
+              <div className="p-3 bg-white dark:bg-[var(--color-surface-elevated)] rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60 space-y-1.5">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 text-xs">
                   Uji Pola (Ketik SN Lain untuk Tes)
                 </label>
                 <div className="flex items-center gap-2">
@@ -549,7 +549,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
 
               {/* Opsi Normalisasi Barcode */}
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-[11px]">
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-xs">
                   Opsi Normalisasi Barcode Terbaca
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -558,8 +558,8 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                     checked={autoUppercase}
                     onChange={(e) => setAutoUppercase(e.target.checked)}
                     label="Huruf Besar Otomatis"
-                    labelClassName="text-[11px] text-slate-700 dark:text-slate-200"
-                    wrapperClassName="w-full p-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem]"
+                    labelClassName="text-xs text-slate-700 dark:text-slate-200"
+                    wrapperClassName="w-full p-2 bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem]"
                   />
 
                   <Checkbox
@@ -567,8 +567,8 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                     checked={stripSpaces}
                     onChange={(e) => setStripSpaces(e.target.checked)}
                     label="Hapus Spasi Barcode"
-                    labelClassName="text-[11px] text-slate-700 dark:text-slate-200"
-                    wrapperClassName="w-full p-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem]"
+                    labelClassName="text-xs text-slate-700 dark:text-slate-200"
+                    wrapperClassName="w-full p-2 bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem]"
                   />
 
                   <Checkbox
@@ -576,8 +576,8 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                     checked={stripPrefixes}
                     onChange={(e) => setStripPrefixes(e.target.checked)}
                     label="Buang Prefix S/N:, SN:"
-                    labelClassName="text-[11px] text-slate-700 dark:text-slate-200"
-                    wrapperClassName="w-full p-2 bg-white dark:bg-[#2a3445] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem]"
+                    labelClassName="text-xs text-slate-700 dark:text-slate-200"
+                    wrapperClassName="w-full p-2 bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/60 rounded-[0.25rem]"
                   />
                 </div>
               </div>
@@ -592,7 +592,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   variant="primary"
                   size="sm"
                   leftIcon={<Check className="w-3.5 h-3.5" />}
-                  className="font-bold"
+                  className="font-semibold"
                 >
                   {editingId ? 'Simpan Perubahan' : 'Tambah Pola Baru'}
                 </Button>

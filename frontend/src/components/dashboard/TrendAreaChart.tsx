@@ -33,41 +33,53 @@ interface TrendAreaChartProps {
   onViewDetails: () => void;
 }
 
-const CustomTrendTooltip = ({ active, payload, label }: any) => {
+interface TrendTooltipEntry {
+  dataKey?: string;
+  value?: number;
+  payload?: TrendAreaChartProps['trendData'][number];
+}
+
+interface CustomTrendTooltipProps {
+  active?: boolean;
+  payload?: TrendTooltipEntry[];
+  label?: string;
+}
+
+const CustomTrendTooltip: React.FC<CustomTrendTooltipProps> = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     const row = payload[0]?.payload;
-    const inVal = payload.find((p: any) => p.dataKey === 'inflow')?.value || 0;
-    const outVal = payload.find((p: any) => p.dataKey === 'outflow')?.value || 0;
+    const inVal = payload.find((p) => p.dataKey === 'inflow')?.value || 0;
+    const outVal = payload.find((p) => p.dataKey === 'outflow')?.value || 0;
     const inMeters = Number(row?.inMeters || 0);
     const outMeters = Number(row?.outMeters || 0);
     const fullDate = row?.fullDate;
     const headerLabel = fullDate ? `${formatWibDate(`${fullDate}T12:00:00+07:00`)} (WIB)` : label;
     return (
-      <div className="bg-slate-900 dark:bg-[var(--color-surface-toast)] text-white dark:text-slate-100 p-2.5 sm:p-3 rounded-xl ui-shadow-4 border border-slate-700/80 dark:border-slate-500/40 text-xs space-y-1.5 pointer-events-none select-none z-50 max-w-[240px] sm:max-w-[270px]">
-        <div className="font-bold font-mono text-slate-200 border-b border-slate-700 dark:border-slate-600/40 pb-1 text-[11px]">
+      <div className="bg-slate-900 dark:bg-[var(--color-surface-toast)] text-white dark:text-slate-100 p-2.5 sm:p-3 rounded-xl ui-shadow-4 border border-slate-700/80 dark:border-[var(--color-border-default)] text-xs space-y-1.5 pointer-events-none select-none z-20 max-w-[240px] sm:max-w-[270px]">
+        <div className="font-semibold font-mono text-slate-200 border-b border-slate-700 dark:border-slate-600/40 pb-1 text-xs">
           {headerLabel}
         </div>
-        <div className="flex items-center justify-between gap-3 text-[11px]">
+        <div className="flex items-center justify-between gap-3 text-xs">
           <span className="flex items-center gap-1.5 text-emerald-400 truncate">
             <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
             Masuk:
           </span>
-          <span className="font-mono font-bold tabular-nums shrink-0 text-right">
+          <span className="font-mono font-semibold tabular-nums shrink-0 text-right">
             +{inVal} item{inMeters > 0 ? ` (${inMeters.toLocaleString('id-ID')} m)` : ''}
           </span>
         </div>
-        <div className="flex items-center justify-between gap-3 text-[11px]">
+        <div className="flex items-center justify-between gap-3 text-xs">
           <span className="flex items-center gap-1.5 text-blue-400 truncate">
             <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
             Keluar:
           </span>
-          <span className="font-mono font-bold tabular-nums shrink-0 text-right">
+          <span className="font-mono font-semibold tabular-nums shrink-0 text-right">
             -{outVal} item{outMeters > 0 ? ` (${outMeters.toLocaleString('id-ID')} m)` : ''}
           </span>
         </div>
-        <div className="pt-1 border-t border-slate-700 dark:border-slate-600/40 flex items-center justify-between text-[10px] text-slate-300">
+        <div className="pt-1 border-t border-slate-700 dark:border-slate-600/40 flex items-center justify-between text-xs text-slate-300">
           <span>Net Selisih:</span>
-          <span className={`font-mono font-bold ${inVal - outVal >= 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
+          <span className={`font-mono font-semibold ${inVal - outVal >= 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
             {inVal - outVal >= 0 ? `+${inVal - outVal}` : inVal - outVal}
           </span>
         </div>
@@ -82,8 +94,17 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
   timeRangeDays,
   onViewDetails,
 }) => {
+  const totalIn = trendData.reduce((sum, d) => sum + d.inflow, 0);
+  const totalOut = trendData.reduce((sum, d) => sum + d.outflow, 0);
+
   return (
-    <Card data-anim-card padding="xl" className="lg:col-span-7 flex flex-col justify-between transition-colors">
+    <Card
+      data-anim-card
+      padding="xl"
+      role="region"
+      aria-label={`Grafik tren barang masuk dan keluar ${timeRangeDays} hari`}
+      className="lg:col-span-7 flex flex-col justify-between transition-colors"
+    >
       <div>
         <CardHeader
           eyebrow="Tren mutasi"
@@ -103,7 +124,11 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
           }
         />
 
-        <div className="h-72 w-full mt-5 select-none outline-none focus:outline-none focus-visible:outline-none">
+        <p className="sr-only">
+          Selama {timeRangeDays} hari terakhir tercatat total {totalIn} barang masuk dan {totalOut} barang keluar.
+        </p>
+
+        <div aria-hidden="true" className="h-72 w-full mt-5 select-none outline-none focus:outline-none focus-visible:outline-none">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart
               data={trendData}
@@ -138,7 +163,7 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
                 content={<CustomTrendTooltip />} 
                 isAnimationActive={false} 
                 allowEscapeViewBox={{ x: false, y: false }}
-                wrapperStyle={{ pointerEvents: 'none', outline: 'none', zIndex: 50 }} 
+                wrapperStyle={{ pointerEvents: 'none', outline: 'none', zIndex: 20 }} 
                 cursor={false} 
               />
               <Area

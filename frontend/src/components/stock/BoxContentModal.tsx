@@ -333,7 +333,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
               <BoxIcon className="w-6 h-6" />
             </div>
             <div>
-              <h3 id="box-content-modal-title" className="font-bold text-slate-900 dark:text-white text-lg flex items-center gap-2">
+              <h3 id="box-content-modal-title" className="font-semibold text-slate-900 dark:text-white text-lg flex items-center gap-2">
                 <span>Isi Storage Box: {data?.box.kode || boxIdOrKode}</span>
               </h3>
               {data?.box.keterangan && (
@@ -397,16 +397,16 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     <div>
                       <span className="font-medium text-slate-600 dark:text-slate-300 block">Item Fisik Ber-ID:</span>
                       {activeCableRolls.length > 0 && (
-                        <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
                           {activeCableRolls.length} roll kabel · {totalCableMeters.toLocaleString('id-ID')} m
                         </span>
                       )}
                     </div>
-                    <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_items} unit</span>
+                    <span className="font-semibold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_items} unit</span>
                   </div>
                   <div className="ui-surface-modal-sub p-3 rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] flex items-center justify-between">
                     <span className="font-medium text-slate-600 dark:text-slate-300">Stok Jumlah (Non-SN):</span>
-                    <span className="font-bold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_stok_jumlah} unit</span>
+                    <span className="font-semibold text-slate-900 dark:text-white font-mono tabular-nums text-sm">{data.total_stok_jumlah} unit</span>
                   </div>
                 </div>
               );
@@ -460,7 +460,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                         });
                       }}
                       leftIcon={<ArrowRightLeft className="w-3.5 h-3.5" />}
-                      className="font-bold"
+                      className="font-semibold"
                     >
                       Pindah Box / Produk ({selectedItemIds.length})
                     </Button>
@@ -494,7 +494,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                           });
                         }}
                         leftIcon={<Trash2 className="w-3.5 h-3.5" />}
-                        className="font-bold"
+                        className="font-semibold"
                       >
                         Hapus Item ({selectedItemIds.length})
                       </Button>
@@ -538,7 +538,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     size="xs"
                     onClick={handleConfirmBulkStokDelete}
                     leftIcon={<Trash2 className="w-3.5 h-3.5" />}
-                    className="font-bold"
+                    className="font-semibold"
                   >
                     Hapus Stok Non-SN ({selectedSjProdukIds.length})
                   </Button>
@@ -589,12 +589,12 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
                   return (
                     <div key={produkNama} className="border border-[var(--color-border-subtle)] rounded-[var(--radius-inner)] overflow-hidden ui-surface-modal-sub">
-                      <div className="bg-[var(--color-surface-inset)] px-3.5 py-2 font-bold text-slate-900 dark:text-white border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-2 flex-wrap">
+                      <div className="bg-[var(--color-surface-inset)] px-3.5 py-2 font-semibold text-slate-900 dark:text-white border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-2">
                           <Tag className="w-3.5 h-3.5 text-emerald-500" />
                           <span>{produkNama}</span>
                         </div>
-                        <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums font-normal">
+                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums font-normal">
                           {isCableGroup ? (
                             <>
                               <strong className="text-emerald-700 dark:text-emerald-400">
@@ -633,7 +633,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                               return (
                                 <div
                                   key={it.id}
-                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[0.25rem] border text-[11px] font-mono ${
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[0.25rem] border text-xs font-mono ${
                                     isChecked
                                       ? 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-500'
                                       : 'bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] border-[var(--color-border-default)]'
@@ -651,16 +651,16 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                       aria-label={`Pilih item ${it.kode_id}`}
                                     />
                                   )}
-                                  <span className="font-bold text-slate-900 dark:text-white">{it.kode_id}</span>
+                                  <span className="font-semibold text-slate-900 dark:text-white">{it.kode_id}</span>
                                   {(it.mode_stok === 'roll_meter' || it.roll_status) && (
-                                    <span className="text-[10px] font-mono tabular-nums text-emerald-700 dark:text-emerald-300 font-semibold">
+                                    <span className="text-xs font-mono tabular-nums text-emerald-700 dark:text-emerald-300 font-semibold">
                                       {it.roll_status || 'UTUH'} · {Number(it.length_remaining ?? 0)}/{Number(it.length_initial ?? 0)} m
                                     </span>
                                   )}
                                   <button
                                     type="button"
                                     onClick={() => setEditingConditionItem(it)}
-                                    className={`text-[9px] px-1.5 py-0.5 rounded-full font-sans font-semibold border ${badgeColor} hover:opacity-80 transition-opacity`}
+                                    className={`text-xs px-1.5 py-0.5 rounded-full font-sans font-semibold border ${badgeColor} hover:opacity-80 transition-opacity`}
                                     title={it.catatan_kondisi ? `Kondisi: ${kondisi} (${it.catatan_kondisi}) - Klik untuk ubah` : `Kondisi: ${kondisi} - Klik untuk ubah`}
                                   >
                                     {kondisi}
@@ -720,7 +720,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
                         {/* Stok Jumlah Row (Non-SN) */}
                         {contentObj.stokJumlah > 0 && rawSj && (
-                          <div className={`flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-[0.25rem] border text-[11px] ${
+                          <div className={`flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-[0.25rem] border text-xs ${
                             isSjChecked
                               ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500'
                               : 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-100 dark:border-emerald-900/40'
@@ -743,7 +743,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                               <span className="font-medium text-emerald-900 dark:text-emerald-300">
                                 Total Stok Jumlah: <strong className="font-mono tabular-nums">{contentObj.stokJumlah} unit</strong>
                                 {sjReserved > 0 && (
-                                  <span className="ml-1.5 text-[10px] text-amber-700 dark:text-amber-300 font-mono">
+                                  <span className="ml-1.5 text-xs text-amber-700 dark:text-amber-300 font-mono">
                                     ({sjFree} bebas · {sjReserved} dipesan)
                                   </span>
                                 )}
@@ -764,7 +764,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                   })}
                                   disabled={sjFree <= 0}
                                   leftIcon={<ArrowRightLeft className="w-3 h-3" />}
-                                  className="border-0 font-bold"
+                                  className="border-0 font-semibold"
                                 >
                                   Pindah Box / Produk
                                 </Button>
@@ -784,7 +784,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                     freeQty: sjFree
                                   })}
                                   leftIcon={<Trash2 className="w-3 h-3" />}
-                                  className="font-bold"
+                                  className="font-semibold"
                                 >
                                   Hapus Stok
                                 </Button>
@@ -803,7 +803,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
             {movingTarget && (
               <form onSubmit={handleExecuteMove} className="p-4 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-[0.75rem] space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-emerald-900 dark:text-emerald-200 text-xs flex items-center gap-1.5">
+                  <span className="font-semibold text-emerald-900 dark:text-emerald-200 text-xs flex items-center gap-1.5">
                     <ArrowRightLeft className="w-4 h-4" />
                     Pindah Box / Produk: {movingTarget.kodeIdLabel || movingTarget.sourceProdukLabel}
                   </span>
@@ -820,7 +820,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Lokasi Box Tujuan
                     </label>
                     <Select
@@ -828,7 +828,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                       required
                       value={targetBoxId}
                       onChange={e => setTargetBoxId(e.target.value)}
-                      className="font-bold"
+                      className="font-semibold"
                     >
                       {allBoxes.map(b => (
                         <option key={b.id} value={b.id}>
@@ -839,7 +839,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Produk Tujuan ({movingTarget.mode === 'per_id' ? 'Mode Ber-ID' : 'Mode Jumlah'})
                     </label>
                     <Select
@@ -859,7 +859,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
                   {movingTarget.mode === 'jumlah' && (
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                         Jumlah Dipindah * (Tersedia: {movingTarget.jumlahAvailable})
                       </label>
                       <Input
@@ -873,7 +873,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                         onFocus={(e) => e.target.select()}
                         onChange={e => setMoveQuantity(e.target.value.replace(/\D/g, ''))}
                         onBlur={() => { if (!moveQuantity || moveQuantity === '0') setMoveQuantity('1'); }}
-                        className="font-bold"
+                        className="font-semibold"
                       />
                     </div>
                   )}
@@ -903,7 +903,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     variant="emerald"
                     size="sm"
                     loading={movingSubmitting}
-                    className="font-bold"
+                    className="font-semibold"
                   >
                     {movingSubmitting ? 'Memindahkan...' : 'Eksekusi Pemindahan'}
                   </Button>
@@ -915,7 +915,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
             {deletingStokTarget && (
               <form onSubmit={handleConfirmSingleStokDelete} className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-[0.75rem] space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-rose-900 dark:text-rose-200 text-xs flex items-center gap-1.5">
+                  <span className="font-semibold text-rose-900 dark:text-rose-200 text-xs flex items-center gap-1.5">
                     <Trash2 className="w-4 h-4" />
                     Hapus Stok Non-SN: {deletingStokTarget.label}
                   </span>
@@ -932,7 +932,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Jumlah yang Dihapus (Maks bebas: {deletingStokTarget.freeQty} unit)
                     </label>
                     <Input
@@ -945,7 +945,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                       value={deleteStokQty}
                       onFocus={(e) => e.target.select()}
                       onChange={e => setDeleteStokQty(e.target.value.replace(/\D/g, ''))}
-                      className="font-bold"
+                      className="font-semibold"
                     />
                   </div>
                   <div className="flex items-center gap-2">
@@ -961,7 +961,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                       type="submit"
                       variant="danger"
                       size="sm"
-                      className="font-bold"
+                      className="font-semibold"
                     >
                       Lanjut Konfirmasi
                     </Button>
@@ -974,7 +974,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
             {editingConditionItem && (
               <form onSubmit={handleExecuteUpdateCondition} className="p-4 ui-surface-modal-sub border border-[var(--color-border-default)] rounded-[var(--radius-inner)] space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
+                  <span className="font-semibold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
                     <Tag className="w-4 h-4 text-emerald-500" />
                     Ubah Kondisi Item: <span className="font-mono">{editingConditionItem.kode_id}</span>
                   </span>
@@ -990,7 +990,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Kondisi Fisik *
                     </label>
                     <Select
@@ -998,7 +998,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                       required
                       value={newKondisi}
                       onChange={e => setNewKondisi(e.target.value as 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak')}
-                      className="font-bold"
+                      className="font-semibold"
                     >
                       <option value="Baru">Baru</option>
                       <option value="Baik">Baik</option>
@@ -1008,7 +1008,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Catatan Kondisi (Opsional)
                     </label>
                     <Input
@@ -1034,7 +1034,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                     type="submit"
                     variant="primary"
                     size="sm"
-                    className="font-bold"
+                    className="font-semibold"
                   >
                     Simpan Kondisi
                   </Button>

@@ -34,19 +34,19 @@ const BASE_CONTROL_CLASSES =
   'w-full bg-[var(--color-surface-input)] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] border transition-colors focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed';
 
 const NORMAL_BORDER_FOCUS_CLASSES =
-  'border-[var(--color-border-default)] focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30';
+  'border-[var(--color-border-default)] focus:border-emerald-600 dark:focus:border-emerald-400';
 
 const INVALID_BORDER_FOCUS_CLASSES =
-  'border-rose-500 dark:border-[var(--color-danger-fg)] focus:border-rose-500 focus:ring-2 focus:ring-rose-500/25';
+  'border-rose-600 dark:border-[var(--color-danger-fg)] focus:border-rose-700 dark:focus:border-rose-300';
 
 const PILL_SIZE_CLASSES: Record<FormControlSize, string> = {
-  sm: 'px-4 py-1.5 text-xs',
-  md: 'px-4 py-2 text-xs',
+  sm: 'px-4 py-2 sm:py-1.5 text-base sm:text-xs min-h-[44px] sm:min-h-[32px]',
+  md: 'px-4 py-2 text-base sm:text-xs min-h-[44px] sm:min-h-[36px]',
 };
 
 const TEXTAREA_SIZE_CLASSES: Record<FormControlSize, string> = {
-  sm: 'px-3 py-1.5 text-xs',
-  md: 'px-3 py-2 text-xs',
+  sm: 'px-3 py-2 sm:py-1.5 text-base sm:text-xs',
+  md: 'px-3 py-2 text-base sm:text-xs',
 };
 
 const TEXTAREA_RADIUS_CLASSES: Record<TextareaRadius, string> = {

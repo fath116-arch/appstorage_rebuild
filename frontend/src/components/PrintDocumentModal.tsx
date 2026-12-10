@@ -4,12 +4,12 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { X, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { activityApi, DEFAULT_REPORT_APPROVAL_CONFIG, ReportApprovalConfig } from '../services/activityApi';
 import { useAuth } from '../context/AuthContext';
 import { formatWibDateTime } from '../utils/timezone';
-import { Button, IconButton } from './common/Button';
-import { Modal, ModalBody } from './common/Modal';
+import { Button } from './common/Button';
+import { Modal, ModalBody, ModalHeader } from './common/Modal';
 
 export interface PrintDocumentData {
   type: 'IN' | 'OUT';
@@ -76,33 +76,25 @@ export const PrintDocumentModal: React.FC<PrintDocumentModalProps> = ({
       className="print-modal-panel"
     >
       {/* Modal bar */}
-      <div className="no-print px-5 py-3 border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-3 bg-[var(--color-surface-inset)] shrink-0">
-        <span
-          id="print-document-modal-title"
-          className="font-bold text-xs text-slate-700 dark:text-slate-200 truncate"
-        >
-          Preview Dokumen Serah Terima Data Barang IT Lapangan
-        </span>
-        <div className="flex items-center gap-2 shrink-0">
+      <ModalHeader onClose={onClose} className="no-print !py-3">
+        <div className="flex items-center justify-between gap-3">
+          <span
+            id="print-document-modal-title"
+            className="font-semibold text-xs text-slate-700 dark:text-slate-200 truncate"
+          >
+            Preview Dokumen Serah Terima Data Barang IT Lapangan
+          </span>
           <Button
             variant="primary"
             size="sm"
             onClick={handlePrint}
             leftIcon={<Printer className="w-3.5 h-3.5" />}
-            className="no-print"
+            className="no-print shrink-0"
           >
             Cetak Sekarang
           </Button>
-          <IconButton
-            size="xs"
-            onClick={onClose}
-            aria-label="Tutup"
-            className="no-print"
-          >
-            <X className="w-4 h-4" />
-          </IconButton>
         </div>
-      </div>
+      </ModalHeader>
 
       {/* Printable Sheet */}
       <ModalBody className="!p-0">
@@ -110,9 +102,9 @@ export const PrintDocumentModal: React.FC<PrintDocumentModalProps> = ({
           {/* Header */}
           <div className="border-b-2 border-slate-900 pb-4 flex justify-between items-start gap-4">
             <div>
-              <h1 className="text-lg font-bold uppercase tracking-tight text-slate-900">
+              <h2 className="text-lg font-bold uppercase tracking-tight text-slate-900">
                 {approvalConfig.companyName}
-              </h1>
+              </h2>
               <p className="text-[11px] text-slate-500">
                 {approvalConfig.divisionName}
               </p>

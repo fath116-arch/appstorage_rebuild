@@ -103,7 +103,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
               <span className="block text-[inherit] leading-snug">{label}</span>
             )}
             {description && (
-              <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+              <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                 {description}
               </span>
             )}

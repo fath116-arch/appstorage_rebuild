@@ -65,7 +65,7 @@ export const PageSkeleton: React.FC = () => (
 export const AppShellSkeleton: React.FC = () => (
   <div className="min-h-[100dvh] w-full bg-transparent">
     <div className="glass !rounded-t-none">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Skeleton className="w-10 h-10 !rounded-full" />
           <Skeleton className="h-4 w-28 !rounded-full hidden sm:block" />
@@ -78,7 +78,7 @@ export const AppShellSkeleton: React.FC = () => (
         <Skeleton className="h-9 w-9 !rounded-full" />
       </div>
     </div>
-    <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+    <main id="main-content" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       <PageSkeleton />
     </main>
   </div>

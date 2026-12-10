@@ -8,10 +8,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { Lock, User, ArrowRight, KeyRound, Mail, ArrowLeft } from 'lucide-react';
+import { getErrorMessage } from '../utils/errorUtils';
 import { shakeFormInvalidFields, triggerFieldShake } from '../utils/formValidation';
 import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
 import { Input } from './common/FormControls';
+import { FormField } from './common/FormField';
 
 interface LoginScreenProps {
   onLoginSuccess?: () => void;
@@ -30,6 +32,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{
+    username?: string;
+    password?: string;
+    confirmPassword?: string;
+  }>({});
 
   const formRef = useRef<HTMLFormElement>(null);
   const usernameRef = useRef<HTMLInputElement>(null);
@@ -50,11 +57,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
+    setFieldErrors({});
     setIsLoading(true);
 
     try {
       if (mode === 'login') {
-        if (!username.trim() || !password.trim()) {
+        const nextErrors: { username?: string; password?: string } = {};
+        if (!username.trim()) nextErrors.username = 'Username wajib diisi.';
+        if (!password.trim()) nextErrors.password = 'Kata sandi wajib diisi.';
+        if (nextErrors.username || nextErrors.password) {
+          setFieldErrors(nextErrors);
           setErrorMsg('Username dan kata sandi wajib diisi.');
           shakeFormInvalidFields(formRef.current);
           setIsLoading(false);
@@ -69,13 +81,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           triggerFieldShake(passwordRef.current, { focus: true, markInvalid: true });
         }
       } else {
-        if (!username.trim() || !password.trim()) {
+        const nextErrors: { username?: string; password?: string; confirmPassword?: string } = {};
+        if (!username.trim()) nextErrors.username = 'Username wajib diisi.';
+        if (!password.trim()) nextErrors.password = 'Kata sandi baru wajib diisi.';
+        if (nextErrors.username || nextErrors.password) {
+          setFieldErrors(nextErrors);
           setErrorMsg('Username dan kata sandi baru wajib diisi.');
           shakeFormInvalidFields(formRef.current);
           setIsLoading(false);
           return;
         }
         if (password !== confirmPassword) {
+          setFieldErrors({ confirmPassword: 'Konfirmasi kata sandi tidak cocok.' });
           setErrorMsg('Konfirmasi kata sandi tidak cocok.');
           confirmPasswordRef.current?.setCustomValidity('Konfirmasi kata sandi tidak cocok.');
           triggerFieldShake(confirmPasswordRef.current, { focus: true, markInvalid: true });
@@ -93,6 +110,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           setPassword('');
           setConfirmPassword('');
           setEmail('');
+          setFieldErrors({});
           setTimeout(() => {
             setMode('login');
           }, 2500);
@@ -101,8 +119,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           triggerFieldShake(usernameRef.current, { focus: true, markInvalid: true });
         }
       }
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Gagal menghubungi server.');
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err) || 'Gagal menghubungi server.');
     } finally {
       setIsLoading(false);
     }
@@ -151,6 +169,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                   setMode('login');
                   setErrorMsg('');
                   setSuccessMsg('');
+                  setFieldErrors({});
                 }}
               >
                 Kembali
@@ -177,48 +196,57 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
         {/* Form */}
         <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Username
-            </label>
-            <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <Input
-                ref={usernameRef}
-                type="text"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Masukkan username..."
-                className="!pl-10 !pr-4 !py-2.5 !text-sm transition-all"
-              />
-            </div>
-          </div>
-
-          {mode === 'forgot' && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Email Terdaftar (Opsional)
-              </label>
+          <FormField
+            label="Username"
+            required
+            error={fieldErrors.username}
+          >
+            {({ id, ...a11yProps }) => (
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Contoh: nama@perusahaan.com (opsional)"
-                  className="!pl-10 !pr-4 !py-2.5 !text-sm transition-all"
+                  id={id}
+                  ref={usernameRef}
+                  type="text"
+                  required
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (fieldErrors.username) setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                  }}
+                  placeholder="Masukkan username..."
+                  className="!pl-10 !pr-4 !py-2.5 !text-base sm:!text-sm transition-all"
+                  {...a11yProps}
                 />
               </div>
-            </div>
+            )}
+          </FormField>
+
+          {mode === 'forgot' && (
+            <FormField label="Email Terdaftar (Opsional)">
+              {({ id, ...a11yProps }) => (
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  <Input
+                    id={id}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Contoh: nama@perusahaan.com (opsional)"
+                    className="!pl-10 !pr-4 !py-2.5 !text-base sm:!text-sm transition-all"
+                    {...a11yProps}
+                  />
+                </div>
+              )}
+            </FormField>
           )}
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {mode === 'forgot' ? 'Kata Sandi Baru' : 'Kata Sandi'}
-              </label>
-              {mode === 'login' && (
+          <FormField
+            label={mode === 'forgot' ? 'Kata Sandi Baru' : 'Kata Sandi'}
+            required
+            error={fieldErrors.password}
+            rightLabelSlot={
+              mode === 'login' ? (
                 <Button
                   type="button"
                   variant="link"
@@ -227,44 +255,63 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                     setMode('forgot');
                     setErrorMsg('');
                     setSuccessMsg('');
+                    setFieldErrors({});
                   }}
                 >
                   Lupa Kata Sandi?
                 </Button>
-              )}
-            </div>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <Input
-                ref={passwordRef}
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === 'forgot' ? 'Masukkan kata sandi baru...' : 'Masukkan kata sandi...'}
-                className="!pl-10 !pr-4 !py-2.5 !text-sm transition-all"
-              />
-            </div>
-          </div>
-
-          {mode === 'forgot' && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Konfirmasi Kata Sandi Baru
-              </label>
+              ) : undefined
+            }
+          >
+            {({ id, ...a11yProps }) => (
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <Input
-                  ref={confirmPasswordRef}
+                  id={id}
+                  ref={passwordRef}
                   type="password"
                   required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Ulangi kata sandi baru..."
-                  className="!pl-10 !pr-4 !py-2.5 !text-sm transition-all"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                  }}
+                  placeholder={mode === 'forgot' ? 'Masukkan kata sandi baru...' : 'Masukkan kata sandi...'}
+                  className="!pl-10 !pr-4 !py-2.5 !text-base sm:!text-sm transition-all"
+                  {...a11yProps}
                 />
               </div>
-            </div>
+            )}
+          </FormField>
+
+          {mode === 'forgot' && (
+            <FormField
+              label="Konfirmasi Kata Sandi Baru"
+              required
+              error={fieldErrors.confirmPassword}
+            >
+              {({ id, ...a11yProps }) => (
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  <Input
+                    id={id}
+                    ref={confirmPasswordRef}
+                    type="password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      if (fieldErrors.confirmPassword) {
+                        setFieldErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+                      }
+                    }}
+                    placeholder="Ulangi kata sandi baru..."
+                    className="!pl-10 !pr-4 !py-2.5 !text-base sm:!text-sm transition-all"
+                    {...a11yProps}
+                  />
+                </div>
+              )}
+            </FormField>
           )}
 
           <Button
@@ -283,10 +330,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
         {/* Footer Security Notice */}
         <div className="border-t border-slate-200 dark:border-slate-700/60 pt-4 text-center space-y-1.5">
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Akun dibuat oleh Admin. Hubungi administrator jika Anda belum memiliki akun.
           </p>
-          <p className="text-[10px] text-slate-500 dark:text-slate-400">FieldOps IT</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">FieldOps IT</p>
         </div>
       </motion.div>
     </main>

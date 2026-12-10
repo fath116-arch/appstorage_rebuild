@@ -142,7 +142,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+          <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
             Daftar Seluruh Akun Pengguna Terdaftar
           </h4>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -203,7 +203,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       </StatusPill>
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
                     <span>{u.email}</span>
                     <span>&bull;</span>
                     <span>{u.department}</span>
@@ -312,10 +312,10 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                 <Sliders className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 id="user-features-modal-title" className="text-sm font-bold text-slate-900 dark:text-white">
+                <h3 id="user-features-modal-title" className="text-sm font-semibold text-slate-900 dark:text-white">
                   Atur Fitur Akun: {editingUser.name} (@{editingUser.username})
                 </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Peran Dasar: <strong>{getRoleDisplayLabel(editingUser.role)}</strong> &bull; Gunakan slider ON/OFF untuk mengizinkan atau membatasi fitur secara spesifik.
                 </p>
               </div>
@@ -332,7 +332,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
 
             {groupedCatalog.map((group) => (
               <div key={group.category} className="space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">
+                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 px-1">
                   {group.category}
                 </div>
                 <div className="divide-y divide-[var(--color-border-subtle)] border border-[var(--color-border-subtle)] rounded-[var(--radius-inner)] overflow-hidden ui-surface-modal-sub">
@@ -344,10 +344,10 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                         className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                             {item.label}
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                             {item.description}
                           </div>
                         </div>

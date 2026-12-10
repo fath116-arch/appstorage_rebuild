@@ -8,12 +8,12 @@
  */
 
 import React from 'react';
-import { X, Printer, FileText } from 'lucide-react';
+import { Printer, FileText } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { DEFAULT_REPORT_APPROVAL_CONFIG, ReportApprovalConfig } from '../../services/activityApi';
 import { formatWibDateTime, getWibDateKey } from '../../utils/timezone';
-import { Button, IconButton } from '../common/Button';
-import { Modal, ModalBody } from '../common/Modal';
+import { Button } from '../common/Button';
+import { Modal, ModalBody, ModalHeader } from '../common/Modal';
 
 export interface ReportItemRow {
   sku: string;
@@ -82,32 +82,26 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
       className="print-modal-panel"
     >
       {/* On-screen control bar (Hidden on Print) */}
-      <div className="no-print px-5 py-3.5 border-b border-[var(--color-border-subtle)] flex items-center justify-between gap-3 bg-[var(--color-surface-inset)] shrink-0">
-        <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200 min-w-0">
-          <FileText className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span id="print-report-modal-title" className="font-bold text-xs sm:text-sm truncate">
-            Pratinjau Format Cetak Dokumen A4 (Formal Report Template)
-          </span>
-        </div>
+      <ModalHeader onClose={onClose} className="no-print !py-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200 min-w-0">
+            <FileText className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <span id="print-report-modal-title" className="font-semibold text-xs sm:text-sm truncate">
+              Pratinjau Format Cetak Dokumen A4 (Formal Report Template)
+            </span>
+          </div>
 
-        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="primary"
             size="md"
             onClick={handlePrint}
             leftIcon={<Printer className="w-4 h-4" />}
+            className="no-print shrink-0"
           >
             Cetak Laporan (A4)
           </Button>
-          <IconButton
-            size="sm"
-            onClick={onClose}
-            aria-label="Tutup"
-          >
-            <X className="w-5 h-5" />
-          </IconButton>
         </div>
-      </div>
+      </ModalHeader>
 
       {/* Printable Document Sheet (Formatted for A4 Standard) */}
       <ModalBody className="!p-0 print:max-h-none print:overflow-visible">
@@ -123,9 +117,9 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                   className="h-14 w-14 object-contain shrink-0"
                 />
                 <div>
-                  <h1 className="text-base sm:text-lg font-bold tracking-tight uppercase text-slate-900 leading-tight">
+                  <h2 className="text-base sm:text-lg font-bold tracking-tight uppercase text-slate-900 leading-tight">
                     {approvalConfig.companyName}
-                  </h1>
+                  </h2>
                   <p className="text-xs font-semibold text-slate-700">
                     {approvalConfig.divisionName}
                   </p>
@@ -148,9 +142,9 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
 
           {/* 2. JUDUL LAPORAN & METADATA CETAK */}
           <div className="text-center my-4">
-            <h2 className="text-sm sm:text-base font-bold uppercase tracking-wide text-slate-900 underline underline-offset-4">
+            <h3 className="text-sm sm:text-base font-bold uppercase tracking-wide text-slate-900 underline underline-offset-4">
               LAPORAN AUDIT &amp; MUTASI STOK DATA BARANG IT
-            </h2>
+            </h3>
             <p className="text-xs text-slate-600 mt-1 font-medium">
               Periode Laporan: <span className="font-bold text-slate-900 font-mono">{periodLabel}</span>
             </p>

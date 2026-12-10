@@ -76,7 +76,7 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
           </div>
         )}
         <div className="min-w-0 flex-1 space-y-1">
-          {title && <div className="font-bold leading-snug">{title}</div>}
+          {title && <div className="font-semibold leading-snug">{title}</div>}
           <div className="leading-relaxed">{children}</div>
         </div>
       </div>

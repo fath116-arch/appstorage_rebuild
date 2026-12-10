@@ -16,7 +16,7 @@ const THEME_OPTIONS = [
   {
     id: 'light' as const,
     highlightClass: 'bg-white shadow-xs',
-    activeTextClass: 'text-slate-900 font-bold',
+    activeTextClass: 'text-slate-900 font-semibold',
     label: 'Light',
     title: 'Mode Terang',
     icon: Sun,
@@ -24,8 +24,8 @@ const THEME_OPTIONS = [
   },
   {
     id: 'dark' as const,
-    highlightClass: 'bg-slate-900 dark:bg-emerald-600 ui-shadow-1',
-    activeTextClass: 'text-white font-bold',
+    highlightClass: 'bg-slate-900 dark:bg-emerald-700 ui-shadow-1',
+    activeTextClass: 'text-white font-semibold',
     label: 'Dark',
     title: 'Mode Gelap',
     icon: Moon,
@@ -34,7 +34,7 @@ const THEME_OPTIONS = [
   {
     id: 'system' as const,
     highlightClass: 'bg-white shadow-xs',
-    activeTextClass: 'text-slate-900 font-bold',
+    activeTextClass: 'text-slate-900 font-semibold',
     label: 'System',
     title: 'Ikuti Sistem Perangkat',
     icon: Monitor,
@@ -50,19 +50,19 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
     <div
       className={
         isCompact
-          ? 'px-3 py-2 bg-slate-50 dark:bg-[#354053]/65 border-b border-slate-200 dark:border-slate-600/40'
-          : 'px-3 py-2 bg-slate-50/80 dark:bg-[#354053]/75 border-t border-slate-200 dark:border-slate-600/40'
+          ? 'px-3 py-2 bg-slate-50 dark:bg-[var(--color-surface-hover)]/65 border-b border-slate-200 dark:border-slate-600/40'
+          : 'px-3 py-2 bg-slate-50/80 dark:bg-[var(--color-surface-hover)]/75 border-t border-slate-200 dark:border-slate-600/40'
       }
     >
       <div
-        className={`text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between ${
+        className={`text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between ${
           isCompact ? 'mb-1' : 'mb-1.5'
         }`}
       >
         <span>{isCompact ? 'Tema Tampilan' : 'Pilih Tema Tampilan'}</span>
         <span
-          className={`font-mono text-[9px] text-slate-500 dark:text-slate-300 bg-slate-200 dark:bg-[#27303f] rounded capitalize ${
-            isCompact ? 'px-1' : 'px-1.5 py-0.2 font-semibold'
+          className={`font-mono text-xs text-slate-500 dark:text-slate-300 bg-slate-200 dark:bg-[var(--color-surface-input)] rounded capitalize ${
+            isCompact ? 'px-1.5' : 'px-2 py-0.5 font-semibold'
           }`}
         >
           {themeMode}
@@ -72,11 +72,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
       <SlidingTabsTrack
         role="radiogroup"
         ariaLabel="Mode tampilan"
-        className={`grid grid-cols-3 gap-1 p-1 font-medium rounded-[1.25rem] ${
-          isCompact
-            ? 'bg-slate-200/70 dark:bg-[#27303f] text-[11px]'
-            : 'bg-slate-200/80 dark:bg-[#27303f] text-xs'
-        }`}
+        className="grid grid-cols-3 gap-1 p-1 font-medium rounded-[1.25rem] bg-slate-200/80 dark:bg-[var(--color-surface-input)] text-xs"
       >
         {THEME_OPTIONS.map((opt) => {
           const Icon = opt.icon;

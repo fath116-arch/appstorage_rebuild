@@ -40,7 +40,7 @@ export const PWAInstallButton: React.FC = () => {
             size="sm"
             onClick={install}
             leftIcon={<Download className="w-3.5 h-3.5" />}
-            className="font-bold animate-pulse"
+            className="font-semibold animate-pulse"
             title="Pasang FieldOps IT di HP / PC sebagai Aplikasi PWA Native"
           >
             Install App
@@ -72,7 +72,7 @@ export const PWAInstallButton: React.FC = () => {
         className="!max-w-sm p-5 space-y-4 overflow-y-auto"
       >
         <div className="flex items-center justify-between">
-          <h3 id="ios-pwa-guide-title" className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+          <h3 id="ios-pwa-guide-title" className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <Smartphone className="w-4 h-4 text-blue-500" />
             <span>Pasang di iPhone / iPad</span>
           </h3>
@@ -96,7 +96,7 @@ export const PWAInstallButton: React.FC = () => {
           variant="primary"
           fullWidth
           onClick={() => setShowIOSGuide(false)}
-          className="font-bold"
+          className="font-semibold"
         >
           Mengerti
         </Button>

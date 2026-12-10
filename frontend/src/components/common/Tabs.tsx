@@ -50,7 +50,7 @@ const UNDERLINE_HIGHLIGHT: Record<TabTone, string> = {
 
 const UNDERLINE_ACTIVE_TEXT: Record<TabTone, string> = {
   emerald: 'text-emerald-700 dark:text-emerald-400 font-semibold',
-  blue: 'text-blue-600 dark:text-blue-400 font-bold',
+  blue: 'text-blue-700 dark:text-blue-400 font-semibold',
   cyan: 'text-cyan-700 dark:text-cyan-400 font-semibold',
   slate: 'text-slate-900 dark:text-white font-semibold',
 };
@@ -63,7 +63,7 @@ const PILL_SURFACE_TRACK: Record<TabSurface, string> = {
 };
 
 const PILL_SURFACE_HIGHLIGHT: Record<TabSurface, string> = {
-  dark: 'bg-slate-900 dark:bg-emerald-600 ui-shadow-1',
+  dark: 'bg-slate-900 dark:bg-emerald-700 ui-shadow-1',
   card: 'bg-white dark:bg-[var(--color-surface-modal-elevated)] ui-shadow-1',
   inset: 'bg-white dark:bg-[var(--color-surface-modal-elevated)] ui-shadow-1',
   bare: 'bg-white dark:bg-[var(--color-surface-modal-elevated)] ui-shadow-1',
@@ -77,15 +77,15 @@ const PILL_SURFACE_ACTIVE_TEXT: Record<TabSurface, string> = {
 };
 
 const UNDERLINE_SIZE_CLASS: Record<TabSize, string> = {
-  xs: 'px-3 py-2 text-xs',
-  sm: 'px-3 sm:px-3.5 py-2.5 text-xs',
-  md: 'px-3 sm:px-4 py-3 sm:py-3.5 text-xs sm:text-sm',
+  xs: 'px-3 py-2 text-xs min-h-[44px]',
+  sm: 'px-3 sm:px-3.5 py-2.5 text-xs min-h-[44px]',
+  md: 'px-3 sm:px-4 py-3 sm:py-3.5 text-xs sm:text-sm min-h-[44px]',
 };
 
 const PILL_SIZE_CLASS: Record<TabSize, string> = {
-  xs: 'px-2.5 py-1 text-[11px]',
-  sm: 'px-2.5 sm:px-3 py-1.5 text-xs',
-  md: 'px-3.5 py-2 text-xs',
+  xs: 'px-2.5 py-1 text-xs min-h-[44px] sm:min-h-[28px]',
+  sm: 'px-2.5 sm:px-3 py-1.5 text-xs min-h-[44px] sm:min-h-[32px]',
+  md: 'px-3.5 py-2 text-xs min-h-[44px] sm:min-h-[36px]',
 };
 
 function TabsBase<T extends string>({
