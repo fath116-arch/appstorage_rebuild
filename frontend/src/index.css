@@ -654,6 +654,9 @@ svg.recharts-surface *,
     page-break-inside: avoid !important;
   }
   .report-print-container {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 296mm !important;
     padding: 12mm 15mm !important;
     margin: 0 !important;
     box-shadow: none !important;
