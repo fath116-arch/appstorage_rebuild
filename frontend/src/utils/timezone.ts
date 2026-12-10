@@ -106,6 +106,32 @@ export function formatWibTimeOnly(input?: string | Date | number | null): string
   return `${map.hour}:${map.minute} WIB`;
 }
 
+export function formatWibTimeWithSeconds(input?: string | Date | number | null): string {
+  if (!input) return '-';
+  const date = parseDateSafe(input);
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: APP_TIMEZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false
+  }).formatToParts(date);
+  const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+  return `${map.hour}:${map.minute}:${map.second} WIB`;
+}
+
+export function formatRelativeRefreshTime(timestampMs?: number | null, nowMs: number = Date.now()): string {
+  if (!timestampMs || timestampMs <= 0) return '-';
+  const diffSec = Math.max(0, Math.floor((nowMs - timestampMs) / 1000));
+  if (diffSec < 60) return 'Baru saja';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} menit lalu`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours} jam lalu`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays} hari lalu`;
+}
+
 export function getWibDateKey(input?: string | Date | number | null): string {
   const { year, month, day } = getWibParts(input || new Date());
   const mm = String(month).padStart(2, '0');

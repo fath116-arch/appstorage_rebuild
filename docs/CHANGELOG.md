@@ -6,6 +6,21 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ---
 
+## 🛠️ [v1.4.1-catalog-product-table] - Tabel Produk Ringkas 5/3 Kolom & Menu Aksi (⋮) di Catalog - 2026-12-10
+- **Komponen Tabel Produk (`components/catalog/ProductSummaryTable.tsx`)**:
+  - Menambahkan `ProductTableHeader` dan `ProductTableRow` dengan grid 5 kolom desktop (`>= 768px`: `Nama Produk`, `Jumlah Total`, `Normal`, `Rusak`, `Aksi ⋮`) dan 3 kolom mobile (`< 768px`: `Produk`, `Total`, `Kondisi / Aksi` dengan label bertumpuk `Normal X`/`Rusak Y` non-klik + tombol `⋮` ≥ `44px`) tanpa gulir horizontal.
+  - Menyematkan menu aksi `⋮` (`rounded-3xl`, animasi `motion` 150 ms, klik-luar & `Esc`, disaring izin `catalog_manage`) untuk `Edit Produk`, `Pindahkan Produk`, dan `Hapus Produk` (`ConfirmDeleteModal`).
+- **Integrasi Layar Catalog (`components/catalog/CatalogV2Manager.tsx`, `docs/UI_ANIMASI.md`)**:
+  - Mengganti mode **Tabel Padat** menjadi tampilan bawaan tab **Products** (`catalog_produk_v2`) sambil mempertahankan mode **Kartu**, **Daftar Ringkas**, dropdown 3 kartu kondisi, animasi `useStaggerIn`, serta skeleton pemuatan tabel.
+
+## 🛠️ [v1.4.1-nav-refresh-sync] - Persistensi Navigasi Saat Refresh, Status Data Terupdate, & Auto-Refresh 5 Menit - 2026-12-10
+- **Persistensi Navigasi Lintas Refresh (`utils/navigationState.ts`, `InventoryContext.tsx`, `CatalogV2Manager.tsx`, `ChecklistView.tsx`)**:
+  - Menyinkronkan tab utama, sub-tab (`Catalog`, `Bag Check`, `Reports & Activity`), seksi `Settings`, dan rincian produk (`?product=...&cond=...`) ke URL query string + `sessionStorage` dengan fallback RBAC serta event `popstate`, sehingga browser reload (`F5`) dan klik **Refresh** tidak kembali ke `Home`.
+- **Komponen Status Data & Waktu Refresh WIB (`common/DataSyncStatus.tsx`, `CardKit.tsx`, `Navbar.tsx`, `utils/timezone.ts`)**:
+  - Menampilkan status sinkronisasi, jam terakhir refresh (`HH:MM:SS WIB` + usia relatif), serta jadwal **Auto-refresh tiap 5 menit** secara seragam pada Top Bar (`md+`), Master Dropdown Footer, dan `PageHeroCard`.
+- **Pembaruan Latar Belakang 5 Menit Penuh (`InventoryContext.tsx`, `Dashboard.tsx`, `WeeklyReport.tsx`, `CatalogV2Manager.tsx`, `ProductStockDetailScreen.tsx`, `SettingsHub.tsx`)**:
+  - Menjalankan auto-refresh otomatis tiap 5 menit tanpa saklar nonaktif dan menyinkronkan ulang data sekunder di layar aktif melalui `syncRevision` secara senyap.
+
 ## 🛠️ [v1.4.1-ui-conformance] - Kesesuaian Sistem UI, Kontras WCAG 2.2 AA, Aksesibilitas, & Modal Cetak A4 - 2026-12-09
 - **Kesesuaian Aturan Desain & UI (`TEMA_DAN_DESAIN.md` & `UI_ANIMASI.md`)**:
   - **Tahap 1**: Memenuhi kontras WCAG 2.2 AA pada tombol/badge/avatar berisi (`emerald-700`/`800`, `amber-700`/`800`, `cyan-700`/`800`, `rose-700`), menstandarkan skala `z-index` (header `z-30`, dropdown `z-[64]`/`z-[65]`, toast `z-[70]`, tooltip Recharts `z-[20]`), ukuran input mobile 16 px (`min-h-[44px]`), dan fokus border tunggal.

@@ -67,7 +67,8 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | `FormField` & `FormControls` | Pembungkus label + pesan galat inline (`aria-invalid` / `role="alert"`) dan kontrol input/select/textarea pill | Transisi fokus single-border & getar invalid `ui-field-shake` (CSS) | `common/FormField.tsx`, `common/FormControls.tsx` |
 | `Modal` (`base` / `nested`) | Dialog konsentris terpadu (`z-50` / `z-[60]`) dengan *Tab focus trap*, kunci gulir body, dan pengembalian fokus ke pemicu | Panel fade + membesar dari 95%, 200 ms (TW `animate-in fade-in zoom-in-95`) | `common/Modal.tsx` |
 | `Checkbox`, `Radio`, & `Switch` | Kontrol pilihan boolean dan opsi eksklusif berbasis `<input>` HTML asli tersembunyi (`peer sr-only`, `Switch` dengan `role="switch"`). Mendukung label, deskripsi, `indeterminate` (pilih semua), ukuran `sm`/`md`, area sentuh minimal 44px di mobile (`min-h-[44px]` atau hit-target perluasan `-inset-3.5 sm:inset-0` untuk baris tabel padat), cincin fokus emerald/rose/blue, serta token warna *Slate Charcoal* | Transisi warna & geser thumb `Switch` (TW `transition-colors` / `transition-transform`, menghormati `prefers-reduced-motion`) | `common/Checkbox.tsx`, `common/Radio.tsx`, `common/Switch.tsx` |
-| `PageHeroCard` | Kartu hero di puncak halaman. Atas: eyebrow, judul, deskripsi, tombol aksi (kanan atas). Bawah: baris tab bergaris bawah yang menempel di tepi kartu, posisinya sama di semua layar | - | `common/CardKit.tsx` |
+| `PageHeroCard` | Kartu hero di puncak halaman. Atas: eyebrow, judul, deskripsi, strip status `DataSyncStatus` (`hero`), tombol aksi (kanan atas). Bawah: baris tab bergaris bawah yang menempel di tepi kartu, posisinya sama di semua layar | - | `common/CardKit.tsx` |
+| `DataSyncStatus` | Indikator status sinkronisasi data, jam terakhir refresh (WIB + usia relatif), dan jadwal otomatis 5 menit pada varian `hero`, `topbar` (`md+`), dan `dropdown` | Ikon `RefreshCw` `animate-spin` (TW) saat menyinkronkan + titik status `animate-pulse` (TW); menghormati `prefers-reduced-motion` | `common/DataSyncStatus.tsx` |
 | `HeroTabsTrack` + `HeroTab` | Tab halaman (Laporan/Log, sub-tab Katalog, tampilan Checklist, menu Integrasi Tiket). Garis bawah emerald meluncur ke tab aktif | Garis bawah bergeser lewat `SlidingTabs` (M) | `common/CardKit.tsx` |
 | `HeroSegmentedTrack` + `HeroSegmentedButton` | Filter berbentuk pill (rentang hari, periode laporan, jenis mutasi) berbasis token desain + `aria-pressed`. Dipasang lewat prop `filters`; di baris tab hero ukurannya otomatis lebih slim (tinggi tombol 28px) | Highlight pill bergeser lewat `SlidingTabs` (M) | `common/CardKit.tsx` |
 | `BentoKpiTile` | Kartu KPI slim (±92px): ikon bulat di kiri, label + angka di kanannya, keterangan satu baris di bawah | Angka berhitung (`CountUp`, M); hover naik 2px (TW) | `common/CardKit.tsx` |
@@ -101,9 +102,10 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
 | **Header (sticky)** & **Skip-to-content** | Kartu solid (`z-30`), sudut bawah membulat, menempel di atas; tautan `.sr-only` *Lewati ke konten utama* langsung menuju `#main-content` | Transisi warna 200 ms (TW) |
-| **Tombol logo + dropdown utama** | Daftar datar berurutan tanpa pengelompokan: `Home`, `Catalog`, `Reports & Activity`, `Bag Check`, `Weekly Reports`, `Batch QR Labels`, `Catalog Excel Export`, `Mobile Access & PWA`, `Download Source Code`, `Settings`, lalu pemilih tema dan refresh | Dropdown masuk fade + turun 8px, 200 ms (TW). `ThemeSelector` varian penuh ada di bagian bawah |
+| **Tombol logo + dropdown utama** | Daftar datar berurutan tanpa pengelompokan: `Home`, `Catalog`, `Reports & Activity`, `Bag Check`, `Weekly Reports`, `Batch QR Labels`, `Catalog Excel Export`, `Mobile Access & PWA`, `Download Source Code`, `Settings`, lalu pemilih tema dan footer status terakhir refresh WIB (`DataSyncStatus` varian `dropdown`) + tombol `Refresh` | Dropdown masuk fade + turun 8px, 200 ms (TW). `ThemeSelector` varian penuh ada di bagian bawah |
 | **Kolom cari global** (768px ke atas) | Cari produk/SN, dengan daftar hasil | Tanpa animasi; daftar hasil muncul langsung (-) |
 | **Tab halaman** (1280px ke atas) | `Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`; berbentuk pill | Satu highlight pill meluncur ke tab yang diklik (M). Warna teks berubah saat hover (TW). Klik juga memicu **lingkaran melebar** dari tab (VT 750 ms) |
+| **Status Sync & Refresh Cepat** (`md+`) | Tombol pill ringkas (`DataSyncStatus` varian `topbar`): ikon + jam refresh WIB (teks jam tampil mulai `lg`) yang memicu refresh tanpa meninggalkan halaman aktif | Ikon `RefreshCw` `animate-spin` (TW) saat menyinkronkan |
 | **Tombol PWA** | Pasang aplikasi / status offline | Transisi hover (TW) |
 | **Profil** | Avatar, nama, peran; dropdown profil khusus akun berisi info sesi, pemilih tema varian ringkas, kelola akun / matriks wewenang, dan keluar | Dropdown fade + turun 4px, 150 ms (TW). Memilih tema memicu **lingkaran tema** (VT 950 ms) |
 | **Konten halaman** | Pembungkus tiap halaman | **Masuk halaman** fade + naik (M 0,32 detik) |
@@ -146,11 +148,11 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 | **Hero card terpadu** (`PageHeroCard`) | Eyebrow, judul display `h1`, deskripsi, pengalih 4 sub-tab (`HeroSegmentedTrack`), serta tombol aksi Impor Excel dan Input Stok Massal (sesuai izin) | Transisi hover tombol pill (TW) |
 | **Kartu ringkasan stok x4** (`BentoKpiTile`: Semua, Aman, Menipis, Habis) | Gaya bento identik dengan Dashboard (`.glass` + `.ui-inset` + `IconCircle`); bisa diklik untuk memfilter | Masuk bertahap saat tab dibuka atau selesai loading (M). Angka berhitung (`CountUp`, M). Hover naik 2px dan cincin saat aktif (TW) |
 | **Toolbar filter** | Cari (pill), filter kategori dan status | Transisi fokus (TW) |
-| **Kontrol tampilan** | Pemilih mode **Kartu / Tabel Padat / Daftar Ringkas**, jumlah per halaman (10/25/50/100), pagination pill | Transisi warna (TW). Mode terakhir disimpan di browser |
-| **Tampilan Tabel Padat** | Baris produk, klik membuka rincian | Baris muncul bertahap (M, `useStaggerIn`: naik 14px, 0,4 detik, total sebaran maksimal 0,5 detik) |
+| **Kontrol tampilan** | Pemilih mode **Kartu / Tabel Padat / Daftar Ringkas** (bawaan **Tabel Padat**), jumlah per halaman (10/25/50/100), pagination pill | Transisi warna (TW). Mode terakhir disimpan di browser (`catalog_produk_v2`) |
+| **Tampilan Tabel Padat** (`ProductSummaryTable.tsx`) | Grid 5 kolom (`Nama Produk` + kategori, `Jumlah Total` + sub-info meter kabel, `Normal` klik-rincian, `Rusak` klik-rincian, `Aksi ⋮`); klik baris membuka dropdown 3 kartu kondisi; menu `⋮` (`Edit Produk`, `Pindahkan Produk`, `Hapus Produk` sesuai izin) | Baris muncul bertahap (M, `useStaggerIn`: naik 14px, 0,4 detik, total sebaran maksimal 0,5 detik). Menu `⋮` `rounded-3xl` fade + turun 150 ms (M, `AnimatePresence`, menghormati kurangi gerakan) |
 | **Tampilan Daftar Ringkas** | Item produk | Sama seperti tabel (M) |
 | **Tampilan Kartu** | Kartu produk | Sama seperti tabel (M); kartu `glass` dengan transisi warna (TW) |
-| **Skeleton pemuatan** | 5 baris kerangka | Shimmer (CSS) |
+| **Skeleton pemuatan** | 5 baris kerangka tabel (mode Tabel Padat) atau 5 kartu kerangka (mode Kartu/Daftar Ringkas) | Shimmer (CSS) |
 | **Layar Rincian Stok Produk** | Breadcrumb, 3 tab (Jumlah Total, Baru/Normal, Rusak), cari dan filter, daftar stok, drawer ubah kondisi / pindah unit / hapus | Transisi warna tab dan tombol (TW). Spinner saat memuat (TW). Tanpa stagger (-) |
 | **Tab Jelajah Kategori** | Kategori, produk, tombol kondisi cepat | Transisi hover/warna (TW) |
 | **Tab Storage Box** | `CardHeader` + kartu box `.glass` | Transisi hover pada kartu (TW) |
@@ -209,7 +211,7 @@ Komponen dan animasi yang sama dengan Desktop tetap berlaku kecuali disebutkan l
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
-| **Header** | Tombol logo + dropdown utama, cari, PWA, profil | Dropdown sama dengan desktop (TW) |
+| **Header** | Tombol logo + dropdown utama (menyertakan `DataSyncStatus` varian `dropdown` & tombol `Refresh`), tombol cari, PWA, profil. Indikator `topbar` disembunyikan pada `< 768px` agar bar atas tetap lega; status terakhir refresh tetap tampil pada setiap `PageHeroCard` | Dropdown sama dengan desktop (TW) |
 | **Tombol cari + panel cari** | Menggantikan kolom cari global; panel muncul di bawah header | Tanpa animasi (-) |
 | **Bar navigasi bawah (floating notch)** (`MobileBottomNav`) | Melayang 12px dari tepi layar, kapsul besar. 4 tab halaman (`Home`, `Catalog`, `Bag Check`, `Reports`) dengan **slot tengah = tombol Input & Scan** | Lihat rincian di bawah |
 | **Sheet Input & Scan** (`MobileInputScanSheet`) | Muncul dari bawah (bottom sheet) berisi pilihan input barang dan scan | Panel naik dari bawah layar dengan spring (kekakuan 380, redaman 36) dan turun lagi saat ditutup; latar buram fade 0,22 detik (M, `AnimatePresence`). Bisa ditarik ke bawah lewat handle untuk menutup (lepas lewat 100px atau cukup cepat). Pada lebar 640 sampai 767px tampil sebagai modal di tengah layar yang fade + membesar dari 95%. Kurangi gerakan: fade tanpa geser |
@@ -248,7 +250,8 @@ Animasi sama seperti A.3. Perbedaan tata letak:
 Animasi sama seperti A.4. Perbedaan:
 
 - Kartu ringkasan stok tampil 2 kolom.
-- Mode tampilan bawaan **Cards**. **Dense Table** bisa digeser ke samping.
+- Mode tampilan bawaan **Tabel Padat** (`Dense Table`) dengan 3 kolom pas layar tanpa gulir horizontal (`Produk`, `Total`, `Kondisi / Aksi`), di mana label `Normal X` dan `Rusak Y` tampil ringkas non-klik di kiri tombol `⋮` (`>= 44px`).
+- Menu `⋮` (`rounded-3xl`) menggunakan animasi fade + turun 150 ms (M, `AnimatePresence`) yang sama seperti desktop dan rata kanan agar tidak terpotong di tepi layar.
 - Tombol aksi di header dan toolbar turun baris (wrap).
 - Layar Rincian Stok Produk (`ProductStockDetailScreen.tsx`) menyesuaikan lebar layar; animasinya sama.
 

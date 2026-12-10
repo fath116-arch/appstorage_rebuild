@@ -78,7 +78,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
   onMetaChange
 }, ref) => {
   const { user } = useAuth();
-  const { products, transactions, globalSearchQuery, setGlobalSearchQuery, showToast } = useInventory();
+  const { products, transactions, globalSearchQuery, setGlobalSearchQuery, showToast, syncRevision } = useInventory();
 
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [reportData, setReportData] = useState<WeeklyReportResponse | null>(null);
@@ -144,15 +144,21 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
     }
   };
 
+  const hasLoadedOnceRef = useRef<boolean>(false);
+
   useEffect(() => {
     let active = true;
-    setLoadingReport(true);
+    const silent = hasLoadedOnceRef.current;
+    if (!silent) {
+      setLoadingReport(true);
+    }
     Promise.all([
       activityApi.getWeeklyReport(selectedWeek),
       activityApi.getDebugClock()
     ])
       .then(([rep, clk]) => {
         if (!active) return;
+        hasLoadedOnceRef.current = true;
         setReportData(rep);
         setClockInfo(clk);
       })
@@ -160,12 +166,12 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         // Fallback client-side range tetap aktif
       })
       .finally(() => {
-        if (active) setLoadingReport(false);
+        if (active && !silent) setLoadingReport(false);
       });
     return () => {
       active = false;
     };
-  }, [selectedWeek, transactions.length, products.length]);
+  }, [selectedWeek, transactions.length, products.length, syncRevision]);
 
   const fallbackRange = useMemo(() => {
     if (selectedWeek === 'all') {

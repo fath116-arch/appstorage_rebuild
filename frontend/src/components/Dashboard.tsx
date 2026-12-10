@@ -41,7 +41,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenStockOut,
 }) => {
   const { user } = useAuth();
-  const { products, jenisList, transactions, setActiveTab, openReportsActivity, refreshData, showToast, isLoading } = useInventory();
+  const { products, jenisList, transactions, setActiveTab, openReportsActivity, refreshData, showToast, isLoading, syncRevision } = useInventory();
 
   const [timeRangeDays, setTimeRangeDays] = useState<30 | 14 | 7>(30);
   const [deficitAlerts, setDeficitAlerts] = useState<CableDeficitAlert[]>([]);
@@ -64,7 +64,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   useEffect(() => {
     void loadDeficitAlerts();
-  }, [loadDeficitAlerts, transactions.length]);
+  }, [loadDeficitAlerts, transactions.length, syncRevision]);
 
   const handleResolveDeficit = async (txId: string) => {
     setResolvingTxId(txId);

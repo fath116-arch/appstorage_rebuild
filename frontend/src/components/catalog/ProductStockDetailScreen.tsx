@@ -4,7 +4,7 @@
  * FieldOps IT v1.4.0 — Produk-Only Model
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Tabs } from '../common/Tabs';
 import {
   ArrowLeft,
@@ -50,6 +50,7 @@ interface ProductStockDetailScreenProps {
   canManageCatalog: boolean;
   canManageStock: boolean;
   onBack: () => void;
+  onTabChange?: (tab: ConditionGroupTab) => void;
   onEditProductAndIdRule?: (produk: Produk) => void;
   onOpenStockIn?: (produk: Produk) => void;
   onOpenStockOut?: (produk: Produk) => void;
@@ -85,13 +86,14 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
   canManageCatalog,
   canManageStock,
   onBack,
+  onTabChange,
   onEditProductAndIdRule,
   onOpenStockIn,
   onOpenStockOut,
   onOpenCableRolls,
   onParentRefresh
 }) => {
-  const { showToast } = useInventory();
+  const { showToast, syncRevision } = useInventory();
 
   const [activeTab, setActiveTab] = useState<ConditionGroupTab>(initialTab);
   const [searchInput, setSearchInput] = useState('');
@@ -157,8 +159,11 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
     return () => clearTimeout(t);
   }, [searchInput]);
 
-  const loadItems = useCallback(async () => {
-    setLoading(true);
+  const loadItems = useCallback(async (options?: { silent?: boolean }) => {
+    const silent = Boolean(options?.silent);
+    if (!silent) {
+      setLoading(true);
+    }
     setLoadError(null);
     try {
       const res = await stockApi.getItemsByProduk(produk.id, {
@@ -171,15 +176,27 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
       });
       setResponseData(res);
     } catch (err: unknown) {
-      setLoadError(getErrorMessage(err, 'Daftar stok produk belum bisa dimuat. Coba lagi.'));
+      if (!silent) {
+        setLoadError(getErrorMessage(err, 'Daftar stok produk belum bisa dimuat. Coba lagi.'));
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [produk.id, activeTab, statusFilter, searchQuery, page]);
 
   useEffect(() => {
-    loadItems();
+    void loadItems();
   }, [loadItems]);
+
+  const prevSyncRevisionRef = useRef<number>(syncRevision);
+  useEffect(() => {
+    if (syncRevision > 0 && syncRevision !== prevSyncRevisionRef.current) {
+      prevSyncRevisionRef.current = syncRevision;
+      void loadItems({ silent: true });
+    }
+  }, [syncRevision, loadItems]);
 
   const liveProduk = responseData?.produk || produk;
   const counts = responseData?.counts || {
@@ -216,6 +233,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
 
   const handleSwitchTab = (nextTab: ConditionGroupTab) => {
     setActiveTab(nextTab);
+    onTabChange?.(nextTab);
     setPage(1);
     setSelectedItemIds([]);
     setEditingItem(null);
@@ -597,7 +615,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               variant="outline"
               size="sm"
               loading={loading}
-              onClick={loadItems}
+              onClick={() => { void loadItems(); }}
               leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
               className="!px-3 !font-medium"
             >
@@ -863,7 +881,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 <Button
                   variant="danger-soft"
                   size="xs"
-                  onClick={loadItems}
+                  onClick={() => { void loadItems(); }}
                   className="!px-3 !py-1"
                 >
                   Coba Lagi

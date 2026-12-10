@@ -4,6 +4,24 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-catalog-product-table] - Tabel Produk Ringkas 5/3 Kolom & Menu Aksi (⋮) di Catalog - 2026-12-10
+- **Komponen Tabel Produk Responsif (`components/catalog/ProductSummaryTable.tsx`)**:
+  - Membuat `ProductTableHeader` dan `ProductTableRow` dengan satu sumber logika data untuk dua tata letak responsif:
+    - **Desktop/Tablet (`>= 768px`)**: 5 kolom (`Nama Produk` + kategori kecil, `Jumlah Total` + sub-info meter untuk kabel `roll_meter`, `Normal` klik-rincian, `Rusak` klik-rincian dengan peredaman abu-abu saat `0`, dan `Aksi ⋮`).
+    - **Mobile (`< 768px`)**: 3 kolom tanpa gulir horizontal (`Produk`, `Total`, `Kondisi / Aksi`), menampilkan label bertumpuk non-klik (`Normal X`, `Rusak Y`) di kiri tombol `⋮` berarea sentuh minimal `44px`.
+  - Menambahkan dropdown aksi `⋮` (`rounded-3xl`, fade + turun `150 ms` via `motion`, tutup pada klik luar/`Esc`, penyaringan berdasarkan izin `catalog_manage`) dengan aksi `Edit Produk`, `Pindahkan Produk`, dan `Hapus Produk` (`ConfirmDeleteModal`).
+- **Integrasi & Tampilan Bawaan (`components/catalog/CatalogV2Manager.tsx`, `docs/UI_ANIMASI.md`)**:
+  - Memasang `ProductTableHeader` dan `ProductTableRow` ke mode **Tabel Padat** (menjadi tampilan bawaan `catalog_produk_v2`, tetap mempertahankan mode **Kartu** dan **Daftar Ringkas** serta dropdown 3 kartu kondisi saat baris diklik) beserta skeleton pemuatan bertata letak tabel dan stagger `useStaggerIn`.
+
+## 🛠️ [v1.4.1-nav-refresh-sync] - Persistensi Navigasi Saat Refresh, Status Data Terupdate, & Auto-Refresh 5 Menit - 2026-12-10
+- **Persistensi Posisi Halaman Saat Refresh & Navigasi Back/Forward (`utils/navigationState.ts`, `InventoryContext.tsx`)**:
+  - Menyimpan tab utama (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`), sub-tab (`Products`/`Categories`/`Storage Boxes`/`Manage & Settings`, `Weekly Report`/`Activity Log`, `Bag Inspection`/`Tool Bags`/`History`), `section` Settings aktif, serta detail stok produk (`?product=...&cond=...`) ke parameter URL dan `sessionStorage` dengan validasi RBAC serta dukungan tombol **Back/Forward** (`popstate`).
+  - Memastikan browser reload (`F5`) maupun tombol **Refresh** di aplikasi tetap mempertahankan layar aktif tanpa kembali ke `Home`.
+- **Informasi Status Data Terupdate & Terakhir Refresh WIB (`common/DataSyncStatus.tsx`, `CardKit.tsx`, `Navbar.tsx`, `utils/timezone.ts`)**:
+  - Menampilkan waktu tepat terakhir refresh dalam zona **WIB** (`HH:MM:SS WIB`), usia relatif (`Baru saja`, `X menit lalu`), sumber pembaruan, serta keterangan **Auto-refresh tiap 5 menit** di **Top Bar** (`md+`, klik untuk refresh cepat), **Master Dropdown Footer**, dan **Kartu Hero Halaman** (`PageHeroCard`).
+- **Auto-Refresh Penuh Tiap 5 Menit Tanpa Saklar Nonaktif (`InventoryContext.tsx` & Layar Aktif)**:
+  - Menjadwalkan pembaruan otomatis penuh setiap **5 menit** (`300.000 ms`) secara senyap (otomatis selalu aktif tanpa tombol jeda, direset saat refresh manual dijalankan) serta menyinkronkan ulang widget sekunder (`CatalogV2Manager`, `ProductStockDetailScreen`, `Dashboard`, `WeeklyReport`, `SettingsHub`) lewat `syncRevision` tanpa menutup modal atau mengedipkan skeleton.
+
 ## 🛠️ [v1.4.1-ui-conformance] - Kesesuaian Sistem UI, Kontras WCAG 2.2 AA, Aksesibilitas, & Modal Cetak A4 - 2026-12-09
 - **Tahap 1 (Prioritas Tinggi — Kontras, Lapisan z-index, Mobile Input, & Fokus Tunggal)**:
   - Menggelapkan latar tombol/badge/avatar berisi ke `emerald-700`/`800`, `amber-700`/`800`, `cyan-700`/`800`, dan `rose-700` agar teks putih memenuhi kontras WCAG 2.2 AA di mode terang dan gelap.

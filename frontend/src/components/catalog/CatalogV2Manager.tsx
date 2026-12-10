@@ -79,7 +79,7 @@ import { Card } from '../common/Card';
 import { Input, Select, Textarea } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
 import { ModalSkeleton } from '../common/Skeleton';
-import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
+import { ProductTableHeader, ProductTableRow } from './ProductSummaryTable';
 
 interface CatalogV2ManagerProps {
   onOpenRestore?: () => void;
@@ -101,15 +101,17 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     setGlobalSearchQuery,
     catalogJumpTarget,
     setCatalogJumpTarget,
+    catalogSubTab: activeSubTab,
+    setCatalogSubTab: setActiveSubTab,
+    catalogDetailTarget,
+    setCatalogDetailTarget,
+    syncRevision,
   } = useInventory();
 
   const canManageCatalog = isFeatureEnabled(user, 'catalog_manage');
   const canImportCatalog = isFeatureEnabled(user, 'catalog_import');
   const canManageStock = isFeatureEnabled(user, 'stock_in_out');
 
-  const [activeSubTab, setActiveSubTab] = useState<'produk' | 'kategori' | 'boxes' | 'kelola'>(
-    canManageCatalog ? 'produk' : 'kategori'
-  );
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'aman' | 'menipis' | 'habis'>('ALL');
   const [isTrashOpen, setIsTrashOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -124,12 +126,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   const [selectedKategori, setSelectedKategori] = useState<string>('ALL');
   const [selectedKategoriBarang, setSelectedKategoriBarang] = useState<string>('ALL');
   const [expandedProductIds, setExpandedProductIds] = useState<{ [id: number]: boolean }>({});
-
-  // Full-Page 3-Tab Product Detail Screen State
-  const [selectedProductDetail, setSelectedProductDetail] = useState<{
-    produk: Produk;
-    initialTab: ConditionGroupTab;
-  } | null>(null);
+  const [openProductMenuId, setOpenProductMenuId] = useState<number | null>(null);
 
   // Multi-select state for Kelola & Pengaturan
   const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
@@ -213,10 +210,13 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   const [editJenisPrefix, setEditJenisPrefix] = useState('');
   const [savingJenis, setSavingJenis] = useState(false);
 
-  // Load Data
-  const loadData = useCallback(async () => {
+  // Load Data (mendukung silent reload untuk auto-refresh 5 menit tanpa flicker)
+  const loadData = useCallback(async (options?: { silent?: boolean }) => {
+    const silent = Boolean(options?.silent);
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+      }
       const [jList, pList, bList, suggestions] = await Promise.all([
         catalogApi.listJenis(),
         catalogApi.listProduk(),
@@ -229,21 +229,32 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       if (suggestions && suggestions.length > 0) {
         setTipeStokSuggestions(suggestions);
       }
-    } catch (err: any) {
-      showToast(err.message, 'error');
+    } catch (err: unknown) {
+      if (!silent) {
+        showToast(getErrorMessage(err, 'Data katalog belum bisa dimuat. Coba lagi.'), 'error');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, [showToast]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
+
+  const prevSyncRevisionRef = useRef<number>(syncRevision);
+  useEffect(() => {
+    if (syncRevision > 0 && syncRevision !== prevSyncRevisionRef.current) {
+      prevSyncRevisionRef.current = syncRevision;
+      void loadData({ silent: true });
+    }
+  }, [syncRevision, loadData]);
 
   // Handle jump target from Dashboard / Navbar search
   useEffect(() => {
     if (!catalogJumpTarget) return;
-    setActiveSubTab(catalogJumpTarget.subTab);
     if (catalogJumpTarget.boxId) {
       setSelectedBoxForContent(catalogJumpTarget.boxId);
     }
@@ -251,20 +262,22 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       const targetProd = products.find((p) => p.id === catalogJumpTarget.produkId);
       if (targetProd) {
         if (catalogJumpTarget.conditionTab) {
-          setSelectedProductDetail({
-            produk: targetProd,
-            initialTab: catalogJumpTarget.conditionTab
+          setCatalogDetailTarget({
+            produkId: targetProd.id,
+            conditionTab: catalogJumpTarget.conditionTab
           });
         } else {
-          setSelectedProductDetail(null);
+          setActiveSubTab(catalogJumpTarget.subTab);
           setExpandedProductIds((prev) => ({ ...prev, [targetProd.id]: true }));
         }
+      } else {
+        setActiveSubTab(catalogJumpTarget.subTab);
       }
-    } else if (catalogJumpTarget.subTab !== 'produk') {
-      setSelectedProductDetail(null);
+    } else {
+      setActiveSubTab(catalogJumpTarget.subTab);
     }
     setCatalogJumpTarget(null);
-  }, [catalogJumpTarget, products, setCatalogJumpTarget]);
+  }, [catalogJumpTarget, products, setActiveSubTab, setCatalogDetailTarget, setCatalogJumpTarget]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -295,11 +308,16 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     });
   }, [products, statusFilter, selectedJenisId, selectedKategori, selectedKategoriBarang, searchQuery]);
 
-  const produkDisplay = useCatalogDisplayState('catalog_produk', 'card', 25);
+  const produkDisplay = useCatalogDisplayState('catalog_produk_v2', 'table', 25);
 
   useEffect(() => {
     produkDisplay.resetPage();
+    setOpenProductMenuId(null);
   }, [statusFilter, selectedJenisId, selectedKategori, selectedKategoriBarang, searchQuery, produkDisplay.resetPage]);
+
+  useEffect(() => {
+    setOpenProductMenuId(null);
+  }, [produkDisplay.displayMode, produkDisplay.page, produkDisplay.batchSize]);
 
   const produkPagination = useMemo(
     () => paginateBatch(filteredProducts, produkDisplay.page, produkDisplay.batchSize),
@@ -311,8 +329,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   };
 
   const openProductDetailScreen = (produk: Produk, initialTab: ConditionGroupTab = 'all') => {
-    setActiveSubTab('produk');
-    setSelectedProductDetail({ produk, initialTab });
+    setCatalogDetailTarget({ produkId: produk.id, conditionTab: initialTab });
   };
 
   const openAddProductModal = () => {
@@ -701,8 +718,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
         ...deleteHooks,
         onAfterDelete: () => {
           setSelectedProductIds((prev) => prev.filter((id) => id !== prod.id));
-          if (selectedProductDetail?.produk.id === prod.id) {
-            setSelectedProductDetail(null);
+          if (catalogDetailTarget?.produkId === prod.id) {
+            setCatalogDetailTarget(null);
           }
         }
       })
@@ -973,12 +990,15 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
   // Resolve fresh product instance if open in Detail Screen
   const activeDetailProduk = useMemo(() => {
-    if (!selectedProductDetail) return null;
-    return (
-      products.find((p) => p.id === selectedProductDetail.produk.id) ||
-      selectedProductDetail.produk
-    );
-  }, [selectedProductDetail, products]);
+    if (!catalogDetailTarget) return null;
+    return products.find((p) => p.id === catalogDetailTarget.produkId) || null;
+  }, [catalogDetailTarget, products]);
+
+  useEffect(() => {
+    if (catalogDetailTarget && !loading && products.length > 0 && !activeDetailProduk) {
+      setCatalogDetailTarget(null);
+    }
+  }, [catalogDetailTarget, loading, products.length, activeDetailProduk, setCatalogDetailTarget]);
 
   // Animasi masuk halaman Produk: kartu ringkasan saat tab dibuka, baris/kartu produk setiap halaman atau filter berganti.
   const produkRef = useRef<HTMLDivElement>(null);
@@ -1005,7 +1025,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               active={activeSubTab === 'produk'}
               onClick={() => {
                 setActiveSubTab('produk');
-                setSelectedProductDetail(null);
               }}
             >
               <Tag className="w-3.5 h-3.5" />
@@ -1016,7 +1035,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               active={activeSubTab === 'kategori'}
               onClick={() => {
                 setActiveSubTab('kategori');
-                setSelectedProductDetail(null);
               }}
             >
               <Folder className="w-3.5 h-3.5" />
@@ -1027,7 +1045,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               active={activeSubTab === 'boxes'}
               onClick={() => {
                 setActiveSubTab('boxes');
-                setSelectedProductDetail(null);
               }}
             >
               <BoxIcon className="w-3.5 h-3.5" />
@@ -1039,7 +1056,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 active={activeSubTab === 'kelola'}
                 onClick={() => {
                   setActiveSubTab('kelola');
-                  setSelectedProductDetail(null);
                 }}
               >
                 <Sliders className="w-3.5 h-3.5" />
@@ -1083,15 +1099,18 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       {/* ========================================================================= */}
       {/* SUBTAB 1: DAFTAR PRODUK ATAU FULL-PAGE 3-TAB DETAIL SCREEN               */}
       {/* ========================================================================= */}
-      {activeSubTab === 'produk' && activeDetailProduk && selectedProductDetail ? (
+      {activeSubTab === 'produk' && activeDetailProduk && catalogDetailTarget ? (
         <ProductStockDetailScreen
           produk={activeDetailProduk}
-          initialTab={selectedProductDetail.initialTab}
+          initialTab={catalogDetailTarget.conditionTab}
           boxesList={boxesList}
           allProducts={products}
           canManageCatalog={canManageCatalog}
           canManageStock={canManageStock}
-          onBack={() => setSelectedProductDetail(null)}
+          onBack={() => setCatalogDetailTarget(null)}
+          onTabChange={(nextCond) => {
+            setCatalogDetailTarget({ produkId: activeDetailProduk.id, conditionTab: nextCond });
+          }}
           onEditProductAndIdRule={openEditProductAndIdRule}
           onOpenStockIn={(p) => {
             if (onOpenStockInItem) {
@@ -1107,7 +1126,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           }}
           onOpenCableRolls={(p) => setSelectedCableProduk(p)}
           onParentRefresh={async () => {
-            await Promise.all([loadData(), refreshData()]);
+            await Promise.all([loadData({ silent: true }), refreshData({ source: 'manual' })]);
           }}
         />
       ) : activeSubTab === 'produk' ? (
@@ -1202,19 +1221,55 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           )}
 
           {loading ? (
-            <div className="space-y-3" role="status" aria-live="polite" aria-busy="true">
-              <span className="sr-only">Memuat katalog...</span>
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="glass p-4 flex items-center gap-3">
-                  <Skeleton className="w-10 h-10 !rounded-full shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-4 w-1/3 ui-skeleton-nested" />
-                    <Skeleton className="h-3 w-2/3 !rounded-full" />
-                  </div>
-                  <Skeleton className="h-8 w-24 !rounded-full hidden sm:block" />
+            produkDisplay.displayMode === 'table' ? (
+              <Card padding="none" className="overflow-hidden" role="status" aria-live="polite" aria-busy="true">
+                <span className="sr-only">Memuat katalog...</span>
+                <ProductTableHeader />
+                <div className="divide-y divide-[var(--color-border-subtle)]">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="grid grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_44px] items-center gap-2.5 md:gap-4 px-4 sm:px-5 py-3.5"
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <Skeleton className="h-4 w-2/3 ui-skeleton-nested" />
+                        <Skeleton className="h-3 w-1/3 !rounded-full" />
+                      </div>
+                      <div className="flex justify-end">
+                        <Skeleton className="h-4 w-16 !rounded-full" />
+                      </div>
+                      <div className="hidden md:flex justify-end">
+                        <Skeleton className="h-4 w-12 !rounded-full" />
+                      </div>
+                      <div className="hidden md:flex justify-end">
+                        <Skeleton className="h-4 w-10 !rounded-full" />
+                      </div>
+                      <div className="flex items-center justify-end gap-2">
+                        <div className="md:hidden space-y-1">
+                          <Skeleton className="h-3 w-14 !rounded-full" />
+                          <Skeleton className="h-3 w-12 !rounded-full" />
+                        </div>
+                        <Skeleton className="w-9 h-9 !rounded-full shrink-0" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </Card>
+            ) : (
+              <div className="space-y-3" role="status" aria-live="polite" aria-busy="true">
+                <span className="sr-only">Memuat katalog...</span>
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="glass p-4 flex items-center gap-3">
+                    <Skeleton className="w-10 h-10 !rounded-full shrink-0" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-4 w-1/3 ui-skeleton-nested" />
+                      <Skeleton className="h-3 w-2/3 !rounded-full" />
+                    </div>
+                    <Skeleton className="h-8 w-24 !rounded-full hidden sm:block" />
+                  </div>
+                ))}
+              </div>
+            )
           ) : filteredProducts.length === 0 ? (
             <EmptyState
               size="lg"
@@ -1224,112 +1279,36 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               description="Sesuaikan kata kunci pencarian atau buat produk baru untuk memulai katalog."
             />
           ) : produkDisplay.displayMode === 'table' ? (
-            <Card padding="none" className="overflow-hidden">
-              <Table>
-                <THead>
-                  <Tr hoverable={false}>
-                    <Th>Produk</Th>
-                    <Th>Kategori</Th>
-                    <Th>Mode &amp; Aturan ID</Th>
-                    <Th align="right">Stok Tersedia</Th>
-                    <Th align="right">Aksi</Th>
-                  </Tr>
-                </THead>
-                <TBody>
-                  {produkPagination.pagedItems.map((prod) => {
-                    const isExpanded = !!expandedProductIds[prod.id];
-                    return (
-                      <React.Fragment key={prod.id}>
-                        <Tr
-                          data-anim-item
-                          interactive
-                          onClick={() => toggleProductDropdown(prod.id)}
-                        >
-                          <Td>
-                            <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                              <span>{prod.nama}</span>
-                              {isExpanded ? (
-                                <ChevronUp className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                              ) : (
-                                <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                              )}
-                            </div>
-                            {prod.catatan && (
-                              <div className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-xs">
-                                {prod.catatan}
-                              </div>
-                            )}
-                          </Td>
-                          <Td nowrap className="text-slate-700 dark:text-slate-300">
-                            {prod.jenis_nama || '-'}
-                          </Td>
-                          <Td mono nowrap className="text-xs text-slate-500 dark:text-slate-400">
-                            {prod.mode_stok === 'roll_meter'
-                              ? `Roll (${prod.roll_length_default || 1000}m) · ${prod.sumber_id}`
-                              : `${prod.mode_stok === 'jumlah' ? 'Bulk' : 'Ber-ID'} · ${prod.sumber_id}`}
-                            {prod.prefix_id ? ` (${prod.prefix_id})` : ''}
-                          </Td>
-                          <Td align="right" nowrap>
-                            {renderProductStockMain(prod)}
-                          </Td>
-                          <Td align="right" nowrap onClick={(e) => e.stopPropagation()}>
-                            <div className="inline-flex items-center justify-end gap-1.5">
-                              <Button
-                                variant="secondary"
-                                size="xs"
-                                onClick={() => toggleProductDropdown(prod.id)}
-                                rightIcon={isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                                className="!font-medium"
-                              >
-                                {isExpanded ? 'Tutup' : 'Ringkasan'}
-                              </Button>
-                              {canManageCatalog && (
-                                <>
-                                  <IconButton
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={() => openEditProductAndIdRule(prod)}
-                                    title={`Ubah Produk & ID ${prod.nama}`}
-                                    aria-label={`Ubah Produk & ID ${prod.nama}`}
-                                  >
-                                    <Pencil className="w-3.5 h-3.5" />
-                                  </IconButton>
-                                  <IconButton
-                                    variant="secondary"
-                                    size="sm"
-                                    onClick={() => openMoveSingleProduct(prod)}
-                                    title={`Pindah produk ${prod.nama}`}
-                                    aria-label={`Pindah produk ${prod.nama}`}
-                                  >
-                                    <ArrowRightLeft className="w-3.5 h-3.5" />
-                                  </IconButton>
-                                  <IconButton
-                                    variant="danger-soft"
-                                    size="sm"
-                                    onClick={() => handleRequestDeleteProduct(prod)}
-                                    title={`Hapus Produk ${prod.nama}`}
-                                    aria-label={`Hapus Produk ${prod.nama}`}
-                                    className="border-0"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </IconButton>
-                                </>
-                              )}
-                            </div>
-                          </Td>
-                        </Tr>
-                        {isExpanded && (
-                          <Tr hoverable={false}>
-                            <Td colSpan={5} className="!p-0">
-                              {renderThreeCardDropdown(prod)}
-                            </Td>
-                          </Tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </TBody>
-              </Table>
+            <Card padding="none" className="overflow-visible" role="table" aria-label="Daftar produk katalog">
+              <ProductTableHeader />
+              <div role="rowgroup">
+                {produkPagination.pagedItems.map((prod, idx) => {
+                  const isExpanded = !!expandedProductIds[prod.id];
+                  const isLast = idx === produkPagination.pagedItems.length - 1;
+                  return (
+                    <ProductTableRow
+                      key={prod.id}
+                      produk={prod}
+                      isExpanded={isExpanded}
+                      isLast={isLast}
+                      isMenuOpen={openProductMenuId === prod.id}
+                      canEdit={canManageCatalog}
+                      canMove={canManageCatalog}
+                      canDelete={canManageCatalog}
+                      onToggleExpand={() => toggleProductDropdown(prod.id)}
+                      onOpenDetailTab={(tab) => openProductDetailScreen(prod, tab)}
+                      onToggleMenu={() =>
+                        setOpenProductMenuId((prev) => (prev === prod.id ? null : prod.id))
+                      }
+                      onCloseMenu={() => setOpenProductMenuId((prev) => (prev === prod.id ? null : prev))}
+                      onEdit={() => openEditProductAndIdRule(prod)}
+                      onMove={() => openMoveSingleProduct(prod)}
+                      onDelete={() => handleRequestDeleteProduct(prod)}
+                      expandedContent={renderThreeCardDropdown(prod)}
+                    />
+                  );
+                })}
+              </div>
             </Card>
           ) : produkDisplay.displayMode === 'list' ? (
             <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">

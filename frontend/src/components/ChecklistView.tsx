@@ -116,10 +116,9 @@ function buildChecklistFromBag(bag: ToolBagRecord | null): FieldToolCheckItem[] 
 }
 
 export const ChecklistView: React.FC = () => {
-  const { products, bags, refreshData, showToast } = useInventory();
+  const { products, bags, checklistSubTab: activeView, setChecklistSubTab: setActiveView, refreshData, showToast } = useInventory();
   const { user } = useAuth();
 
-  const [activeView, setActiveView] = useState<'INSPECTION' | 'BAGS' | 'HISTORY'>('INSPECTION');
   const [inspectionPhase, setInspectionPhase] = useState<'KEBERANGKATAN' | 'KEPULANGAN'>('KEBERANGKATAN');
   const [selectedBagId, setSelectedBagId] = useState<string>('');
   const [inspectorNote, setInspectorNote] = useState('');

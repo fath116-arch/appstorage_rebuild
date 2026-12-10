@@ -5,6 +5,7 @@
 
 import React, { createContext, useContext } from 'react';
 import { CountUp } from './CountUp';
+import { DataSyncStatus } from './DataSyncStatus';
 import { SlidingTab, SlidingTabsTrack } from './SlidingTabs';
 
 /**
@@ -255,9 +256,20 @@ export const PageHeroCard: React.FC<{
   tabs?: React.ReactNode;
   filters?: React.ReactNode;
   actions?: React.ReactNode;
+  showSyncStatus?: boolean;
   animated?: boolean;
   className?: string;
-}> = ({ eyebrow, title, subtitle, tabs, filters, actions, animated = false, className = '' }) => {
+}> = ({
+  eyebrow,
+  title,
+  subtitle,
+  tabs,
+  filters,
+  actions,
+  showSyncStatus = true,
+  animated = false,
+  className = '',
+}) => {
   const hasBottomRow = Boolean(tabs);
   const topRight = (
     <>
@@ -286,6 +298,7 @@ export const PageHeroCard: React.FC<{
                 {subtitle}
               </p>
             )}
+            {showSyncStatus && <DataSyncStatus variant="hero" className="mt-2.5" />}
           </div>
 
           {hasTopRight && (

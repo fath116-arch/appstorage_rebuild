@@ -41,6 +41,7 @@ import {
 import { getErrorMessage } from '../utils/errorUtils';
 import { Button, IconButton } from './common/Button';
 import { StatusPill } from './common/CardKit';
+import { DataSyncStatus } from './common/DataSyncStatus';
 import { EmptyState } from './common/EmptyState';
 
 interface NavbarProps {
@@ -280,8 +281,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleRefresh = async () => {
     try {
-      await refreshData({ showSkeleton: true });
-      showToast('Data inventaris berhasil diperbarui.', 'success');
+      const ok = await refreshData({ showSkeleton: false, source: 'manual' });
+      if (ok) {
+        showToast('Data inventaris berhasil diperbarui.', 'success');
+      }
     } catch (e: unknown) {
       showToast('Data belum bisa diperbarui: ' + getErrorMessage(e), 'error');
     }
@@ -632,27 +635,31 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <ThemeSelector variant="default" />
 
                     {/* Sub Dropdown Footer Area */}
-                    <div className="bg-slate-50 dark:bg-[var(--color-surface-hover)]/70 p-3 border-t border-slate-200 dark:border-slate-600/40 flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => { closeAllDropdowns(); onOpenGoLive(); }}
-                          className="font-mono text-xs font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 px-2 py-0.5 rounded transition-colors flex items-center gap-1.5"
-                          title={`Klik untuk membuka Status Uji Versi v${VERSION}`}
-                        >
-                          <span>v{VERSION}</span>
-                        </button>
-                        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">FieldOps IT</span>
-                      </div>
+                    <div className="bg-slate-50 dark:bg-[var(--color-surface-hover)]/70 p-3 border-t border-slate-200 dark:border-slate-600/40 space-y-2.5 text-xs">
+                      <DataSyncStatus variant="dropdown" />
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-600/30">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => { closeAllDropdowns(); onOpenGoLive(); }}
+                            className="font-mono text-xs font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 px-2 py-0.5 rounded transition-colors flex items-center gap-1.5"
+                            title={`Klik untuk membuka Status Uji Versi v${VERSION}`}
+                          >
+                            <span>v{VERSION}</span>
+                          </button>
+                          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">FieldOps IT</span>
+                        </div>
 
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => { closeAllDropdowns(); handleRefresh(); }}
-                        leftIcon={<RotateCcw className="w-3 h-3" />}
-                        title="Perbarui Data"
-                      >
-                        Refresh
-                      </Button>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => { closeAllDropdowns(); void handleRefresh(); }}
+                          leftIcon={<RotateCcw className="w-3 h-3" />}
+                          title="Perbarui Data Sekarang"
+                        >
+                          Refresh
+                        </Button>
+                      </div>
                     </div>
 
                   </div>
@@ -737,6 +744,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 {mobileSearchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
               </IconButton>
+
+              {/* Status Last Refresh + Trigger Refresh Cepat (md+) */}
+              <DataSyncStatus variant="topbar" />
 
               {/* PWA In-App Install Prompt */}
               <PWAInstallButton />

@@ -136,7 +136,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
 
 export const SettingsHub: React.FC = () => {
   const { user } = useAuth();
-  const { activeSettingsSection, setActiveSettingsSection } = useInventory();
+  const { activeSettingsSection, setActiveSettingsSection, syncRevision } = useInventory();
 
   const isDeveloper = isDeveloperRole(user?.role);
   const canViewSetupDiagnostics = isFeatureEnabled(user, 'setup_check');
@@ -155,9 +155,12 @@ export const SettingsHub: React.FC = () => {
   const [cliScripts, setCliScripts] = useState<CliScriptEntry[]>([]);
   const [isLoadingStatus, setIsLoadingStatus] = useState(false);
 
-  const loadSetupStatus = useCallback(async () => {
+  const loadSetupStatus = useCallback(async (options?: { silent?: boolean }) => {
     if (!canViewSetupDiagnostics) return;
-    setIsLoadingStatus(true);
+    const silent = Boolean(options?.silent);
+    if (!silent) {
+      setIsLoadingStatus(true);
+    }
     try {
       const res = await setupApi.getStatus();
       setSettings(res.settings);
@@ -166,13 +169,23 @@ export const SettingsHub: React.FC = () => {
     } catch {
       // Non-fatal; individual panels remain usable
     } finally {
-      setIsLoadingStatus(false);
+      if (!silent) {
+        setIsLoadingStatus(false);
+      }
     }
   }, [canViewSetupDiagnostics]);
 
   useEffect(() => {
-    loadSetupStatus();
+    void loadSetupStatus();
   }, [loadSetupStatus]);
+
+  const prevSyncRevisionRef = useRef<number>(syncRevision);
+  useEffect(() => {
+    if (syncRevision > 0 && syncRevision !== prevSyncRevisionRef.current) {
+      prevSyncRevisionRef.current = syncRevision;
+      void loadSetupStatus({ silent: true });
+    }
+  }, [syncRevision, loadSetupStatus]);
 
   const handleRunCheck = async (publicUrl?: string) => {
     if (!canViewSetupDiagnostics) return;
