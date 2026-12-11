@@ -22,6 +22,7 @@ import { Input } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
 import { Radio } from '../common/Radio';
 import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
+import { Segmented } from '../common/Tabs';
 
 interface CatalogImportModalProps {
   isOpen: boolean;
@@ -242,40 +243,31 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
               <span>Pilih Sumber Data &amp; Aturan Data Ganda</span>
             </div>
 
-            <div className="inline-flex rounded-full bg-[var(--color-surface-inset)] border border-[var(--color-border-subtle)] p-1 gap-1 self-start sm:self-auto">
-              <button
-                type="button"
-                onClick={() => {
-                  setSourceType('file');
-                  setPreviewData(null);
-                  setErrorMsg(null);
-                }}
-                className={`px-3 py-1.5 rounded-full font-semibold flex items-center gap-1.5 transition-colors ${
-                  sourceType === 'file'
-                    ? 'bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-elevated)] text-slate-900 dark:text-white ui-shadow-1'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Upload className="w-3.5 h-3.5" />
-                <span>Unggah Berkas (.xlsx / .csv)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSourceType('google_sheet');
-                  setPreviewData(null);
-                  setErrorMsg(null);
-                }}
-                className={`px-3 py-1.5 rounded-full font-semibold flex items-center gap-1.5 transition-colors ${
-                  sourceType === 'google_sheet'
-                    ? 'bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-elevated)] text-slate-900 dark:text-white ui-shadow-1'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Link2 className="w-3.5 h-3.5" />
-                <span>Tautan Google Spreadsheet Publik</span>
-              </button>
-            </div>
+            <Segmented<'file' | 'google_sheet'>
+              surface="inset"
+              size="sm"
+              ariaLabel="Sumber data impor"
+              className="self-start sm:self-auto"
+              itemClassName="!px-3"
+              value={sourceType}
+              onChange={(nextSource) => {
+                setSourceType(nextSource);
+                setPreviewData(null);
+                setErrorMsg(null);
+              }}
+              items={[
+                {
+                  value: 'file',
+                  label: 'Unggah Berkas (.xlsx / .csv)',
+                  icon: <Upload className="w-3.5 h-3.5" />
+                },
+                {
+                  value: 'google_sheet',
+                  label: 'Tautan Google Spreadsheet Publik',
+                  icon: <Link2 className="w-3.5 h-3.5" />
+                }
+              ]}
+            />
           </div>
 
           {sourceType === 'file' ? (
