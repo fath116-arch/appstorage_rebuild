@@ -147,6 +147,9 @@ export interface DemoEntityCounts {
   stok_jumlah: number;
   transaksi: number;
   transaksi_detail: number;
+  cable_usage_entries: number;
+  checklists: number;
+  sampah_hapus: number;
   api_keys: number;
   ticket_consumptions: number;
   ticket_idempotency: number;
@@ -172,6 +175,7 @@ export interface DemoModeStatusResponse {
   success: boolean;
   enabled: boolean;
   envSynced?: boolean;
+  autoSeeded?: boolean;
   counts: DemoDataCountSummary;
   productionAssessment: ProductionAssessment;
   message?: string;

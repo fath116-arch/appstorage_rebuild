@@ -19,7 +19,7 @@ export class SettingService {
     REAUTH_MENIT: '15',                 // Minta password ulang untuk aksi tingkat 3 jika lewat 15 menit
     RETENSI_SAMPAH_HARI: '14',          // Retensi hapus permanen 14 hari
     CONFIRMATION_TOKEN_TTL_DETIK: '120',// Token konfirmasi sekali pakai (120 detik)
-    DEMO_MODE: 'true',                  // Tampilkan data bertanda demo (is_demo = 1)
+    DEMO_MODE: 'false',                 // Default nonaktif (Mode Normal data asli is_demo = 0)
     CONFIRMATION_TIERS: JSON.stringify({
       stock_move_single: 0,
       notes_update: 0,

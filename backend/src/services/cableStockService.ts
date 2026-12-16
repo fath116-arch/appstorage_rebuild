@@ -16,7 +16,7 @@ import { StockService } from './stockService';
 import { WhatsappAlertService } from './whatsappAlertService';
 import { normalizeRole } from '../utils/permissions';
 import { toMysqlUtcDatetime } from '../utils/timezone';
-import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
+import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
 
 export type RollStatus = 'UTUH' | 'TERBUKA' | 'HABIS';
 
@@ -216,9 +216,11 @@ export class CableStockService {
   }
 
   static async getCableSummaryByProduk(produkId: number, conn?: DbTxConnection): Promise<CableSummary> {
+    const showDemo = await isDemoModeEnabled();
+    const sqlProd = `SELECT p.id, p.roll_length_default FROM produk p WHERE p.id = ?${demoModeSqlPredicate('p', showDemo)}`;
     const prodRows = conn
-      ? await conn.query<any[]>('SELECT p.id, p.roll_length_default FROM produk p WHERE p.id = ?', [produkId])
-      : await executeQuery<any>('SELECT p.id, p.roll_length_default FROM produk p WHERE p.id = ?', [produkId]);
+      ? await conn.query<any[]>(sqlProd, [produkId])
+      : await executeQuery<any>(sqlProd, [produkId]);
 
     const rawDefault = prodRows?.[0]?.roll_length_default;
     const rollLengthDefault =
@@ -438,6 +440,10 @@ export class CableStockService {
         if (dup.exists) {
           throw new Error(`Kode roll "${code}" sudah terdaftar di sistem.`);
         }
+        const globalConflict = await StockService.findGlobalKodeIdConflict(code);
+        if (globalConflict) {
+          throw new Error(globalConflict);
+        }
         if (produk.pola_id && produk.pola_id.trim()) {
           const re = new RegExp(produk.pola_id.trim());
           if (!re.test(code)) {
@@ -456,6 +462,7 @@ export class CableStockService {
       throw new Error('Maksimal 500 roll per batch input.');
     }
 
+    const activeDemoFlag = await getActiveDemoFlag();
     return await withProdukLock(produk.id, async () => {
       return await runTransaction(async (conn) => {
         const finalCodes =
@@ -467,7 +474,7 @@ export class CableStockService {
         const details: ActivityDetailInput[] = [];
         const namaSnapshot = produk.nama;
 
-        const isDemoProduk = Number(produk.is_demo || 0) === 1 ? 1 : 0;
+        const isDemoProduk = activeDemoFlag;
         const batchTs = Date.now();
         for (let idx = 0; idx < finalCodes.length; idx++) {
           const kode = finalCodes[idx];
@@ -630,14 +637,14 @@ export class CableStockService {
           const details: ActivityDetailInput[] = [];
           const boxAsalSet = new Set<string>();
           let totalMetersOutCm = 0;
-          let isDemoFlag = 0;
+          let isDemoFlag = showDemo ? 1 : 0;
 
           for (const item of preloadedRows) {
             const freshRows = await conn.query<any[]>(
               `SELECT i.*, b.kode as box_kode, b.keterangan as box_keterangan
                FROM item i
                LEFT JOIN box b ON i.box_id = b.id
-               WHERE (i.id = ? OR UPPER(i.kode_id) = UPPER(?))`,
+               WHERE (i.id = ? OR UPPER(i.kode_id) = UPPER(?))${demoModeSqlPredicate('i', showDemo)}`,
               [item.roll.id, item.roll.kode_id]
             );
             const raw = freshRows?.[0];
@@ -816,7 +823,7 @@ export class CableStockService {
 
         const totalMetersOut = fromCm(totalMetersOutCm);
         const boxAsal = Array.from(boxAsalSet).join(', ') || targetBox?.kode || null;
-        const isDemoProduk = Number(produk.is_demo || 0) === 1 ? 1 : 0;
+        const isDemoProduk = await getActiveDemoFlag();
 
         const txLog = await ActivityLogService.recordActivity(
           {
@@ -1004,6 +1011,7 @@ export class CableStockService {
         const minusNote = stokMinus ? ` [STOK MINUS: defisit ${deficitMeters} m]` : '';
         const boxAsal = Array.from(boxAsalSet).join(', ') || null;
 
+        const activeDemoFlag = await getActiveDemoFlag();
         const txLog = await ActivityLogService.recordActivity(
           {
             aksi: 'pemakaian_kabel',
@@ -1030,7 +1038,7 @@ export class CableStockService {
             deficit_meters: deficitMeters,
             requested_meters: requestedMeters,
             active_ticket_key: activeTicketKey,
-            is_demo: Number(produk.is_demo || 0) === 1 ? 1 : 0,
+            is_demo: activeDemoFlag,
             catatan:
               input.catatan ||
               `Pemakaian kabel ${namaSnapshot}: ${requestedMeters} m (${rollSummaryNote})${minusNote}`,
@@ -1039,7 +1047,7 @@ export class CableStockService {
           conn
         );
 
-        const isDemoFlag = Number(produk.is_demo || 0) === 1 ? 1 : 0;
+        const isDemoFlag = activeDemoFlag;
         for (const d of deductions) {
           const entryId = `cue-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
           await conn.query(
@@ -1101,9 +1109,11 @@ export class CableStockService {
     meters_restored: number;
     cable_produk_id: number | null;
   }> {
+    const showDemo = await isDemoModeEnabled();
+    const txSelectSql = `SELECT * FROM transaksi WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`;
     const txRows = options?.conn
-      ? await options.conn.query<any[]>('SELECT * FROM transaksi WHERE id = ?', [transactionId])
-      : await executeQuery<any>('SELECT * FROM transaksi WHERE id = ?', [transactionId]);
+      ? await options.conn.query<any[]>(txSelectSql, [transactionId])
+      : await executeQuery<any>(txSelectSql, [transactionId]);
 
     if (!txRows || txRows.length === 0) {
       throw new Error(`Transaksi "${transactionId}" tidak ditemukan.`);
@@ -1117,7 +1127,7 @@ export class CableStockService {
 
     const runRevert = async () => {
       const inner = async (conn: DbTxConnection) => {
-        const currentTxRows = await conn.query<any[]>('SELECT * FROM transaksi WHERE id = ?', [transactionId]);
+        const currentTxRows = await conn.query<any[]>(txSelectSql, [transactionId]);
         const currentTx = currentTxRows?.[0];
         if (!currentTx) throw new Error(`Transaksi "${transactionId}" tidak ditemukan.`);
         if (currentTx.tx_status === 'DIBATALKAN') {
@@ -1251,6 +1261,8 @@ export class CableStockService {
     const preloadedRolls: Array<{ roll: CableRollRecord; newCm: number; isDemo: number }> = [];
     const involvedProdukIds: number[] = [];
 
+    const activeDemoFlag = await getActiveDemoFlag();
+    const showDemo = activeDemoFlag === 1;
     for (const adj of input.adjustments) {
       const cleanId = String(adj.itemId || '').trim();
       if (!cleanId) throw new Error('ID roll kabel tidak valid.');
@@ -1263,7 +1275,7 @@ export class CableStockService {
         `SELECT i.*, b.kode as box_kode, b.keterangan as box_keterangan
          FROM item i
          LEFT JOIN box b ON i.box_id = b.id
-         WHERE i.id = ? OR UPPER(i.kode_id) = UPPER(?)`,
+         WHERE (i.id = ? OR UPPER(i.kode_id) = UPPER(?))${demoModeSqlPredicate('i', showDemo)}`,
         [cleanId, cleanId]
       );
       if (!rows || rows.length === 0) {
@@ -1287,7 +1299,7 @@ export class CableStockService {
       preloadedRolls.push({
         roll,
         newCm,
-        isDemo: Number(rows[0].is_demo || 0) === 1 || Number(produk.is_demo || 0) === 1 ? 1 : 0
+        isDemo: activeDemoFlag
       });
       involvedProdukIds.push(roll.produk_id);
     }
@@ -1463,7 +1475,12 @@ export class CableStockService {
       throw err;
     }
 
-    const rows = await executeQuery<any>('SELECT * FROM transaksi WHERE id = ?', [transactionId]);
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
+    const rows = await executeQuery<any>(
+      `SELECT * FROM transaksi WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+      [transactionId]
+    );
     if (!rows || rows.length === 0) {
       throw new Error(`Transaksi "${transactionId}" tidak ditemukan.`);
     }
@@ -1476,7 +1493,7 @@ export class CableStockService {
       source: 'KOREKSI',
       tipe_mutasi: 'SYSTEM',
       cable_produk_id: rows[0].cable_produk_id ? Number(rows[0].cable_produk_id) : null,
-      is_demo: Number(rows[0].is_demo || 0) === 1 ? 1 : 0,
+      is_demo: demoFlag,
       catatan: `Menandai alert stok minus ${rows[0].id_aktivitas || transactionId} telah diselesaikan`
     });
 

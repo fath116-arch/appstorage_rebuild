@@ -66,6 +66,8 @@ async function main(): Promise<void> {
     ['transaksi', 'transaksi'],
     ['transaksi_detail', 'transaksi_detail'],
     ['cable_usage_entries', 'cable_usage_entries'],
+    ['checklists', 'checklists'],
+    ['sampah_hapus', 'sampah_hapus'],
     ['api_keys', 'api_keys'],
     ['ticket_consumptions', 'ticket_consumptions'],
     ['ticket_idempotency', 'ticket_idempotency'],

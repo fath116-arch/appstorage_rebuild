@@ -5,7 +5,7 @@
 
 import crypto from 'crypto';
 import { memoryStore } from '../memoryStore';
-import { hasNoDemoFilter, isNotDemoRow } from './memoryUtils';
+import { getDemoPartitionFilter, matchesDemoPartition, parseInsertIntoRow } from './memoryUtils';
 
 function safeSha256HexEquals(stored: unknown, targetHex: string): boolean {
   const a = String(stored || '').trim().toLowerCase();
@@ -16,7 +16,7 @@ function safeSha256HexEquals(stored: unknown, targetHex: string): boolean {
   return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
 }
 
-export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params: any[]): any {
+export function handleLegacyMemoryQuery(cleanSql: string, upper: string, params: any[]): any {
   // Startup read fallback for DataConsolidationService (legacy snapshot check)
   if (upper.startsWith('SELECT') && upper.includes('FROM ITEMS')) {
     return Array.from(memoryStore.items.values()).filter(it => !it.is_deleted);
@@ -31,22 +31,23 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
 
   // SELECT api_keys
   if (upper.startsWith('SELECT') && upper.includes('FROM API_KEYS')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     if (upper.includes('WHERE API_KEY_HASH = ?')) {
       const requireActive = upper.includes('IS_ACTIVE = TRUE') || upper.includes('IS_ACTIVE = 1');
       const targetHash = String(params[0] || '');
       const match = Array.from(memoryStore.api_keys.values()).find(
-        k => safeSha256HexEquals(k.api_key_hash, targetHash) && (!requireActive || Boolean(k.is_active)) && (!filterNoDemo || isNotDemoRow(k))
+        k => safeSha256HexEquals(k.api_key_hash, targetHash) && (!requireActive || Boolean(k.is_active)) && matchesDemoPartition(k, demoFilter)
       );
       return match ? [{ ...match }] : [];
     }
     if (upper.includes('WHERE ID = ?')) {
       const match = memoryStore.api_keys.get(params[0]);
-      return match ? [{ ...match }] : [];
+      if (!match || !matchesDemoPartition(match, demoFilter)) return [];
+      return [{ ...match }];
     }
     const selectAll = upper.startsWith('SELECT *');
     const list = Array.from(memoryStore.api_keys.values())
-      .filter(k => !filterNoDemo || isNotDemoRow(k))
+      .filter(k => matchesDemoPartition(k, demoFilter))
       .map(k => {
         if (selectAll) return { ...k };
         const { api_key_hash: _omitted, ...safe } = k;
@@ -95,13 +96,31 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
 
   // TICKET_CONSUMPTIONS (v1.3.0.1 / v1.3.0.2 atomic idempotency table)
   if (upper.startsWith('SELECT') && upper.includes('FROM TICKET_CONSUMPTIONS')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const ticketId = String(params[0] || '').trim().toUpperCase();
     const found = memoryStore.ticket_consumptions.get(ticketId);
-    return found ? [{ ...found }] : [];
+    if (!found || !matchesDemoPartition(found, demoFilter)) return [];
+    return [{ ...found }];
   }
 
   if (upper.startsWith('INSERT') && upper.includes('INTO TICKET_CONSUMPTIONS')) {
-    const ticketId = String(params[0] || '').trim();
+    const { row, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'ticket_consumptions',
+      params,
+      {
+        ticket_id: '',
+        source: 'WEBHOOK',
+        system_name: null,
+        technician_name: null,
+        activity_ids_json: null,
+        response_json: null,
+        is_demo: 0,
+        created_at: new Date().toISOString()
+      },
+      { numericCols: ['is_demo'] }
+    );
+    const ticketId = String((matchedCols ? row.ticket_id : params[0]) || '').trim();
     const key = ticketId.toUpperCase();
     const isIgnore = upper.startsWith('INSERT IGNORE');
     if (memoryStore.ticket_consumptions.has(key)) {
@@ -116,68 +135,123 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
       dupErr.errno = 1062;
       throw dupErr;
     }
-    memoryStore.ticket_consumptions.set(key, {
-      ticket_id: ticketId,
-      source: params[1] || 'WEBHOOK',
-      system_name: params[2] || null,
-      technician_name: params[3] || null,
-      activity_ids_json: params[4] || null,
-      response_json: params[5],
-      is_demo: 0,
-      created_at: new Date().toISOString()
-    });
+    memoryStore.ticket_consumptions.set(
+      key,
+      matchedCols
+        ? { ...row, ticket_id: ticketId }
+        : {
+            ticket_id: ticketId,
+            source: params[1] || 'WEBHOOK',
+            system_name: params[2] || null,
+            technician_name: params[3] || null,
+            activity_ids_json: params[4] || null,
+            response_json: params[5],
+            is_demo: 0,
+            created_at: new Date().toISOString()
+          }
+    );
     return { affectedRows: 1 };
   }
 
   // TICKET_IDEMPOTENCY
   if (upper.startsWith('SELECT') && upper.includes('FROM TICKET_IDEMPOTENCY')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const actionType = String(params[0] || '').toUpperCase();
     const ticketId = String(params[1] || '').trim().toUpperCase();
     const key = `${actionType}::${ticketId}`;
     const found = memoryStore.ticket_idempotency.get(key);
-    return found ? [{ ...found }] : [];
+    if (!found || !matchesDemoPartition(found, demoFilter)) return [];
+    return [{ ...found }];
   }
 
   if (upper.startsWith('INSERT INTO TICKET_IDEMPOTENCY')) {
-    const actionType = String(params[1] || '').toUpperCase();
-    const ticketId = String(params[2] || '').trim();
-    const key = `${actionType}::${ticketId.toUpperCase()}`;
-    if (!memoryStore.ticket_idempotency.has(key)) {
-      memoryStore.ticket_idempotency.set(key, {
-        id: params[0],
-        action_type: actionType,
-        ticket_id: ticketId,
-        system_name: params[3] || null,
-        api_key_id: params[4] || null,
-        activity_ids_json: params[5] || null,
-        response_json: params[6],
+    const { row, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'ticket_idempotency',
+      params,
+      {
+        id: '',
+        action_type: '',
+        ticket_id: '',
+        system_name: null,
+        api_key_id: null,
+        activity_ids_json: null,
+        response_json: null,
         is_demo: 0,
         created_at: new Date().toISOString()
-      });
+      },
+      { numericCols: ['is_demo'] }
+    );
+    const actionType = String((matchedCols ? row.action_type : params[1]) || '').toUpperCase();
+    const ticketId = String((matchedCols ? row.ticket_id : params[2]) || '').trim();
+    const key = `${actionType}::${ticketId.toUpperCase()}`;
+    if (!memoryStore.ticket_idempotency.has(key)) {
+      memoryStore.ticket_idempotency.set(
+        key,
+        matchedCols
+          ? { ...row, action_type: actionType, ticket_id: ticketId }
+          : {
+              id: params[0],
+              action_type: actionType,
+              ticket_id: ticketId,
+              system_name: params[3] || null,
+              api_key_id: params[4] || null,
+              activity_ids_json: params[5] || null,
+              response_json: params[6],
+              is_demo: 0,
+              created_at: new Date().toISOString()
+            }
+      );
     }
     return { affectedRows: 1 };
   }
 
   // TICKET_INTEGRATION_LOGS
   if (upper.startsWith('INSERT INTO TICKET_INTEGRATION_LOGS')) {
-    const entry = {
-      id: params[0],
-      event_type: params[1],
-      source: params[2] || 'WEBHOOK',
-      http_status: Number(params[3] || 200),
-      ticket_id: params[4] || null,
-      ticket_title: params[5] || null,
-      system_name: params[6] || null,
-      technician_name: params[7] || null,
-      api_key_id: params[8] || null,
-      api_key_name: params[9] || null,
-      actor_name: params[10] || null,
-      activity_id: params[11] || null,
-      items_json: params[12] || null,
-      message: params[13] || '',
-      is_demo: params.length >= 15 ? (params[14] ? 1 : 0) : 0,
-      created_at: new Date().toISOString()
-    };
+    const { row, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'ticket_integration_logs',
+      params,
+      {
+        id: '',
+        event_type: '',
+        source: 'WEBHOOK',
+        http_status: 200,
+        ticket_id: null,
+        ticket_title: null,
+        system_name: null,
+        technician_name: null,
+        api_key_id: null,
+        api_key_name: null,
+        actor_name: null,
+        activity_id: null,
+        items_json: null,
+        message: '',
+        is_demo: 0,
+        created_at: new Date().toISOString()
+      },
+      { numericCols: ['http_status', 'is_demo'] }
+    );
+    const entry = matchedCols
+      ? row
+      : {
+          id: params[0],
+          event_type: params[1],
+          source: params[2] || 'WEBHOOK',
+          http_status: Number(params[3] || 200),
+          ticket_id: params[4] || null,
+          ticket_title: params[5] || null,
+          system_name: params[6] || null,
+          technician_name: params[7] || null,
+          api_key_id: params[8] || null,
+          api_key_name: params[9] || null,
+          actor_name: params[10] || null,
+          activity_id: params[11] || null,
+          items_json: params[12] || null,
+          message: params[13] || '',
+          is_demo: params.length >= 15 ? (params[14] ? 1 : 0) : 0,
+          created_at: new Date().toISOString()
+        };
     memoryStore.ticket_integration_logs.unshift(entry);
     if (memoryStore.ticket_integration_logs.length > 5000) {
       memoryStore.ticket_integration_logs.length = 5000;
@@ -186,10 +260,8 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
   }
 
   if (upper.startsWith('SELECT') && upper.includes('FROM TICKET_INTEGRATION_LOGS')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
-    let list = filterNoDemo
-      ? memoryStore.ticket_integration_logs.filter(isNotDemoRow)
-      : [...memoryStore.ticket_integration_logs];
+    const demoFilter = getDemoPartitionFilter(upper);
+    let list = memoryStore.ticket_integration_logs.filter(l => matchesDemoPartition(l, demoFilter));
     let pIdx = 0;
 
     if (upper.includes('SOURCE = ?')) {
@@ -246,22 +318,23 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
 
   // SELECT checklists
   if (upper.startsWith('SELECT') && upper.includes('FROM CHECKLISTS')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     if (upper.includes('WHERE ID = ?')) {
       const match = memoryStore.checklists.get(params[0]);
-      if (!match) return [];
+      if (!match || !matchesDemoPartition(match, demoFilter)) return [];
       if (upper.includes("INSPECTION_TYPE = 'BAG_TEMPLATE'") && match.inspection_type !== 'BAG_TEMPLATE') {
         return [];
       }
-      return [match];
+      return [{ ...match }];
     }
-    let list = Array.from(memoryStore.checklists.values());
+    let list = Array.from(memoryStore.checklists.values()).filter(c => matchesDemoPartition(c, demoFilter));
     if (upper.includes("INSPECTION_TYPE != 'BAG_TEMPLATE'")) {
       list = list.filter(c => c.inspection_type !== 'BAG_TEMPLATE');
     } else if (upper.includes("INSPECTION_TYPE = 'BAG_TEMPLATE'")) {
       list = list.filter(c => c.inspection_type === 'BAG_TEMPLATE');
     }
     list.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    return list;
+    return list.map(c => ({ ...c }));
   }
 
   // SELECT whatsapp_config
@@ -285,42 +358,90 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
   // Legacy mutation branches removed (all mutations now flow through canonical tables)
 
   if (upper.startsWith('INSERT INTO API_KEYS')) {
-    const hasExtended = upper.includes('EXPIRES_AT');
-    memoryStore.api_keys.set(params[0], {
-      id: params[0],
-      name: params[1],
-      api_key_hash: params[2],
-      system_name: params[3],
-      allowed_actions: typeof params[4] === 'string' ? JSON.parse(params[4]) : params[4],
-      expires_at: hasExtended ? (params[5] || null) : null,
-      rate_limit_per_min: hasExtended ? Number(params[6] || 60) : 60,
-      is_active: true,
-      is_demo: 0,
-      created_at: new Date().toISOString(),
-      last_used_at: null
-    });
+    const { row, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'api_keys',
+      params,
+      {
+        id: '',
+        name: '',
+        api_key_hash: '',
+        system_name: '',
+        allowed_actions: '[]',
+        expires_at: null,
+        rate_limit_per_min: 60,
+        is_active: true,
+        is_demo: 0,
+        created_at: new Date().toISOString(),
+        last_used_at: null
+      },
+      { numericCols: ['rate_limit_per_min', 'is_demo'], booleanCols: ['is_active'] }
+    );
+    if (matchedCols) {
+      row.allowed_actions = typeof row.allowed_actions === 'string' ? JSON.parse(row.allowed_actions) : row.allowed_actions;
+      memoryStore.api_keys.set(row.id, row);
+    } else {
+      const hasExtended = upper.includes('EXPIRES_AT');
+      memoryStore.api_keys.set(params[0], {
+        id: params[0],
+        name: params[1],
+        api_key_hash: params[2],
+        system_name: params[3],
+        allowed_actions: typeof params[4] === 'string' ? JSON.parse(params[4]) : params[4],
+        expires_at: hasExtended ? (params[5] || null) : null,
+        rate_limit_per_min: hasExtended ? Number(params[6] || 60) : 60,
+        is_active: true,
+        is_demo: 0,
+        created_at: new Date().toISOString(),
+        last_used_at: null
+      });
+    }
     return { affectedRows: 1 };
   }
 
   if (upper.startsWith('INSERT INTO CHECKLISTS')) {
-    const isBagStatic = upper.includes("'BAG_TEMPLATE'");
-    memoryStore.checklists.set(params[0], {
-      id: params[0],
-      technician_id: params[1],
-      technician_name: params[2],
-      inspection_type: isBagStatic ? 'BAG_TEMPLATE' : params[3],
-      vehicle_or_kit_name: isBagStatic ? params[3] : params[4],
-      notes: (isBagStatic ? params[4] : params[5]) || '',
-      items_json: isBagStatic ? params[5] : params[6],
-      created_at: new Date().toISOString()
-    });
+    const { row, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'checklists',
+      params,
+      {
+        id: '',
+        technician_id: '',
+        technician_name: '',
+        inspection_type: '',
+        vehicle_or_kit_name: '',
+        notes: '',
+        items_json: '[]',
+        is_demo: 0,
+        created_at: new Date().toISOString()
+      },
+      { numericCols: ['is_demo'] }
+    );
+    if (matchedCols) {
+      row.notes = row.notes || '';
+      memoryStore.checklists.set(row.id, row);
+    } else {
+      const isBagStatic = upper.includes("'BAG_TEMPLATE'");
+      memoryStore.checklists.set(params[0], {
+        id: params[0],
+        technician_id: params[1],
+        technician_name: params[2],
+        inspection_type: isBagStatic ? 'BAG_TEMPLATE' : params[3],
+        vehicle_or_kit_name: isBagStatic ? params[3] : params[4],
+        notes: (isBagStatic ? params[4] : params[5]) || '',
+        items_json: isBagStatic ? params[5] : params[6],
+        is_demo: 0,
+        created_at: new Date().toISOString()
+      });
+    }
     return { affectedRows: 1 };
   }
 
   if (upper.startsWith('UPDATE CHECKLISTS SET')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const id = params[3];
     const row = memoryStore.checklists.get(id);
-    if (!row) return { affectedRows: 0 };
+    if (!row || !matchesDemoPartition(row, demoFilter)) return { affectedRows: 0 };
     if (upper.includes("INSPECTION_TYPE = 'BAG_TEMPLATE'") && row.inspection_type !== 'BAG_TEMPLATE') {
       return { affectedRows: 0 };
     }
@@ -331,9 +452,10 @@ export function handleLegacyMemoryQuery(_cleanSql: string, upper: string, params
   }
 
   if (upper.startsWith('DELETE FROM CHECKLISTS')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const id = params[0];
     const row = memoryStore.checklists.get(id);
-    if (!row) return { affectedRows: 0 };
+    if (!row || !matchesDemoPartition(row, demoFilter)) return { affectedRows: 0 };
     if (upper.includes("INSPECTION_TYPE = 'BAG_TEMPLATE'") && row.inspection_type !== 'BAG_TEMPLATE') {
       return { affectedRows: 0 };
     }

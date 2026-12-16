@@ -9,7 +9,7 @@ import { ActivityLogService } from './activityLogService';
 import { TrashService } from './trashService';
 import { ThresholdResolution, WhatsappAlertService } from './whatsappAlertService';
 import { CableStockService, type CableSummary } from './cableStockService';
-import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
+import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
 
 export interface AtributOpsi {
   id: number;
@@ -37,6 +37,7 @@ export interface Jenis {
   sumber_id_bawaan: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
   prefix_id_bawaan?: string | null;
   aktif: boolean | number;
+  is_demo?: boolean | number;
   dibuat_pada: string;
   atributs?: Atribut[];
   total_produk?: number;
@@ -144,7 +145,7 @@ export class CatalogService {
     let resolvedMode = modeStok;
     if (!resolvedMode) {
       const modeRows = await executeQuery<{ mode_stok?: string }>(
-        'SELECT p.mode_stok FROM produk p WHERE p.id = ?',
+        `SELECT p.mode_stok FROM produk p WHERE p.id = ?${demoModeSqlPredicate('p', showDemo)}`,
         [produkId]
       );
       resolvedMode = modeRows?.[0]?.mode_stok || 'per_id';
@@ -278,7 +279,11 @@ export class CatalogService {
   }
 
   static async getJenisById(id: number): Promise<Jenis | null> {
-    const rows = await executeQuery<Jenis>('SELECT * FROM jenis WHERE id = ?', [id]);
+    const showDemo = await isDemoModeEnabled();
+    const rows = await executeQuery<Jenis>(
+      `SELECT * FROM jenis WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+      [id]
+    );
     if (!rows || rows.length === 0) return null;
     const j = rows[0];
     j.atributs = await this.listAtributByJenis(id);
@@ -303,12 +308,29 @@ export class CatalogService {
     const cleanNama = input.nama.trim();
     const sumberId = input.sumber_id_bawaan || 'manual';
     const prefixId = input.prefix_id_bawaan ? input.prefix_id_bawaan.trim() : null;
+    const demoFlag = await getActiveDemoFlag();
+
+    const existingAll = await executeQuery<{ id: number; aktif: number; is_demo?: number }>(
+      'SELECT id, aktif, COALESCE(is_demo, 0) as is_demo FROM jenis WHERE LOWER(nama) = LOWER(?) LIMIT 1',
+      [cleanNama]
+    );
+    if (existingAll && existingAll.length > 0) {
+      const match = existingAll[0];
+      if (Number(match.is_demo || 0) !== demoFlag) {
+        throw new Error(
+          `Nama kategori "${cleanNama}" sudah terpakai oleh data ${demoFlag === 1 ? 'asli (sedang tersembunyi)' : 'demo (sedang tersembunyi)'}. Gunakan nama lain (misalnya awalan "DEMO - ").`
+        );
+      }
+      if (Number(match.aktif || 0) === 1) {
+        throw new Error(`Kategori dengan nama "${cleanNama}" sudah terdaftar.`);
+      }
+    }
 
     return await runTransaction(async (conn) => {
       const res = (await conn.query(
-        `INSERT INTO jenis (nama, sumber_id_bawaan, prefix_id_bawaan, aktif)
-         VALUES (?, ?, ?, 1)`,
-        [cleanNama, sumberId, prefixId]
+        `INSERT INTO jenis (nama, sumber_id_bawaan, prefix_id_bawaan, aktif, is_demo)
+         VALUES (?, ?, ?, 1, ?)`,
+        [cleanNama, sumberId, prefixId, demoFlag]
       )) as InsertResultRow;
 
       const jenisId = Number(res.insertId || res.id);
@@ -346,6 +368,7 @@ export class CatalogService {
       await ActivityLogService.recordActivity({
         aksi: 'tambah_jenis',
         pelaku_id: userId,
+        is_demo: demoFlag,
         catatan: `Menambahkan Kategori baru: ${cleanNama}`
       });
 
@@ -359,6 +382,8 @@ export class CatalogService {
     sumber_id_bawaan?: 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
     prefix_id_bawaan?: string;
   }, userId: string): Promise<Jenis> {
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
     const existing = await this.getJenisById(id);
     if (!existing) {
       throw new Error(`Kategori #${id} tidak ditemukan.`);
@@ -369,12 +394,20 @@ export class CatalogService {
       throw new Error('Nama kategori wajib diisi.');
     }
 
-    const dup = await executeQuery<{ id: number }>(
-      'SELECT id FROM jenis WHERE LOWER(nama) = LOWER(?) AND id != ? AND aktif = 1',
+    const dup = await executeQuery<{ id: number; aktif: number; is_demo?: number }>(
+      'SELECT id, aktif, COALESCE(is_demo, 0) as is_demo FROM jenis WHERE LOWER(nama) = LOWER(?) AND id != ?',
       [cleanNama, id]
     );
     if (dup && dup.length > 0) {
-      throw new Error(`Kategori dengan nama "${cleanNama}" sudah terdaftar.`);
+      const match = dup[0];
+      if (Number(match.is_demo || 0) !== demoFlag) {
+        throw new Error(
+          `Nama kategori "${cleanNama}" sudah terpakai oleh data ${demoFlag === 1 ? 'asli (sedang tersembunyi)' : 'demo (sedang tersembunyi)'}. Gunakan nama lain.`
+        );
+      }
+      if (Number(match.aktif || 0) === 1) {
+        throw new Error(`Kategori dengan nama "${cleanNama}" sudah terdaftar.`);
+      }
     }
 
     const prefix = input.prefix_id_bawaan ? input.prefix_id_bawaan.trim() : null;
@@ -386,6 +419,7 @@ export class CatalogService {
     await ActivityLogService.recordActivity({
       aksi: 'ubah_jenis',
       pelaku_id: userId,
+      is_demo: demoFlag,
       catatan: `Mengubah data Kategori #${id} (${cleanNama})`
     });
 
@@ -394,12 +428,16 @@ export class CatalogService {
   }
 
   static async canDeleteJenis(id: number): Promise<{ canDelete: boolean; message?: string; existing?: Jenis }> {
+    const showDemo = await isDemoModeEnabled();
     const existing = await this.getJenisById(id);
     if (!existing || !existing.aktif) {
       return { canDelete: false, message: 'Kategori tidak ditemukan.' };
     }
 
-    const prods = await executeQuery<{ id: number }>('SELECT id FROM produk WHERE jenis_id = ? AND aktif = 1', [id]);
+    const prods = await executeQuery<{ id: number }>(
+      `SELECT id FROM produk WHERE jenis_id = ? AND aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`,
+      [id]
+    );
     if (prods && prods.length > 0) {
       return {
         canDelete: false,
@@ -484,13 +522,14 @@ export class CatalogService {
       return { ...base, activeProductCount: base.canDelete ? 0 : undefined };
     }
 
+    const showDemo = await isDemoModeEnabled();
     const existing = await this.getJenisById(id);
     if (!existing || !existing.aktif) {
       return { canDelete: false, message: 'Kategori tidak ditemukan.' };
     }
 
     const prods = await executeQuery<{ id: number; nama: string }>(
-      'SELECT id, nama FROM produk WHERE jenis_id = ? AND aktif = 1',
+      `SELECT id, nama FROM produk WHERE jenis_id = ? AND aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`,
       [id]
     );
 
@@ -512,7 +551,7 @@ export class CatalogService {
       const collisions: string[] = [];
       for (const p of prods) {
         const dup = await executeQuery<{ id: number }>(
-          'SELECT id FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND aktif = 1',
+          `SELECT id FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`,
           [targetId, p.nama]
         );
         if (dup && dup.length > 0) {
@@ -557,6 +596,7 @@ export class CatalogService {
     userId: string,
     options?: { mode?: 'block' | 'move_products' | 'cascade'; target_jenis_id?: number }
   ): Promise<{ success: boolean; message: string; movedCount?: number; deletedProductsCount?: number }> {
+    const showDemo = await isDemoModeEnabled();
     const mode = options?.mode || 'block';
     if (mode === 'block') {
       return await this.deleteJenis(id, userId);
@@ -571,7 +611,7 @@ export class CatalogService {
     if (mode === 'move_products') {
       const targetId = Number(options!.target_jenis_id);
       const prods = await executeQuery<{ id: number; nama: string }>(
-        'SELECT id, nama FROM produk WHERE jenis_id = ? AND aktif = 1',
+        `SELECT id, nama FROM produk WHERE jenis_id = ? AND aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`,
         [id]
       );
       const movedIds = prods.map(p => p.id);
@@ -596,7 +636,7 @@ export class CatalogService {
     }
 
     const prods = await executeQuery<{ id: number; nama: string }>(
-      'SELECT id, nama FROM produk WHERE jenis_id = ? AND aktif = 1',
+      `SELECT id, nama FROM produk WHERE jenis_id = ? AND aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`,
       [id]
     );
 
@@ -738,6 +778,11 @@ export class CatalogService {
     if (!existing) {
       throw new Error(`Atribut #${id} tidak ditemukan.`);
     }
+    const parentJenis = await this.getJenisById(existing.jenis_id);
+    if (!parentJenis) {
+      throw new Error(`Kategori induk atribut #${id} tidak ditemukan pada mode aktif.`);
+    }
+    const demoFlag = await getActiveDemoFlag();
 
     const cleanKode = input.kode.trim().toLowerCase().replace(/\s+/g, '_');
     const cleanNama = input.nama.trim();
@@ -815,6 +860,7 @@ export class CatalogService {
       await ActivityLogService.recordActivity({
         aksi: 'ubah_atribut',
         pelaku_id: userId,
+        is_demo: demoFlag,
         catatan: `Memperbarui atribut "${cleanNama}" (${cleanKode}) pada Kategori #${existing.jenis_id}`
       }, conn);
     });
@@ -828,6 +874,10 @@ export class CatalogService {
     if (!existing) {
       return { canDelete: false, message: 'Atribut tidak ditemukan.' };
     }
+    const parentJenis = await this.getJenisById(existing.jenis_id);
+    if (!parentJenis) {
+      return { canDelete: false, message: 'Atribut tidak ditemukan pada mode aktif.' };
+    }
     return { canDelete: true, existing };
   }
 
@@ -837,6 +887,7 @@ export class CatalogService {
       return { success: false, message: check.message || 'Atribut tidak dapat dihapus.' };
     }
     const existing = check.existing;
+    const demoFlag = await getActiveDemoFlag();
 
     await runTransaction(async (conn) => {
       await conn.query('DELETE FROM atribut_opsi WHERE atribut_id = ?', [id]);
@@ -845,6 +896,7 @@ export class CatalogService {
       await ActivityLogService.recordActivity({
         aksi: 'hapus_atribut',
         pelaku_id: userId,
+        is_demo: demoFlag,
         catatan: `Menghapus atribut "${existing.nama}" (${existing.kode}) dari Kategori #${existing.jenis_id}`
       }, conn);
     });
@@ -873,6 +925,7 @@ export class CatalogService {
     if (!check.canDelete) {
       return { success: false, deletedCount: 0, message: check.message || 'Atribut terpilih tidak dapat dihapus.' };
     }
+    const demoFlag = await getActiveDemoFlag();
     await runTransaction(async (conn) => {
       for (const existing of check.items) {
         await conn.query('DELETE FROM atribut_opsi WHERE atribut_id = ?', [existing.id]);
@@ -881,6 +934,7 @@ export class CatalogService {
       await ActivityLogService.recordActivity({
         aksi: 'hapus_atribut',
         pelaku_id: userId,
+        is_demo: demoFlag,
         catatan: `Menghapus massal ${check.items.length} atribut (${check.items.map(i => i.nama).join(', ')})`
       }, conn);
     });
@@ -1102,7 +1156,7 @@ export class CatalogService {
       `SELECT p.*, j.nama as jenis_nama
        FROM produk p
        JOIN jenis j ON p.jenis_id = j.id
-       WHERE p.id = ?`,
+       WHERE p.id = ?${demoModeSqlPredicate('p', showDemo)}${demoModeSqlPredicate('j', showDemo)}`,
       [id]
     );
 
@@ -1159,6 +1213,13 @@ export class CatalogService {
       throw new Error('Nama produk wajib diisi.');
     }
 
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
+    const parentJenis = await this.getJenisById(input.jenis_id);
+    if (!parentJenis || !parentJenis.aktif) {
+      throw new Error(`Kategori #${input.jenis_id} tidak ditemukan.`);
+    }
+
     const kategoriBarang = input.kategori_barang || 'Barang Habis Pakai';
     const rawPolaId = input.pola_id ? String(input.pola_id).trim() : null;
     if (rawPolaId) {
@@ -1170,7 +1231,7 @@ export class CatalogService {
     }
 
     const dup = await executeQuery<{ id: number }>(
-      'SELECT id FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND aktif = 1',
+      `SELECT id FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`,
       [input.jenis_id, cleanNama]
     );
     if (dup && dup.length > 0) {
@@ -1205,7 +1266,7 @@ export class CatalogService {
     if (stokAwal > 0 && modeStok === 'jumlah') {
       if (input.box_id) {
         const rows = await executeQuery<{ id: string; kode: string }>(
-          'SELECT id, kode FROM box WHERE id = ? AND aktif = 1',
+          `SELECT id, kode FROM box WHERE id = ? AND aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`,
           [input.box_id]
         );
         if (!rows || rows.length === 0) {
@@ -1213,7 +1274,6 @@ export class CatalogService {
         }
         targetBox = rows[0];
       } else {
-        const showDemo = await isDemoModeEnabled();
         const rows = await executeQuery<{ id: string; kode: string }>(
           `SELECT id, kode FROM box WHERE aktif = 1${demoModeSqlPredicate(undefined, showDemo)} ORDER BY kode ASC LIMIT 1`
         );
@@ -1226,7 +1286,7 @@ export class CatalogService {
 
     const prodId = await runTransaction(async (conn) => {
       const inactiveDup = (await conn.query(
-        'SELECT id, nama FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND aktif = 0',
+        `SELECT id, nama FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND aktif = 0${demoModeSqlPredicate(undefined, showDemo)}`,
         [input.jenis_id, cleanNama]
       )) as Array<{ id: number; nama: string }>;
       if (Array.isArray(inactiveDup) && inactiveDup.length > 0) {
@@ -1239,8 +1299,8 @@ export class CatalogService {
       }
 
       const res = (await conn.query(
-        `INSERT INTO produk (jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan, sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci, aktif, dibuat_oleh)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?)`,
+        `INSERT INTO produk (jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan, sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci, aktif, dibuat_oleh, is_demo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)`,
         [
           input.jenis_id,
           cleanNama,
@@ -1253,7 +1313,8 @@ export class CatalogService {
           prefixId,
           rawPolaId,
           rollLengthDefault,
-          userId
+          userId,
+          demoFlag
         ]
       )) as InsertResultRow;
 
@@ -1262,13 +1323,14 @@ export class CatalogService {
       await ActivityLogService.recordActivity({
         aksi: 'tambah_produk',
         pelaku_id: userId,
+        is_demo: demoFlag,
         catatan: `Menambahkan Produk baru: "${cleanNama}" (${kategoriBarang}, Mode: ${modeStok}, Satuan: ${tipeStok}${stokAwal > 0 ? `, Stok Awal: ${stokAwal} ${tipeStok}` : ''})`
       }, conn);
 
       if (stokAwal > 0 && modeStok === 'jumlah' && targetBox) {
         await conn.query(
-          `INSERT INTO stok_jumlah (produk_id, box_id, jumlah) VALUES (?, ?, ?)`,
-          [createdId, targetBox.id, stokAwal]
+          `INSERT INTO stok_jumlah (produk_id, box_id, jumlah, is_demo) VALUES (?, ?, ?, ?)`,
+          [createdId, targetBox.id, stokAwal, demoFlag]
         );
         await conn.query('UPDATE produk SET id_dikunci = 1 WHERE id = ?', [createdId]);
 
@@ -1281,6 +1343,7 @@ export class CatalogService {
           recipient_destination: targetBox.kode,
           box_tujuan: targetBox.kode,
           qty_total: stokAwal,
+          is_demo: demoFlag,
           catatan: `Saldo awal saat pendaftaran produk baru "${cleanNama}" (${stokAwal} ${tipeStok})`,
           details: [
             {
@@ -1387,9 +1450,11 @@ export class CatalogService {
       );
     }
 
+    const demoFlag = await getActiveDemoFlag();
     await ActivityLogService.recordActivity({
       aksi: 'ubah_produk',
       pelaku_id: userId,
+      is_demo: demoFlag,
       catatan: `Memperbarui Produk #${id} ("${cleanNama}", ${kategoriBarang}, Satuan: ${tipeStok})`
     });
 
@@ -1427,9 +1492,12 @@ export class CatalogService {
       }
     }
 
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
+
     if (nextNama.toLowerCase() !== existing.nama.toLowerCase()) {
       const dup = await executeQuery<{ id: number }>(
-        'SELECT id FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND id != ? AND aktif = 1',
+        `SELECT id FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND id != ? AND aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`,
         [existing.jenis_id, nextNama, produkId]
       );
       if (dup && dup.length > 0) {
@@ -1494,6 +1562,7 @@ export class CatalogService {
       await ActivityLogService.recordActivity({
         aksi: 'koreksi_aturan_id',
         pelaku_id: userId,
+        is_demo: demoFlag,
         catatan: `Koreksi Produk & Aturan ID "${nextNama}" (${renameNote}Sumber: ${existing.sumber_id} -> ${input.sumber_id}, Mode: ${targetModeStok}): ${input.alasan}`
       }, conn);
     });
@@ -1503,8 +1572,9 @@ export class CatalogService {
   }
 
   static async getTipeStokSuggestions(): Promise<string[]> {
+    const showDemo = await isDemoModeEnabled();
     const rows = await executeQuery<{ tipe_stok: string }>(
-      'SELECT DISTINCT tipe_stok FROM produk WHERE tipe_stok IS NOT NULL AND tipe_stok != ""'
+      `SELECT DISTINCT tipe_stok FROM produk WHERE tipe_stok IS NOT NULL AND tipe_stok != ""${demoModeSqlPredicate(undefined, showDemo)}`
     );
     const existing = rows.map(r => String(r.tipe_stok).toLowerCase().trim());
     const defaults = ['unit', 'roll', 'pcs', 'meter', 'box', 'pack', 'set'];
@@ -1512,6 +1582,7 @@ export class CatalogService {
   }
 
   static async canDeleteProduk(id: number): Promise<{ canDelete: boolean; message?: string; existing?: Produk }> {
+    const showDemo = await isDemoModeEnabled();
     const existing = await this.getProdukById(id);
     if (!existing || !existing.aktif) {
       return { canDelete: false, message: 'Produk tidak ditemukan.' };
@@ -1520,7 +1591,7 @@ export class CatalogService {
     const itemRows = await executeQuery<TotalCountRow>(
       `SELECT COUNT(*) as total
        FROM item i
-       WHERE i.produk_id = ? AND i.status IN ('aktif', 'dipesan') AND (i.roll_status IS NULL OR i.roll_status != 'HABIS')`,
+       WHERE i.produk_id = ? AND i.status IN ('aktif', 'dipesan') AND (i.roll_status IS NULL OR i.roll_status != 'HABIS')${demoModeSqlPredicate('i', showDemo)}`,
       [id]
     );
     const activeItems = Number(itemRows[0]?.total || 0);
@@ -1529,7 +1600,7 @@ export class CatalogService {
       `SELECT COALESCE(SUM(sj.jumlah), 0) as total,
               COALESCE(SUM(COALESCE(sj.reserved_qty, 0)), 0) as reserved
        FROM stok_jumlah sj
-       WHERE sj.produk_id = ?`,
+       WHERE sj.produk_id = ?${demoModeSqlPredicate('sj', showDemo)}`,
       [id]
     );
     const activeSj = Number(sjRows[0]?.total || 0);
@@ -1618,6 +1689,8 @@ export class CatalogService {
       throw new Error(`Kategori tujuan #${targetJenisId} tidak ditemukan atau tidak aktif.`);
     }
 
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
     const productsToMove: Produk[] = [];
     for (const pid of uniqueIds) {
       const prod = await this.getProdukById(pid);
@@ -1629,7 +1702,7 @@ export class CatalogService {
       }
 
       const activeDup = await executeQuery<{ id: number }>(
-        'SELECT id FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND id != ? AND aktif = 1',
+        `SELECT id FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND id != ? AND aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`,
         [targetJenisId, prod.nama, prod.id]
       );
       if (activeDup && activeDup.length > 0) {
@@ -1651,7 +1724,7 @@ export class CatalogService {
     await runTransaction(async (conn) => {
       for (const prod of productsToMove) {
         const inactiveDup = (await conn.query(
-          'SELECT id, nama FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND aktif = 0',
+          `SELECT id, nama FROM produk WHERE jenis_id = ? AND LOWER(nama) = LOWER(?) AND aktif = 0${demoModeSqlPredicate(undefined, showDemo)}`,
           [targetJenisId, prod.nama]
         )) as Array<{ id: number; nama: string }>;
         if (Array.isArray(inactiveDup) && inactiveDup.length > 0) {
@@ -1670,6 +1743,7 @@ export class CatalogService {
         {
           aksi: 'pindah_produk_kategori',
           pelaku_id: userId,
+          is_demo: demoFlag,
           catatan: `Memindahkan ${productsToMove.length} produk (${productsToMove.map(p => p.nama).join(', ')}) ke kategori "${targetJenis.nama}"`
         },
         conn

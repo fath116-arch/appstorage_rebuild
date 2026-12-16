@@ -9,6 +9,7 @@ import { executeQuery, runTransaction } from '../db/database';
 import { SettingService } from './settingService';
 import { ActivityLogService } from './activityLogService';
 import { parseToDate, toMysqlUtcSeconds } from '../utils/timezone';
+import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
 
 export type TrashObjectType = 'item' | 'stok_jumlah' | 'produk' | 'jenis' | 'box' | 'akun';
 
@@ -23,6 +24,7 @@ export interface TrashItem {
   aktivitas_id: string;
   purge_setelah: string;
   status: 'menunggu' | 'dipulihkan' | 'dibersihkan';
+  is_demo?: number | boolean;
   sisa_hari?: number;
 }
 
@@ -36,16 +38,24 @@ export class TrashService {
     snapshot: any;
     dihapus_oleh: string;
     catatan?: string;
+    is_demo?: number | boolean;
   }): Promise<{ trashId: string; aktivitasId: string }> {
     const retensiHari = await SettingService.getInt('RETENSI_SAMPAH_HARI');
     const purgeSetelahSql = toMysqlUtcSeconds(new Date(Date.now() + retensiHari * 24 * 3600 * 1000));
     const trashId = `trash-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    const demoFlag =
+      input.is_demo !== undefined
+        ? (input.is_demo ? 1 : 0)
+        : Number(input.snapshot?.is_demo || 0) === 1
+          ? 1
+          : await getActiveDemoFlag();
 
     return await runTransaction(async (conn) => {
       const { idAktivitas } = await ActivityLogService.recordActivity(
         {
           aksi: 'hapus_permanen',
           pelaku_id: input.dihapus_oleh,
+          is_demo: demoFlag,
           catatan:
             input.catatan ||
             `Hapus permanen ${input.jenis_objek} ID: ${input.objek_id} (Retensi ${retensiHari} hari)`,
@@ -72,9 +82,9 @@ export class TrashService {
         typeof input.snapshot === 'string' ? input.snapshot : JSON.stringify(input.snapshot);
 
       await conn.query(
-        `INSERT INTO sampah_hapus (id, jenis_objek, objek_id, snapshot, dihapus_oleh, dihapus_pada, aktivitas_id, purge_setelah, status)
-         VALUES (?, ?, ?, ?, ?, NOW(), ?, ?, 'menunggu')`,
-        [trashId, input.jenis_objek, input.objek_id, snapshotJson, input.dihapus_oleh, idAktivitas, purgeSetelahSql]
+        `INSERT INTO sampah_hapus (id, jenis_objek, objek_id, snapshot, dihapus_oleh, dihapus_pada, aktivitas_id, purge_setelah, status, is_demo)
+         VALUES (?, ?, ?, ?, ?, NOW(), ?, ?, 'menunggu', ?)`,
+        [trashId, input.jenis_objek, input.objek_id, snapshotJson, input.dihapus_oleh, idAktivitas, purgeSetelahSql, demoFlag]
       );
 
       return { trashId, aktivitasId: idAktivitas };
@@ -85,12 +95,13 @@ export class TrashService {
    * Mengambil daftar sampah yang masih bisa dipulihkan
    */
   static async listTrash(): Promise<TrashItem[]> {
+    const showDemo = await isDemoModeEnabled();
     const rows = await executeQuery<any>(
       `SELECT s.id, s.jenis_objek, s.objek_id, s.snapshot, s.dihapus_oleh, u.name as nama_penghapus,
-              s.dihapus_pada, s.aktivitas_id, s.purge_setelah, s.status
+              s.dihapus_pada, s.aktivitas_id, s.purge_setelah, s.status, s.is_demo
        FROM sampah_hapus s
        LEFT JOIN users u ON s.dihapus_oleh = u.id
-       WHERE s.status = 'menunggu'
+       WHERE s.status = 'menunggu'${demoModeSqlPredicate('s', showDemo)}
        ORDER BY s.dihapus_pada DESC`
     );
 
@@ -111,12 +122,13 @@ export class TrashService {
    * Mengambil detail satu entri sampah berdasarkan ID
    */
   static async getTrashById(trashId: string): Promise<TrashItem | null> {
+    const showDemo = await isDemoModeEnabled();
     const rows = await executeQuery<any>(
       `SELECT s.id, s.jenis_objek, s.objek_id, s.snapshot, s.dihapus_oleh, u.name as nama_penghapus,
-              s.dihapus_pada, s.aktivitas_id, s.purge_setelah, s.status
+              s.dihapus_pada, s.aktivitas_id, s.purge_setelah, s.status, s.is_demo
        FROM sampah_hapus s
        LEFT JOIN users u ON s.dihapus_oleh = u.id
-       WHERE s.id = ?`,
+       WHERE s.id = ?${demoModeSqlPredicate('s', showDemo)}`,
       [trashId]
     );
 
@@ -200,12 +212,15 @@ export class TrashService {
       };
     }
 
+    const restoreDemoFlag =
+      Number(trash.is_demo || 0) === 1 || Number(snapshotData?.is_demo || 0) === 1 ? 1 : 0;
+
     return await runTransaction(async (conn) => {
       if (trash.jenis_objek === 'item') {
         const prodId = Number(snapshotData.produk_id ?? snapshotData.tipe_id ?? 1);
         await conn.query(
-          `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status)
-           VALUES (?, ?, ?, ?, 'aktif', ?, ?, ?, ?, ?)
+          `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, is_demo)
+           VALUES (?, ?, ?, ?, 'aktif', ?, ?, ?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE status = 'aktif', box_id = VALUES(box_id)`,
           [
             snapshotData.id,
@@ -216,31 +231,32 @@ export class TrashService {
             snapshotData.catatan_kondisi || null,
             snapshotData.length_initial ?? null,
             snapshotData.length_remaining ?? null,
-            snapshotData.roll_status ?? null
+            snapshotData.roll_status ?? null,
+            restoreDemoFlag
           ]
         );
       } else if (trash.jenis_objek === 'stok_jumlah') {
         const prodId = Number(snapshotData.produk_id ?? snapshotData.tipe_id);
         const sjRows = await conn.query(
-          'SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ?',
-          [prodId, snapshotData.box_id]
+          'SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ? AND COALESCE(is_demo, 0) = ?',
+          [prodId, snapshotData.box_id, restoreDemoFlag]
         );
         const qtyRestore = Number(snapshotData.jumlah || 0);
         if (Array.isArray(sjRows) && sjRows.length > 0) {
           await conn.query(
-            'UPDATE stok_jumlah SET jumlah = jumlah + ? WHERE produk_id = ? AND box_id = ?',
-            [qtyRestore, prodId, snapshotData.box_id]
+            'UPDATE stok_jumlah SET jumlah = jumlah + ? WHERE produk_id = ? AND box_id = ? AND COALESCE(is_demo, 0) = ?',
+            [qtyRestore, prodId, snapshotData.box_id, restoreDemoFlag]
           );
         } else {
           await conn.query(
-            'INSERT INTO stok_jumlah (produk_id, box_id, jumlah) VALUES (?, ?, ?)',
-            [prodId, snapshotData.box_id, qtyRestore]
+            'INSERT INTO stok_jumlah (produk_id, box_id, jumlah, is_demo) VALUES (?, ?, ?, ?)',
+            [prodId, snapshotData.box_id, qtyRestore, restoreDemoFlag]
           );
         }
       } else if (trash.jenis_objek === 'produk') {
         await conn.query(
-          `INSERT INTO produk (jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan, sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci, aktif)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+          `INSERT INTO produk (jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan, sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci, aktif, is_demo)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
            ON DUPLICATE KEY UPDATE aktif = 1`,
           [
             Number(snapshotData.jenis_id || 1),
@@ -254,7 +270,8 @@ export class TrashService {
             snapshotData.prefix_id || null,
             snapshotData.pola_id || null,
             snapshotData.roll_length_default ?? null,
-            snapshotData.id_dikunci ? 1 : 0
+            snapshotData.id_dikunci ? 1 : 0,
+            restoreDemoFlag
           ]
         );
       } else if (trash.jenis_objek === 'akun') {
@@ -283,6 +300,7 @@ export class TrashService {
         {
           aksi: 'pulihkan',
           pelaku_id: 'terminal',
+          is_demo: trash.jenis_objek === 'akun' ? 0 : restoreDemoFlag,
           catatan: `Pemulihan data dari sampah_hapus ID: ${trashId} (${trash.jenis_objek} #${trash.objek_id}) via CLI terminal`,
           details: [
             {
@@ -316,7 +334,7 @@ export class TrashService {
    */
   static async purgeExpiredTrash(): Promise<{ purgedCount: number }> {
     const expired = await executeQuery<any>(
-      `SELECT id, jenis_objek, objek_id FROM sampah_hapus 
+      `SELECT id, jenis_objek, objek_id, is_demo FROM sampah_hapus 
        WHERE status = 'menunggu' AND purge_setelah <= NOW()`
     );
 
@@ -335,6 +353,7 @@ export class TrashService {
           {
             aksi: 'dibersihkan_otomatis',
             pelaku_id: 'system_cron',
+            is_demo: Number(item.is_demo || 0) === 1 ? 1 : 0,
             catatan: `Retensi 14 hari kedaluwarsa. Snapshot ${item.jenis_objek} #${item.objek_id} telah dibersihkan permanen dari server.`
           },
           conn

@@ -4,6 +4,15 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.1-demo-sandbox] - Sandbox Eksklusif Mode Demo ON/OFF Khusus Developer - 2026-12-16
+- **Saklar ON/OFF Mode Demo Khusus Developer (`components/settings/SystemCheckPanel.tsx`, `routes/setup.ts`, `utils/demoMode.ts`)**:
+  - Mengubah bawaan `DEMO_MODE` ke `false` (Mode Operasional Nyata) dan mengganti tombol pengalih dengan saklar ON/OFF (`Switch`) eksklusif di **Settings -> System Check** yang hanya dapat diubah oleh akun berperan **`developer`** (`requireRole(['developer'])` pada `POST /api/setup/demo-mode`).
+  - Mengisi contoh data demo secara otomatis dan idempoten (`DemoDataService.seedDemoData()`) saat Developer menyalakan saklar untuk pertama kali ketika jumlah entitas `is_demo = 1` masih `0`.
+- **Isolasi Sandbox Eksklusif (`is_demo = 1` vs `is_demo = 0`) (`db/migrations/20_v142_demo_mode_sandbox_complete.sql`, seluruh layanan & adapter memori)**:
+  - Menambahkan kolom terindeks `is_demo` ke `checklists` dan `sampah_hapus` (melengkapi 14 tabel aktif) serta mempartisi seluruh kueri baca/ubah/hapus melalui `demoModeSqlPredicate` dan `getDemoPartitionFilter`.
+  - Ketika Mode Demo **ON**, hanya data demo (`is_demo = 1`) yang tampil dan dapat dimodifikasi, seluruh data nyata (`is_demo = 0`) tersembunyi & terlindungi, dan setiap penambahan atau perubahan baru (katalog, stok, roll kabel, tas checklist, sampah, transaksi, maupun API Key) otomatis tercatat sebagai `is_demo = 1`.
+  - Ketika Mode Demo **OFF**, seluruh data dan perubahan selama Mode Demo langsung disembunyikan tanpa memengaruhi data produksi, serta tetap dapat dibersihkan melalui `npm run demo:clean`.
+
 ## 🛠️ [v1.4.1-catalog-product-table] - Tabel Produk Ringkas 5/3 Kolom & Menu Aksi (⋮) di Catalog - 2026-12-10
 - **Komponen Tabel Produk Responsif (`components/catalog/ProductSummaryTable.tsx`)**:
   - Membuat `ProductTableHeader` dan `ProductTableRow` dengan satu sumber logika data untuk dua tata letak responsif:

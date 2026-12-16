@@ -7,7 +7,7 @@
 
 import crypto from 'crypto';
 import { DbTxConnection, executeQuery, runTransaction } from '../db/database';
-import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
+import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
 import { canActOnBehalf } from '../utils/permissions';
 import {
   getWibCompactDate,
@@ -342,6 +342,13 @@ export class ActivityLogService {
           ? input.details.reduce((acc, d) => acc + (Number(d.jumlah) || 1), 0)
           : 0;
 
+    const activeDemoFlag =
+      input.is_demo !== undefined
+        ? (input.is_demo ? 1 : 0)
+        : (USER_ACTIVITY_ACTIONS as readonly string[]).includes(input.aksi)
+          ? 0
+          : await getActiveDemoFlag();
+
     const runner = async (c: DbTxConnection) => {
       const idAktivitas = await this.generateActivityId();
       const transaksiId = `tx-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
@@ -387,7 +394,7 @@ export class ActivityLogService {
           Number(input.deficit_meters || 0),
           input.requested_meters !== undefined && input.requested_meters !== null ? Number(input.requested_meters) : null,
           input.active_ticket_key || null,
-          input.is_demo ? 1 : 0,
+          activeDemoFlag,
           waktuSql,
           occurredSql,
           nowUtcSql
@@ -408,7 +415,7 @@ export class ActivityLogService {
               d.jumlah || 1,
               d.status_sebelum || null,
               d.status_sesudah || null,
-              input.is_demo ? 1 : 0
+              activeDemoFlag
             ]
           );
         }
@@ -436,6 +443,7 @@ export class ActivityLogService {
     dateTo?: string;
     limit?: number;
     offset?: number;
+    ignoreDemoFilter?: boolean;
   }): Promise<ActivityLogRow[]> {
     const showDemo = await isDemoModeEnabled();
     const limit = filters.limit || 50;
@@ -467,7 +475,7 @@ export class ActivityLogService {
       LEFT JOIN users ur ON COALESCE(t.recorded_by_id, t.pelaku_id) = ur.id
       LEFT JOIN users up ON t.penyetuju_id = up.id
       LEFT JOIN transaksi_detail td ON t.id = td.transaksi_id
-      WHERE 1=1${demoModeSqlPredicate('t', showDemo)}
+      WHERE 1=1${filters.ignoreDemoFilter ? '' : demoModeSqlPredicate('t', showDemo)}
     `;
     const params: unknown[] = [];
 
@@ -556,7 +564,8 @@ export class ActivityLogService {
       dateFrom: filters?.dateFrom,
       dateTo: filters?.dateTo,
       limit: safeLimit,
-      offset: safeOffset
+      offset: safeOffset,
+      ignoreDemoFilter: true
     });
 
     return rows.map((row) => {
@@ -775,8 +784,9 @@ export class ActivityLogService {
       throw new Error('Alasan koreksi wajib diisi minimal 5 karakter.');
     }
 
-    const rows = await executeQuery<ActivityLogRow>(
-      'SELECT * FROM transaksi WHERE id = ?',
+    const showDemo = await isDemoModeEnabled();
+    const rows = await executeQuery<ActivityLogRow & { is_demo?: number | boolean }>(
+      `SELECT * FROM transaksi WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
       [input.targetTransactionId]
     );
     if (!rows || rows.length === 0) {
@@ -807,6 +817,7 @@ export class ActivityLogService {
       box_asal: target.box_asal || null,
       box_tujuan: target.box_tujuan || null,
       catatan: `Koreksi atas ${target.id_aktivitas}: ${input.alasanKoreksi.trim()}`,
+      is_demo: target.is_demo !== undefined ? (Number(target.is_demo || 0) === 1 ? 1 : 0) : (showDemo ? 1 : 0),
       details: targetDetails.map(d => ({
         produk_id: d.produk_id || null,
         item_id: d.item_id || null,

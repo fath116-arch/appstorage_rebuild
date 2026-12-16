@@ -16,7 +16,7 @@ import { StockService } from '../services/stockService';
 import { WhatsappAlertService } from '../services/whatsappAlertService';
 import { getErrorMessage } from '../utils/errorUtils';
 import { parseToDate, toMysqlUtcDatetime, toMysqlUtcSeconds } from '../utils/timezone';
-import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
+import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
 
 export type TicketErrorCode =
   | 'INVALID_KEY'
@@ -319,14 +319,17 @@ async function authenticateApiKey(
     };
   }
 
-  if (Number(matched.is_demo || 0) === 1 && !(await isDemoModeEnabled())) {
+  const demoEnabled = await isDemoModeEnabled();
+  if (Number(matched.is_demo || 0) !== (demoEnabled ? 1 : 0)) {
     return {
       valid: false,
       statusCode: 401,
       errorCode: 'INVALID_KEY',
       eventType: 'AUTH_FAILED',
       keyRecord: matched,
-      error: 'API Key demo sedang disembunyikan karena DEMO_MODE nonaktif.'
+      error: demoEnabled
+        ? 'API Key produksi tidak aktif saat Mode Demo Sandbox menyala.'
+        : 'API Key demo sedang disembunyikan karena DEMO_MODE nonaktif.'
     };
   }
 
@@ -413,14 +416,16 @@ async function resolveActiveBoxInTx(
     throw new TicketApiError(400, 'VALIDATION_ERROR', 'Kode Storage Box tidak boleh kosong.');
   }
 
-  const byKode = (await conn.query('SELECT * FROM box WHERE UPPER(kode) = ?', [clean.toUpperCase()])) as Array<{
+  const showDemo = await isDemoModeEnabled();
+  const demoFilter = demoModeSqlPredicate(undefined, showDemo);
+  const byKode = (await conn.query(`SELECT * FROM box WHERE UPPER(kode) = ?${demoFilter}`, [clean.toUpperCase()])) as Array<{
     id: string;
     kode: string;
     aktif: number | boolean;
   }>;
   let found = byKode?.[0];
   if (!found) {
-    const byId = (await conn.query('SELECT * FROM box WHERE id = ?', [clean])) as Array<{
+    const byId = (await conn.query(`SELECT * FROM box WHERE id = ?${demoFilter}`, [clean])) as Array<{
       id: string;
       kode: string;
       aktif: number | boolean;
@@ -435,7 +440,10 @@ async function resolveActiveBoxInTx(
 }
 
 async function resolveDefaultActiveBoxInTx(conn: DbTxConnection): Promise<{ id: string; kode: string }> {
-  const defaultBox = (await conn.query('SELECT id FROM box WHERE kode = "BOX-A-01" LIMIT 1')) as Array<{ id: string }>;
+  const showDemo = await isDemoModeEnabled();
+  const defaultBox = (await conn.query(
+    `SELECT id FROM box WHERE kode = "BOX-A-01"${demoModeSqlPredicate(undefined, showDemo)} LIMIT 1`
+  )) as Array<{ id: string }>;
   if (defaultBox?.[0]?.id) {
     return { id: defaultBox[0].id, kode: 'BOX-A-01' };
   }
@@ -451,8 +459,9 @@ async function findConsumptionIdempotencyInTx(
   conn: DbTxConnection,
   ticketId: string
 ): Promise<TicketConsumptionRow | null> {
+  const showDemo = await isDemoModeEnabled();
   const rows = (await conn.query(
-    'SELECT * FROM ticket_consumptions WHERE UPPER(ticket_id) = UPPER(?) LIMIT 1 FOR UPDATE',
+    `SELECT * FROM ticket_consumptions WHERE UPPER(ticket_id) = UPPER(?)${demoModeSqlPredicate(undefined, showDemo)} LIMIT 1 FOR UPDATE`,
     [ticketId]
   )) as TicketConsumptionRow[];
   return rows?.[0] || null;
@@ -463,9 +472,11 @@ async function findIdempotencyRecord(
   ticketId: string,
   conn?: DbTxConnection
 ): Promise<TicketIdempotencyRow | null> {
+  const showDemo = await isDemoModeEnabled();
+  const demoFilter = demoModeSqlPredicate(undefined, showDemo);
   const sql = conn
-    ? 'SELECT * FROM ticket_idempotency WHERE action_type = ? AND UPPER(ticket_id) = UPPER(?) LIMIT 1 FOR UPDATE'
-    : 'SELECT * FROM ticket_idempotency WHERE action_type = ? AND UPPER(ticket_id) = UPPER(?) LIMIT 1';
+    ? `SELECT * FROM ticket_idempotency WHERE action_type = ? AND UPPER(ticket_id) = UPPER(?)${demoFilter} LIMIT 1 FOR UPDATE`
+    : `SELECT * FROM ticket_idempotency WHERE action_type = ? AND UPPER(ticket_id) = UPPER(?)${demoFilter} LIMIT 1`;
   const rows = conn
     ? ((await conn.query(sql, [actionType, ticketId])) as TicketIdempotencyRow[])
     : await executeQuery<TicketIdempotencyRow>(sql, [actionType, ticketId]);
@@ -1021,16 +1032,18 @@ async function executeTicketConsumption(
           lowStockAlerts
         };
 
+        const activeDemoFlag = showDemo ? 1 : 0;
         await conn.query(
-          `INSERT INTO ticket_consumptions (ticket_id, source, system_name, technician_name, activity_ids_json, response_json)
-           VALUES (?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO ticket_consumptions (ticket_id, source, system_name, technician_name, activity_ids_json, response_json, is_demo)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
           [
             cleanTicketId,
             ctx.source,
             cleanSystemName,
             cleanTechnician,
             JSON.stringify(activityIds),
-            JSON.stringify(resultPayload)
+            JSON.stringify(resultPayload),
+            activeDemoFlag
           ]
         );
 
@@ -1041,8 +1054,9 @@ async function executeTicketConsumption(
       });
     } catch (err: unknown) {
       if (isDuplicateEntryError(err)) {
+        const showDemo = await isDemoModeEnabled();
         const rows = await executeQuery<TicketConsumptionRow>(
-          'SELECT * FROM ticket_consumptions WHERE UPPER(ticket_id) = UPPER(?) LIMIT 1',
+          `SELECT * FROM ticket_consumptions WHERE UPPER(ticket_id) = UPPER(?)${demoModeSqlPredicate(undefined, showDemo)} LIMIT 1`,
           [cleanTicketId]
         );
         if (rows?.[0]) {
@@ -1183,8 +1197,9 @@ async function executeTicketRefund(
       boxKode?: string | null;
       itemCodes?: string[];
     }> = [];
+    const showDemo = await isDemoModeEnabled();
     const consumptionRows = await executeQuery<TicketConsumptionRow>(
-      'SELECT * FROM ticket_consumptions WHERE UPPER(ticket_id) = UPPER(?) LIMIT 1',
+      `SELECT * FROM ticket_consumptions WHERE UPPER(ticket_id) = UPPER(?)${demoModeSqlPredicate(undefined, showDemo)} LIMIT 1`,
       [cleanTicketId]
     );
     const originRecord = consumptionRows?.[0] || (await findIdempotencyRecord('CONSUME', cleanTicketId));
@@ -1325,7 +1340,7 @@ async function executeTicketRefund(
                FROM item i
                JOIN box b ON i.box_id = b.id
                JOIN produk p ON i.produk_id = p.id
-               WHERE UPPER(i.kode_id) = UPPER(?)
+               WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
                FOR UPDATE`,
               [snCode]
             )) as LockedSnItemRow[];
@@ -1409,11 +1424,12 @@ async function executeTicketRefund(
           ? `${ctx.actorUser?.name || 'Admin'} (Simulator)`
           : cleanSystemName || ctx.keyRecord?.name || 'Sistem Tiket';
 
+      const activeDemoFlag = showDemo ? 1 : 0;
       for (const op of plannedOps) {
         if (op.kind === 'ROLL_METER') {
           const prodName = op.produk.nama || op.produk.produk_nama || op.sku;
           const originTxs = (await conn.query(
-            `SELECT * FROM transaksi WHERE external_ref = ? AND cable_produk_id = ? AND tx_status = 'AKTIF'`,
+            `SELECT * FROM transaksi WHERE external_ref = ? AND cable_produk_id = ? AND tx_status = 'AKTIF'${demoModeSqlPredicate(undefined, showDemo)}`,
             [cleanTicketId, op.produk.id]
           )) as Array<{ id: string; id_aktivitas?: string; requested_meters?: number; active_ticket_key?: string }>;
 
@@ -1501,7 +1517,7 @@ async function executeTicketRefund(
               `SELECT i.*, b.kode as kode_box
                FROM item i
                LEFT JOIN box b ON i.box_id = b.id
-               WHERE i.produk_id = ? AND i.status = 'aktif'
+               WHERE i.produk_id = ? AND i.status = 'aktif'${demoModeSqlPredicate('i', showDemo)}
                FOR UPDATE`,
               [op.produk.id]
             )) as LockedSnItemRow[];
@@ -1526,8 +1542,8 @@ async function executeTicketRefund(
             const rollKode = `${rawPref}-RET-${Date.now().toString().slice(-4)}`;
             const statusRoll = computeRollStatus(toCm(remLen), toCm(initLen));
             await conn.query(
-              `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at)
-               VALUES (?, ?, ?, ?, 'aktif', 'Baik', ?, ?, ?, ?, ?)`,
+              `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at, is_demo)
+               VALUES (?, ?, ?, ?, 'aktif', 'Baik', ?, ?, ?, ?, ?, ?)`,
               [
                 itemId,
                 rollKode,
@@ -1537,7 +1553,8 @@ async function executeTicketRefund(
                 initLen,
                 remLen,
                 statusRoll,
-                statusRoll === 'UTUH' ? null : nowUtcSql
+                statusRoll === 'UTUH' ? null : nowUtcSql,
+                activeDemoFlag
               ]
             );
             restoredCmTotal += remRefundCm;
@@ -1585,9 +1602,9 @@ async function executeTicketRefund(
           for (const cue of negativeCueInserts) {
             const cueId = `cue-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
             await conn.query(
-              `INSERT INTO cable_usage_entries (id, transaction_id, item_id, meters, created_at)
-               VALUES (?, ?, ?, ?, ?)`,
-              [cueId, act.transaksiId, cue.itemId, cue.meters, nowUtcSql]
+              `INSERT INTO cable_usage_entries (id, transaction_id, item_id, meters, created_at, is_demo)
+               VALUES (?, ?, ?, ?, ?, ?)`,
+              [cueId, act.transaksiId, cue.itemId, cue.meters, nowUtcSql, activeDemoFlag]
             );
           }
 
@@ -1715,19 +1732,19 @@ async function executeTicketRefund(
           });
         } else {
           const sjExisting = (await conn.query(
-            'SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ?',
+            `SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
             [op.produk.id, op.targetBox.id]
           )) as Array<{ jumlah: number }>;
 
           if (sjExisting && sjExisting.length > 0) {
             await conn.query(
-              'UPDATE stok_jumlah SET jumlah = jumlah + ? WHERE produk_id = ? AND box_id = ?',
+              `UPDATE stok_jumlah SET jumlah = jumlah + ? WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
               [op.qty, op.produk.id, op.targetBox.id]
             );
           } else {
             await conn.query(
-              'INSERT INTO stok_jumlah (produk_id, box_id, jumlah, reserved_qty) VALUES (?, ?, ?, 0)',
-              [op.produk.id, op.targetBox.id, op.qty]
+              'INSERT INTO stok_jumlah (produk_id, box_id, jumlah, reserved_qty, is_demo) VALUES (?, ?, ?, 0, ?)',
+              [op.produk.id, op.targetBox.id, op.qty, activeDemoFlag]
             );
           }
 
@@ -1797,8 +1814,8 @@ async function executeTicketRefund(
 
       const idemId = `tidem-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
       await conn.query(
-        `INSERT INTO ticket_idempotency (id, action_type, ticket_id, system_name, api_key_id, activity_ids_json, response_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO ticket_idempotency (id, action_type, ticket_id, system_name, api_key_id, activity_ids_json, response_json, is_demo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           idemId,
           'REFUND',
@@ -1806,7 +1823,8 @@ async function executeTicketRefund(
           cleanSystemName,
           ctx.keyRecord?.id || null,
           JSON.stringify(activityIds),
-          JSON.stringify(resultPayload)
+          JSON.stringify(resultPayload),
+          activeDemoFlag
         ]
       );
 
@@ -2243,6 +2261,7 @@ router.post('/simulate', requireAuth, requireFeature('integration_tickets'), asy
     );
 
     const { _idempotentReplay, ...publicResult } = rawResult;
+    const isDemo = await isDemoModeEnabled();
 
     if (!_idempotentReplay) {
       await recordTicketIntegrationLog({
@@ -2255,6 +2274,7 @@ router.post('/simulate', requireAuth, requireFeature('integration_tickets'), asy
         technicianName: publicResult.technicianName,
         actorName: req.user!.name,
         activityId: publicResult.activityIds?.[0] || null,
+        isDemo,
         items: Array.isArray(publicResult.processedItems)
           ? publicResult.processedItems.map((p: any) => ({
               sku: p.sku,
@@ -2272,6 +2292,7 @@ router.post('/simulate', requireAuth, requireFeature('integration_tickets'), asy
     return res.status(200).json(publicResult);
   } catch (err: unknown) {
     const apiErr = toTicketError(err, 'Simulasi pemotongan stok tiket gagal.');
+    const isDemo = await isDemoModeEnabled();
     await recordTicketIntegrationLog({
       eventType: 'CONSUME_FAILED',
       source: 'SIMULATOR',
@@ -2281,6 +2302,7 @@ router.post('/simulate', requireAuth, requireFeature('integration_tickets'), asy
       systemName: systemName ? String(systemName) : 'Simulator Integrasi',
       technicianName: technicianName ? String(technicianName) : req.user!.name,
       actorName: req.user!.name,
+      isDemo,
       items: Array.isArray(requestedItems)
         ? requestedItems.map((it: any) => ({
             sku: String(it?.sku || it?.kode_id || ''),
@@ -2310,6 +2332,7 @@ router.post('/simulate-refund', requireAuth, requireFeature('integration_tickets
     );
 
     const { _idempotentReplay, ...publicResult } = rawResult;
+    const isDemo = await isDemoModeEnabled();
 
     await recordTicketIntegrationLog({
       eventType: _idempotentReplay ? 'REFUND_IDEMPOTENT' : 'REFUND_SUCCESS',
@@ -2321,6 +2344,7 @@ router.post('/simulate-refund', requireAuth, requireFeature('integration_tickets
       technicianName: publicResult.technicianName,
       actorName: req.user!.name,
       activityId: publicResult.activityIds?.[0] || null,
+      isDemo,
       items: Array.isArray(publicResult.refundedItems)
         ? publicResult.refundedItems.map((r: any) => ({
             sku: r.sku,
@@ -2337,6 +2361,7 @@ router.post('/simulate-refund', requireAuth, requireFeature('integration_tickets
     return res.status(200).json(publicResult);
   } catch (err: unknown) {
     const apiErr = toTicketError(err, 'Simulasi pengembalian stok tiket gagal.');
+    const isDemo = await isDemoModeEnabled();
     await recordTicketIntegrationLog({
       eventType: 'REFUND_FAILED',
       source: 'SIMULATOR',
@@ -2346,6 +2371,7 @@ router.post('/simulate-refund', requireAuth, requireFeature('integration_tickets
       systemName: systemName ? String(systemName) : 'Simulator Integrasi',
       technicianName: technicianName ? String(technicianName) : req.user!.name,
       actorName: req.user!.name,
+      isDemo,
       items: Array.isArray(requestedItems)
         ? requestedItems.map((it: any) => ({
             sku: String(it?.sku || it?.kode_id || ''),
@@ -2428,11 +2454,12 @@ router.post('/keys', requireAuth, requireFeature('integration_tickets'), async (
     const rawKey = `fops_${crypto.randomBytes(24).toString('hex')}`;
     const keyHash = crypto.createHash('sha256').update(rawKey).digest('hex');
     const keyId = `key-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const demoFlag = await getActiveDemoFlag();
 
     await executeQuery(
-      `INSERT INTO api_keys (id, name, api_key_hash, system_name, allowed_actions, expires_at, rate_limit_per_min, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, TRUE)`,
-      [keyId, cleanName, keyHash, cleanSystem, JSON.stringify(sanitizedActions), parsedExpiresSql, rateNum]
+      `INSERT INTO api_keys (id, name, api_key_hash, system_name, allowed_actions, expires_at, rate_limit_per_min, is_active, is_demo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, TRUE, ?)`,
+      [keyId, cleanName, keyHash, cleanSystem, JSON.stringify(sanitizedActions), parsedExpiresSql, rateNum, demoFlag]
     );
 
     await recordTicketIntegrationLog({
@@ -2443,6 +2470,7 @@ router.post('/keys', requireAuth, requireFeature('integration_tickets'), async (
       apiKeyId: keyId,
       apiKeyName: cleanName,
       actorName: req.user!.name,
+      isDemo: demoFlag === 1,
       message: `API Key baru "${cleanName}" (${cleanSystem}) dibuat oleh ${req.user!.name} · Limit ${rateNum}/mnt${parsedExpiresIso ? ` · Exp ${parsedExpiresIso.slice(0, 10)}` : ''}.`
     });
 
@@ -2455,7 +2483,8 @@ router.post('/keys', requireAuth, requireFeature('integration_tickets'), async (
       systemName: cleanSystem,
       allowedActions: sanitizedActions,
       expiresAt: parsedExpiresIso,
-      rateLimitPerMin: rateNum
+      rateLimitPerMin: rateNum,
+      is_demo: demoFlag === 1
     });
   } catch (err: unknown) {
     sendTicketError(res, toTicketError(err, 'Gagal membuat API Key.'));
@@ -2466,7 +2495,11 @@ router.post('/keys', requireAuth, requireFeature('integration_tickets'), async (
 router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), async (req: AuthenticatedRequest, res) => {
   try {
     const keyId = String(req.params.id || '').trim();
-    const existingRows = await executeQuery<ApiKeyRecord>('SELECT * FROM api_keys WHERE id = ?', [keyId]);
+    const showDemo = await isDemoModeEnabled();
+    const existingRows = await executeQuery<ApiKeyRecord>(
+      `SELECT * FROM api_keys WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+      [keyId]
+    );
     if (!existingRows || existingRows.length === 0) {
       return sendTicketError(res, new TicketApiError(404, 'NOT_FOUND', 'API Key tidak ditemukan.'));
     }
@@ -2506,7 +2539,7 @@ router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), as
 
     if (!hasActiveUpdate && !hasConfigUpdate) {
       const toggled = !Boolean(existing.is_active);
-      await executeQuery('UPDATE api_keys SET is_active = ? WHERE id = ?', [toggled ? 1 : 0, keyId]);
+      await executeQuery(`UPDATE api_keys SET is_active = ? WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`, [toggled ? 1 : 0, keyId]);
       await recordTicketIntegrationLog({
         eventType: 'API_KEY_TOGGLED',
         source: 'ADMIN_UI',
@@ -2515,6 +2548,7 @@ router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), as
         apiKeyId: existing.id,
         apiKeyName: existing.name,
         actorName: req.user!.name,
+        isDemo: showDemo,
         message: `Status API Key "${existing.name}" diubah menjadi ${toggled ? 'AKTIF' : 'NONAKTIF'} oleh ${req.user!.name}.`
       });
       return res.json({
@@ -2535,7 +2569,7 @@ router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), as
     }
 
     await executeQuery(
-      'UPDATE api_keys SET is_active = ?, expires_at = ?, rate_limit_per_min = ? WHERE id = ?',
+      `UPDATE api_keys SET is_active = ?, expires_at = ?, rate_limit_per_min = ? WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
       [nextActive ? 1 : 0, nextExpiresSql, nextRateLimit, keyId]
     );
 
@@ -2548,6 +2582,7 @@ router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), as
       apiKeyId: existing.id,
       apiKeyName: existing.name,
       actorName: req.user!.name,
+      isDemo: showDemo,
       message: statusChanged && !hasConfigUpdate
         ? `Status API Key "${existing.name}" diubah menjadi ${nextActive ? 'AKTIF' : 'NONAKTIF'} oleh ${req.user!.name}.`
         : `Pengaturan API Key "${existing.name}" diperbarui oleh ${req.user!.name} (Status: ${nextActive ? 'AKTIF' : 'NONAKTIF'}, Limit: ${nextRateLimit}/mnt${nextExpiresIso ? `, Exp: ${nextExpiresIso.slice(0, 10)}` : ''}).`
@@ -2577,13 +2612,17 @@ router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), as
 router.delete('/keys/:id', requireAuth, requireFeature('integration_tickets'), async (req: AuthenticatedRequest, res) => {
   try {
     const keyId = String(req.params.id || '').trim();
-    const existingRows = await executeQuery<ApiKeyRecord>('SELECT * FROM api_keys WHERE id = ?', [keyId]);
+    const showDemo = await isDemoModeEnabled();
+    const existingRows = await executeQuery<ApiKeyRecord>(
+      `SELECT * FROM api_keys WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+      [keyId]
+    );
     if (!existingRows || existingRows.length === 0) {
       return sendTicketError(res, new TicketApiError(404, 'NOT_FOUND', 'API Key tidak ditemukan.'));
     }
     const existing = existingRows[0];
 
-    await executeQuery('DELETE FROM api_keys WHERE id = ?', [keyId]);
+    await executeQuery(`DELETE FROM api_keys WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`, [keyId]);
     apiKeyRateLimitBuckets.delete(keyId);
 
     await recordTicketIntegrationLog({
@@ -2594,6 +2633,7 @@ router.delete('/keys/:id', requireAuth, requireFeature('integration_tickets'), a
       apiKeyId: existing.id,
       apiKeyName: existing.name,
       actorName: req.user!.name,
+      isDemo: showDemo,
       message: `API Key "${existing.name}" (${existing.system_name}) dihapus permanen oleh ${req.user!.name}.`
     });
 
@@ -2619,12 +2659,8 @@ router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (r
     const offset = Number.isFinite(offsetRaw) ? Math.max(0, offsetRaw) : 0;
 
     const showDemo = await isDemoModeEnabled();
-    const conditions: string[] = [];
+    const conditions: string[] = [showDemo ? 'COALESCE(is_demo, 0) = 1' : 'COALESCE(is_demo, 0) = 0'];
     const params: unknown[] = [];
-
-    if (!showDemo) {
-      conditions.push('COALESCE(is_demo, 0) = 0');
-    }
 
     if (source && source !== 'ALL') {
       conditions.push('source = ?');

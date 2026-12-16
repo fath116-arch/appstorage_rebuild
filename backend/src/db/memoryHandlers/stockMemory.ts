@@ -5,27 +5,38 @@
 
 import { memoryStore } from '../memoryStore';
 import { normalizeDbDateToIso } from '../../utils/timezone';
-import { hasNoDemoFilter, isNotDemoRow } from './memoryUtils';
+import { getDemoPartitionFilter, matchesDemoPartition, parseInsertIntoRow } from './memoryUtils';
 
 export function handleStockMemoryQuery(cleanSql: string, upper: string, params: any[]): any {
   // BOX
   if (upper.startsWith('INSERT INTO BOX')) {
-    const b = {
-      id: params[0],
-      kode: params[1],
-      keterangan: params[2] || null,
-      aktif: 1,
-      is_demo: 0,
-      dibuat_pada: new Date().toISOString()
-    };
-    memoryStore.box.set(b.id, b);
+    const { row, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'box',
+      params,
+      {
+        id: '',
+        kode: '',
+        keterangan: null,
+        aktif: 1,
+        is_demo: 0,
+        dibuat_pada: new Date().toISOString()
+      },
+      { numericCols: ['aktif', 'is_demo'] }
+    );
+    if (!matchedCols) {
+      row.id = params[0];
+      row.kode = params[1];
+      row.keterangan = params[2] || null;
+    }
+    memoryStore.box.set(row.id, row);
     return { affectedRows: 1 };
   }
 
   if (upper.startsWith('SELECT B.*') && upper.includes('FROM BOX B')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     const list = Array.from(memoryStore.box.values()).filter(
-      b => (b.aktif === 1 || b.aktif === true) && (!filterNoDemo || isNotDemoRow(b))
+      b => (b.aktif === 1 || b.aktif === true) && matchesDemoPartition(b, demoFilter)
     );
     const enriched = list.map(b => {
       const activeItemsCount = Array.from(memoryStore.item_v2.values()).filter(
@@ -33,10 +44,10 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
           i.box_id === b.id &&
           (i.status === 'aktif' || i.status === 'dipesan') &&
           (i.roll_status == null || ((i.roll_status === 'UTUH' || i.roll_status === 'TERBUKA') && Number(i.length_remaining ?? 0) > 0)) &&
-          (!filterNoDemo || isNotDemoRow(i))
+          matchesDemoPartition(i, demoFilter)
       ).length;
       const sjCount = Array.from(memoryStore.stok_jumlah.values())
-        .filter(s => s.box_id === b.id && (!filterNoDemo || isNotDemoRow(s)))
+        .filter(s => s.box_id === b.id && matchesDemoPartition(s, demoFilter))
         .reduce((acc, c) => acc + (c.jumlah || 0), 0);
       return { ...b, total_item: activeItemsCount + sjCount };
     });
@@ -45,13 +56,19 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if (upper.startsWith('SELECT * FROM BOX WHERE ID = ?')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const b = memoryStore.box.get(params[0]);
-    return b ? [{ ...b }] : [];
+    if (!b || !matchesDemoPartition(b, demoFilter)) return [];
+    if (upper.includes('AKTIF = 1') && b.aktif !== 1 && b.aktif !== true) return [];
+    return [{ ...b }];
   }
 
   if (upper.startsWith('SELECT * FROM BOX WHERE UPPER(KODE) = ?')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const code = String(params[0]).toUpperCase();
-    const match = Array.from(memoryStore.box.values()).find(b => b.kode.toUpperCase() === code);
+    const match = Array.from(memoryStore.box.values()).find(
+      b => b.kode.toUpperCase() === code && matchesDemoPartition(b, demoFilter)
+    );
     return match ? [{ ...match }] : [];
   }
 
@@ -65,16 +82,20 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if (upper.includes('FROM ITEM WHERE BOX_ID = ?')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const boxId = params[0];
     const total = Array.from(memoryStore.item_v2.values()).filter(
-      i => i.box_id === boxId && (i.status === 'aktif' || i.status === 'dipesan')
+      i => i.box_id === boxId && (i.status === 'aktif' || i.status === 'dipesan') && matchesDemoPartition(i, demoFilter)
     ).length;
     return [{ total }];
   }
 
   if (upper.includes('FROM STOK_JUMLAH WHERE BOX_ID = ?')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const boxId = params[0];
-    const rows = Array.from(memoryStore.stok_jumlah.values()).filter(s => s.box_id === boxId);
+    const rows = Array.from(memoryStore.stok_jumlah.values()).filter(
+      s => s.box_id === boxId && matchesDemoPartition(s, demoFilter)
+    );
     const total = rows.reduce((acc, s) => acc + Number(s.jumlah || 0), 0);
     const reserved = rows.reduce((acc, s) => acc + Number(s.reserved_qty || 0), 0);
     return [{ total, reserved }];
@@ -87,28 +108,43 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
 
   // CABLE_USAGE_ENTRIES
   if (upper.startsWith('INSERT INTO CABLE_USAGE_ENTRIES')) {
-    const entry = {
-      id: params[0],
-      transaction_id: params[1],
-      item_id: params[2],
-      meters: Number(params[3] || 0),
-      is_demo: params[5] ? 1 : 0,
-      created_at: params[4] ? (normalizeDbDateToIso(params[4]) || String(params[4])) : new Date().toISOString()
-    };
+    const { row, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'cable_usage_entries',
+      params,
+      {
+        id: '',
+        transaction_id: '',
+        item_id: '',
+        meters: 0,
+        is_demo: 0,
+        created_at: new Date().toISOString()
+      },
+      { numericCols: ['meters', 'is_demo'], dateCols: ['created_at'], normalizeDate: normalizeDbDateToIso }
+    );
+    const entry = matchedCols
+      ? row
+      : {
+          id: params[0],
+          transaction_id: params[1],
+          item_id: params[2],
+          meters: Number(params[3] || 0),
+          is_demo: params[5] ? 1 : 0,
+          created_at: params[4] ? (normalizeDbDateToIso(params[4]) || String(params[4])) : new Date().toISOString()
+        };
     memoryStore.cable_usage_entries.push(entry);
     return { affectedRows: 1 };
   }
 
   if (upper.includes('FROM CABLE_USAGE_ENTRIES')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     if (upper.includes('WHERE CUE.ITEM_ID = ?')) {
       const itemId = String(params[0]);
       const rows = memoryStore.cable_usage_entries
         .filter(c => {
           if (c.item_id !== itemId) return false;
-          if (!filterNoDemo) return true;
           const tx = memoryStore.transaksi_v2.get(c.transaction_id);
-          return isNotDemoRow(c) && (!tx || isNotDemoRow(tx));
+          return matchesDemoPartition(c, demoFilter) && (!tx || matchesDemoPartition(tx, demoFilter));
         })
         .map(c => {
           const tx = memoryStore.transaksi_v2.get(c.transaction_id);
@@ -133,69 +169,48 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     if (upper.includes('WHERE TRANSACTION_ID = ?')) {
       const txId = String(params[0]);
       return memoryStore.cable_usage_entries
-        .filter(c => c.transaction_id === txId && (!filterNoDemo || isNotDemoRow(c)))
+        .filter(c => c.transaction_id === txId && matchesDemoPartition(c, demoFilter))
         .map(c => ({ ...c }));
     }
     if (upper.includes('WHERE EXTERNAL_REF = ?')) {
       const extRef = String(params[0] || '');
       return memoryStore.cable_usage_entries.filter(c => {
         const tx = memoryStore.transaksi_v2.get(c.transaction_id);
-        return tx && tx.external_ref === extRef && (tx.tx_status || 'AKTIF') === 'AKTIF' && (!filterNoDemo || (isNotDemoRow(c) && isNotDemoRow(tx)));
+        return tx && tx.external_ref === extRef && (tx.tx_status || 'AKTIF') === 'AKTIF' && matchesDemoPartition(c, demoFilter) && matchesDemoPartition(tx, demoFilter);
       }).map(c => ({ ...c }));
     }
-    return memoryStore.cable_usage_entries.filter(c => !filterNoDemo || isNotDemoRow(c)).map(c => ({ ...c }));
+    return memoryStore.cable_usage_entries.filter(c => matchesDemoPartition(c, demoFilter)).map(c => ({ ...c }));
   }
 
   // ITEM (produk_id based)
   if (upper.startsWith('INSERT INTO ITEM (')) {
-    const colMatch = cleanSql.match(/INSERT\s+INTO\s+item\s*\(([^)]+)\)/i);
-    const valuesPart = cleanSql.slice(cleanSql.toUpperCase().indexOf('VALUES'));
-    const valMatch = valuesPart.match(/VALUES\s*\(([\s\S]*)\)/i);
-
-    const it: Record<string, any> = {
-      id: '',
-      kode_id: '',
-      produk_id: 0,
-      box_id: '',
-      status: 'aktif',
-      kondisi: 'Baik',
-      catatan_kondisi: null,
-      length_initial: null,
-      length_remaining: null,
-      roll_status: null,
-      opened_at: null,
-      reserved_for_request_id: null,
-      reserved_for_user_id: null,
-      is_demo: 0,
-      dibuat_pada: new Date().toISOString()
-    };
-
-    if (colMatch && valMatch) {
-      const cols = colMatch[1].split(',').map(c => c.trim().toLowerCase());
-      const valTokens = valMatch[1].split(',').map(v => v.trim());
-      let pIdx = 0;
-      cols.forEach((col, i) => {
-        const tok = valTokens[i];
-        if (tok === '?') {
-          const raw = params[pIdx++];
-          if (col === 'produk_id' || col === 'is_demo') {
-            it[col] = raw !== null && raw !== undefined ? Number(raw) : 0;
-          } else if (col === 'length_initial' || col === 'length_remaining') {
-            it[col] = raw !== null && raw !== undefined ? Number(raw) : null;
-          } else if (col === 'opened_at' || col === 'dibuat_pada') {
-            it[col] = raw ? (normalizeDbDateToIso(raw) || String(raw)) : null;
-          } else {
-            it[col] = raw ?? null;
-          }
-        } else if (tok && tok.toUpperCase() === 'NULL') {
-          it[col] = null;
-        } else if (tok) {
-          const stripped = tok.replace(/^['"]|['"]$/g, '');
-          if (col === 'is_demo') it[col] = Number(stripped) || 0;
-          else it[col] = stripped;
-        }
-      });
-    }
+    const { row: it } = parseInsertIntoRow(
+      cleanSql,
+      'item',
+      params,
+      {
+        id: '',
+        kode_id: '',
+        produk_id: 0,
+        box_id: '',
+        status: 'aktif',
+        kondisi: 'Baik',
+        catatan_kondisi: null,
+        length_initial: null,
+        length_remaining: null,
+        roll_status: null,
+        opened_at: null,
+        reserved_for_request_id: null,
+        reserved_for_user_id: null,
+        is_demo: 0,
+        dibuat_pada: new Date().toISOString()
+      },
+      {
+        numericCols: ['produk_id', 'is_demo', 'length_initial', 'length_remaining'],
+        dateCols: ['opened_at', 'dibuat_pada'],
+        normalizeDate: normalizeDbDateToIso
+      }
+    );
 
     memoryStore.item_v2.set(it.id, it);
     return { affectedRows: 1 };
@@ -331,7 +346,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if (upper.startsWith('SELECT I.*') && upper.includes('FROM ITEM I')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     const enrichItem = (match: any) => {
       const b = memoryStore.box.get(match.box_id);
       const p = memoryStore.produk.get(Number(match.produk_id));
@@ -355,12 +370,13 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     if (upper.includes('WHERE I.ID = ? OR UPPER(I.KODE_ID) = UPPER(?)') || upper.includes('WHERE (I.ID = ? OR UPPER(I.KODE_ID) = UPPER(?))')) {
       const idParam = String(params[0] || '');
       const kodeParam = String(params[1] || params[0] || '').toUpperCase();
+      const byId = memoryStore.item_v2.get(idParam);
       const match =
-        memoryStore.item_v2.get(idParam) ||
+        (byId && matchesDemoPartition(byId, demoFilter) ? byId : null) ||
         Array.from(memoryStore.item_v2.values()).find(
-          i => i.id === idParam || i.kode_id.toUpperCase() === kodeParam
+          i => matchesDemoPartition(i, demoFilter) && (i.id === idParam || i.kode_id.toUpperCase() === kodeParam)
         );
-      if (!match || (filterNoDemo && !isNotDemoRow(match))) return [];
+      if (!match) return [];
       return [enrichItem(match)];
     }
 
@@ -368,8 +384,10 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       const target = String(params[0]).toUpperCase();
       const match = upper.includes('WHERE I.ID = ?')
         ? memoryStore.item_v2.get(params[0])
-        : Array.from(memoryStore.item_v2.values()).find(i => i.kode_id.toUpperCase() === target);
-      if (!match || (filterNoDemo && !isNotDemoRow(match))) return [];
+        : Array.from(memoryStore.item_v2.values()).find(
+            i => matchesDemoPartition(i, demoFilter) && i.kode_id.toUpperCase() === target
+          );
+      if (!match || !matchesDemoPartition(match, demoFilter)) return [];
       return [enrichItem(match)];
     }
 
@@ -377,7 +395,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     if (upper.includes('LIKE UPPER(?)') && upper.includes('JOIN BOX B')) {
       const q = String(params[0] || '').replace(/%/g, '').toUpperCase();
       let list = Array.from(memoryStore.item_v2.values())
-        .filter(i => !filterNoDemo || isNotDemoRow(i))
+        .filter(i => matchesDemoPartition(i, demoFilter))
         .map(i => {
           const b = memoryStore.box.get(i.box_id);
           const p = memoryStore.produk.get(Number(i.produk_id));
@@ -387,7 +405,10 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
             kode_box: b ? b.kode : '',
             mode_stok: p ? (p.mode_stok || 'per_id') : 'per_id',
             nama_produk: p ? p.nama : '',
-            produk_aktif: (p ? (p.aktif === 1 || p.aktif === true) : false) && (!filterNoDemo || (isNotDemoRow(p) && (!b || isNotDemoRow(b)))),
+            produk_aktif:
+              (p ? (p.aktif === 1 || p.aktif === true) : false) &&
+              (!p || matchesDemoPartition(p, demoFilter)) &&
+              (!b || matchesDemoPartition(b, demoFilter)),
             jenis_nama: j ? j.nama : '',
             kategori_barang: p ? (p.kategori_barang || 'Barang Habis Pakai') : 'Barang Habis Pakai',
             tipe_stok: p ? (p.tipe_stok || 'unit') : 'unit'
@@ -414,7 +435,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     if (upper.includes("WHERE I.BOX_ID = ? AND I.STATUS = 'AKTIF'")) {
       const boxId = params[0];
       const list = Array.from(memoryStore.item_v2.values()).filter(
-        i => i.box_id === boxId && i.status === 'aktif' && (!filterNoDemo || isNotDemoRow(i))
+        i => i.box_id === boxId && i.status === 'aktif' && matchesDemoPartition(i, demoFilter)
       );
       const enriched = list.map(enrichItem);
       enriched.sort((a, b) => a.nama_produk.localeCompare(b.nama_produk) || a.kode_id.localeCompare(b.kode_id));
@@ -423,7 +444,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
 
     if (upper.includes("WHERE I.STATUS = 'KELUAR'") || upper.includes("WHERE STATUS = 'KELUAR'")) {
       let list = Array.from(memoryStore.item_v2.values()).filter(
-        i => i.status === 'keluar' && (!filterNoDemo || isNotDemoRow(i))
+        i => i.status === 'keluar' && matchesDemoPartition(i, demoFilter)
       );
 
       if (upper.includes('UPPER(I.KODE_ID) LIKE') || upper.includes('UPPER(P.NAMA) LIKE')) {
@@ -442,7 +463,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     if (upper.includes("WHERE I.PRODUK_ID = ? AND I.STATUS = 'AKTIF'") || upper.includes("WHERE PRODUK_ID = ? AND STATUS = 'AKTIF'")) {
       const prodId = parseInt(String(params[0]), 10);
       let list = Array.from(memoryStore.item_v2.values()).filter(
-        i => Number(i.produk_id) === prodId && i.status === 'aktif' && (!filterNoDemo || isNotDemoRow(i))
+        i => Number(i.produk_id) === prodId && i.status === 'aktif' && matchesDemoPartition(i, demoFilter)
       );
       if (upper.includes("KONDISI != 'RUSAK'")) {
         list = list.filter(i => i.kondisi !== 'Rusak');
@@ -453,7 +474,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     if (upper.includes('WHERE I.PRODUK_ID = ?') || upper.includes('WHERE PRODUK_ID = ?')) {
       const prodId = parseInt(String(params[0]), 10);
       let list = Array.from(memoryStore.item_v2.values()).filter(
-        i => Number(i.produk_id) === prodId && (!filterNoDemo || isNotDemoRow(i))
+        i => Number(i.produk_id) === prodId && matchesDemoPartition(i, demoFilter)
       );
       if (upper.includes("STATUS IN ('AKTIF', 'DIPESAN')")) {
         list = list.filter(i => i.status === 'aktif' || i.status === 'dipesan');
@@ -472,13 +493,12 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if (upper.includes("WHERE I.STATUS = 'AKTIF'") && upper.includes('JOIN BOX B ON I.BOX_ID = B.ID') && upper.includes('I.KODE_ID, I.PRODUK_ID')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     return Array.from(memoryStore.item_v2.values())
       .filter(i => {
         if (i.status !== 'aktif' || i.kondisi === 'Rusak') return false;
-        if (!filterNoDemo) return true;
         const b = memoryStore.box.get(i.box_id);
-        return isNotDemoRow(i) && (!b || isNotDemoRow(b));
+        return matchesDemoPartition(i, demoFilter) && (!b || matchesDemoPartition(b, demoFilter));
       })
       .sort((a, b) => String(a.kode_id || '').localeCompare(String(b.kode_id || '')))
       .map(i => {
@@ -493,11 +513,11 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if (upper.includes('SELECT B.ID AS BOX_ID, B.KODE AS BOX_KODE') && upper.includes('FROM ITEM')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     const excludeHabisRolls = upper.includes("ROLL_STATUS IN ('UTUH', 'TERBUKA')");
     const prodId = parseInt(String(params[0]), 10);
     let list = Array.from(memoryStore.item_v2.values()).filter(
-      i => Number(i.produk_id) === prodId && i.status === 'aktif' && (!filterNoDemo || isNotDemoRow(i))
+      i => Number(i.produk_id) === prodId && i.status === 'aktif' && matchesDemoPartition(i, demoFilter)
     );
     if (upper.includes("KONDISI != 'RUSAK'") && !excludeHabisRolls) {
       list = list.filter(i => i.kondisi !== 'Rusak');
@@ -511,7 +531,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     const boxMap: Record<string, { box_id: string; box_kode: string; box_keterangan: string; jumlah: number; total_meter?: number }> = {};
     for (const it of list) {
       const b = memoryStore.box.get(it.box_id);
-      if (filterNoDemo && b && !isNotDemoRow(b)) continue;
+      if (b && !matchesDemoPartition(b, demoFilter)) continue;
       if (!boxMap[it.box_id]) {
         boxMap[it.box_id] = {
           box_id: it.box_id,
@@ -535,10 +555,10 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if ((upper.includes('SUM(LENGTH_REMAINING)') || upper.includes('AS TOTAL_METER')) && upper.includes('FROM ITEM')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     const prodId = parseInt(String(params[0]), 10);
     const rolls = Array.from(memoryStore.item_v2.values()).filter(
-      i => Number(i.produk_id) === prodId && i.status === 'aktif' && (!filterNoDemo || isNotDemoRow(i))
+      i => Number(i.produk_id) === prodId && i.status === 'aktif' && matchesDemoPartition(i, demoFilter)
     );
     let totalMeter = 0;
     let rollUtuh = 0;
@@ -587,7 +607,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if (upper.includes('FROM ITEM') && (upper.includes('COUNT(') || upper.includes('COUNT ('))) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     const prodId = parseInt(String(params[0]), 10);
     if (upper.includes("STATUS IN ('AKTIF', 'DIPESAN')") || upper.includes('STATUS IN ("AKTIF", "DIPESAN")')) {
       const excludeHabis = upper.includes("ROLL_STATUS != 'HABIS'");
@@ -596,18 +616,18 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
           Number(i.produk_id) === prodId &&
           (i.status === 'aktif' || i.status === 'dipesan') &&
           (!excludeHabis || i.roll_status !== 'HABIS') &&
-          (!filterNoDemo || isNotDemoRow(i))
+          matchesDemoPartition(i, demoFilter)
       ).length;
       return [{ total, count: total }];
     }
     if (upper.includes("WHERE PRODUK_ID = ? AND STATUS = 'DIPESAN'") || upper.includes('WHERE PRODUK_ID = ? AND STATUS = "DIPESAN"')) {
       const reservedCount = Array.from(memoryStore.item_v2.values()).filter(
-        i => Number(i.produk_id) === prodId && i.status === 'dipesan' && (!filterNoDemo || isNotDemoRow(i))
+        i => Number(i.produk_id) === prodId && i.status === 'dipesan' && matchesDemoPartition(i, demoFilter)
       ).length;
       return [{ total: reservedCount, count: reservedCount }];
     }
     const items = Array.from(memoryStore.item_v2.values()).filter(
-      i => Number(i.produk_id) === prodId && i.status === 'aktif' && (!filterNoDemo || isNotDemoRow(i))
+      i => Number(i.produk_id) === prodId && i.status === 'aktif' && matchesDemoPartition(i, demoFilter)
     );
     const total = items.length;
     let rusak = 0;
@@ -628,26 +648,30 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if (upper.startsWith('SELECT') && upper.includes('FROM ITEM')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     if (params.length > 0 && upper.includes('WHERE UPPER(KODE_ID) = UPPER(?)')) {
       const targetKode = String(params[0] || '').trim().toUpperCase();
       const it = Array.from(memoryStore.item_v2.values()).find(
-        i => String(i.kode_id || '').trim().toUpperCase() === targetKode && (!filterNoDemo || isNotDemoRow(i))
+        i => String(i.kode_id || '').trim().toUpperCase() === targetKode && matchesDemoPartition(i, demoFilter)
       );
       return it ? [{ ...it }] : [];
     }
     if (params.length > 0 && (upper.includes('WHERE ID = ?') || upper.includes('WHERE ID = ? OR KODE_ID = ?'))) {
       const target = String(params[0]).toLowerCase();
       const target2 = params[1] ? String(params[1]).toLowerCase() : target;
-      const it = memoryStore.item_v2.get(params[0]) || Array.from(memoryStore.item_v2.values()).find(i =>
-        i.id.toLowerCase() === target ||
-        i.kode_id.toLowerCase() === target ||
-        i.id.toLowerCase() === target2 ||
-        i.kode_id.toLowerCase() === target2
-      );
-      return it && (!filterNoDemo || isNotDemoRow(it)) ? [{ ...it }] : [];
+      const byId = memoryStore.item_v2.get(params[0]);
+      const it =
+        (byId && matchesDemoPartition(byId, demoFilter) ? byId : null) ||
+        Array.from(memoryStore.item_v2.values()).find(i =>
+          matchesDemoPartition(i, demoFilter) &&
+          (i.id.toLowerCase() === target ||
+            i.kode_id.toLowerCase() === target ||
+            i.id.toLowerCase() === target2 ||
+            i.kode_id.toLowerCase() === target2)
+        );
+      return it ? [{ ...it }] : [];
     }
-    return Array.from(memoryStore.item_v2.values()).filter(i => !filterNoDemo || isNotDemoRow(i));
+    return Array.from(memoryStore.item_v2.values()).filter(i => matchesDemoPartition(i, demoFilter));
   }
 
   // STOK_JUMLAH (produk_id based)
@@ -670,9 +694,10 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if (upper.startsWith('SELECT') && upper.includes('FROM STOK_JUMLAH') && (upper.includes('WHERE PRODUK_ID = ? AND BOX_ID = ?') || upper.includes('WHERE SJ.PRODUK_ID = ? AND SJ.BOX_ID = ?'))) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const key = `${params[0]}_${params[1]}`;
     const sj = memoryStore.stok_jumlah.get(key);
-    if (!sj) return [];
+    if (!sj || !matchesDemoPartition(sj, demoFilter)) return [];
     const b = memoryStore.box.get(sj.box_id);
     const p = memoryStore.produk.get(Number(sj.produk_id));
     return [{
@@ -728,9 +753,22 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if (upper.startsWith('INSERT INTO STOK_JUMLAH')) {
-    const prodId = parseInt(String(params[0]), 10);
-    const boxId = String(params[1]);
-    const qty = Number(params[2] || 0);
+    const { row, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'stok_jumlah',
+      params,
+      {
+        produk_id: 0,
+        box_id: '',
+        jumlah: 0,
+        reserved_qty: 0,
+        is_demo: 0
+      },
+      { numericCols: ['produk_id', 'jumlah', 'reserved_qty', 'is_demo'] }
+    );
+    const prodId = matchedCols ? Number(row.produk_id) : parseInt(String(params[0]), 10);
+    const boxId = matchedCols ? String(row.box_id) : String(params[1]);
+    const qty = matchedCols ? Number(row.jumlah || 0) : Number(params[2] || 0);
     const key = `${prodId}_${boxId}`;
     const existing = memoryStore.stok_jumlah.get(key);
     if (existing && upper.includes('ON DUPLICATE KEY UPDATE')) {
@@ -740,18 +778,18 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
         produk_id: prodId,
         box_id: boxId,
         jumlah: qty,
-        reserved_qty: 0,
-        is_demo: 0
+        reserved_qty: matchedCols ? Number(row.reserved_qty || 0) : 0,
+        is_demo: matchedCols ? Number(row.is_demo || 0) : 0
       });
     }
     return { affectedRows: 1 };
   }
 
-  if (upper.includes('FROM STOK_JUMLAH') && (upper.includes('SUM(') || upper.includes('COALESCE'))) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+  if (upper.includes('FROM STOK_JUMLAH') && (upper.includes('SUM(') || upper.includes('COALESCE(SUM'))) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const prodId = parseInt(String(params[0]), 10);
     const rows = Array.from(memoryStore.stok_jumlah.values()).filter(
-      s => Number(s.produk_id) === prodId && (!filterNoDemo || isNotDemoRow(s))
+      s => Number(s.produk_id) === prodId && matchesDemoPartition(s, demoFilter)
     );
     const total = upper.includes('GREATEST(')
       ? rows.reduce((acc, c) => acc + Math.max(0, (c.jumlah || 0) - (c.reserved_qty || 0)), 0)
@@ -761,16 +799,15 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if (upper.includes('FROM STOK_JUMLAH') && (upper.includes('WHERE PRODUK_ID = ?') || upper.includes('WHERE SJ.PRODUK_ID = ?')) && upper.includes('JUMLAH > 0')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     const prodId = parseInt(String(params[0]), 10);
     const list = Array.from(memoryStore.stok_jumlah.values()).filter(
-      s => Number(s.produk_id) === prodId && s.jumlah > 0 && (!filterNoDemo || isNotDemoRow(s))
+      s => Number(s.produk_id) === prodId && s.jumlah > 0 && matchesDemoPartition(s, demoFilter)
     );
     return list
       .filter(s => {
-        if (!filterNoDemo) return true;
         const b = memoryStore.box.get(s.box_id);
-        return !b || isNotDemoRow(b);
+        return !b || matchesDemoPartition(b, demoFilter);
       })
       .map(s => {
         const b = memoryStore.box.get(s.box_id);
@@ -784,10 +821,10 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   }
 
   if (upper.startsWith('SELECT SJ.*') && upper.includes('FROM STOK_JUMLAH SJ')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     const boxId = params[0];
     const list = Array.from(memoryStore.stok_jumlah.values()).filter(
-      s => s.box_id === boxId && s.jumlah > 0 && (!filterNoDemo || isNotDemoRow(s))
+      s => s.box_id === boxId && s.jumlah > 0 && matchesDemoPartition(s, demoFilter)
     );
     const enriched = list.map(s => {
       const p = memoryStore.produk.get(Number(s.produk_id));

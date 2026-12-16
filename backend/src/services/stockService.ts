@@ -9,7 +9,7 @@ import { ActivityDetailInput, ActivityLogService } from './activityLogService';
 import { CatalogService, Produk } from './catalogService';
 import { ConfirmationService } from './confirmationService';
 import { TrashService } from './trashService';
-import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
+import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
 import { CableStockService } from './cableStockService';
 import crypto from 'crypto';
 
@@ -18,6 +18,7 @@ export interface Box {
   kode: string;
   keterangan?: string | null;
   aktif: boolean | number;
+  is_demo?: boolean | number;
   dibuat_pada: string;
   total_item?: number;
 }
@@ -121,7 +122,7 @@ export class StockService {
   static async getStock(produkId: number): Promise<number> {
     const showDemo = await isDemoModeEnabled();
     const prodRows = await executeQuery<{ mode_stok?: string }>(
-      'SELECT p.mode_stok FROM produk p WHERE p.id = ?',
+      `SELECT p.mode_stok FROM produk p WHERE p.id = ?${demoModeSqlPredicate('p', showDemo)}`,
       [produkId]
     );
     if (prodRows?.[0]?.mode_stok === 'roll_meter') {
@@ -185,31 +186,50 @@ export class StockService {
   }
 
   static async getBoxById(id: string): Promise<Box | null> {
-    const rows = await executeQuery<Box>('SELECT * FROM box WHERE id = ?', [id]);
+    const showDemo = await isDemoModeEnabled();
+    const rows = await executeQuery<Box>(
+      `SELECT * FROM box WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+      [id]
+    );
     if (!rows || rows.length === 0) return null;
     return rows[0];
   }
 
   static async getBoxByKode(kode: string): Promise<Box | null> {
+    const showDemo = await isDemoModeEnabled();
     const cleanKode = kode.trim().toUpperCase();
-    const rows = await executeQuery<Box>('SELECT * FROM box WHERE UPPER(kode) = ?', [cleanKode]);
+    const rows = await executeQuery<Box>(
+      `SELECT * FROM box WHERE UPPER(kode) = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+      [cleanKode]
+    );
     if (!rows || rows.length === 0) return null;
     return rows[0];
   }
 
   static async createBox(kode: string, keterangan?: string, userId?: string): Promise<Box> {
     const cleanKode = kode.trim().toUpperCase();
+    const demoFlag = await getActiveDemoFlag();
 
     const existing = await this.getBoxByKode(cleanKode);
     if (existing) {
       throw new Error(`Box dengan kode "${cleanKode}" sudah terdaftar.`);
     }
 
+    const globalCollision = await executeQuery<{ id: string; is_demo?: number }>(
+      'SELECT id, COALESCE(is_demo, 0) as is_demo FROM box WHERE UPPER(kode) = ? LIMIT 1',
+      [cleanKode]
+    );
+    if (globalCollision && globalCollision.length > 0 && Number(globalCollision[0].is_demo || 0) !== demoFlag) {
+      throw new Error(
+        `Kode Box "${cleanKode}" sudah terpakai oleh data ${demoFlag === 1 ? 'asli (sedang tersembunyi)' : 'demo (sedang tersembunyi)'}. Gunakan kode lain (misalnya awalan "DEMO-").`
+      );
+    }
+
     const boxId = `box-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
 
     await executeQuery(
-      `INSERT INTO box (id, kode, keterangan, aktif) VALUES (?, ?, ?, 1)`,
-      [boxId, cleanKode, keterangan ? keterangan.trim() : null]
+      `INSERT INTO box (id, kode, keterangan, aktif, is_demo) VALUES (?, ?, ?, 1, ?)`,
+      [boxId, cleanKode, keterangan ? keterangan.trim() : null, demoFlag]
     );
 
     if (userId) {
@@ -217,6 +237,7 @@ export class StockService {
         aksi: 'tambah_box',
         pelaku_id: userId,
         box_tujuan: cleanKode,
+        is_demo: demoFlag,
         catatan: `Membuat Box penyimpanan baru "${cleanKode}"`
       });
     }
@@ -226,19 +247,20 @@ export class StockService {
   }
 
   static async canDeleteBox(id: string): Promise<{ canDelete: boolean; message?: string; existing?: Box }> {
+    const showDemo = await isDemoModeEnabled();
     const existing = await this.getBoxById(id);
     if (!existing || !existing.aktif) {
       return { canDelete: false, message: 'Storage Box tidak ditemukan.' };
     }
 
     const itemRows = await executeQuery<TotalCountRow>(
-      `SELECT COUNT(*) as total FROM item WHERE box_id = ? AND status IN ('aktif', 'dipesan')`,
+      `SELECT COUNT(*) as total FROM item WHERE box_id = ? AND status IN ('aktif', 'dipesan')${demoModeSqlPredicate(undefined, showDemo)}`,
       [id]
     );
     const activeItems = Number(itemRows[0]?.total || 0);
 
     const sjRows = await executeQuery<{ total: number | string; reserved: number | string }>(
-      `SELECT COALESCE(SUM(jumlah), 0) as total, COALESCE(SUM(COALESCE(reserved_qty, 0)), 0) as reserved FROM stok_jumlah WHERE box_id = ?`,
+      `SELECT COALESCE(SUM(jumlah), 0) as total, COALESCE(SUM(COALESCE(reserved_qty, 0)), 0) as reserved FROM stok_jumlah WHERE box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
       [id]
     );
     const activeSj = Number(sjRows[0]?.total || 0);
@@ -386,6 +408,8 @@ export class StockService {
     userId: string;
     catatan?: string;
   }) {
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
     const boxAsal = await this.getBoxById(input.boxAsalId);
     const boxTujuan = await this.getBoxById(input.boxTujuanId);
 
@@ -399,7 +423,10 @@ export class StockService {
       let produkId = input.produkId;
 
       if (input.itemId) {
-        const itemRows = await conn.query('SELECT * FROM item WHERE id = ? AND status = "aktif"', [input.itemId]);
+        const itemRows = await conn.query(
+          `SELECT * FROM item WHERE id = ? AND status = "aktif"${demoModeSqlPredicate(undefined, showDemo)}`,
+          [input.itemId]
+        );
         if (!itemRows || itemRows.length === 0) {
           throw new Error(`Item fisik #${input.itemId} tidak aktif atau tidak ditemukan.`);
         }
@@ -413,7 +440,7 @@ export class StockService {
         movedCount = 1;
       } else if (input.produkId && input.jumlah && input.jumlah > 0) {
         const sjRows = await conn.query(
-          'SELECT * FROM stok_jumlah WHERE produk_id = ? AND box_id = ?',
+          `SELECT * FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
           [input.produkId, input.boxAsalId]
         );
         const available = sjRows && sjRows.length > 0 ? Math.max(0, Number(sjRows[0].jumlah) - Number(sjRows[0].reserved_qty || 0)) : 0;
@@ -430,7 +457,7 @@ export class StockService {
         );
 
         const destRows = await conn.query(
-          'SELECT * FROM stok_jumlah WHERE produk_id = ? AND box_id = ?',
+          `SELECT * FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
           [input.produkId, input.boxTujuanId]
         );
 
@@ -441,8 +468,8 @@ export class StockService {
           );
         } else {
           await conn.query(
-            'INSERT INTO stok_jumlah (produk_id, box_id, jumlah) VALUES (?, ?, ?)',
-            [input.produkId, input.boxTujuanId, input.jumlah]
+            'INSERT INTO stok_jumlah (produk_id, box_id, jumlah, is_demo) VALUES (?, ?, ?, ?)',
+            [input.produkId, input.boxTujuanId, input.jumlah, demoFlag]
           );
         }
 
@@ -468,6 +495,7 @@ export class StockService {
         qty_total: movedCount,
         box_asal: boxAsal.kode,
         box_tujuan: boxTujuan.kode,
+        is_demo: demoFlag,
         catatan: input.catatan || `Pindah ${movedCount} unit dari ${boxAsal.kode} ke ${boxTujuan.kode}`,
         details: [
           {
@@ -545,6 +573,7 @@ export class StockService {
   }
 
   static async checkDuplicateKodeId(kodeId: string): Promise<{ exists: boolean; item?: DuplicateItemRow }> {
+    const showDemo = await isDemoModeEnabled();
     const cleanKode = kodeId.trim();
     const rows = await executeQuery<DuplicateItemRow>(
       `SELECT i.*, b.kode as kode_box, p.nama as nama_produk,
@@ -552,7 +581,7 @@ export class StockService {
        FROM item i
        JOIN box b ON i.box_id = b.id
        JOIN produk p ON i.produk_id = p.id
-       WHERE UPPER(i.kode_id) = UPPER(?)`,
+       WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}`,
       [cleanKode]
     );
 
@@ -560,6 +589,23 @@ export class StockService {
       return { exists: true, item: rows[0] };
     }
     return { exists: false };
+  }
+
+  /**
+   * Mengecek bentrok kode_id unik secara global dengan partisi yang sedang tersembunyi
+   * (mencegah ER_DUP_ENTRY mentah ketika membuat ID yang sudah ada di data asli/demo lain).
+   */
+  static async findGlobalKodeIdConflict(kodeId: string): Promise<string | null> {
+    const demoFlag = await getActiveDemoFlag();
+    const cleanKode = kodeId.trim();
+    const rows = await executeQuery<{ is_demo?: number }>(
+      'SELECT COALESCE(is_demo, 0) as is_demo FROM item WHERE UPPER(kode_id) = UPPER(?) LIMIT 1',
+      [cleanKode]
+    );
+    if (rows && rows.length > 0 && Number(rows[0].is_demo || 0) !== demoFlag) {
+      return `ID "${cleanKode}" sudah terpakai oleh data ${demoFlag === 1 ? 'asli (sedang tersembunyi)' : 'demo (sedang tersembunyi)'}. Gunakan kode lain (misalnya awalan "DEMO-").`;
+    }
+    return null;
   }
 
   // ============================================================================
@@ -575,6 +621,7 @@ export class StockService {
     catatan_kondisi?: string;
     catatan?: string;
   }) {
+    const demoFlag = await getActiveDemoFlag();
     const cleanKode = input.kode_id.trim();
     if (!cleanKode) {
       throw new Error('Kode ID / Serial Number tidak boleh kosong.');
@@ -593,6 +640,10 @@ export class StockService {
         `ID "${cleanKode}" sudah terdaftar pada produk "${it.nama_produk}" (Status: ${it.status}, Posisi: Box ${it.kode_box}).`
       );
     }
+    const globalConflict = await this.findGlobalKodeIdConflict(cleanKode);
+    if (globalConflict) {
+      throw new Error(globalConflict);
+    }
 
     if (prod.pola_id && prod.pola_id.trim().length > 0) {
       const regex = new RegExp(prod.pola_id.trim());
@@ -610,8 +661,8 @@ export class StockService {
       const itemId = `item-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
 
       await conn.query(
-        `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi) VALUES (?, ?, ?, ?, 'aktif', ?, ?)`,
-        [itemId, cleanKode, input.produk_id, input.box_id, kondisiItem, catatanKondisi]
+        `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, is_demo) VALUES (?, ?, ?, ?, 'aktif', ?, ?, ?)`,
+        [itemId, cleanKode, input.produk_id, input.box_id, kondisiItem, catatanKondisi, demoFlag]
       );
 
       await conn.query(`UPDATE produk SET id_dikunci = 1 WHERE id = ?`, [input.produk_id]);
@@ -634,6 +685,7 @@ export class StockService {
         recipient_destination: input.recipientDestination || box.kode,
         qty_total: 1,
         box_tujuan: box.kode,
+        is_demo: demoFlag,
         catatan: input.catatan || `Input stok item fisik ber-ID (${cleanKode}) di ${box.kode}`,
         details: [
           {
@@ -700,6 +752,8 @@ export class StockService {
       throw new Error('Daftar ID item fisik tidak boleh kosong.');
     }
 
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
     for (const kode of finalKodeIds) {
       const dupCheck = await this.checkDuplicateKodeId(kode);
       if (dupCheck.exists && dupCheck.item) {
@@ -707,6 +761,10 @@ export class StockService {
         throw new Error(
           `Gagal input massal: ID "${kode}" sudah ada di sistem (${it.nama_produk}, Box ${it.kode_box}).`
         );
+      }
+      const globalConflict = await this.findGlobalKodeIdConflict(kode);
+      if (globalConflict) {
+        throw new Error(`Gagal input massal: ${globalConflict}`);
       }
 
       if (prod.pola_id && prod.pola_id.trim().length > 0) {
@@ -733,8 +791,8 @@ export class StockService {
       for (const kode of finalKodeIds) {
         const itemId = `item-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
         await conn.query(
-          `INSERT INTO item (id, kode_id, produk_id, box_id, status) VALUES (?, ?, ?, ?, 'aktif')`,
-          [itemId, kode, input.produk_id, input.box_id]
+          `INSERT INTO item (id, kode_id, produk_id, box_id, status, is_demo) VALUES (?, ?, ?, ?, 'aktif', ?)`,
+          [itemId, kode, input.produk_id, input.box_id, demoFlag]
         );
 
         detailsPayload.push({
@@ -766,6 +824,7 @@ export class StockService {
         recipient_destination: input.recipientDestination || box.kode,
         qty_total: finalKodeIds.length,
         box_tujuan: box.kode,
+        is_demo: demoFlag,
         catatan: input.catatan || `Input stok massal ${finalKodeIds.length} unit di ${box.kode}`,
         details: detailsPayload
       }, conn);
@@ -792,6 +851,8 @@ export class StockService {
       throw new Error('Jumlah unit masuk harus lebih besar dari 0.');
     }
 
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
     const prod = await CatalogService.getProdukById(input.produk_id);
     if (!prod || !prod.aktif) throw new Error(`Produk #${input.produk_id} tidak ditemukan.`);
 
@@ -800,7 +861,7 @@ export class StockService {
 
     return await runTransaction(async (conn) => {
       const existing = await conn.query(
-        'SELECT * FROM stok_jumlah WHERE produk_id = ? AND box_id = ?',
+        `SELECT * FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
         [input.produk_id, input.box_id]
       );
 
@@ -811,8 +872,8 @@ export class StockService {
         );
       } else {
         await conn.query(
-          'INSERT INTO stok_jumlah (produk_id, box_id, jumlah) VALUES (?, ?, ?)',
-          [input.produk_id, input.box_id, input.jumlah]
+          'INSERT INTO stok_jumlah (produk_id, box_id, jumlah, is_demo) VALUES (?, ?, ?, ?)',
+          [input.produk_id, input.box_id, input.jumlah, demoFlag]
         );
       }
 
@@ -836,6 +897,7 @@ export class StockService {
         recipient_destination: input.recipientDestination || box.kode,
         qty_total: input.jumlah,
         box_tujuan: box.kode,
+        is_demo: demoFlag,
         catatan: input.catatan || `Input stok jumlah +${input.jumlah} unit di ${box.kode}`,
         details: [
           {
@@ -1015,6 +1077,8 @@ export class StockService {
     catatan?: string;
     confirmationToken?: string;
   }) {
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
     if (input.kodeId || input.itemId) {
       const cleanKode = (input.kodeId || input.itemId || '').trim();
       const dupCheck = await this.checkDuplicateKodeId(cleanKode);
@@ -1025,7 +1089,7 @@ export class StockService {
            FROM item i
            JOIN box b ON i.box_id = b.id
            JOIN produk p ON i.produk_id = p.id
-           WHERE i.id = ?`,
+           WHERE i.id = ?${demoModeSqlPredicate('i', showDemo)}`,
           [input.itemId]
         );
         item = byIdRows[0];
@@ -1069,6 +1133,7 @@ export class StockService {
           recipient_destination: input.recipientDestination || input.actorName || targetItem.kode_box || 'Lapangan',
           qty_total: 1,
           box_asal: targetItem.kode_box,
+          is_demo: demoFlag,
           catatan: input.catatan || `Barang keluar item ber-ID (${targetItem.kode_id})`,
           details: [
             {
@@ -1128,7 +1193,7 @@ export class StockService {
 
       return await runTransaction(async (conn) => {
         const sjRows = await conn.query(
-          'SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?',
+          `SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
           [input.produkId, input.boxId]
         );
 
@@ -1165,6 +1230,7 @@ export class StockService {
           recipient_destination: input.recipientDestination || box.kode,
           qty_total: outQty,
           box_asal: box.kode,
+          is_demo: demoFlag,
           catatan: input.catatan || `Pengurangan stok jumlah -${outQty} unit di ${box.kode}`,
           details: [
             {
@@ -1216,6 +1282,8 @@ export class StockService {
       }
     }
 
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
     const seenItemIds = new Set<string>();
     const validatedIdItems: DuplicateItemRow[] = [];
     const validatedQtyItems: Array<{ produkId: number; boxId: string; boxKode: string; namaSnapshot: string; jumlah: number }> = [];
@@ -1235,7 +1303,7 @@ export class StockService {
              FROM item i
              JOIN box b ON i.box_id = b.id
              JOIN produk p ON i.produk_id = p.id
-             WHERE i.id = ? OR UPPER(i.kode_id) = UPPER(?)`,
+             WHERE (i.id = ? OR UPPER(i.kode_id) = UPPER(?))${demoModeSqlPredicate('i', showDemo)}`,
             [entry.itemId, lookupKey]
           );
           found = rows[0];
@@ -1277,7 +1345,7 @@ export class StockService {
         if (!box) throw new Error(`Box "${entry.boxId}" tidak ditemukan.`);
 
         const sjRows = await executeQuery<{ jumlah: number; reserved_qty?: number }>(
-          'SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?',
+          `SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
           [entry.produkId, entry.boxId]
         );
         const total = sjRows[0] ? Number(sjRows[0].jumlah || 0) : 0;
@@ -1410,6 +1478,7 @@ export class StockService {
         recipient_destination: input.recipientDestination || input.actorName || 'Lapangan',
         qty_total: totalOutCount,
         box_asal: boxAsalJoined,
+        is_demo: demoFlag,
         catatan: input.catatan || `Barang keluar (${totalOutCount} unit)`,
         details: detailsPayload
       }, conn);
@@ -1504,6 +1573,9 @@ export class StockService {
       ? (input.catatanKondisi ? input.catatanKondisi.trim() : null)
       : (item.catatan_kondisi || null);
 
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
+
     return await runTransaction(async (conn) => {
       await conn.query(
         'UPDATE item SET status = "aktif", box_id = ?, kondisi = ?, catatan_kondisi = ? WHERE id = ?',
@@ -1528,6 +1600,7 @@ export class StockService {
         recipient_destination: targetBox.kode,
         qty_total: 1,
         box_tujuan: targetBox.kode,
+        is_demo: demoFlag,
         catatan: input.catatan || `Restore barang dari Arsip (${cleanKode}) ke ${targetBox.kode} [Kondisi: ${targetKondisi}]`,
         details: [
           {
@@ -1560,7 +1633,12 @@ export class StockService {
     catatanKondisi?: string;
     userId: string;
   }) {
-    const rows = await executeQuery<ItemFisik>('SELECT * FROM item WHERE id = ? OR kode_id = ?', [input.itemId, input.itemId]);
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
+    const rows = await executeQuery<ItemFisik>(
+      `SELECT * FROM item WHERE (id = ? OR kode_id = ?)${demoModeSqlPredicate(undefined, showDemo)}`,
+      [input.itemId, input.itemId]
+    );
     if (!rows || rows.length === 0) {
       throw new Error(`Item "${input.itemId}" tidak ditemukan.`);
     }
@@ -1578,6 +1656,7 @@ export class StockService {
     await ActivityLogService.recordActivity({
       aksi: 'ubah_kondisi_item',
       pelaku_id: input.userId,
+      is_demo: demoFlag,
       catatan: `Mengubah kondisi item "${item.kode_id}": dari ${kondisiLama} ke ${kondisiBaru}${catatan ? ` (${catatan})` : ''}`
     });
 
@@ -1593,6 +1672,7 @@ export class StockService {
   // ============================================================================
 
   static async canDeleteItem(idOrKode: string): Promise<{ canDelete: boolean; message?: string; existing?: DuplicateItemRow }> {
+    const showDemo = await isDemoModeEnabled();
     const clean = String(idOrKode || '').trim();
     if (!clean) {
       return { canDelete: false, message: 'ID item tidak valid.' };
@@ -1603,7 +1683,7 @@ export class StockService {
        FROM item i
        JOIN box b ON i.box_id = b.id
        JOIN produk p ON i.produk_id = p.id
-       WHERE i.id = ?`,
+       WHERE i.id = ?${demoModeSqlPredicate('i', showDemo)}`,
       [clean]
     );
     let existing: DuplicateItemRow | undefined = byIdRows[0];
@@ -1735,6 +1815,7 @@ export class StockService {
       return { canDelete: false, message: 'Parameter produk_id dan box_id tidak valid.' };
     }
 
+    const showDemo = await isDemoModeEnabled();
     const rows = await executeQuery<{
       produk_id: number;
       box_id: string;
@@ -1748,7 +1829,7 @@ export class StockService {
        FROM stok_jumlah sj
        JOIN box b ON sj.box_id = b.id
        JOIN produk p ON sj.produk_id = p.id
-       WHERE sj.produk_id = ? AND sj.box_id = ?`,
+       WHERE sj.produk_id = ? AND sj.box_id = ?${demoModeSqlPredicate('sj', showDemo)}${demoModeSqlPredicate('b', showDemo)}${demoModeSqlPredicate('p', showDemo)}`,
       [produkId, boxId]
     );
 
@@ -1954,6 +2035,8 @@ export class StockService {
     userId: string;
     catatan?: string;
   }) {
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
     if (!input.boxTujuanId && !input.produkTujuanId) {
       throw new Error('Pilih minimal Box Tujuan atau Produk Tujuan.');
     }
@@ -1984,7 +2067,7 @@ export class StockService {
            FROM item i
            JOIN box b ON i.box_id = b.id
            JOIN produk p ON i.produk_id = p.id
-           WHERE i.id = ? OR UPPER(i.kode_id) = UPPER(?)`,
+           WHERE (i.id = ? OR UPPER(i.kode_id) = UPPER(?))${demoModeSqlPredicate('i', showDemo)}`,
           [idOrKode, idOrKode]
         );
         const it = rows[0];
@@ -2054,6 +2137,7 @@ export class StockService {
             qty_total: targetItems.length,
             box_asal: boxAsalLabel,
             box_tujuan: boxTujuanLabel,
+            is_demo: demoFlag,
             catatan:
               input.catatan ||
               `Pindah ${targetItems.length} item fisik${boxTujuan ? ` ke Box ${boxTujuan.kode}` : ''}${produkTujuan ? ` ke Produk "${produkTujuan.nama}"` : ''}`,
@@ -2095,7 +2179,7 @@ export class StockService {
 
       return await runTransaction(async (conn) => {
         const sjRows = await conn.query(
-          'SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?',
+          `SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
           [produkAsal.id, boxAsal.id]
         );
         const total = sjRows && sjRows[0] ? Number(sjRows[0].jumlah || 0) : 0;
@@ -2115,10 +2199,10 @@ export class StockService {
           ]);
         }
 
-        const destRows = await conn.query('SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ?', [
-          destProduk.id,
-          destBox.id
-        ]);
+        const destRows = await conn.query(
+          `SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+          [destProduk.id, destBox.id]
+        );
         if (destRows && destRows.length > 0) {
           await conn.query('UPDATE stok_jumlah SET jumlah = jumlah + ? WHERE produk_id = ? AND box_id = ?', [
             moveQty,
@@ -2126,10 +2210,11 @@ export class StockService {
             destBox.id
           ]);
         } else {
-          await conn.query('INSERT INTO stok_jumlah (produk_id, box_id, jumlah) VALUES (?, ?, ?)', [
+          await conn.query('INSERT INTO stok_jumlah (produk_id, box_id, jumlah, is_demo) VALUES (?, ?, ?, ?)', [
             destProduk.id,
             destBox.id,
-            moveQty
+            moveQty,
+            demoFlag
           ]);
         }
 
@@ -2155,6 +2240,7 @@ export class StockService {
             qty_total: moveQty,
             box_asal: boxAsal.kode,
             box_tujuan: destBox.kode,
+            is_demo: demoFlag,
             catatan:
               input.catatan ||
               `Pindah ${moveQty} unit dari ${boxAsal.kode} (${produkAsal.nama}) ke ${destBox.kode} (${destProduk.nama})`,

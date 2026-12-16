@@ -228,9 +228,9 @@ router.get('/demo-mode', requireFeature('setup_check'), async (_req: Authenticat
 
 /**
  * POST /api/setup/demo-mode
- * Mengubah status DEMO_MODE (true = tampilkan data is_demo=1, false = sembunyikan tanpa menghapus)
+ * Khusus Developer: mengubah status DEMO_MODE (true = sandbox demo eksklusif + auto-seed bila kosong, false = sembunyikan tanpa menghapus)
  */
-router.post('/demo-mode', requireFeature('setup_check'), async (req: AuthenticatedRequest, res: Response) => {
+router.post('/demo-mode', requireRole(['developer']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     if (typeof req.body?.enabled !== 'boolean') {
       return res.status(400).json({
@@ -240,8 +240,16 @@ router.post('/demo-mode', requireFeature('setup_check'), async (req: Authenticat
     }
 
     const targetEnabled = req.body.enabled;
+    let autoSeeded = false;
+
+    let counts = await DemoDataService.getDemoDataCounts();
+    if (targetEnabled && counts.demo.total === 0) {
+      await DemoDataService.seedDemoData();
+      autoSeeded = true;
+      counts = await DemoDataService.getDemoDataCounts();
+    }
+
     const syncRes = await setDemoModeEnabled(targetEnabled);
-    const counts = await DemoDataService.getDemoDataCounts();
     const productionAssessment = DemoDataService.assessProductionEnvironment();
 
     try {
@@ -256,8 +264,9 @@ router.post('/demo-mode', requireFeature('setup_check'), async (req: Authenticat
         reference_type: 'DEMO_MODE',
         reference_number: targetEnabled ? 'ON' : 'OFF',
         catatan: targetEnabled
-          ? 'Mengaktifkan DEMO_MODE: data bertanda is_demo=1 ditampilkan kembali.'
-          : 'Menonaktifkan DEMO_MODE: data bertanda is_demo=1 disembunyikan tanpa dihapus.'
+          ? `Mengaktifkan Mode Demo Sandbox (ON)${autoSeeded ? ' & mengisi data contoh demo otomatis' : ''}: hanya data demo (is_demo=1) ditampilkan dan diubah.`
+          : 'Menonaktifkan Mode Demo Sandbox (OFF): data demo disembunyikan tanpa dihapus; kembali ke data operasional nyata.',
+        is_demo: 0
       });
     } catch {
       // Non-fatal audit log
@@ -267,11 +276,14 @@ router.post('/demo-mode', requireFeature('setup_check'), async (req: Authenticat
       success: true,
       enabled: syncRes.enabled,
       envSynced: syncRes.envSynced,
+      autoSeeded,
       counts,
       productionAssessment,
       message: targetEnabled
-        ? 'Mode Data Demo (DEMO_MODE) diaktifkan. Data demo kembali ditampilkan.'
-        : 'Mode Data Demo (DEMO_MODE) dinonaktifkan. Data demo disembunyikan tanpa menghapusnya.'
+        ? autoSeeded
+          ? 'Mode Demo Sandbox diaktifkan dan data contoh demo otomatis disiapkan.'
+          : 'Mode Demo Sandbox diaktifkan. Seluruh tampilan & perubahan kini terisolasi ke data demo.'
+        : 'Mode Demo Sandbox dinonaktifkan. Seluruh data demo disembunyikan dan tampilan kembali ke data nyata.'
     });
   } catch (err: unknown) {
     res.status(500).json({

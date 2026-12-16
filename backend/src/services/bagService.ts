@@ -8,6 +8,7 @@ import crypto from 'crypto';
 import { executeQuery } from '../db/database';
 import { CatalogService } from './catalogService';
 import { ActivityLogService } from './activityLogService';
+import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
 
 export interface BagToolEntry {
   produk_id: number;
@@ -171,16 +172,18 @@ export class BagService {
   }
 
   static async listBags(): Promise<ToolBagRecord[]> {
+    const showDemo = await isDemoModeEnabled();
     const rows = await executeQuery<RawChecklistRow>(
-      `SELECT * FROM checklists WHERE inspection_type = 'BAG_TEMPLATE' ORDER BY created_at DESC`
+      `SELECT * FROM checklists WHERE inspection_type = 'BAG_TEMPLATE'${demoModeSqlPredicate(undefined, showDemo)} ORDER BY created_at DESC`
     );
     const lookup = await this.buildCatalogLookup();
     return Promise.all(rows.map((r) => this.enrichBag(r, lookup)));
   }
 
   static async getBagById(id: string): Promise<ToolBagRecord | null> {
+    const showDemo = await isDemoModeEnabled();
     const rows = await executeQuery<RawChecklistRow>(
-      `SELECT * FROM checklists WHERE id = ? AND inspection_type = 'BAG_TEMPLATE'`,
+      `SELECT * FROM checklists WHERE id = ? AND inspection_type = 'BAG_TEMPLATE'${demoModeSqlPredicate(undefined, showDemo)}`,
       [id]
     );
     if (!rows || rows.length === 0) return null;
@@ -197,8 +200,9 @@ export class BagService {
       throw new Error('Nama tas minimal 2 karakter.');
     }
 
+    const showDemo = await isDemoModeEnabled();
     const existingBags = await executeQuery<RawChecklistRow>(
-      `SELECT * FROM checklists WHERE inspection_type = 'BAG_TEMPLATE'`
+      `SELECT * FROM checklists WHERE inspection_type = 'BAG_TEMPLATE'${demoModeSqlPredicate(undefined, showDemo)}`
     );
     const duplicate = existingBags.find(
       (b) => b.id !== excludeId && String(b.vehicle_or_kit_name || '').trim().toLowerCase() === cleanName.toLowerCase()
@@ -247,10 +251,11 @@ export class BagService {
     const cleanNotes = input.keterangan ? input.keterangan.trim() : '';
     const bagId = `bag-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
 
+    const demoFlag = await getActiveDemoFlag();
     await executeQuery(
-      `INSERT INTO checklists (id, technician_id, technician_name, inspection_type, vehicle_or_kit_name, notes, items_json)
-       VALUES (?, ?, ?, 'BAG_TEMPLATE', ?, ?, ?)`,
-      [bagId, input.userId, input.userName, cleanName, cleanNotes, JSON.stringify(items)]
+      `INSERT INTO checklists (id, technician_id, technician_name, inspection_type, vehicle_or_kit_name, notes, items_json, is_demo)
+       VALUES (?, ?, ?, 'BAG_TEMPLATE', ?, ?, ?, ?)`,
+      [bagId, input.userId, input.userName, cleanName, cleanNotes, JSON.stringify(items), demoFlag]
     );
 
     await ActivityLogService.recordActivity({
@@ -261,6 +266,7 @@ export class BagService {
       tipe_mutasi: 'SYSTEM',
       reference_type: 'TOOL_BAG',
       reference_number: bagId,
+      is_demo: demoFlag,
       catatan: `Membuat Tas Kerja "${cleanName}" dengan ${items.length} jenis alat (${items.reduce((s, x) => s + x.jumlah, 0)} unit)`
     });
 
@@ -285,9 +291,10 @@ export class BagService {
 
     const { cleanName, items } = await this.validateBagPayload(input.namaTas, input.items, id);
     const cleanNotes = input.keterangan ? input.keterangan.trim() : '';
+    const demoFlag = await getActiveDemoFlag();
 
     await executeQuery(
-      `UPDATE checklists SET vehicle_or_kit_name = ?, notes = ?, items_json = ? WHERE id = ? AND inspection_type = 'BAG_TEMPLATE'`,
+      `UPDATE checklists SET vehicle_or_kit_name = ?, notes = ?, items_json = ? WHERE id = ? AND inspection_type = 'BAG_TEMPLATE'${demoModeSqlPredicate(undefined, demoFlag === 1)}`,
       [cleanName, cleanNotes, JSON.stringify(items), id]
     );
 
@@ -299,6 +306,7 @@ export class BagService {
       tipe_mutasi: 'SYSTEM',
       reference_type: 'TOOL_BAG',
       reference_number: id,
+      is_demo: demoFlag,
       catatan: `Memperbarui Tas Kerja "${cleanName}" (${items.length} jenis alat)`
     });
 
@@ -312,8 +320,9 @@ export class BagService {
       throw new Error(`Tas Kerja #${id} tidak ditemukan.`);
     }
 
+    const demoFlag = await getActiveDemoFlag();
     await executeQuery(
-      `DELETE FROM checklists WHERE id = ? AND inspection_type = 'BAG_TEMPLATE'`,
+      `DELETE FROM checklists WHERE id = ? AND inspection_type = 'BAG_TEMPLATE'${demoModeSqlPredicate(undefined, demoFlag === 1)}`,
       [id]
     );
 
@@ -325,6 +334,7 @@ export class BagService {
       tipe_mutasi: 'SYSTEM',
       reference_type: 'TOOL_BAG',
       reference_number: id,
+      is_demo: demoFlag,
       catatan: `Menghapus Tas Kerja "${existing.nama_tas}"`
     });
 

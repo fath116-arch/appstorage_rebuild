@@ -184,12 +184,12 @@ Hierarki kanonik `v1.4.1`: **`jenis` (Kategori)** → **`produk` (SKU + Aturan I
 
 ---
 
-### H. Skema Isolasi Data Demo & Startup Database Bersih (`18_v1315_demo_mode_isolation.sql` & `DemoDataService`)
+### H. Skema Isolasi Data Demo & Sandbox Eksklusif (`18_v1315_demo_mode_isolation.sql`, `20_v142_demo_mode_sandbox_complete.sql`, & `DemoDataService`)
 
-Migrasi `18_v1315_demo_mode_isolation.sql` menambahkan kolom terindeks **`is_demo TINYINT(1) NOT NULL DEFAULT 0`** pada **12 tabel operasional & integrasi aktif** pasca-`19_v140`: `jenis`, `produk`, `box`, `item`, `stok_jumlah`, `transaksi`, `transaksi_detail`, `cable_usage_entries`, `api_keys`, `ticket_consumptions`, `ticket_idempotency`, dan `ticket_integration_logs`.
-- **Startup Database Bersih (`is_demo = 0`)**: Saat server dijalankan pada database kosong, `initDatabase()` hanya mengisi tabel pengaturan sistem (`pengaturan`, `wa_config`) dan 4 akun pengguna (`auth_seed.json`). Tidak ada barang, kategori, box, maupun transaksi bawaan di mode produksi.
-- **`DEMO_MODE=true` + `DemoDataService` (`is_demo = 1`)**: Contoh katalog, box (`DEMO-BOX-01`), roll kabel (`DM-KBL1C`), transaksi contoh (`AKT-DEMO-*`), checklist tas demo, dan sandbox API Key seluruhnya di-seed oleh `DemoDataService` dengan `is_demo = 1` dan hanya tampil ketika Mode Demo aktif (`DEMO_MODE=true` atau `POST /api/setup/demo-mode` atau `npm run demo:seed`).
-- **`DEMO_MODE=false` & Pembersihan Selektif (`npm run demo:clean`)**: Seluruh kueri baca menyaring keluar baris `is_demo = 1`, dan `npm run demo:clean` menghapus **hanya** baris `is_demo = 1` dengan `--dry-run` dan `--allow-production` sehingga data asli (`is_demo = 0`) tetap utuh 100%.
+Migrasi `18_v1315_demo_mode_isolation.sql` dan `20_v142_demo_mode_sandbox_complete.sql` menambahkan kolom terindeks **`is_demo TINYINT(1) NOT NULL DEFAULT 0`** pada **14 tabel operasional, checklist, sampah, & integrasi aktif**: `jenis`, `produk`, `box`, `item`, `stok_jumlah`, `transaksi`, `transaksi_detail`, `cable_usage_entries`, `checklists`, `sampah_hapus`, `api_keys`, `ticket_consumptions`, `ticket_idempotency`, dan `ticket_integration_logs`.
+- **Startup Database Bersih (`is_demo = 0`, Bawaan `DEMO_MODE=false`)**: Saat server dijalankan pada database kosong, `initDatabase()` hanya mengisi tabel pengaturan sistem (`pengaturan`, `wa_config`) dan 4 akun pengguna (`auth_seed.json`). Tidak ada barang, kategori, box, maupun transaksi bawaan di mode produksi.
+- **Sandbox Eksklusif (`DEMO_MODE=true`) via Saklar ON/OFF Developer (`Settings -> System Check`)**: Saat Developer mengaktifkan saklar Mode Demo (`POST /api/setup/demo-mode` dengan `enabled: true`), server otomatis memanggil `DemoDataService.seedDemoData()` bila belum ada data demo (`is_demo = 1`). Selama aktif, **hanya** data demo (`is_demo = 1`) yang ditampilkan dan dapat diubah; seluruh data asli (`is_demo = 0`) disembunyikan & diblokir dari mutasi, dan seluruh entitas/mutasi baru otomatis dicap `is_demo = 1`.
+- **Nonaktif (`DEMO_MODE=false`) & Pembersihan Selektif (`npm run demo:clean`)**: Mematikan saklar Mode Demo langsung menyembunyikan seluruh data dan perubahan selama Mode Demo aktif (`is_demo = 1`) dan mengembalikan tampilan ke data nyata (`is_demo = 0`) tanpa menghapus data produksi. Sisa data demo (`is_demo = 1`) tetap dapat dihapus bersih kapan saja lewat `npm run demo:clean` (`--dry-run` / `--allow-production`).
 
 ---
 

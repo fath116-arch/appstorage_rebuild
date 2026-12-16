@@ -148,14 +148,17 @@ async function authenticateIntegrationKey(
     };
   }
 
-  if (Number(matched.is_demo || 0) === 1 && !(await isDemoModeEnabled())) {
+  const demoEnabled = await isDemoModeEnabled();
+  if (Number(matched.is_demo || 0) !== (demoEnabled ? 1 : 0)) {
     return {
       valid: false,
       statusCode: 401,
       code: 'INVALID_KEY',
       eventType: 'AUTH_FAILED',
       keyRecord: matched,
-      error: 'API Key demo sedang disembunyikan karena DEMO_MODE nonaktif.'
+      error: demoEnabled
+        ? 'API Key produksi tidak aktif saat Mode Demo Sandbox menyala.'
+        : 'API Key demo sedang disembunyikan karena DEMO_MODE nonaktif.'
     };
   }
 
@@ -244,6 +247,7 @@ async function logIntegrationEvent(input: {
 }) {
   try {
     const id = `tlog-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+    const resolvedDemo = input.isDemo !== undefined ? (input.isDemo ? 1 : 0) : ((await isDemoModeEnabled()) ? 1 : 0);
     await executeQuery(
       `INSERT INTO ticket_integration_logs
         (id, event_type, source, http_status, ticket_id, ticket_title, system_name, technician_name, api_key_id, api_key_name, actor_name, activity_id, items_json, message, is_demo)
@@ -261,7 +265,7 @@ async function logIntegrationEvent(input: {
         input.activityId ? String(input.activityId).slice(0, 64) : null,
         input.items ? JSON.stringify(input.items) : null,
         String(input.message || '').slice(0, 1000),
-        input.isDemo ? 1 : 0
+        resolvedDemo
       ]
     );
   } catch {

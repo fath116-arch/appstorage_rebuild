@@ -8,6 +8,7 @@ import ExcelJS from 'exceljs';
 import { executeQuery, runTransaction } from '../db/database';
 import { ActivityDetailInput, ActivityLogService } from './activityLogService';
 import { StockService } from './stockService';
+import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
 
 export type ImportConflictMode = 'add_stock_only' | 'skip_existing';
 
@@ -431,14 +432,17 @@ export class ImportService {
       throw new Error('Header wajib "Kategori" dan "Produk" tidak ditemukan. Unduh template resmi terlebih dahulu.');
     }
 
-    const existingJenis = await executeQuery<{ id: number; nama: string }>('SELECT id, nama FROM jenis WHERE aktif = 1');
+    const showDemo = await isDemoModeEnabled();
+    const existingJenis = await executeQuery<{ id: number; nama: string }>(
+      `SELECT id, nama FROM jenis WHERE aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`
+    );
     const jenisMap = new Map<string, number>();
     for (const j of existingJenis) {
       jenisMap.set(j.nama.trim().toLowerCase(), Number(j.id));
     }
 
     const existingProduk = await executeQuery<{ id: number; jenis_id: number; nama: string }>(
-      'SELECT id, jenis_id, nama FROM produk WHERE aktif = 1'
+      `SELECT id, jenis_id, nama FROM produk WHERE aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`
     );
     const produkMap = new Map<string, number>();
     for (const p of existingProduk) {
@@ -546,17 +550,40 @@ export class ImportService {
               const dupCheck = await StockService.checkDuplicateKodeId(sn);
               if (dupCheck.exists) {
                 messages.push(`Serial Number "${sn}" sudah terdaftar di sistem.`);
+              } else {
+                const hiddenConflict = await StockService.findGlobalKodeIdConflict(sn);
+                if (hiddenConflict) {
+                  messages.push(hiddenConflict);
+                }
               }
             }
           }
         }
       }
 
-      if (kodeBox && !boxKodeSet.has(kodeBox)) {
-        messages.push(`Box baru "${kodeBox}" akan otomatis dibuat.`);
+      const jId = jenisMap.get(kategori.toLowerCase());
+      if (!jId && kategori) {
+        const oppJenis = await executeQuery<{ id: number }>(
+          `SELECT id FROM jenis WHERE LOWER(nama) = LOWER(?)${demoModeSqlPredicate(undefined, !showDemo)} LIMIT 1`,
+          [kategori]
+        );
+        if (oppJenis.length > 0) {
+          messages.push(`Kategori "${kategori}" sudah digunakan di ${showDemo ? 'data asli' : 'data demo'} sehingga tidak valid pada mode aktif.`);
+        }
       }
 
-      const jId = jenisMap.get(kategori.toLowerCase());
+      if (kodeBox && !boxKodeSet.has(kodeBox)) {
+        const oppBox = await executeQuery<{ id: string }>(
+          `SELECT id FROM box WHERE UPPER(kode) = ?${demoModeSqlPredicate(undefined, !showDemo)} LIMIT 1`,
+          [kodeBox]
+        );
+        if (oppBox.length > 0) {
+          messages.push(`Kode Box "${kodeBox}" sudah digunakan di ${showDemo ? 'data asli' : 'data demo'} sehingga tidak valid pada mode aktif.`);
+        } else {
+          messages.push(`Box baru "${kodeBox}" akan otomatis dibuat.`);
+        }
+      }
+
       const pId = jId ? produkMap.get(`${jId}::${produk.toLowerCase()}`) : undefined;
       const catalogExists = Boolean(pId);
 
@@ -568,6 +595,7 @@ export class ImportService {
           m.includes('tidak sama') ||
           m.includes('duplikat') ||
           m.includes('sudah terdaftar') ||
+          m.includes('sudah terpakai') ||
           m.includes('tidak valid') ||
           m.includes('bukan pola Regex') ||
           m.includes('tidak cocok dengan Pola_ID')
@@ -645,16 +673,19 @@ export class ImportService {
       throw new Error(`Masih ada ${errorRows.length} baris error. Perbaiki atau hapus baris error sebelum impor.`);
     }
 
+    const demoFlag = await getActiveDemoFlag();
+    const showDemo = demoFlag === 1;
+
     return await runTransaction(async (conn) => {
       const jenisCache = new Map<string, number>();
       const produkCache = new Map<string, { id: number; mode_stok: string; sumber_id: string; roll_length_default: number | null; prefix_id: string | null }>();
       const boxCache = new Map<string, { id: string; kode: string }>();
 
-      const allJenis = (await conn.query('SELECT id, nama FROM jenis WHERE aktif = 1')) as Array<{ id: number; nama: string }>;
+      const allJenis = (await conn.query(`SELECT id, nama FROM jenis WHERE aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`)) as Array<{ id: number; nama: string }>;
       for (const j of allJenis) jenisCache.set(String(j.nama).trim().toLowerCase(), Number(j.id));
 
       const allProduk = (await conn.query(
-        'SELECT id, jenis_id, nama, prefix_id, mode_stok, sumber_id, roll_length_default FROM produk WHERE aktif = 1'
+        `SELECT id, jenis_id, nama, prefix_id, mode_stok, sumber_id, roll_length_default FROM produk WHERE aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`
       )) as Array<{
         id: number;
         jenis_id: number;
@@ -674,7 +705,7 @@ export class ImportService {
         });
       }
 
-      const allBoxes = (await conn.query('SELECT id, kode FROM box WHERE aktif = 1')) as Array<{ id: string; kode: string }>;
+      const allBoxes = (await conn.query(`SELECT id, kode FROM box WHERE aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`)) as Array<{ id: string; kode: string }>;
       for (const b of allBoxes) boxCache.set(String(b.kode).trim().toUpperCase(), { id: String(b.id), kode: String(b.kode).trim().toUpperCase() });
 
       let createdJenis = 0;
@@ -703,9 +734,16 @@ export class ImportService {
         // 1. Ensure Jenis
         let jenisId = existingJenisId;
         if (!jenisId) {
+          const oppJenis = (await conn.query(
+            `SELECT id FROM jenis WHERE LOWER(nama) = LOWER(?)${demoModeSqlPredicate(undefined, !showDemo)} LIMIT 1`,
+            [kategoriClean]
+          )) as Array<{ id: number }>;
+          if (Array.isArray(oppJenis) && oppJenis.length > 0) {
+            throw new Error(`Kategori "${kategoriClean}" sudah terdaftar di ${showDemo ? 'data asli' : 'data demo'}. Gunakan nama lain.`);
+          }
           const jRes = (await conn.query(
-            `INSERT INTO jenis (nama, sumber_id_bawaan, prefix_id_bawaan, aktif) VALUES (?, ?, ?, 1)`,
-            [kategoriClean, row.sumberId || 'tanpa_id', row.prefixId || null]
+            `INSERT INTO jenis (nama, sumber_id_bawaan, prefix_id_bawaan, aktif, is_demo) VALUES (?, ?, ?, 1, ?)`,
+            [kategoriClean, row.sumberId || 'tanpa_id', row.prefixId || null, demoFlag]
           )) as { insertId?: number; id?: number };
           jenisId = Number(jRes.insertId || jRes.id);
           jenisCache.set(kategoriClean.toLowerCase(), jenisId);
@@ -723,8 +761,8 @@ export class ImportService {
           const effectiveSumberId = modeStok === 'roll_meter' && sumberId === 'tanpa_id' ? 'otomatis' : sumberId;
           const effectiveSatuan = modeStok === 'roll_meter' ? 'meter' : (row.satuan || 'unit').toLowerCase();
           const pRes = (await conn.query(
-            `INSERT INTO produk (jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan, sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci, aktif, dibuat_oleh)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO produk (jenis_id, nama, kategori, kategori_barang, tipe_stok, catatan, sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci, aktif, dibuat_oleh, is_demo)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               jenisId,
               produkClean,
@@ -739,7 +777,8 @@ export class ImportService {
               rollLen,
               0,
               1,
-              input.userId
+              input.userId,
+              demoFlag
             ]
           )) as { insertId?: number; id?: number };
           const newId = Number(pRes.insertId || pRes.id);
@@ -764,10 +803,17 @@ export class ImportService {
           const boxKode = (row.kodeBox || 'BOX-A-01').trim().toUpperCase();
           let box = boxCache.get(boxKode);
           if (!box) {
+            const oppBox = (await conn.query(
+              `SELECT id FROM box WHERE UPPER(kode) = ?${demoModeSqlPredicate(undefined, !showDemo)} LIMIT 1`,
+              [boxKode]
+            )) as Array<{ id: string }>;
+            if (Array.isArray(oppBox) && oppBox.length > 0) {
+              throw new Error(`Kode Box "${boxKode}" sudah terdaftar di ${showDemo ? 'data asli' : 'data demo'}. Gunakan kode box lain.`);
+            }
             const newBoxId = `box-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
             await conn.query(
-              `INSERT INTO box (id, kode, keterangan, aktif) VALUES (?, ?, ?, 1)`,
-              [newBoxId, boxKode, 'Dibuat otomatis dari impor katalog']
+              `INSERT INTO box (id, kode, keterangan, aktif, is_demo) VALUES (?, ?, ?, 1, ?)`,
+              [newBoxId, boxKode, 'Dibuat otomatis dari impor katalog', demoFlag]
             );
             box = { id: newBoxId, kode: boxKode };
             boxCache.set(boxKode, box);
@@ -776,19 +822,19 @@ export class ImportService {
 
           if (effectiveMode === 'jumlah') {
             const sjExisting = (await conn.query(
-              `SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ?`,
+              `SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
               [produkId, box.id]
             )) as Array<{ jumlah: number }>;
 
             if (sjExisting && sjExisting.length > 0) {
               await conn.query(
-                `UPDATE stok_jumlah SET jumlah = jumlah + ? WHERE produk_id = ? AND box_id = ?`,
+                `UPDATE stok_jumlah SET jumlah = jumlah + ? WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
                 [stokAwal, produkId, box.id]
               );
             } else {
               await conn.query(
-                `INSERT INTO stok_jumlah (produk_id, box_id, jumlah) VALUES (?, ?, ?)`,
-                [produkId, box.id, stokAwal]
+                `INSERT INTO stok_jumlah (produk_id, box_id, jumlah, is_demo) VALUES (?, ?, ?, ?)`,
+                [produkId, box.id, stokAwal, demoFlag]
               );
             }
 
@@ -821,15 +867,15 @@ export class ImportService {
               const itemId = `item-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
               if (effectiveMode === 'roll_meter' && cableLen) {
                 await conn.query(
-                  `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status)
-                   VALUES (?, ?, ?, ?, 'aktif', 'Baik', NULL, ?, ?, 'UTUH')`,
-                  [itemId, kodeSn, produkId, box.id, cableLen, cableLen]
+                  `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, is_demo)
+                   VALUES (?, ?, ?, ?, 'aktif', 'Baik', NULL, ?, ?, 'UTUH', ?)`,
+                  [itemId, kodeSn, produkId, box.id, cableLen, cableLen, demoFlag]
                 );
               } else {
                 await conn.query(
-                  `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi)
-                   VALUES (?, ?, ?, ?, 'aktif', 'Baik', NULL)`,
-                  [itemId, kodeSn, produkId, box.id]
+                  `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, is_demo)
+                   VALUES (?, ?, ?, ?, 'aktif', 'Baik', NULL, ?)`,
+                  [itemId, kodeSn, produkId, box.id, demoFlag]
                 );
               }
               addedStockUnits++;
@@ -857,6 +903,7 @@ export class ImportService {
           reference_type: 'IMPORT_SPREADSHEET',
           reference_number: `IMP-${Date.now()}`,
           qty_total: addedStockUnits,
+          is_demo: demoFlag,
           catatan: `Impor Katalog (${input.sourceLabel || 'Spreadsheet'}): +${createdJenis} Kategori, +${createdProduk} Produk, +${createdBoxes} Box, +${addedStockUnits} stok awal`,
           details: activityDetails
         },

@@ -435,7 +435,7 @@ export class SystemSetupService {
         appTitle: getEffectiveEnvValue('VITE_APP_TITLE', maps, 'FieldOps IT Inventory'),
         secretKey: maskSecret(secretVal),
         secretKeyStrong: secretVal.length >= 16,
-        demoMode: parseDemoBoolean(getEffectiveEnvValue('DEMO_MODE', maps, 'true'), true)
+        demoMode: parseDemoBoolean(getEffectiveEnvValue('DEMO_MODE', maps, 'false'), false)
       },
       database: {
         host: getEffectiveEnvValue('DB_HOST', maps, dbRuntime.host),

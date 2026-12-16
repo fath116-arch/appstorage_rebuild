@@ -27,13 +27,16 @@ import {
   SystemMaskedSettings,
   setupApi
 } from '../../services/setupApi';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useInventory } from '../../context/InventoryContext';
+import { isDeveloperRole } from '../../utils/permissions';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button, IconButton } from '../common/Button';
 import { Card, CardInset } from '../common/Card';
 import { Input } from '../common/FormControls';
+import { Switch } from '../common/Switch';
 import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
 interface SystemCheckPanelProps {
@@ -51,8 +54,10 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
   isChecking,
   onRunCheck
 }) => {
+  const { user } = useAuth();
   const { showToast } = useToast();
   const { refreshData } = useInventory();
+  const isDeveloper = isDeveloperRole(user?.role);
   const [publicUrlInput, setPublicUrlInput] = useState(settings?.tunnel.publicUrl || '');
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
   const [testUsername, setTestUsername] = useState('developer');
@@ -83,9 +88,13 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
     };
   }, []);
 
-  const handleToggleDemoMode = async () => {
-    const currentEnabled = demoStatus?.enabled ?? settings?.app.demoMode ?? true;
-    const nextEnabled = !currentEnabled;
+  const demoEnabled = demoStatus?.enabled ?? settings?.app.demoMode ?? false;
+
+  const handleToggleDemoMode = async (nextEnabled: boolean) => {
+    if (!isDeveloper) {
+      showToast('Hanya peran Developer yang dapat mengubah Mode Demo.', 'error');
+      return;
+    }
     setIsTogglingDemo(true);
     try {
       const res = await setupApi.setDemoMode(nextEnabled);
@@ -94,12 +103,14 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
       showToast(
         res.message ||
           (nextEnabled
-            ? 'Mode Data Demo diaktifkan kembali.'
-            : 'Mode Data Demo dinonaktifkan; data demo disembunyikan tanpa dihapus.'),
+            ? res.autoSeeded
+              ? 'Mode Demo Sandbox diaktifkan dan data contoh otomatis disiapkan.'
+              : 'Mode Demo Sandbox diaktifkan.'
+            : 'Mode Demo Sandbox dimatikan; data demo disembunyikan tanpa dihapus.'),
         'success'
       );
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Mode Data Demo belum bisa diubah. Coba lagi.';
+      const msg = err instanceof Error ? err.message : 'Mode Demo Sandbox belum bisa diubah. Coba lagi.';
       showToast(msg, 'error');
     } finally {
       setIsTogglingDemo(false);
@@ -300,62 +311,79 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
         </Table>
       </Card>
 
-      {/* Mode Data Demo (DEMO_MODE) Isolation Control */}
+      {/* Mode Demo Sandbox (DEMO_MODE) Exclusive Isolation Control */}
       <Card padding="xl" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-2.5">
             <Layers className="w-4 h-4 text-sky-600 dark:text-sky-400 mt-0.5 shrink-0" />
             <div>
               <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                Isolasi &amp; Visibilitas Data Demo (<code className="font-mono">DEMO_MODE</code>)
+                Mode Demo Sandbox (<code className="font-mono">DEMO_MODE</code>)
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Menyembunyikan atau menampilkan seluruh data contoh bertanda <code className="font-mono">is_demo = 1</code> di katalog, stok, ledger, &amp; tiket tanpa menghapusnya dari database.
+                Saat <strong>ON</strong>, sistem hanya menampilkan dan mengubah data demo (<code className="font-mono">is_demo = 1</code>) — data contoh otomatis disiapkan jika masih kosong. Saat <strong>OFF</strong>, seluruh perubahan selama demo disembunyikan tanpa memengaruhi data asli.
               </p>
             </div>
           </div>
 
-          <Button
-            variant={(demoStatus?.enabled ?? settings?.app.demoMode ?? true) ? 'warning' : 'emerald'}
-            size="md"
-            disabled={isTogglingDemo || isLoadingDemo}
-            loading={isTogglingDemo}
-            leftIcon={
-              (demoStatus?.enabled ?? settings?.app.demoMode ?? true) ? (
-                <EyeOff className="w-3.5 h-3.5" />
-              ) : (
-                <Eye className="w-3.5 h-3.5" />
-              )
-            }
-            onClick={handleToggleDemoMode}
-          >
-            <span>
-              {isTogglingDemo
-                ? 'Menyimpan...'
-                : (demoStatus?.enabled ?? settings?.app.demoMode ?? true)
-                ? 'Sembunyikan Data Demo (OFF)'
-                : 'Tampilkan Data Demo (ON)'}
-            </span>
-          </Button>
+          <div className="shrink-0 flex items-center gap-3 self-start sm:self-center">
+            <Switch
+              size="md"
+              checked={demoEnabled}
+              disabled={!isDeveloper || isTogglingDemo || isLoadingDemo}
+              statusText={isTogglingDemo ? 'Menyimpan...' : demoEnabled ? 'ON' : 'OFF'}
+              statusTextClassName={
+                demoEnabled
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-slate-600 dark:text-slate-300'
+              }
+              aria-label="Toggle ON/OFF Mode Demo Sandbox"
+              onChange={(e) => void handleToggleDemoMode(e.target.checked)}
+            />
+          </div>
         </div>
+
+        {demoEnabled && (
+          <AlertBanner variant="warning" className="text-xs">
+            <span>
+              <strong>Mode Demo Sandbox AKTIF:</strong> seluruh halaman (Katalog, Stok, Kabel, Tas, Sampah, Laporan, &amp; Webhook) kini terisolasi khusus ke data demo (<code className="font-mono">is_demo = 1</code>). Data operasional nyata tersembunyi aman dan tidak ikut berubah.
+            </span>
+          </AlertBanner>
+        )}
+
+        {demoStatus?.autoSeeded && demoEnabled && (
+          <AlertBanner variant="info" className="text-xs">
+            <span>
+              Data contoh demo otomatis diisikan karena penyimpanan sandbox sebelumnya masih kosong.
+            </span>
+          </AlertBanner>
+        )}
+
+        {!isDeveloper && (
+          <AlertBanner variant="info" className="text-xs">
+            <span>
+              Hanya akun dengan peran <strong>Developer</strong> yang dapat mengaktifkan atau mematikan toggle Mode Demo Sandbox.
+            </span>
+          </AlertBanner>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <CardInset padding="xs">
-            <div className="text-xs text-slate-500 dark:text-slate-400">Status DEMO_MODE</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">Status Mode Sandbox</div>
             <div className="font-semibold text-slate-900 dark:text-slate-100 mt-1">
-              {(demoStatus?.enabled ?? settings?.app.demoMode ?? true)
-                ? 'Aktif (Data Demo Ditampilkan)'
-                : 'Nonaktif (Data Demo Disembunyikan)'}
+              {demoEnabled
+                ? 'ON (Hanya Data Demo Ditampilkan & Diubah)'
+                : 'OFF (Data Nyata Aktif · Data Demo Disembunyikan)'}
             </div>
           </CardInset>
           <CardInset padding="xs">
-            <div className="text-xs text-slate-500 dark:text-slate-400">Jumlah Entitas Demo (is_demo=1)</div>
+            <div className="text-xs text-slate-500 dark:text-slate-400">Jumlah Data Demo (is_demo=1)</div>
             <div className="font-semibold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-1">
               {demoStatus ? `${demoStatus.counts.demo.total} baris` : isLoadingDemo ? 'Memuat...' : '-'}
             </div>
             {demoStatus && (
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
-                Katalog: {demoStatus.counts.demo.jenis + demoStatus.counts.demo.produk} · Stok/Box: {demoStatus.counts.demo.box + demoStatus.counts.demo.item + demoStatus.counts.demo.stok_jumlah} · Log/Tiket: {demoStatus.counts.demo.transaksi + demoStatus.counts.demo.ticket_integration_logs}
+                Katalog: {demoStatus.counts.demo.jenis + demoStatus.counts.demo.produk} · Stok/Box: {demoStatus.counts.demo.box + demoStatus.counts.demo.item + demoStatus.counts.demo.stok_jumlah} · Log/Tas/Sampah: {demoStatus.counts.demo.transaksi + demoStatus.counts.demo.ticket_integration_logs + demoStatus.counts.demo.checklists + demoStatus.counts.demo.sampah_hapus}
               </div>
             )}
           </CardInset>
@@ -365,14 +393,14 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
               {demoStatus ? `${demoStatus.counts.real.total} baris` : isLoadingDemo ? 'Memuat...' : '-'}
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Tidak pernah tersentuh oleh demo:clean
+              Terpisah &amp; tidak pernah tersentuh demo:clean
             </div>
           </CardInset>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-600/50 text-xs text-slate-500 dark:text-slate-400">
           <span>
-            Kelola permanen via terminal: <code className="font-mono text-slate-700 dark:text-slate-200">npm run demo:seed</code> atau pratinjau hapus <code className="font-mono text-slate-700 dark:text-slate-200">npm run demo:clean -- --dry-run</code>.
+            Bersihkan permanen sisa data demo via terminal: <code className="font-mono text-slate-700 dark:text-slate-200">npm run demo:clean -- --dry-run</code> lalu <code className="font-mono text-slate-700 dark:text-slate-200">npm run demo:clean</code>.
           </span>
           {demoStatus?.productionAssessment.isProduction && (
             <span className="text-amber-700 dark:text-amber-400 font-semibold">

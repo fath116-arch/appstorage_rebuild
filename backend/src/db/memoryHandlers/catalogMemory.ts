@@ -4,7 +4,7 @@
  */
 
 import { memoryStore } from '../memoryStore';
-import { hasNoDemoFilter, isNotDemoRow } from './memoryUtils';
+import { getDemoPartitionFilter, matchesDemoPartition, parseInsertIntoRow } from './memoryUtils';
 
 function nextNumericId(map: Map<number, any>): number {
   let maxId = 0;
@@ -19,16 +19,28 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
   // JENIS
   if (upper.startsWith('INSERT INTO JENIS')) {
     const nextId = nextNumericId(memoryStore.jenis);
-    const j = {
-      id: nextId,
-      nama: params[0],
-      sumber_id_bawaan: params[1] || 'manual',
-      prefix_id_bawaan: params[2] || null,
-      aktif: 1,
-      is_demo: 0,
-      dibuat_pada: new Date().toISOString()
-    };
-    memoryStore.jenis.set(nextId, j);
+    const { row, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'jenis',
+      params,
+      {
+        id: nextId,
+        nama: '',
+        sumber_id_bawaan: 'manual',
+        prefix_id_bawaan: null,
+        aktif: 1,
+        is_demo: 0,
+        dibuat_pada: new Date().toISOString()
+      },
+      { numericCols: ['aktif', 'is_demo'] }
+    );
+    if (!matchedCols) {
+      row.nama = params[0];
+      row.sumber_id_bawaan = params[1] || 'manual';
+      row.prefix_id_bawaan = params[2] || null;
+    }
+    row.sumber_id_bawaan = row.sumber_id_bawaan || 'manual';
+    memoryStore.jenis.set(nextId, row);
     return { insertId: nextId, id: nextId, affectedRows: 1 };
   }
 
@@ -55,12 +67,12 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
   }
 
   if (upper.startsWith('SELECT J.*') && upper.includes('FROM JENIS J')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     const list = Array.from(memoryStore.jenis.values())
-      .filter(j => (j.aktif === 1 || j.aktif === true) && (!filterNoDemo || isNotDemoRow(j)))
+      .filter(j => (j.aktif === 1 || j.aktif === true) && matchesDemoPartition(j, demoFilter))
       .map(j => {
         const prodCount = Array.from(memoryStore.produk.values()).filter(
-          p => p.jenis_id === j.id && (p.aktif === 1 || p.aktif === true) && (!filterNoDemo || isNotDemoRow(p))
+          p => p.jenis_id === j.id && (p.aktif === 1 || p.aktif === true) && matchesDemoPartition(p, demoFilter)
         ).length;
         return { ...j, total_produk: prodCount };
       });
@@ -69,27 +81,33 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
   }
 
   if (upper.startsWith('SELECT * FROM JENIS WHERE ID = ?')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const id = parseInt(String(params[0]), 10);
     const j = memoryStore.jenis.get(id);
-    return j ? [{ ...j }] : [];
+    if (!j || !matchesDemoPartition(j, demoFilter)) return [];
+    if (upper.includes('AKTIF = 1') && j.aktif !== 1 && j.aktif !== true) return [];
+    return [{ ...j }];
   }
 
   if (upper.includes('FROM JENIS') && upper.includes('LOWER(NAMA) = LOWER(?)')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const targetName = String(params[0] || '').toLowerCase().trim();
     const excludeId = upper.includes('ID != ?') ? parseInt(String(params[1]), 10) : null;
     const onlyActive = upper.includes('AKTIF = 1');
     const match = Array.from(memoryStore.jenis.values()).find(j => {
+      if (!matchesDemoPartition(j, demoFilter)) return false;
       if (j.nama.toLowerCase().trim() !== targetName) return false;
       if (excludeId !== null && j.id === excludeId) return false;
       if (onlyActive && j.aktif !== 1 && j.aktif !== true) return false;
       return true;
     });
-    return match ? [{ id: match.id, nama: match.nama }] : [];
+    return match ? [{ id: match.id, nama: match.nama, aktif: match.aktif ?? 1, is_demo: match.is_demo ?? 0 }] : [];
   }
 
-  if (upper === 'SELECT ID, NAMA FROM JENIS WHERE AKTIF = 1') {
+  if (upper.startsWith('SELECT ID, NAMA FROM JENIS WHERE AKTIF = 1')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     return Array.from(memoryStore.jenis.values())
-      .filter(j => j.aktif === 1 || j.aktif === true)
+      .filter(j => (j.aktif === 1 || j.aktif === true) && matchesDemoPartition(j, demoFilter))
       .map(j => ({ id: j.id, nama: j.nama }));
   }
 
@@ -217,57 +235,33 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
   // PRODUK (v1.4.0 includes sumber_id, mode_stok, prefix_id, pola_id, roll_length_default, id_dikunci)
   if (upper.startsWith('INSERT INTO PRODUK (')) {
     const nextId = nextNumericId(memoryStore.produk);
-    const colMatch = cleanSql.match(/INSERT\s+INTO\s+produk\s*\(([^)]+)\)/i);
-    const valuesPart = cleanSql.slice(cleanSql.toUpperCase().indexOf('VALUES'));
-    const valMatch = valuesPart.match(/VALUES\s*\(([\s\S]*)\)/i);
+    const { row: p, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'produk',
+      params,
+      {
+        id: nextId,
+        jenis_id: 1,
+        nama: '',
+        kategori: 'fast_moving',
+        kategori_barang: 'Barang Habis Pakai',
+        tipe_stok: 'unit',
+        catatan: null,
+        sumber_id: 'scan_sn',
+        mode_stok: 'per_id',
+        prefix_id: null,
+        pola_id: null,
+        roll_length_default: null,
+        id_dikunci: 0,
+        aktif: 1,
+        is_demo: 0,
+        dibuat_oleh: null,
+        dibuat_pada: new Date().toISOString()
+      },
+      { numericCols: ['jenis_id', 'aktif', 'id_dikunci', 'is_demo', 'roll_length_default', 'pola_id'] }
+    );
 
-    const p: Record<string, any> = {
-      id: nextId,
-      jenis_id: 1,
-      nama: '',
-      kategori: 'fast_moving',
-      kategori_barang: 'Barang Habis Pakai',
-      tipe_stok: 'unit',
-      catatan: null,
-      sumber_id: 'scan_sn',
-      mode_stok: 'per_id',
-      prefix_id: null,
-      pola_id: null,
-      roll_length_default: null,
-      id_dikunci: 0,
-      aktif: 1,
-      is_demo: 0,
-      dibuat_oleh: null,
-      dibuat_pada: new Date().toISOString()
-    };
-
-    if (colMatch && valMatch) {
-      const cols = colMatch[1].split(',').map(c => c.trim().toLowerCase());
-      const valTokens = valMatch[1].split(',').map(v => v.trim());
-      let pIdx = 0;
-      cols.forEach((col, i) => {
-        const tok = valTokens[i];
-        if (tok === '?') {
-          const raw = params[pIdx++];
-          if (col === 'jenis_id' || col === 'aktif' || col === 'id_dikunci' || col === 'is_demo') {
-            p[col] = raw !== null && raw !== undefined ? Number(raw) : 0;
-          } else if (col === 'roll_length_default') {
-            p[col] = raw !== null && raw !== undefined ? Number(raw) : null;
-          } else {
-            p[col] = raw ?? null;
-          }
-        } else if (tok && tok.toUpperCase() === 'NULL') {
-          p[col] = null;
-        } else if (tok) {
-          const stripped = tok.replace(/^['"]|['"]$/g, '');
-          if (col === 'aktif' || col === 'id_dikunci' || col === 'is_demo') {
-            p[col] = Number(stripped) || 0;
-          } else {
-            p[col] = stripped;
-          }
-        }
-      });
-    } else {
+    if (!matchedCols) {
       p.jenis_id = parseInt(String(params[0]), 10);
       p.nama = params[1];
       p.kategori = params[2] || 'fast_moving';
@@ -386,9 +380,10 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
   }
 
   if (upper.includes('FROM PRODUK P') && upper.includes('WHERE P.ID = ?')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const id = parseInt(String(params[0]), 10);
     const p = memoryStore.produk.get(id);
-    if (!p) return [];
+    if (!p || !matchesDemoPartition(p, demoFilter)) return [];
     const j = memoryStore.jenis.get(p.jenis_id);
     return [{
       ...p,
@@ -405,27 +400,29 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
   }
 
   if (upper.includes('FROM PRODUK WHERE JENIS_ID = ? AND AKTIF = 1')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const jenisId = parseInt(String(params[0]), 10);
     const prods = Array.from(memoryStore.produk.values())
-      .filter(p => p.jenis_id === jenisId && (p.aktif === 1 || p.aktif === true));
+      .filter(p => p.jenis_id === jenisId && (p.aktif === 1 || p.aktif === true) && matchesDemoPartition(p, demoFilter));
     return prods.map(p => ({ id: p.id, nama: p.nama }));
   }
 
   if (upper.includes('SELECT DISTINCT TIPE_STOK FROM PRODUK')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     const set = new Set<string>();
     for (const p of memoryStore.produk.values()) {
-      if (p.tipe_stok) set.add(p.tipe_stok.toLowerCase().trim());
+      if (p.tipe_stok && matchesDemoPartition(p, demoFilter)) set.add(p.tipe_stok.toLowerCase().trim());
     }
     return Array.from(set).map(tipe_stok => ({ tipe_stok }));
   }
 
   if (upper.includes('FROM PRODUK P') && (upper.includes("P.MODE_STOK = 'ROLL_METER'") || upper.includes('P.MODE_STOK = "ROLL_METER"'))) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     const list = Array.from(memoryStore.produk.values())
-      .filter(p => (p.aktif === 1 || p.aktif === true) && p.mode_stok === 'roll_meter' && (!filterNoDemo || isNotDemoRow(p)))
+      .filter(p => (p.aktif === 1 || p.aktif === true) && p.mode_stok === 'roll_meter' && matchesDemoPartition(p, demoFilter))
       .map(p => {
         const jenis = memoryStore.jenis.get(p.jenis_id);
-        if (filterNoDemo && jenis && !isNotDemoRow(jenis)) return null;
+        if (jenis && !matchesDemoPartition(jenis, demoFilter)) return null;
         return {
           ...p,
           produk_id: p.id,
@@ -442,9 +439,9 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
   if (upper.includes('FROM PRODUK P') && upper.includes("CONCAT('PROD-', P.ID)")) {
     const q = String(params[0] || '').trim().toUpperCase();
     if (!q) return [];
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     const activeProds = Array.from(memoryStore.produk.values())
-      .filter(p => (p.aktif === 1 || p.aktif === true) && (!filterNoDemo || isNotDemoRow(p)));
+      .filter(p => (p.aktif === 1 || p.aktif === true) && matchesDemoPartition(p, demoFilter));
 
     const matchProd =
       activeProds.find(p => (p.prefix_id || '').trim().toUpperCase() === q) ||
@@ -466,10 +463,14 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
   }
 
   if (upper.startsWith('SELECT P.*') && upper.includes('FROM PRODUK P')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
-    let list = Array.from(memoryStore.produk.values()).filter(
-      p => (p.aktif === 1 || p.aktif === true) && (!filterNoDemo || isNotDemoRow(p))
-    );
+    const demoFilter = getDemoPartitionFilter(upper);
+    let list = Array.from(memoryStore.produk.values()).filter(p => {
+      if (p.aktif !== 1 && p.aktif !== true) return false;
+      if (!matchesDemoPartition(p, demoFilter)) return false;
+      const jenis = memoryStore.jenis.get(p.jenis_id);
+      if (jenis && !matchesDemoPartition(jenis, demoFilter)) return false;
+      return true;
+    });
 
     let paramIdx = 0;
     if (upper.includes('AND P.JENIS_ID = ?')) {
@@ -515,12 +516,14 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
   }
 
   if (upper.includes('FROM PRODUK') && upper.includes('LOWER(NAMA) = LOWER(?)')) {
+    const demoFilter = getDemoPartitionFilter(upper);
     if (upper.includes('WHERE JENIS_ID = ? AND LOWER(NAMA) = LOWER(?)')) {
       const jId = parseInt(String(params[0]), 10);
       const targetName = String(params[1] || '').toLowerCase().trim();
       const excludeId = upper.includes('ID != ?') ? parseInt(String(params[2]), 10) : null;
       const filterActive = upper.includes('AKTIF = 1') ? 1 : upper.includes('AKTIF = 0') ? 0 : null;
       const matches = Array.from(memoryStore.produk.values()).filter(p => {
+        if (!matchesDemoPartition(p, demoFilter)) return false;
         if (p.jenis_id !== jId) return false;
         if (p.nama.toLowerCase().trim() !== targetName) return false;
         if (excludeId !== null && p.id === excludeId) return false;
@@ -533,6 +536,7 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
     const targetName = String(params[0] || '').toLowerCase().trim();
     const jId = params[1] ? parseInt(String(params[1]), 10) : null;
     const match = Array.from(memoryStore.produk.values()).find(p => {
+      if (!matchesDemoPartition(p, demoFilter)) return false;
       const nameMatch = p.nama.toLowerCase().trim() === targetName || (p.prefix_id || '').toLowerCase().trim() === targetName;
       return jId ? (nameMatch && p.jenis_id === jId) : nameMatch;
     });
@@ -540,12 +544,13 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
   }
 
   if (
-    upper === 'SELECT ID, JENIS_ID, NAMA FROM PRODUK WHERE AKTIF = 1' ||
+    upper.startsWith('SELECT ID, JENIS_ID, NAMA FROM PRODUK WHERE AKTIF = 1') ||
     (upper.startsWith('SELECT ID, NAMA') && upper.includes('FROM PRODUK WHERE AKTIF = 1')) ||
-    upper === 'SELECT ID, JENIS_ID, NAMA, PREFIX_ID, MODE_STOK, SUMBER_ID, ROLL_LENGTH_DEFAULT FROM PRODUK WHERE AKTIF = 1'
+    upper.startsWith('SELECT ID, JENIS_ID, NAMA, PREFIX_ID, MODE_STOK, SUMBER_ID, ROLL_LENGTH_DEFAULT FROM PRODUK WHERE AKTIF = 1')
   ) {
+    const demoFilter = getDemoPartitionFilter(upper);
     return Array.from(memoryStore.produk.values())
-      .filter(p => p.aktif === 1 || p.aktif === true)
+      .filter(p => (p.aktif === 1 || p.aktif === true) && matchesDemoPartition(p, demoFilter))
       .map(p => ({
         id: p.id,
         jenis_id: p.jenis_id,

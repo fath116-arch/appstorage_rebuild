@@ -6,7 +6,7 @@
 import { persistUsersToSeed } from '../memorySeed';
 import { memoryStore } from '../memoryStore';
 import { normalizeDbDateToIso } from '../../utils/timezone';
-import { hasNoDemoFilter, isNotDemoRow } from './memoryUtils';
+import { getDemoPartitionFilter, matchesDemoPartition, parseInsertIntoRow } from './memoryUtils';
 
 export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: any[]): any {
   // SELECT users
@@ -268,7 +268,7 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
 
   // TRANSAKSI & TRANSAKSI_DETAIL (Canonical Ledger v1.4.0 produk_id)
   if (upper.startsWith('SELECT') && upper.includes('FROM TRANSAKSI_DETAIL')) {
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     let list = memoryStore.transaksi_detail_v2;
     if (upper.includes('WHERE TRANSAKSI_ID = ?')) {
       list = list.filter(d => d.transaksi_id === params[0]);
@@ -276,10 +276,10 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
       const pId = Number(params[0]);
       list = list.filter(d => Number(d.produk_id) === pId);
     }
-    if (filterNoDemo) {
+    if (demoFilter !== 'ALL') {
       list = list.filter(d => {
         const tx = memoryStore.transaksi_v2.get(d.transaksi_id);
-        return isNotDemoRow(d) && (!tx || isNotDemoRow(tx));
+        return matchesDemoPartition(d, demoFilter) && (!tx || matchesDemoPartition(tx, demoFilter));
       });
     }
     return list.map(d => {
@@ -306,18 +306,18 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
       return list.slice(0, 1);
     }
 
-    const filterNoDemo = hasNoDemoFilter(upper);
+    const demoFilter = getDemoPartitionFilter(upper);
     let list = Array.from(memoryStore.transaksi_v2.values());
 
     if (upper.includes('WHERE T.ID = ?') || upper.includes('WHERE ID = ?')) {
       const match = memoryStore.transaksi_v2.get(params[0]);
-      list = match ? [match] : [];
+      list = match && matchesDemoPartition(match, demoFilter) ? [match] : [];
     } else if (upper.includes('WHERE T.ACTIVE_TICKET_KEY = ?') || upper.includes('WHERE ACTIVE_TICKET_KEY = ?')) {
       const ticketKey = String(params[0] || '');
-      list = list.filter(t => t.active_ticket_key === ticketKey && (!filterNoDemo || isNotDemoRow(t)));
+      list = list.filter(t => t.active_ticket_key === ticketKey && matchesDemoPartition(t, demoFilter));
     } else if (upper.includes('EXTERNAL_REF = ?')) {
       const extRef = String(params[0] || '');
-      list = list.filter(t => t.external_ref === extRef && (!filterNoDemo || isNotDemoRow(t)));
+      list = list.filter(t => t.external_ref === extRef && matchesDemoPartition(t, demoFilter));
       if (upper.includes("SOURCE = 'TICKET'")) {
         list = list.filter(t => t.source === 'TICKET');
       }
@@ -330,7 +330,7 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
       }
     } else if (upper.includes('T.STOK_MINUS = 1') || upper.includes('STOK_MINUS = 1')) {
       list = list.filter(
-        t => Number(t.stok_minus) === 1 && (t.tx_status || 'AKTIF') === 'AKTIF' && (!filterNoDemo || isNotDemoRow(t))
+        t => Number(t.stok_minus) === 1 && (t.tx_status || 'AKTIF') === 'AKTIF' && matchesDemoPartition(t, demoFilter)
       );
       if (upper.includes('AND T.CABLE_PRODUK_ID = ?')) {
         const cpId = parseInt(String(params[0]), 10);
@@ -338,11 +338,9 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
       }
     } else if (upper.includes('WHERE T.CORRECTION_OF_ID = ?')) {
       const cId = params[0];
-      list = list.filter(t => t.correction_of_id === cId);
+      list = list.filter(t => t.correction_of_id === cId && matchesDemoPartition(t, demoFilter));
     } else {
-      if (filterNoDemo) {
-        list = list.filter(isNotDemoRow);
-      }
+      list = list.filter(t => matchesDemoPartition(t, demoFilter));
       let pIdx = 0;
       if (upper.includes('AND T.AKSI = ?')) {
         const val = params[pIdx++];
@@ -458,10 +456,11 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
   }
 
   if (upper.startsWith('INSERT INTO TRANSAKSI (')) {
-    const colMatch = cleanSql.match(/INSERT\s+INTO\s+transaksi\s*\(([^)]+)\)/i);
-    if (colMatch && colMatch[1]) {
-      const cols = colMatch[1].split(',').map(c => c.trim().toLowerCase());
-      const tx: any = {
+    const { row: tx, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'transaksi',
+      params,
+      {
         waktu: new Date().toISOString(),
         occurred_at: new Date().toISOString(),
         recorded_at: new Date().toISOString(),
@@ -473,32 +472,14 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
         requested_meters: null,
         active_ticket_key: null,
         is_demo: 0
-      };
-      const valuesPart = cleanSql.slice(cleanSql.toUpperCase().indexOf('VALUES'));
-      const valMatch = valuesPart.match(/VALUES\s*\(([\s\S]*)\)/i);
-      if (valMatch && valMatch[1]) {
-        const valTokens = valMatch[1].split(',').map(v => v.trim());
-        let pIdx = 0;
-        cols.forEach((col, i) => {
-          const tok = valTokens[i];
-          if (tok === '?') {
-            const raw = params[pIdx++];
-            if (col === 'waktu' || col === 'occurred_at' || col === 'recorded_at') {
-              tx[col] = normalizeDbDateToIso(raw) || raw;
-            } else if (col === 'qty_total' || col === 'stok_minus' || col === 'deficit_meters' || col === 'requested_meters' || col === 'cable_produk_id' || col === 'is_demo') {
-              tx[col] = raw !== null && raw !== undefined ? Number(raw) : null;
-            } else {
-              tx[col] = raw;
-            }
-          } else if (tok && tok.toUpperCase() === 'NULL') {
-            tx[col] = null;
-          } else if (tok && tok.toUpperCase().startsWith('NOW')) {
-            tx[col] = new Date().toISOString();
-          } else if (tok) {
-            tx[col] = tok.replace(/^['"]|['"]$/g, '');
-          }
-        });
+      },
+      {
+        numericCols: ['qty_total', 'stok_minus', 'deficit_meters', 'requested_meters', 'cable_produk_id', 'is_demo', 'is_on_behalf'],
+        dateCols: ['waktu', 'occurred_at', 'recorded_at'],
+        normalizeDate: normalizeDbDateToIso
       }
+    );
+    if (matchedCols) {
       if (tx.active_ticket_key) {
         const duplicate = Array.from(memoryStore.transaksi_v2.values()).find(
           existing => existing.active_ticket_key === tx.active_ticket_key
@@ -520,25 +501,47 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
   }
 
   if (upper.startsWith('INSERT INTO TRANSAKSI_DETAIL')) {
-    const d = {
-      id: memoryStore.transaksi_detail_v2.length + 1,
-      transaksi_id: params[0],
-      produk_id: params[1] ? Number(params[1]) : null,
-      item_id: params[2] || null,
-      kode_id: params[3] || null,
-      nama_snapshot: params[4],
-      jumlah: params[5] !== undefined && params[5] !== null ? Number(params[5]) : 1,
-      status_sebelum: params[6] || null,
-      status_sesudah: params[7] || null,
-      is_demo: params[8] ? 1 : 0
-    };
-    memoryStore.transaksi_detail_v2.push(d);
+    const { row: d, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'transaksi_detail',
+      params,
+      {
+        id: memoryStore.transaksi_detail_v2.length + 1,
+        transaksi_id: '',
+        produk_id: null,
+        item_id: null,
+        kode_id: null,
+        nama_snapshot: '',
+        jumlah: 1,
+        status_sebelum: null,
+        status_sesudah: null,
+        is_demo: 0
+      },
+      { numericCols: ['produk_id', 'jumlah', 'is_demo'] }
+    );
+    memoryStore.transaksi_detail_v2.push(
+      matchedCols
+        ? d
+        : {
+            id: memoryStore.transaksi_detail_v2.length + 1,
+            transaksi_id: params[0],
+            produk_id: params[1] ? Number(params[1]) : null,
+            item_id: params[2] || null,
+            kode_id: params[3] || null,
+            nama_snapshot: params[4],
+            jumlah: params[5] !== undefined && params[5] !== null ? Number(params[5]) : 1,
+            status_sebelum: params[6] || null,
+            status_sesudah: params[7] || null,
+            is_demo: params[8] ? 1 : 0
+          }
+    );
     return { affectedRows: 1 };
   }
 
   // SAMPAH_HAPUS
   if (upper.startsWith('SELECT') && upper.includes('FROM SAMPAH_HAPUS')) {
-    const list = Array.from(memoryStore.sampah_hapus.values());
+    const demoFilter = getDemoPartitionFilter(upper);
+    const list = Array.from(memoryStore.sampah_hapus.values()).filter(s => matchesDemoPartition(s, demoFilter));
     if (upper.includes("WHERE S.STATUS = 'MENUNGGU'") || upper.includes("WHERE STATUS = 'MENUNGGU'")) {
       if (upper.includes('PURGE_SETELAH <= NOW()')) {
         const now = Date.now();
@@ -550,24 +553,48 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
     }
     if (upper.includes('WHERE S.ID = ?') || upper.includes('WHERE ID = ?')) {
       const match = memoryStore.sampah_hapus.get(params[0]);
-      return match ? [match] : [];
+      if (!match || !matchesDemoPartition(match, demoFilter)) return [];
+      return [match];
     }
     return list;
   }
 
   if (upper.startsWith('INSERT INTO SAMPAH_HAPUS')) {
-    const s = {
-      id: params[0],
-      jenis_objek: params[1],
-      objek_id: params[2],
-      snapshot: params[3],
-      dihapus_oleh: params[4],
-      dihapus_pada: new Date().toISOString(),
-      aktivitas_id: params[5],
-      purge_setelah: normalizeDbDateToIso(params[6]) || String(params[6]),
-      status: 'menunggu'
-    };
-    memoryStore.sampah_hapus.set(s.id, s);
+    const { row: s, matchedCols } = parseInsertIntoRow(
+      cleanSql,
+      'sampah_hapus',
+      params,
+      {
+        id: '',
+        jenis_objek: '',
+        objek_id: '',
+        snapshot: '',
+        dihapus_oleh: '',
+        dihapus_pada: new Date().toISOString(),
+        aktivitas_id: '',
+        purge_setelah: new Date().toISOString(),
+        status: 'menunggu',
+        is_demo: 0
+      },
+      { numericCols: ['is_demo'], dateCols: ['purge_setelah'], normalizeDate: normalizeDbDateToIso }
+    );
+    memoryStore.sampah_hapus.set(
+      matchedCols ? s.id : params[0],
+      matchedCols
+        ? s
+        : {
+            id: params[0],
+            jenis_objek: params[1],
+            objek_id: params[2],
+            snapshot: params[3],
+            dihapus_oleh: params[4],
+            dihapus_pada: new Date().toISOString(),
+            aktivitas_id: params[5],
+            purge_setelah: normalizeDbDateToIso(params[6]) || String(params[6]),
+            status: 'menunggu',
+            is_demo: 0
+          }
+    );
     return { affectedRows: 1 };
   }
 

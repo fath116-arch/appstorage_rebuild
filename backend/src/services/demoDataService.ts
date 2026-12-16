@@ -21,6 +21,8 @@ export interface DemoEntityCounts {
   transaksi: number;
   transaksi_detail: number;
   cable_usage_entries: number;
+  checklists: number;
+  sampah_hapus: number;
   api_keys: number;
   ticket_consumptions: number;
   ticket_idempotency: number;
@@ -78,6 +80,8 @@ function emptyCounts(): DemoEntityCounts {
     transaksi: 0,
     transaksi_detail: 0,
     cable_usage_entries: 0,
+    checklists: 0,
+    sampah_hapus: 0,
     api_keys: 0,
     ticket_consumptions: 0,
     ticket_idempotency: 0,
@@ -98,6 +102,8 @@ function sumCounts(c: Omit<DemoEntityCounts, 'total'>): DemoEntityCounts {
     c.transaksi +
     c.transaksi_detail +
     c.cable_usage_entries +
+    c.checklists +
+    c.sampah_hapus +
     c.api_keys +
     c.ticket_consumptions +
     c.ticket_idempotency +
@@ -238,6 +244,8 @@ export class DemoDataService {
       memoryStore.cable_usage_entries,
       (c) => isDemo(c) || demoTxIds.has(String(c.transaction_id)) || demoItemIds.has(String(c.item_id))
     );
+    const checklistsC = splitCount(memoryStore.checklists.values(), isDemo);
+    const sampahC = splitCount(memoryStore.sampah_hapus.values(), isDemo);
     const keysC = splitCount(memoryStore.api_keys.values(), isDemo);
     const consC = splitCount(memoryStore.ticket_consumptions.values(), isDemo);
     const idemC = splitCount(memoryStore.ticket_idempotency.values(), isDemo);
@@ -259,6 +267,8 @@ export class DemoDataService {
         transaksi: txC.demo,
         transaksi_detail: tdC.demo,
         cable_usage_entries: cueC.demo,
+        checklists: checklistsC.demo,
+        sampah_hapus: sampahC.demo,
         api_keys: keysC.demo,
         ticket_consumptions: consC.demo,
         ticket_idempotency: idemC.demo,
@@ -275,6 +285,8 @@ export class DemoDataService {
         transaksi: txC.real,
         transaksi_detail: tdC.real,
         cable_usage_entries: cueC.real,
+        checklists: checklistsC.real,
+        sampah_hapus: sampahC.real,
         api_keys: keysC.real,
         ticket_consumptions: consC.real,
         ticket_idempotency: idemC.real,
@@ -303,6 +315,8 @@ export class DemoDataService {
       txC,
       tdC,
       cueC,
+      checklistsC,
+      sampahC,
       keysC,
       consC,
       idemC,
@@ -318,6 +332,8 @@ export class DemoDataService {
       countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM transaksi'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(td.is_demo,0)=1 OR COALESCE(tr.is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(td.is_demo,0)=0 AND COALESCE(tr.is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM transaksi_detail td LEFT JOIN transaksi tr ON td.transaksi_id = tr.id'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(c.is_demo,0)=1 OR COALESCE(t.is_demo,0)=1 OR COALESCE(i.is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(c.is_demo,0)=0 AND COALESCE(t.is_demo,0)=0 AND COALESCE(i.is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM cable_usage_entries c LEFT JOIN transaksi t ON c.transaction_id = t.id LEFT JOIN item i ON c.item_id = i.id'),
+      countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM checklists'),
+      countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM sampah_hapus'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM api_keys'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM ticket_consumptions'),
       countSplit('SELECT SUM(CASE WHEN COALESCE(is_demo,0)=1 THEN 1 ELSE 0 END) AS demo_cnt, SUM(CASE WHEN COALESCE(is_demo,0)=0 THEN 1 ELSE 0 END) AS real_cnt FROM ticket_idempotency'),
@@ -337,6 +353,8 @@ export class DemoDataService {
         transaksi: txC.demo,
         transaksi_detail: tdC.demo,
         cable_usage_entries: cueC.demo,
+        checklists: checklistsC.demo,
+        sampah_hapus: sampahC.demo,
         api_keys: keysC.demo,
         ticket_consumptions: consC.demo,
         ticket_idempotency: idemC.demo,
@@ -353,6 +371,8 @@ export class DemoDataService {
         transaksi: txC.real,
         transaksi_detail: tdC.real,
         cable_usage_entries: cueC.real,
+        checklists: checklistsC.real,
+        sampah_hapus: sampahC.real,
         api_keys: keysC.real,
         ticket_consumptions: consC.real,
         ticket_idempotency: idemC.real,
@@ -1592,6 +1612,8 @@ export class DemoDataService {
       transaksi: Math.max(0, beforeCounts.demo.transaksi - afterCounts.demo.transaksi),
       transaksi_detail: Math.max(0, beforeCounts.demo.transaksi_detail - afterCounts.demo.transaksi_detail),
       cable_usage_entries: Math.max(0, beforeCounts.demo.cable_usage_entries - afterCounts.demo.cable_usage_entries),
+      checklists: Math.max(0, beforeCounts.demo.checklists - afterCounts.demo.checklists),
+      sampah_hapus: Math.max(0, beforeCounts.demo.sampah_hapus - afterCounts.demo.sampah_hapus),
       api_keys: Math.max(0, beforeCounts.demo.api_keys - afterCounts.demo.api_keys),
       ticket_consumptions: Math.max(0, beforeCounts.demo.ticket_consumptions - afterCounts.demo.ticket_consumptions),
       ticket_idempotency: Math.max(0, beforeCounts.demo.ticket_idempotency - afterCounts.demo.ticket_idempotency),
@@ -1680,6 +1702,12 @@ export class DemoDataService {
     for (const [id, b] of memoryStore.box.entries()) {
       if (isDemo(b)) memoryStore.box.delete(id);
     }
+    for (const [id, c] of memoryStore.checklists.entries()) {
+      if (isDemo(c)) memoryStore.checklists.delete(id);
+    }
+    for (const [id, s] of memoryStore.sampah_hapus.entries()) {
+      if (isDemo(s)) memoryStore.sampah_hapus.delete(id);
+    }
   }
 
   private static async cleanMariaDbDemo(): Promise<void> {
@@ -1703,6 +1731,9 @@ export class DemoDataService {
         'DELETE FROM transaksi_detail WHERE COALESCE(is_demo, 0) = 1 OR transaksi_id IN (SELECT id FROM transaksi WHERE COALESCE(is_demo, 0) = 1)'
       );
       await conn.query('DELETE FROM transaksi WHERE COALESCE(is_demo, 0) = 1');
+
+      await conn.query('DELETE FROM checklists WHERE COALESCE(is_demo, 0) = 1');
+      await conn.query('DELETE FROM sampah_hapus WHERE COALESCE(is_demo, 0) = 1');
 
       await conn.query('DELETE FROM item WHERE COALESCE(is_demo, 0) = 1');
       await conn.query('DELETE FROM stok_jumlah WHERE COALESCE(is_demo, 0) = 1');

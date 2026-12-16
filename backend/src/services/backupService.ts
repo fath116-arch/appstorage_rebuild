@@ -26,14 +26,14 @@ export class BackupService {
     const filename = `backup_inventory_items_${dateStr}.json`;
     const filePath = path.join(this.backupsDir, filename);
 
-    const jenis = await executeQuery('SELECT * FROM jenis WHERE aktif = 1 ORDER BY id ASC');
-    const produk = await executeQuery('SELECT * FROM produk WHERE aktif = 1 ORDER BY id ASC');
-    const boxes = await executeQuery('SELECT * FROM box WHERE aktif = 1 ORDER BY kode ASC');
-    const items = await executeQuery('SELECT * FROM item ORDER BY id ASC');
-    const stokJumlah = await executeQuery('SELECT * FROM stok_jumlah');
-    const transaksi = await executeQuery('SELECT * FROM transaksi ORDER BY COALESCE(occurred_at, waktu) DESC');
-    const transaksiDetail = await executeQuery('SELECT * FROM transaksi_detail ORDER BY id ASC');
-    const checklists = await executeQuery('SELECT * FROM checklists ORDER BY created_at DESC');
+    const jenis = await executeQuery('SELECT * FROM jenis WHERE aktif = 1 AND COALESCE(is_demo, 0) = 0 ORDER BY id ASC');
+    const produk = await executeQuery('SELECT * FROM produk WHERE aktif = 1 AND COALESCE(is_demo, 0) = 0 ORDER BY id ASC');
+    const boxes = await executeQuery('SELECT * FROM box WHERE aktif = 1 AND COALESCE(is_demo, 0) = 0 ORDER BY kode ASC');
+    const items = await executeQuery('SELECT * FROM item WHERE COALESCE(is_demo, 0) = 0 ORDER BY id ASC');
+    const stokJumlah = await executeQuery('SELECT * FROM stok_jumlah WHERE COALESCE(is_demo, 0) = 0');
+    const transaksi = await executeQuery('SELECT * FROM transaksi WHERE COALESCE(is_demo, 0) = 0 ORDER BY COALESCE(occurred_at, waktu) DESC');
+    const transaksiDetail = await executeQuery('SELECT * FROM transaksi_detail WHERE COALESCE(is_demo, 0) = 0 ORDER BY id ASC');
+    const checklists = await executeQuery('SELECT * FROM checklists WHERE COALESCE(is_demo, 0) = 0 ORDER BY created_at DESC');
     const whatsappConfig = await executeQuery('SELECT id, gateway_type, api_url, target_phones, auto_alert_enabled FROM whatsapp_config');
     const whatsappLogs = await executeQuery('SELECT * FROM whatsapp_logs ORDER BY created_at DESC LIMIT 100');
 

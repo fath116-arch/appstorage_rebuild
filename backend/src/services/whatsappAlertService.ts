@@ -933,7 +933,7 @@ export class WhatsappAlertService {
           Number(it.produk_id) === produkId &&
           it.status === 'aktif' &&
           it.kondisi !== 'Rusak' &&
-          (showDemo || Number(it.is_demo || 0) === 0) &&
+          (showDemo ? Number(it.is_demo || 0) === 1 : Number(it.is_demo || 0) === 0) &&
           (it.roll_status === 'UTUH' || it.roll_status === 'TERBUKA') &&
           Number(it.length_remaining || 0) > 0
       );
@@ -953,7 +953,7 @@ export class WhatsappAlertService {
         // Fallback below
       }
       return Array.from(memoryStore.stok_jumlah.values())
-        .filter((sj) => Number(sj.produk_id) === produkId && (showDemo || Number(sj.is_demo || 0) === 0))
+        .filter((sj) => Number(sj.produk_id) === produkId && (showDemo ? Number(sj.is_demo || 0) === 1 : Number(sj.is_demo || 0) === 0))
         .reduce((acc, sj) => acc + Math.max(0, Number(sj.jumlah || 0) - Number(sj.reserved_qty || 0)), 0);
     }
 
@@ -981,7 +981,7 @@ export class WhatsappAlertService {
         Number(it.produk_id) === produkId &&
         it.status === 'aktif' &&
         it.kondisi !== 'Rusak' &&
-        (showDemo || Number(it.is_demo || 0) === 0)
+        (showDemo ? Number(it.is_demo || 0) === 1 : Number(it.is_demo || 0) === 0)
     );
     return items.length;
   }
@@ -1009,7 +1009,7 @@ export class WhatsappAlertService {
           Number(it.produk_id) === produkId &&
           it.status === 'aktif' &&
           it.kondisi !== 'Rusak' &&
-          (showDemo || Number(it.is_demo || 0) === 0)
+          (showDemo ? Number(it.is_demo || 0) === 1 : Number(it.is_demo || 0) === 0)
       );
     }
 
@@ -1096,7 +1096,7 @@ export class WhatsappAlertService {
       return list;
     } catch {
       const prods = Array.from(memoryStore.produk.values()).filter(
-        (p) => (p.aktif === 1 || p.aktif === true) && (showDemo || Number(p.is_demo || 0) === 0)
+        (p) => (p.aktif === 1 || p.aktif === true) && (showDemo ? Number(p.is_demo || 0) === 1 : Number(p.is_demo || 0) === 0)
       );
       for (const p of prods) {
         const j = memoryStore.jenis.get(p.jenis_id);
@@ -1361,11 +1361,12 @@ export class WhatsappAlertService {
       }
     }
 
+    const showDemo = await isDemoModeEnabled();
     const prodRows = await executeQuery<ProdukSummaryRow>(
       `SELECT p.*, j.nama as jenis_nama
        FROM produk p
        LEFT JOIN jenis j ON p.jenis_id = j.id
-       WHERE p.id = ?`,
+       WHERE p.id = ?${demoModeSqlPredicate('p', showDemo)}`,
       [produkId]
     );
     const prodRow = prodRows?.[0];

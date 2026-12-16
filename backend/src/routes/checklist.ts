@@ -7,6 +7,7 @@ import express from 'express';
 import { executeQuery } from '../db/database';
 import { AuthenticatedRequest, requireAuth, requireFeature } from '../middleware/authMiddleware';
 import { BagService } from '../services/bagService';
+import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
 
 const router = express.Router();
 
@@ -73,8 +74,9 @@ router.delete('/bags/:id', requireAuth, requireFeature('checklist'), async (req:
 // GET /api/checklists
 router.get('/', requireAuth, requireFeature('checklist'), async (_req, res) => {
   try {
+    const showDemo = await isDemoModeEnabled();
     const rows = await executeQuery<any>(
-      "SELECT * FROM checklists WHERE inspection_type != 'BAG_TEMPLATE' ORDER BY created_at DESC LIMIT 50"
+      `SELECT * FROM checklists WHERE inspection_type != 'BAG_TEMPLATE'${demoModeSqlPredicate(undefined, showDemo)} ORDER BY created_at DESC LIMIT 50`
     );
     const checklists = rows.map(r => ({
       ...r,
@@ -96,10 +98,11 @@ router.post('/', requireAuth, requireFeature('checklist'), async (req: Authentic
 
     const id = `chk-${Date.now()}`;
     const user = req.user!;
+    const demoFlag = await getActiveDemoFlag();
 
     await executeQuery(
-      `INSERT INTO checklists (id, technician_id, technician_name, inspection_type, vehicle_or_kit_name, notes, items_json)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO checklists (id, technician_id, technician_name, inspection_type, vehicle_or_kit_name, notes, items_json, is_demo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         user.id,
@@ -107,7 +110,8 @@ router.post('/', requireAuth, requireFeature('checklist'), async (req: Authentic
         inspectionType || 'TOOLKIT_CHECK',
         vehicleOrKitName || 'Tas Utama Teknisi',
         notes || '',
-        JSON.stringify(items)
+        JSON.stringify(items),
+        demoFlag
       ]
     );
 
