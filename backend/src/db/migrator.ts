@@ -9,6 +9,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { getErrorMessage } from '../utils/errorUtils';
 import { translateMigrationStatementToPg } from './postgresCompat';
+import { syncPostgresSequences } from './database';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -241,4 +242,6 @@ async function runPostgresMigrations(pgPool: PgPool, migrationsDir: string): Pro
     );
     console.log(`[FieldOps Migration PG] Berhasil menjalankan: ${file}`);
   }
+
+  await syncPostgresSequences(pgPool);
 }

@@ -134,12 +134,13 @@ export class DemoDataService {
     }
 
     if (runtime.isMariaDbActive) {
+      const dbLabel = runtime.client === 'postgres' ? 'PostgreSQL' : 'MariaDB';
       if (/(^|[-_])(prod|production|live)([-_]|$)/i.test(targetDatabase)) {
-        reasons.push(`Nama database MariaDB (${targetDatabase}) terdeteksi berpola produksi`);
+        reasons.push(`Nama database ${dbLabel} (${targetDatabase}) terdeteksi berpola produksi`);
       }
       const hostLower = targetHost.trim().toLowerCase();
       if (!LOCAL_HOSTS.has(hostLower)) {
-        reasons.push(`Host MariaDB (${targetHost}) terdeteksi sebagai server eksternal/remote`);
+        reasons.push(`Host ${dbLabel} (${targetHost}) terdeteksi sebagai server eksternal/remote`);
       }
     }
 

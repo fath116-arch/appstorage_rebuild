@@ -518,7 +518,8 @@ export class ActivityLogService {
       params.push(toMysqlUtcDatetime(filters.dateTo));
     }
 
-    sql += ' GROUP BY t.id ORDER BY COALESCE(t.occurred_at, t.waktu) DESC LIMIT ? OFFSET ?';
+    sql +=
+      ' GROUP BY t.id, u.name, u.username, u.role, ur.name, up.name ORDER BY COALESCE(t.occurred_at, t.waktu) DESC LIMIT ? OFFSET ?';
     params.push(limit, offset);
 
     return await executeQuery<ActivityLogRow>(sql, params);

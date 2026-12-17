@@ -5,7 +5,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { PROJECT_ROOT_DIR, executeQuery, runTransaction } from '../db/database';
+import { PROJECT_ROOT_DIR, executeQuery, runTransaction, syncPostgresSequences } from '../db/database';
 
 export class BackupService {
   private static backupsDir = path.resolve(PROJECT_ROOT_DIR, 'backups');
@@ -105,7 +105,7 @@ export class BackupService {
 
     const { jenis, produk, boxes, items, stokJumlah } = jsonData.data;
 
-    return await runTransaction(async (conn) => {
+    const result = await runTransaction(async (conn) => {
       if (Array.isArray(jenis)) {
         for (const j of jenis) {
           await conn.query(
@@ -203,6 +203,9 @@ export class BackupService {
         }
       };
     });
+
+    await syncPostgresSequences();
+    return result;
   }
 
   /**

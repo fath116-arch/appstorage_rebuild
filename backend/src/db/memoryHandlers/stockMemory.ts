@@ -101,7 +101,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     return [{ total, reserved }];
   }
 
-  if (upper.startsWith('SELECT ID FROM BOX WHERE KODE = "BOX-A-01"')) {
+  if (upper.startsWith("SELECT ID FROM BOX WHERE KODE = 'BOX-A-01'") || upper.startsWith('SELECT ID FROM BOX WHERE KODE = "BOX-A-01"')) {
     const match = Array.from(memoryStore.box.values()).find(b => b.kode === 'BOX-A-01');
     return match ? [{ id: match.id }] : [];
   }

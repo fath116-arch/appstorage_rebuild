@@ -6,6 +6,12 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ---
 
+## 🛠️ [v1.4.2-postgres-compat-fix] - Perbaikan Aktivasi Mode Demo, Refresh Aktivitas (`GROUP BY`), & Kompatibilitas PostgreSQL - 2026-12-17
+- **Perbaikan Aktivasi Mode Demo & Upsert (`postgresCompat.ts`, `database.ts`, `migrator.ts`, `backupService.ts`)**:
+  - Mengkualifikasi kolom target di ekspresi `DO UPDATE SET` untuk mencegah ambiguitas `EXCLUDED`, memilih target konflik natural bila `id` tidak disisipkan, memetakan nullability & `DEFAULT` pada `MODIFY COLUMN`, memelihara indeks `idx_stok_jumlah_is_demo`, menormalisasi `INT8`, dan menyinkronkan sequence `SERIAL` setelah migrasi/restorasi.
+- **Perbaikan Refresh Aktivitas (`GROUP BY`) & Standarisasi SQL (`activityLogService.ts`, layanan backend, `SystemCheckPanel.tsx`)**:
+  - Melengkapi kolom hasil join (`u.name`, `u.username`, `u.role`, `ur.name`, `up.name`) pada `GROUP BY` `ActivityLogService.getLogs()`, mengganti literal petik ganda menjadi petik tunggal `'...'`, mengirim boolean murni untuk kolom `BOOLEAN`, dan menyelaraskan label diagnostik PostgreSQL/MariaDB.
+
 ## 🛠️ [v1.4.1-catalog-product-table] - Tabel Produk Ringkas 5/3 Kolom & Menu Aksi (⋮) di Catalog - 2026-12-10
 - **Komponen Tabel Produk (`components/catalog/ProductSummaryTable.tsx`)**:
   - Menambahkan `ProductTableHeader` dan `ProductTableRow` dengan grid 5 kolom desktop (`>= 768px`: `Nama Produk`, `Jumlah Total`, `Normal`, `Rusak`, `Aksi ⋮`) dan 3 kolom mobile (`< 768px`: `Produk`, `Total`, `Kondisi / Aksi` dengan label bertumpuk `Normal X`/`Rusak Y` non-klik + tombol `⋮` ≥ `44px`) tanpa gulir horizontal.

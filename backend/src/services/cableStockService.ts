@@ -674,7 +674,7 @@ export class CableStockService {
               );
             }
 
-            await conn.query('UPDATE item SET status = "keluar" WHERE id = ?', [roll.id]);
+            await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [roll.id]);
             if (roll.box_kode) boxAsalSet.add(roll.box_kode);
             totalMetersOutCm += toCm(roll.length_remaining);
 
@@ -806,7 +806,7 @@ export class CableStockService {
         let totalMetersOutCm = 0;
 
         for (const roll of chosen) {
-          await conn.query('UPDATE item SET status = "keluar" WHERE id = ?', [roll.id]);
+          await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [roll.id]);
           if (roll.box_kode) boxAsalSet.add(roll.box_kode);
           totalMetersOutCm += toCm(roll.length_remaining);
           selectedRolls.push({ ...roll, status: 'keluar' });

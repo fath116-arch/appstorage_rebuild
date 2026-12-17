@@ -424,7 +424,7 @@ export class StockService {
 
       if (input.itemId) {
         const itemRows = await conn.query(
-          `SELECT * FROM item WHERE id = ? AND status = "aktif"${demoModeSqlPredicate(undefined, showDemo)}`,
+          `SELECT * FROM item WHERE id = ? AND status = 'aktif'${demoModeSqlPredicate(undefined, showDemo)}`,
           [input.itemId]
         );
         if (!itemRows || itemRows.length === 0) {
@@ -1113,7 +1113,7 @@ export class StockService {
 
       const targetItem = item;
       return await runTransaction(async (conn) => {
-        await conn.query('UPDATE item SET status = "keluar" WHERE id = ?', [targetItem.id]);
+        await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [targetItem.id]);
 
         const namaSnapshot = targetItem.nama_produk;
 
@@ -1426,7 +1426,7 @@ export class StockService {
       }
 
       for (const item of validatedIdItems) {
-        await conn.query('UPDATE item SET status = "keluar" WHERE id = ?', [item.id]);
+        await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [item.id]);
         if (item.kode_box) boxCodes.add(item.kode_box);
 
         detailsPayload.push({
@@ -1578,7 +1578,7 @@ export class StockService {
 
     return await runTransaction(async (conn) => {
       await conn.query(
-        'UPDATE item SET status = "aktif", box_id = ?, kondisi = ?, catatan_kondisi = ? WHERE id = ?',
+        "UPDATE item SET status = 'aktif', box_id = ?, kondisi = ?, catatan_kondisi = ? WHERE id = ?",
         [input.targetBoxId, targetKondisi, targetCatatanKondisi, item.id]
       );
 

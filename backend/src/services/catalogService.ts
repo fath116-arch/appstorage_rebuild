@@ -1053,13 +1053,13 @@ export class CatalogService {
     }
 
     if (filters?.kategori_barang) {
-      sql += ' AND (p.kategori_barang = ? OR (? = "Barang Habis Pakai" AND p.kategori_barang IS NULL))';
+      sql += " AND (p.kategori_barang = ? OR (? = 'Barang Habis Pakai' AND p.kategori_barang IS NULL))";
       params.push(filters.kategori_barang, filters.kategori_barang);
     }
 
     if (filters?.search) {
       const q = `%${filters.search.toLowerCase()}%`;
-      sql += ' AND (LOWER(p.nama) LIKE ? OR LOWER(j.nama) LIKE ? OR LOWER(COALESCE(p.prefix_id, "")) LIKE ?)';
+      sql += " AND (LOWER(p.nama) LIKE ? OR LOWER(j.nama) LIKE ? OR LOWER(COALESCE(p.prefix_id, '')) LIKE ?)";
       params.push(q, q, q);
     }
 
@@ -1574,7 +1574,7 @@ export class CatalogService {
   static async getTipeStokSuggestions(): Promise<string[]> {
     const showDemo = await isDemoModeEnabled();
     const rows = await executeQuery<{ tipe_stok: string }>(
-      `SELECT DISTINCT tipe_stok FROM produk WHERE tipe_stok IS NOT NULL AND tipe_stok != ""${demoModeSqlPredicate(undefined, showDemo)}`
+      `SELECT DISTINCT tipe_stok FROM produk WHERE tipe_stok IS NOT NULL AND tipe_stok != ''${demoModeSqlPredicate(undefined, showDemo)}`
     );
     const existing = rows.map(r => String(r.tipe_stok).toLowerCase().trim());
     const defaults = ['unit', 'roll', 'pcs', 'meter', 'box', 'pack', 'set'];

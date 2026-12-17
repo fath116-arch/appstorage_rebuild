@@ -400,7 +400,7 @@ export class WhatsappAlertService {
    */
   private static async getInternalConfig(): Promise<WaConfigData> {
     try {
-      const rows = await executeQuery<WaConfigRow>('SELECT * FROM wa_config WHERE id = "main" LIMIT 1');
+      const rows = await executeQuery<WaConfigRow>("SELECT * FROM wa_config WHERE id = 'main' LIMIT 1");
       if (rows && rows.length > 0) {
         const r = rows[0];
         let recs: string[] = [];
@@ -744,13 +744,13 @@ export class WhatsappAlertService {
           gateways_json = ?, gateway_mode = ?
         WHERE id = 'main'`,
         [
-          merged.isEnabled ? 1 : 0,
+          Boolean(merged.isEnabled),
           merged.cooldownMinutes,
           merged.activeHoursStart || null,
           merged.activeHoursEnd || null,
-          merged.alertOnOutOfStock ? 1 : 0,
-          merged.alertOnLowStock ? 1 : 0,
-          merged.alertOnEarlyWarning ? 1 : 0,
+          Boolean(merged.alertOnOutOfStock),
+          Boolean(merged.alertOnLowStock),
+          Boolean(merged.alertOnEarlyWarning),
           merged.globalLowStockThreshold,
           merged.globalEarlyWarningThreshold,
           JSON.stringify(merged.recipients),
@@ -885,7 +885,7 @@ export class WhatsappAlertService {
           row.produk_id,
           row.low_stock_threshold,
           row.early_warning_threshold,
-          row.is_watchlist ? 1 : 0
+          Boolean(row.is_watchlist)
         ]
       );
 
@@ -1276,7 +1276,7 @@ export class WhatsappAlertService {
 
     localWaConfig.lastSentAt = new Date().toISOString();
     try {
-      await executeQuery('UPDATE wa_config SET last_sent_at = CURRENT_TIMESTAMP WHERE id = "main"');
+      await executeQuery("UPDATE wa_config SET last_sent_at = CURRENT_TIMESTAMP WHERE id = 'main'");
       await executeQuery(
         `INSERT INTO wa_delivery_logs (id, trigger_type, recipients, message_snippet, summary_counts, fonnte_status, fonnte_response, operator_id)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -1312,7 +1312,7 @@ export class WhatsappAlertService {
   static async resetCooldownForTesting(): Promise<void> {
     localWaConfig.lastSentAt = null;
     try {
-      await executeQuery('UPDATE wa_config SET last_sent_at = NULL WHERE id = "main"');
+      await executeQuery("UPDATE wa_config SET last_sent_at = NULL WHERE id = 'main'");
     } catch {
       // Memory fallback
     }
@@ -1467,7 +1467,7 @@ export class WhatsappAlertService {
     });
 
     try {
-      await executeQuery('UPDATE wa_config SET last_sent_at = CURRENT_TIMESTAMP WHERE id = "main"');
+      await executeQuery("UPDATE wa_config SET last_sent_at = CURRENT_TIMESTAMP WHERE id = 'main'");
       await executeQuery(
         `INSERT INTO wa_delivery_logs (id, trigger_type, recipients, message_snippet, summary_counts, fonnte_status, fonnte_response, operator_id)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -1530,7 +1530,7 @@ export class WhatsappAlertService {
 
     localWaConfig.lastSentAt = new Date().toISOString();
     try {
-      await executeQuery('UPDATE wa_config SET last_sent_at = CURRENT_TIMESTAMP WHERE id = "main"');
+      await executeQuery("UPDATE wa_config SET last_sent_at = CURRENT_TIMESTAMP WHERE id = 'main'");
     } catch {
       // Memory store fallback
     }

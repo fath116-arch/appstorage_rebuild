@@ -75,7 +75,7 @@ export class DataConsolidationService {
       }
 
       if (legacyItems.length > 0 || legacyTxs.length > 0) {
-        const existingBoxes = await executeQuery<any>('SELECT * FROM box WHERE kode = "BOX-A-01"');
+        const existingBoxes = await executeQuery<any>("SELECT * FROM box WHERE kode = 'BOX-A-01'");
         let defaultBoxId = 'box-1';
         if (!existingBoxes || existingBoxes.length === 0) {
           await executeQuery(

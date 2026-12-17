@@ -8,7 +8,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import mysql from 'mysql2/promise';
-import { Client as PgClient, Pool as PgPool } from 'pg';
+import { Client as PgClient, Pool as PgPool, types as pgTypes } from 'pg';
+
+pgTypes.setTypeParser(pgTypes.builtins.INT8, (val: string) => {
+  const num = Number(val);
+  return Number.isSafeInteger(num) ? num : val;
+});
 import { getErrorMessage } from '../utils/errorUtils';
 import { memoryStore } from './memoryStore';
 import { persistUsersToSeed, seedMemoryDb } from './memorySeed';
@@ -304,6 +309,36 @@ function buildPgWriteResult(rows: Array<Record<string, unknown>>, rowCount: numb
     id: Number.isFinite(numericId) ? numericId : undefined,
     affectedRows: rowCount ?? 0
   };
+}
+
+const PG_SERIAL_TABLES = [
+  'jenis',
+  'produk',
+  'atribut',
+  'atribut_opsi',
+  'transaksi_detail',
+  'transaksi_audit_trail',
+  'wa_alert_logs'
+] as const;
+
+export async function syncPostgresSequences(overridePool?: PgPool): Promise<void> {
+  const targetPool = overridePool ?? (isSqlDbActive && activeDriver === 'postgres' ? pgPool : null);
+  if (!targetPool) return;
+
+  for (const table of PG_SERIAL_TABLES) {
+    try {
+      await targetPool.query(
+        `SELECT setval(
+           pg_get_serial_sequence($1, 'id'),
+           GREATEST(COALESCE((SELECT MAX(id) FROM ${table}), 0), 1),
+           EXISTS (SELECT 1 FROM ${table})
+         )`,
+        [table]
+      );
+    } catch {
+      // Abaikan bila tabel atau sequence tidak ada di instalasi tertentu
+    }
+  }
 }
 
 /**

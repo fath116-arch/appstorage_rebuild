@@ -601,7 +601,7 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
   if (upper.startsWith('UPDATE SAMPAH_HAPUS')) {
     const s = memoryStore.sampah_hapus.get(params[params.length - 1]);
     if (s) {
-      if (upper.includes('STATUS = "DIPULIHKAN"')) s.status = 'dipulihkan';
+      if (upper.includes("STATUS = 'DIPULIHKAN'") || upper.includes('STATUS = "DIPULIHKAN"')) s.status = 'dipulihkan';
       if (upper.includes("STATUS = 'DIBERSIHKAN'")) {
         s.status = 'dibersihkan';
         s.snapshot = '';

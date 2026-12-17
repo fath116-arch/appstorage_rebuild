@@ -66,9 +66,33 @@ async function runTests() {
   assert.match(ignoreSql, /ON CONFLICT DO NOTHING/i);
 
   assert.equal(isWriteDmlQuery('  INSERT INTO box (kode) VALUES (?)'), true);
+  assert.equal(isWriteDmlQuery('/* cmt */ -- line\nUPDATE pengaturan SET nilai = ? WHERE kunci = ?'), true);
   assert.equal(isWriteDmlQuery('SELECT * FROM box'), false);
 
-  // 5. Translasi DDL migrasi (CREATE TABLE + KEY + AUTO_INCREMENT + TINYINT(1))
+  // 4b. Translasi Upsert Pengaturan (DEMO_MODE): kualifikasi kolom RHS agar tidak ambigu dengan EXCLUDED
+  const settingUpsertSql = translateRuntimeSqlToPg(
+    `INSERT INTO pengaturan (kunci, nilai, keterangan) VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE nilai = VALUES(nilai), keterangan = COALESCE(VALUES(keterangan), keterangan)`
+  );
+  assert.match(
+    settingUpsertSql,
+    /ON CONFLICT \(kunci\) DO UPDATE SET nilai = EXCLUDED\.nilai, keterangan = COALESCE\(EXCLUDED\.keterangan, pengaturan\.keterangan\)/i
+  );
+
+  // 4c. Target konflik dinamis saat INSERT INTO produk tidak menyertakan kolom id
+  const trashRestoreProdukSql = translateRuntimeSqlToPg(
+    `INSERT INTO produk (jenis_id, nama, kategori, aktif, is_demo) VALUES (?, ?, ?, 1, ?)
+     ON DUPLICATE KEY UPDATE aktif = 1`
+  );
+  assert.match(trashRestoreProdukSql, /ON CONFLICT \(jenis_id, nama\) DO UPDATE SET aktif = 1/i);
+
+  const backupRestoreProdukSql = translateRuntimeSqlToPg(
+    `INSERT INTO produk (id, jenis_id, nama, aktif) VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE nama = VALUES(nama), aktif = VALUES(aktif)`
+  );
+  assert.match(backupRestoreProdukSql, /ON CONFLICT \(id\) DO UPDATE SET nama = EXCLUDED\.nama, aktif = EXCLUDED\.aktif/i);
+
+  // 5. Translasi DDL migrasi (CREATE TABLE + KEY + AUTO_INCREMENT + TINYINT(1) + MODIFY COLUMN + RENAME TABLE)
   const ddlStmts = translateMigrationStatementToPg(`
     CREATE TABLE IF NOT EXISTS \`produk\` (
       \`id\` INT AUTO_INCREMENT PRIMARY KEY,
@@ -85,6 +109,31 @@ async function runTests() {
   assert.doesNotMatch(ddlStmts[0], /ENGINE=InnoDB/i);
   assert.doesNotMatch(ddlStmts[0], /ON UPDATE CURRENT_TIMESTAMP/i);
   assert.equal(ddlStmts[1], 'CREATE INDEX IF NOT EXISTS idx_produk_nama ON produk (nama)');
+
+  const modifyNullStmts = translateMigrationStatementToPg(
+    'ALTER TABLE transactions MODIFY COLUMN item_id VARCHAR(64) NULL'
+  );
+  assert.deepEqual(modifyNullStmts, [
+    'ALTER TABLE transactions ALTER COLUMN item_id TYPE VARCHAR(64)',
+    'ALTER TABLE transactions ALTER COLUMN item_id DROP NOT NULL'
+  ]);
+
+  const modifyNotNullStmts = translateMigrationStatementToPg(
+    'ALTER TABLE transaksi_detail MODIFY COLUMN jumlah DECIMAL(10,2) NOT NULL DEFAULT 1'
+  );
+  assert.deepEqual(modifyNotNullStmts, [
+    'ALTER TABLE transaksi_detail ALTER COLUMN jumlah TYPE DECIMAL(10,2)',
+    'ALTER TABLE transaksi_detail ALTER COLUMN jumlah SET NOT NULL',
+    'ALTER TABLE transaksi_detail ALTER COLUMN jumlah SET DEFAULT 1'
+  ]);
+
+  const renameStokJumlah = translateMigrationStatementToPg(
+    'RENAME TABLE stok_jumlah_v140 TO stok_jumlah'
+  );
+  assert.deepEqual(renameStokJumlah, [
+    'ALTER TABLE stok_jumlah_v140 RENAME TO stok_jumlah',
+    'CREATE INDEX IF NOT EXISTS idx_stok_jumlah_is_demo ON stok_jumlah (is_demo)'
+  ]);
 
   console.log('✅ Semua uji dualDriverPostgresCompat lulus!');
 }

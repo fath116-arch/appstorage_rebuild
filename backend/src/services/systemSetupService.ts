@@ -736,11 +736,13 @@ export class SystemSetupService {
     } else {
       checks.push({
         key: 'database',
-        label: 'Database MariaDB',
+        label: `Database ${dbLabel}`,
         status: 'unconfigured',
-        summary: dbRuntime.isMariaDbActive ? 'Koneksi MariaDB gagal' : 'Berjalan di mode memori lokal (MariaDB belum terhubung)',
-        details: databaseProbe.error || 'Tidak dapat melakukan ping ke server MariaDB.',
-        hint: 'Periksa host/port/password MariaDB lewat Setting > Database atau CLI setup:db.',
+        summary: dbRuntime.isMariaDbActive
+          ? `Koneksi ${dbLabel} gagal`
+          : `Berjalan di mode memori lokal (${dbLabel} belum terhubung)`,
+        details: databaseProbe.error || `Tidak dapat melakukan ping ke server ${dbLabel}.`,
+        hint: `Periksa host/port/password ${dbLabel} lewat Setting > Database atau CLI setup:db.`,
         latencyMs: databaseProbe.latencyMs,
         cliCommand: 'npm run setup:db'
       });
@@ -898,6 +900,7 @@ export class SystemSetupService {
     const cleanPassword = typeof input.password === 'string' ? input.password.trim() : '';
     const dbRuntime = getDbRuntimeStatus();
     const runtimeMode: 'mariadb' | 'memory' = dbRuntime.isMariaDbActive ? 'mariadb' : 'memory';
+    const activeDbLabel = dbRuntime.client === 'postgres' ? 'PostgreSQL' : 'MariaDB';
     const steps: LoginDiagnosticStep[] = [];
 
     steps.push({
@@ -905,8 +908,8 @@ export class SystemSetupService {
       label: 'Target Database Runtime',
       passed: true,
       detail: dbRuntime.isMariaDbActive
-        ? `Terhubung ke MariaDB (${dbRuntime.host}:${dbRuntime.port}/${dbRuntime.database}).`
-        : 'Berjalan dalam mode memori lokal (MariaDB belum aktif saat server dimulai).'
+        ? `Terhubung ke ${activeDbLabel} (${dbRuntime.host}:${dbRuntime.port}/${dbRuntime.database}).`
+        : `Berjalan dalam mode memori lokal (${activeDbLabel} belum aktif saat server dimulai).`
     });
 
     interface DiagUserRow {
@@ -945,7 +948,7 @@ export class SystemSetupService {
         overallSuccess: false,
         runtimeMode,
         steps,
-        recommendation: 'Pastikan migrasi skema tabel users telah berjalan di MariaDB aktif.',
+        recommendation: `Pastikan migrasi skema tabel users telah berjalan di ${activeDbLabel} aktif.`,
         testedAt: new Date().toISOString()
       };
     }
@@ -955,7 +958,7 @@ export class SystemSetupService {
         key: 'user_lookup',
         label: 'Pencarian Akun di Tabel users',
         passed: false,
-        detail: `Akun dengan username "${cleanUsername}" tidak ditemukan di database ${runtimeMode === 'mariadb' ? 'MariaDB' : 'Memori Lokal'}.`
+        detail: `Akun dengan username "${cleanUsername}" tidak ditemukan di database ${runtimeMode === 'mariadb' ? activeDbLabel : 'Memori Lokal'}.`
       });
       return {
         username: cleanUsername,
@@ -963,8 +966,8 @@ export class SystemSetupService {
         runtimeMode,
         steps,
         recommendation: dbRuntime.isMariaDbActive
-          ? 'Buat akun admin di MariaDB aktif dengan "npm run setup:admin" (pastikan MariaDB sudah terhubung saat skrip dijalankan).'
-          : 'MariaDB belum aktif; periksa konfigurasi database lalu jalankan "npm run setup:admin".',
+          ? `Buat akun admin di ${activeDbLabel} aktif dengan "npm run setup:admin" (pastikan ${activeDbLabel} sudah terhubung saat skrip dijalankan).`
+          : `${activeDbLabel} belum aktif; periksa konfigurasi database lalu jalankan "npm run setup:admin".`,
         testedAt: new Date().toISOString()
       };
     }

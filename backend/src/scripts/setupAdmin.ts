@@ -76,7 +76,7 @@ async function main() {
     if (shouldOverwrite) {
       const { hash, salt } = AuthService.hashPassword(password);
       await executeQuery(
-        'UPDATE users SET password_hash = ?, salt = ?, role = ?, status = "ACTIVE" WHERE id = ?',
+        "UPDATE users SET password_hash = ?, salt = ?, role = ?, status = 'ACTIVE' WHERE id = ?",
         [hash, salt, role, existing[0].id]
       );
       const verified = AuthService.verifyPassword(password, salt, hash);

@@ -442,7 +442,7 @@ async function resolveActiveBoxInTx(
 async function resolveDefaultActiveBoxInTx(conn: DbTxConnection): Promise<{ id: string; kode: string }> {
   const showDemo = await isDemoModeEnabled();
   const defaultBox = (await conn.query(
-    `SELECT id FROM box WHERE kode = "BOX-A-01"${demoModeSqlPredicate(undefined, showDemo)} LIMIT 1`
+    `SELECT id FROM box WHERE kode = 'BOX-A-01'${demoModeSqlPredicate(undefined, showDemo)} LIMIT 1`
   )) as Array<{ id: string }>;
   if (defaultBox?.[0]?.id) {
     return { id: defaultBox[0].id, kode: 'BOX-A-01' };
@@ -2539,7 +2539,7 @@ router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), as
 
     if (!hasActiveUpdate && !hasConfigUpdate) {
       const toggled = !Boolean(existing.is_active);
-      await executeQuery(`UPDATE api_keys SET is_active = ? WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`, [toggled ? 1 : 0, keyId]);
+      await executeQuery(`UPDATE api_keys SET is_active = ? WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`, [Boolean(toggled), keyId]);
       await recordTicketIntegrationLog({
         eventType: 'API_KEY_TOGGLED',
         source: 'ADMIN_UI',
@@ -2570,7 +2570,7 @@ router.patch('/keys/:id', requireAuth, requireFeature('integration_tickets'), as
 
     await executeQuery(
       `UPDATE api_keys SET is_active = ?, expires_at = ?, rate_limit_per_min = ? WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
-      [nextActive ? 1 : 0, nextExpiresSql, nextRateLimit, keyId]
+      [Boolean(nextActive), nextExpiresSql, nextRateLimit, keyId]
     );
 
     const statusChanged = hasActiveUpdate && nextActive !== Boolean(existing.is_active);

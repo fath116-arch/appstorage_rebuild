@@ -294,7 +294,7 @@ export class TrashService {
         );
       }
 
-      await conn.query('UPDATE sampah_hapus SET status = "dipulihkan" WHERE id = ?', [trashId]);
+      await conn.query("UPDATE sampah_hapus SET status = 'dipulihkan' WHERE id = ?", [trashId]);
 
       await ActivityLogService.recordActivity(
         {

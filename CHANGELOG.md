@@ -4,6 +4,14 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.2-postgres-compat-fix] - Perbaikan Aktivasi Mode Demo, Refresh Aktivitas (`GROUP BY`), & Kompatibilitas PostgreSQL - 2026-12-17
+- **Perbaikan Aktivasi Mode Demo & Upsert (`backend/src/db/postgresCompat.ts`, `backend/src/db/database.ts`, `backend/src/db/migrator.ts`, `backend/src/services/backupService.ts`)**:
+  - Mengkualifikasi referensi kolom sisi kanan pada `ON CONFLICT ... DO UPDATE SET` dengan nama tabel target (mis. `pengaturan.keterangan`) agar penyimpanan `DEMO_MODE` lewat `SettingService.set()` tidak ditolak PostgreSQL (`column reference "keterangan" is ambiguous`), serta menentukan target konflik natural ketika penyisipan tidak menyertakan `id` (mis. `jenis_id, nama` pada pemulihan produk).
+  - Menambahkan parser `INT8` PostgreSQL menjadi angka JS aman (`COUNT`/`SUM`), sinkronisasi otomatis sequence `SERIAL` setelah migrasi & restorasi cadangan, pemetaan `MODIFY COLUMN ... NULL / NOT NULL / DEFAULT`, serta pemeliharaan indeks `idx_stok_jumlah_is_demo` setelah *rename* tabel v1.4.0.
+- **Perbaikan Refresh Riwayat Aktivitas & Standarisasi SQL (`backend/src/services/activityLogService.ts`, layanan katalog/stok/kabel/sampah/WA/konsolidasi, & `routes/ticketIntegration.ts`)**:
+  - Melengkapi `GROUP BY` di `ActivityLogService.getLogs()` (`t.id, u.name, u.username, u.role, ur.name, up.name`) agar pembaruan data (*refresh* / `/api/activities`) tidak gagal dengan `column "u.name" must appear in the GROUP BY clause`.
+  - Mengubah seluruh literal string berpetik ganda (`"..."`) ke petik tunggal standar SQL (`'...'`), mengirim nilai boolean murni (`true`/`false`) untuk kolom `BOOLEAN` (`wa_config`, `wa_thresholds`, `api_keys`), menyelaraskan label diagnostik dinamis `PostgreSQL`/`MariaDB` (`systemSetupService.ts`, `demoDataService.ts`), dan menyinkronkan ulang status pengaturan di `SystemCheckPanel.tsx`.
+
 ## 🛠️ [v1.4.1-demo-sandbox] - Sandbox Eksklusif Mode Demo ON/OFF Khusus Developer - 2026-12-16
 - **Saklar ON/OFF Mode Demo Khusus Developer (`components/settings/SystemCheckPanel.tsx`, `routes/setup.ts`, `utils/demoMode.ts`)**:
   - Mengubah bawaan `DEMO_MODE` ke `false` (Mode Operasional Nyata) dan mengganti tombol pengalih dengan saklar ON/OFF (`Switch`) eksklusif di **Settings -> System Check** yang hanya dapat diubah oleh akun berperan **`developer`** (`requireRole(['developer'])` pada `POST /api/setup/demo-mode`).

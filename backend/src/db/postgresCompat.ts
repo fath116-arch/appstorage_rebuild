@@ -18,6 +18,172 @@ const TABLE_CONFLICT_KEYS: Record<string, string> = {
   _schema_migrations: 'name'
 };
 
+const UPSERT_SQL_KEYWORDS = new Set([
+  'EXCLUDED',
+  'COALESCE',
+  'NULLIF',
+  'GREATEST',
+  'LEAST',
+  'CASE',
+  'WHEN',
+  'THEN',
+  'ELSE',
+  'END',
+  'AND',
+  'OR',
+  'NOT',
+  'IS',
+  'NULL',
+  'TRUE',
+  'FALSE',
+  'CURRENT_TIMESTAMP',
+  'CURRENT_DATE',
+  'CURRENT_TIME',
+  'DEFAULT',
+  'VALUES',
+  'CAST',
+  'AS',
+  'INTEGER',
+  'BIGINT',
+  'TEXT',
+  'VARCHAR',
+  'BOOLEAN',
+  'NUMERIC',
+  'DECIMAL',
+  'TIMESTAMP'
+]);
+
+function splitTopLevelAssignments(fragment: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  let depth = 0;
+  let inSingle = false;
+
+  for (let i = 0; i < fragment.length; i++) {
+    const ch = fragment[i];
+    const prev = i > 0 ? fragment[i - 1] : '';
+
+    if (ch === "'" && prev !== '\\') {
+      inSingle = !inSingle;
+      current += ch;
+      continue;
+    }
+
+    if (!inSingle) {
+      if (ch === '(') depth++;
+      else if (ch === ')') depth = Math.max(0, depth - 1);
+      else if (ch === ',' && depth === 0) {
+        if (current.trim()) parts.push(current.trim());
+        current = '';
+        continue;
+      }
+    }
+
+    current += ch;
+  }
+
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+function qualifyBareColumnsInRhs(expr: string, tableName: string): string {
+  if (!tableName) return expr;
+
+  let out = '';
+  let inSingle = false;
+  let inDouble = false;
+  let i = 0;
+
+  while (i < expr.length) {
+    const ch = expr[i];
+    const prev = i > 0 ? expr[i - 1] : '';
+
+    if (ch === "'" && !inDouble && prev !== '\\') {
+      inSingle = !inSingle;
+      out += ch;
+      i++;
+      continue;
+    }
+
+    if (ch === '"' && !inSingle && prev !== '\\') {
+      inDouble = !inDouble;
+      out += ch;
+      i++;
+      continue;
+    }
+
+    if (!inSingle && !inDouble && /[a-zA-Z_]/.test(ch)) {
+      let end = i + 1;
+      while (end < expr.length && /[a-zA-Z0-9_]/.test(expr[end])) {
+        end++;
+      }
+      const ident = expr.slice(i, end);
+      const upperIdent = ident.toUpperCase();
+      const charBefore = i > 0 ? expr[i - 1] : '';
+      let lookahead = end;
+      while (lookahead < expr.length && /\s/.test(expr[lookahead])) {
+        lookahead++;
+      }
+      const charAfter = lookahead < expr.length ? expr[lookahead] : '';
+      const rawNextChar = end < expr.length ? expr[end] : '';
+
+      const isAlreadyQualified = charBefore === '.' || rawNextChar === '.';
+      const isFunctionCall = charAfter === '(';
+      const isKeyword = UPSERT_SQL_KEYWORDS.has(upperIdent);
+
+      if (!isAlreadyQualified && !isFunctionCall && !isKeyword) {
+        out += `${tableName}.${ident}`;
+      } else {
+        out += ident;
+      }
+      i = end;
+      continue;
+    }
+
+    out += ch;
+    i++;
+  }
+
+  return out;
+}
+
+function extractInsertedColumns(beforeDup: string): Set<string> {
+  const cols = new Set<string>();
+  const colMatch = beforeDup.match(/^\s*INSERT\s+(?:IGNORE\s+)?INTO\s+[a-zA-Z0-9_]+\s*\(([^)]+)\)/i);
+  if (!colMatch) return cols;
+  for (const rawCol of colMatch[1].split(',')) {
+    const clean = rawCol.trim().toLowerCase();
+    if (clean) cols.add(clean);
+  }
+  return cols;
+}
+
+function resolveUpsertConflictTarget(tableName: string, insertedCols: Set<string>): string {
+  if (tableName === 'produk') {
+    if (!insertedCols.has('id') && insertedCols.has('jenis_id') && insertedCols.has('nama')) {
+      return 'jenis_id, nama';
+    }
+    return 'id';
+  }
+  if (tableName === 'jenis') {
+    return insertedCols.size > 0 && !insertedCols.has('id') && insertedCols.has('nama') ? 'nama' : 'id';
+  }
+  if (tableName === 'box') {
+    return insertedCols.size > 0 && !insertedCols.has('id') && insertedCols.has('kode') ? 'kode' : 'id';
+  }
+  if (tableName === 'item') {
+    return insertedCols.size > 0 && !insertedCols.has('id') && insertedCols.has('kode_id') ? 'kode_id' : 'id';
+  }
+  if (tableName === 'users') {
+    if (insertedCols.size > 0 && !insertedCols.has('id')) {
+      if (insertedCols.has('username')) return 'username';
+      if (insertedCols.has('email')) return 'email';
+    }
+    return 'id';
+  }
+  return TABLE_CONFLICT_KEYS[tableName] || 'id';
+}
+
 /**
  * Menghapus backtick MariaDB di luar string literal.
  * Identifier skema proyek menggunakan huruf kecil standar sehingga aman tanpa tanda kutip.
@@ -116,6 +282,7 @@ export function convertPlaceholdersToPg(sql: string): string {
 
 /**
  * Mengonversi `INSERT INTO table ... ON DUPLICATE KEY UPDATE ...` ke `ON CONFLICT (...) DO UPDATE SET ...`
+ * sekaligus mengkualifikasi kolom target di ekspresi RHS untuk mencegah ambiguitas dengan `EXCLUDED`.
  */
 function translateUpsertToPg(sql: string): string {
   const dupMatch = sql.match(/\bON\s+DUPLICATE\s+KEY\s+UPDATE\b/i);
@@ -126,12 +293,24 @@ function translateUpsertToPg(sql: string): string {
   const beforeDup = sql.slice(0, dupMatch.index).trimEnd();
   const afterDup = sql.slice(dupMatch.index + dupMatch[0].length).trim();
 
-  const tableMatch = beforeDup.match(/^\s*INSERT\s+INTO\s+([a-zA-Z0-9_]+)/i);
+  const tableMatch = beforeDup.match(/^\s*INSERT\s+(?:IGNORE\s+)?INTO\s+([a-zA-Z0-9_]+)/i);
   const tableName = tableMatch ? tableMatch[1].toLowerCase() : '';
-  const conflictTarget = TABLE_CONFLICT_KEYS[tableName] || 'id';
+  const insertedCols = extractInsertedColumns(beforeDup);
+  const conflictTarget = resolveUpsertConflictTarget(tableName, insertedCols);
 
-  const translatedAssign = afterDup.replace(/\bVALUES\s*\(\s*([a-zA-Z0-9_]+)\s*\)/gi, 'EXCLUDED.$1');
-  return `${beforeDup} ON CONFLICT (${conflictTarget}) DO UPDATE SET ${translatedAssign}`;
+  const assignments = splitTopLevelAssignments(afterDup).map((assign) => {
+    const eqIdx = assign.indexOf('=');
+    if (eqIdx === -1) {
+      return assign;
+    }
+    const lhs = assign.slice(0, eqIdx).trim();
+    const rawRhs = assign.slice(eqIdx + 1).trim();
+    const rhsWithExcluded = rawRhs.replace(/\bVALUES\s*\(\s*([a-zA-Z0-9_]+)\s*\)/gi, 'EXCLUDED.$1');
+    const qualifiedRhs = qualifyBareColumnsInRhs(rhsWithExcluded, tableName);
+    return `${lhs} = ${qualifiedRhs}`;
+  });
+
+  return `${beforeDup} ON CONFLICT (${conflictTarget}) DO UPDATE SET ${assignments.join(', ')}`;
 }
 
 /**
@@ -149,10 +328,29 @@ function translateInsertIgnoreToPg(sql: string): string {
 }
 
 /**
+ * Menghapus komentar SQL di awal string untuk deteksi jenis query secara akurat.
+ */
+function stripLeadingSqlComments(sql: string): string {
+  let s = sql.trimStart();
+  while (s.length > 0) {
+    if (s.startsWith('--')) {
+      const nl = s.indexOf('\n');
+      s = nl === -1 ? '' : s.slice(nl + 1).trimStart();
+    } else if (s.startsWith('/*')) {
+      const end = s.indexOf('*/');
+      s = end === -1 ? '' : s.slice(end + 2).trimStart();
+    } else {
+      break;
+    }
+  }
+  return s;
+}
+
+/**
  * Mengecek apakah query merupakan DML tulis (`INSERT`, `UPDATE`, `DELETE`)
  */
 export function isWriteDmlQuery(sql: string): boolean {
-  const upper = sql.trimStart().toUpperCase();
+  const upper = stripLeadingSqlComments(sql).toUpperCase();
   return upper.startsWith('INSERT') || upper.startsWith('UPDATE') || upper.startsWith('DELETE');
 }
 
@@ -297,7 +495,11 @@ export function translateMigrationStatementToPg(rawStatement: string): string[] 
   // RENAME TABLE old_name TO new_name
   const renameMatch = stmt.match(/^RENAME\s+TABLE\s+([a-zA-Z0-9_]+)\s+TO\s+([a-zA-Z0-9_]+)/i);
   if (renameMatch) {
-    return [`ALTER TABLE ${renameMatch[1]} RENAME TO ${renameMatch[2]}`];
+    const outStmts = [`ALTER TABLE ${renameMatch[1]} RENAME TO ${renameMatch[2]}`];
+    if (renameMatch[2].toLowerCase() === 'stok_jumlah') {
+      outStmts.push('CREATE INDEX IF NOT EXISTS idx_stok_jumlah_is_demo ON stok_jumlah (is_demo)');
+    }
+    return outStmts;
   }
 
   // CREATE TABLE
@@ -374,13 +576,26 @@ export function translateMigrationStatementToPg(rawStatement: string): string[] 
       clause = clause.replace(/\s+AFTER\s+[a-zA-Z0-9_]+/gi, '');
       clause = clause.replace(/\s+FIRST\b/gi, '');
 
-      // MODIFY COLUMN col TYPE ... -> ALTER COLUMN col TYPE TYPE
+      // MODIFY COLUMN col TYPE ... -> ALTER COLUMN col TYPE TYPE (+ NOT NULL / DROP NOT NULL / DEFAULT)
       const modifyMatch = clause.match(/^MODIFY\s+(?:COLUMN\s+)?([a-zA-Z0-9_]+)\s+([\s\S]+)$/i);
       if (modifyMatch) {
         const colName = modifyMatch[1];
         const colDef = mapColumnTypesToPg(modifyMatch[2]).trim();
         const typeOnly = colDef.split(/\s+(?:NOT\s+NULL|NULL|DEFAULT|PRIMARY|UNIQUE|CHECK|REFERENCES)\b/i)[0].trim();
-        return [`ALTER TABLE ${tableName} ALTER COLUMN ${colName} TYPE ${typeOnly}`];
+        const stmts: string[] = [`ALTER TABLE ${tableName} ALTER COLUMN ${colName} TYPE ${typeOnly}`];
+
+        if (/\bNOT\s+NULL\b/i.test(colDef)) {
+          stmts.push(`ALTER TABLE ${tableName} ALTER COLUMN ${colName} SET NOT NULL`);
+        } else if (/(?:^|\s)NULL\b/i.test(colDef)) {
+          stmts.push(`ALTER TABLE ${tableName} ALTER COLUMN ${colName} DROP NOT NULL`);
+        }
+
+        const defaultMatch = colDef.match(/\bDEFAULT\s+('(?:[^'\\]|\\.)*'|[^\s,]+)/i);
+        if (defaultMatch) {
+          stmts.push(`ALTER TABLE ${tableName} ALTER COLUMN ${colName} SET DEFAULT ${defaultMatch[1]}`);
+        }
+
+        return stmts;
       }
 
       return [`ALTER TABLE ${tableName} ${mapColumnTypesToPg(clause)}`];

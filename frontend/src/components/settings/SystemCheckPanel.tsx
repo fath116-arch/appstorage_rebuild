@@ -99,7 +99,10 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
     try {
       const res = await setupApi.setDemoMode(nextEnabled);
       setDemoStatus(res);
-      await refreshData({ silent: true });
+      await Promise.all([
+        refreshData({ silent: true }),
+        onRunCheck().catch(() => {})
+      ]);
       showToast(
         res.message ||
           (nextEnabled
