@@ -18,8 +18,10 @@ import {
   ROOT_ENV_FILE_PATH,
   executeQuery,
   getDbRuntimeStatus,
+  normalizeDbClient,
   reloadDatabasePool,
-  testMariaDbConnection,
+  testDatabaseConnection,
+  type DbClientType,
   type DbConnectionTestResult
 } from '../db/database';
 import { AuthService, normalizeUserRole } from './authService';
@@ -56,6 +58,8 @@ export interface SystemMaskedSettings {
     demoMode: boolean;
   };
   database: {
+    client: DbClientType;
+    activeDriver: DbClientType | 'memory';
     host: string;
     port: number;
     name: string;
@@ -138,6 +142,7 @@ export interface LoginDiagnosticResult {
 }
 
 export interface DatabaseUpdateInput {
+  client?: string;
   host?: string;
   port?: number | string;
   name?: string;
@@ -438,8 +443,10 @@ export class SystemSetupService {
         demoMode: parseDemoBoolean(getEffectiveEnvValue('DEMO_MODE', maps, 'false'), false)
       },
       database: {
+        client: normalizeDbClient(getEffectiveEnvValue('DB_CLIENT', maps, dbRuntime.client)),
+        activeDriver: dbRuntime.activeDriver,
         host: getEffectiveEnvValue('DB_HOST', maps, dbRuntime.host),
-        port: parseInt(getEffectiveEnvValue('DB_PORT', maps, String(dbRuntime.port)), 10) || 3306,
+        port: parseInt(getEffectiveEnvValue('DB_PORT', maps, String(dbRuntime.port)), 10) || (normalizeDbClient(getEffectiveEnvValue('DB_CLIENT', maps, dbRuntime.client)) === 'postgres' ? 5432 : 3306),
         name: getEffectiveEnvValue('DB_NAME', maps, dbRuntime.database),
         user: getEffectiveEnvValue('DB_USER', maps, dbRuntime.user),
         password: maskSecret(dbPass),
@@ -466,12 +473,16 @@ export class SystemSetupService {
     runtimeActiveMariaDb: boolean;
   }> {
     const maps = readEnvFileMaps();
+    const client = normalizeDbClient(input.client ?? getEffectiveEnvValue('DB_CLIENT', maps, 'mariadb'));
+    const defaultPort = client === 'postgres' ? 5432 : 3306;
+    const defaultUser = client === 'postgres' ? 'postgres' : 'fieldops_user';
     const host = sanitizeEnvScalar(input.host ?? getEffectiveEnvValue('DB_HOST', maps, 'localhost')) || 'localhost';
-    const portNum = Math.max(1, parseInt(String(input.port ?? getEffectiveEnvValue('DB_PORT', maps, '3306')), 10) || 3306);
+    const portNum = Math.max(1, parseInt(String(input.port ?? getEffectiveEnvValue('DB_PORT', maps, String(defaultPort))), 10) || defaultPort);
     const database = sanitizeEnvScalar(input.name ?? getEffectiveEnvValue('DB_NAME', maps, 'fieldops_inventory')) || 'fieldops_inventory';
-    const user = sanitizeEnvScalar(input.user ?? getEffectiveEnvValue('DB_USER', maps, 'fieldops_user')) || 'fieldops_user';
+    const user = sanitizeEnvScalar(input.user ?? getEffectiveEnvValue('DB_USER', maps, defaultUser)) || defaultUser;
 
     const updates: Record<string, string> = {
+      DB_CLIENT: client,
       DB_HOST: host,
       DB_PORT: String(portNum),
       DB_NAME: database,
@@ -493,7 +504,8 @@ export class SystemSetupService {
 
     this.upsertEnvVars(updates);
 
-    const testResult = await testMariaDbConnection({
+    const testResult = await testDatabaseConnection({
+      client,
       host,
       port: portNum,
       database,
@@ -503,6 +515,7 @@ export class SystemSetupService {
 
     if (testResult.connected && input.reloadPool !== false) {
       await reloadDatabasePool({
+        client,
         host,
         port: portNum,
         database,
@@ -643,7 +656,8 @@ export class SystemSetupService {
     const dbRuntime = getDbRuntimeStatus();
 
     const [databaseProbe, waConfig] = await Promise.all([
-      testMariaDbConnection({
+      testDatabaseConnection({
+        client: normalizeDbClient(getEffectiveEnvValue('DB_CLIENT', maps, dbRuntime.client)),
         host: getEffectiveEnvValue('DB_HOST', maps, dbRuntime.host),
         port: parseInt(getEffectiveEnvValue('DB_PORT', maps, String(dbRuntime.port)), 10) || 3306,
         database: getEffectiveEnvValue('DB_NAME', maps, dbRuntime.database),
@@ -696,21 +710,22 @@ export class SystemSetupService {
       });
     }
 
-    // 2. Database MariaDB
+    // 2. Database (MariaDB / PostgreSQL)
+    const dbLabel = databaseProbe.client === 'postgres' ? 'PostgreSQL' : 'MariaDB';
     if (databaseProbe.connected && databaseProbe.hasCoreTables) {
       checks.push({
         key: 'database',
-        label: 'Database MariaDB',
+        label: `Database ${dbLabel}`,
         status: 'connected',
         summary: `Terhubung (${databaseProbe.host}:${databaseProbe.port}/${databaseProbe.database})`,
-        details: `MariaDB ${databaseProbe.serverVersion || ''} merespons dalam ${databaseProbe.latencyMs} ms dengan ${databaseProbe.tableCount} tabel lengkap.${dbRuntime.isMariaDbActive ? '' : ' Catatan: Pool runtime aktif saat ini masih mode memori; muat ulang koneksi agar memakai MariaDB.'}`,
+        details: `${dbLabel} ${databaseProbe.serverVersion || ''} merespons dalam ${databaseProbe.latencyMs} ms dengan ${databaseProbe.tableCount} tabel lengkap.${dbRuntime.isMariaDbActive ? '' : ` Catatan: Pool runtime aktif saat ini masih mode memori; muat ulang koneksi agar memakai ${dbLabel}.`}`,
         latencyMs: databaseProbe.latencyMs,
         cliCommand: 'npm run setup:db'
       });
     } else if (databaseProbe.connected && !databaseProbe.hasCoreTables) {
       checks.push({
         key: 'database',
-        label: 'Database MariaDB',
+        label: `Database ${dbLabel}`,
         status: 'warning',
         summary: 'Terhubung, skema tabel inti belum lengkap',
         details: `Koneksi ke ${databaseProbe.host}:${databaseProbe.port} berhasil, namun tabel belum lengkap (${databaseProbe.missingCoreTables.join(', ')}).`,

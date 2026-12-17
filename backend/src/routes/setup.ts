@@ -70,8 +70,9 @@ router.post('/check', requireFeature('setup_check'), async (req: AuthenticatedRe
  */
 router.post('/database', requireFeature('setup_database'), async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const { host, port, name, user, password, rootPassword, reloadPool } = req.body || {};
+    const { client, host, port, name, user, password, rootPassword, reloadPool } = req.body || {};
     const result = await SystemSetupService.saveAndTestDatabase({
+      client,
       host,
       port,
       name,
@@ -82,11 +83,12 @@ router.post('/database', requireFeature('setup_database'), async (req: Authentic
     });
 
     const settings = SystemSetupService.getMaskedSettings();
+    const dbLabel = result.testResult.client === 'postgres' ? 'PostgreSQL' : 'MariaDB';
     res.json({
       success: result.testResult.connected,
       message: result.testResult.connected
-        ? `Konfigurasi tersimpan ke .env & berhasil terhubung ke MariaDB (${result.testResult.latencyMs} ms).`
-        : `Konfigurasi tersimpan ke .env, namun koneksi ke MariaDB gagal: ${result.testResult.error || 'tidak terjangkau'}.`,
+        ? `Konfigurasi tersimpan ke .env & berhasil terhubung ke ${dbLabel} (${result.testResult.latencyMs} ms).`
+        : `Konfigurasi tersimpan ke .env, namun koneksi ke ${dbLabel} gagal: ${result.testResult.error || 'tidak terjangkau'}.`,
       result,
       settings
     });

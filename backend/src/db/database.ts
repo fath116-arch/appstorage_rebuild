@@ -8,6 +8,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import mysql from 'mysql2/promise';
+import { Client as PgClient, Pool as PgPool } from 'pg';
 import { getErrorMessage } from '../utils/errorUtils';
 import { memoryStore } from './memoryStore';
 import { persistUsersToSeed, seedMemoryDb } from './memorySeed';
@@ -17,6 +18,7 @@ import { handleAuthMemoryQuery } from './memoryHandlers/authMemory';
 import { handleCatalogMemoryQuery } from './memoryHandlers/catalogMemory';
 import { handleStockMemoryQuery } from './memoryHandlers/stockMemory';
 import { normalizeDbDateToIso } from '../utils/timezone';
+import { isWriteDmlQuery, translateRuntimeSqlToPg } from './postgresCompat';
 
 const __dbFilename = fileURLToPath(import.meta.url);
 const __dbDirname = path.dirname(__dbFilename);
@@ -33,7 +35,18 @@ export function loadLayeredEnv(): void {
 
 loadLayeredEnv();
 
+export type DbClientType = 'mariadb' | 'postgres';
+
+export function normalizeDbClient(raw?: string): DbClientType {
+  const val = String(raw || '').trim().toLowerCase();
+  if (val === 'postgres' || val === 'postgresql' || val === 'pg') {
+    return 'postgres';
+  }
+  return 'mariadb';
+}
+
 export interface DbConfig {
+  client: DbClientType;
   host: string;
   port: number;
   user: string;
@@ -44,10 +57,14 @@ export interface DbConfig {
 }
 
 export function buildDbConfigFromEnv(): DbConfig {
+  const client = normalizeDbClient(process.env.DB_CLIENT);
+  const defaultPort = client === 'postgres' ? 5432 : 3306;
+  const defaultUser = client === 'postgres' ? 'postgres' : 'fieldops_user';
   return {
+    client,
     host: process.env.DB_HOST || process.env.MARIADB_HOST || 'localhost',
-    port: parseInt(process.env.DB_PORT || process.env.MARIADB_PORT || '3306', 10) || 3306,
-    user: process.env.DB_USER || process.env.MARIADB_USER || 'fieldops_user',
+    port: parseInt(process.env.DB_PORT || process.env.MARIADB_PORT || String(defaultPort), 10) || defaultPort,
+    user: process.env.DB_USER || process.env.MARIADB_USER || defaultUser,
     password: process.env.DB_PASSWORD || process.env.MARIADB_PASSWORD || 'fieldops_secret',
     database: process.env.DB_NAME || process.env.MARIADB_DATABASE || 'fieldops_inventory',
     connectionLimit: 10,
@@ -58,10 +75,13 @@ export function buildDbConfigFromEnv(): DbConfig {
 export const dbConfig: DbConfig = buildDbConfigFromEnv();
 
 let pool: mysql.Pool | null = null;
-let isMariaDbActive = false;
+let pgPool: PgPool | null = null;
+let isSqlDbActive = false;
+let activeDriver: DbClientType | 'memory' = 'memory';
 
 export interface DbConnectionTestResult {
   connected: boolean;
+  client: DbClientType;
   latencyMs: number;
   host: string;
   port: number;
@@ -78,7 +98,10 @@ const CORE_TABLES = ['users', 'jenis', 'produk', 'item', 'stok_jumlah', 'wa_conf
 
 export function getDbRuntimeStatus() {
   return {
-    isMariaDbActive,
+    isMariaDbActive: isSqlDbActive,
+    isSqlDbActive,
+    activeDriver,
+    client: dbConfig.client,
     host: dbConfig.host,
     port: dbConfig.port,
     database: dbConfig.database,
@@ -86,12 +109,68 @@ export function getDbRuntimeStatus() {
   };
 }
 
-export async function testMariaDbConnection(override?: Partial<DbConfig>): Promise<DbConnectionTestResult> {
+export async function testDatabaseConnection(override?: Partial<DbConfig>): Promise<DbConnectionTestResult> {
+  const base = buildDbConfigFromEnv();
+  const effectiveClient = override?.client ? normalizeDbClient(override.client) : base.client;
   const effective: DbConfig = {
-    ...buildDbConfigFromEnv(),
-    ...(override || {})
+    ...base,
+    ...(override || {}),
+    client: effectiveClient
   };
   const startedAt = Date.now();
+
+  if (effective.client === 'postgres') {
+    const pgClient = new PgClient({
+      host: effective.host,
+      port: effective.port,
+      user: effective.user,
+      password: effective.password,
+      database: effective.database,
+      connectionTimeoutMillis: 5000
+    });
+    try {
+      await pgClient.connect();
+      await pgClient.query("SET TIME ZONE 'UTC'");
+      const verRes = await pgClient.query<{ version: string }>('SELECT version() AS version');
+      const serverVersion = verRes.rows[0]?.version ? String(verRes.rows[0].version) : undefined;
+      const tableRes = await pgClient.query<{ tablename: string }>(
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
+      );
+      const tableNames = tableRes.rows.map((r) => String(r.tablename || '').toLowerCase());
+      const missingCoreTables = CORE_TABLES.filter((t) => !tableNames.includes(t));
+
+      return {
+        connected: true,
+        client: 'postgres',
+        latencyMs: Date.now() - startedAt,
+        host: effective.host,
+        port: effective.port,
+        database: effective.database,
+        user: effective.user,
+        serverVersion,
+        tableCount: tableNames.length,
+        missingCoreTables,
+        hasCoreTables: missingCoreTables.length === 0
+      };
+    } catch (err: unknown) {
+      return {
+        connected: false,
+        client: 'postgres',
+        latencyMs: Date.now() - startedAt,
+        host: effective.host,
+        port: effective.port,
+        database: effective.database,
+        user: effective.user,
+        tableCount: 0,
+        missingCoreTables: [...CORE_TABLES],
+        hasCoreTables: false,
+        error: getErrorMessage(err, 'Gagal terhubung ke server PostgreSQL.')
+      };
+    } finally {
+      await pgClient.end().catch(() => {});
+    }
+  }
+
   let conn: mysql.Connection | null = null;
   try {
     conn = await mysql.createConnection({
@@ -114,6 +193,7 @@ export async function testMariaDbConnection(override?: Partial<DbConfig>): Promi
 
     return {
       connected: true,
+      client: 'mariadb',
       latencyMs: Date.now() - startedAt,
       host: effective.host,
       port: effective.port,
@@ -127,6 +207,7 @@ export async function testMariaDbConnection(override?: Partial<DbConfig>): Promi
   } catch (err: unknown) {
     return {
       connected: false,
+      client: 'mariadb',
       latencyMs: Date.now() - startedAt,
       host: effective.host,
       port: effective.port,
@@ -144,7 +225,13 @@ export async function testMariaDbConnection(override?: Partial<DbConfig>): Promi
   }
 }
 
-export async function reloadDatabasePool(override?: Partial<DbConfig>): Promise<{ isMariaDb: boolean }> {
+export async function testMariaDbConnection(override?: Partial<DbConfig>): Promise<DbConnectionTestResult> {
+  return testDatabaseConnection(override);
+}
+
+export async function reloadDatabasePool(
+  override?: Partial<DbConfig>
+): Promise<{ isMariaDb: boolean; activeDriver: DbClientType | 'memory' }> {
   const refreshed = {
     ...buildDbConfigFromEnv(),
     ...(override || {})
@@ -155,6 +242,11 @@ export async function reloadDatabasePool(override?: Partial<DbConfig>): Promise<
     const oldPool = pool;
     pool = null;
     await oldPool.end().catch(() => {});
+  }
+  if (pgPool) {
+    const oldPgPool = pgPool;
+    pgPool = null;
+    await oldPgPool.end().catch(() => {});
   }
 
   return initDatabase();
@@ -184,9 +276,9 @@ const DATE_COLUMNS = new Set([
 
 function normalizeRowDates<T>(rows: T): T {
   if (!Array.isArray(rows)) return rows;
-  return rows.map((row: any) => {
+  return rows.map((row: unknown) => {
     if (!row || typeof row !== 'object') return row;
-    const out: Record<string, any> = { ...row };
+    const out: Record<string, unknown> = { ...(row as Record<string, unknown>) };
     for (const key of Object.keys(out)) {
       const val = out[key];
       if (val instanceof Date) {
@@ -200,12 +292,29 @@ function normalizeRowDates<T>(rows: T): T {
   }) as unknown as T;
 }
 
+function buildPgWriteResult(rows: Array<Record<string, unknown>>, rowCount: number | null): {
+  insertId?: number;
+  id?: number;
+  affectedRows: number;
+} {
+  const firstId = rows[0]?.id;
+  const numericId = firstId !== undefined && firstId !== null ? Number(firstId) : undefined;
+  return {
+    insertId: Number.isFinite(numericId) ? numericId : undefined,
+    id: Number.isFinite(numericId) ? numericId : undefined,
+    affectedRows: rowCount ?? 0
+  };
+}
+
 /**
- * Inisialisasi Database & Eksekusi Migrasi Skema
+ * Inisialisasi Database & Eksekusi Migrasi Skema (Dual-Driver: MariaDB / PostgreSQL)
  */
-export async function initDatabase(options?: { forceMemory?: boolean }): Promise<{ isMariaDb: boolean }> {
+export async function initDatabase(options?: {
+  forceMemory?: boolean;
+}): Promise<{ isMariaDb: boolean; activeDriver: DbClientType | 'memory' }> {
   if (options?.forceMemory) {
-    isMariaDbActive = false;
+    isSqlDbActive = false;
+    activeDriver = 'memory';
     await seedMemoryDb();
     try {
       const { DataConsolidationService } = await import('../services/dataConsolidationService');
@@ -213,11 +322,71 @@ export async function initDatabase(options?: { forceMemory?: boolean }): Promise
     } catch (migErr: unknown) {
       console.warn('[FieldOps Database] Warning saat konsolidasi data lokal:', getErrorMessage(migErr));
     }
-    return { isMariaDb: false };
+    return { isMariaDb: false, activeDriver: 'memory' };
+  }
+
+  if (dbConfig.client === 'postgres') {
+    try {
+      const testPgPool = new PgPool({
+        host: dbConfig.host,
+        port: dbConfig.port,
+        user: dbConfig.user,
+        password: dbConfig.password,
+        database: dbConfig.database,
+        max: dbConfig.connectionLimit,
+        connectionTimeoutMillis: 5000
+      });
+      testPgPool.on('connect', (client) => {
+        void client.query("SET TIME ZONE 'UTC'");
+      });
+      const client = await testPgPool.connect();
+      await client.query("SET TIME ZONE 'UTC'");
+      await client.query('SELECT 1');
+      client.release();
+
+      pgPool = testPgPool;
+      pool = null;
+      isSqlDbActive = true;
+      activeDriver = 'postgres';
+      console.log(`[FieldOps Database] Terhubung ke PostgreSQL (UTC) di ${dbConfig.host}:${dbConfig.port}/${dbConfig.database}`);
+
+      await runMigrations({ client: 'postgres', pool: pgPool });
+
+      try {
+        const { DataConsolidationService } = await import('../services/dataConsolidationService');
+        await DataConsolidationService.consolidateAll();
+      } catch (migErr: unknown) {
+        console.warn('[FieldOps Database] Warning saat konsolidasi data:', getErrorMessage(migErr));
+      }
+
+      return { isMariaDb: true, activeDriver: 'postgres' };
+    } catch {
+      console.warn(`[FieldOps Database] PostgreSQL (${dbConfig.host}:${dbConfig.port}) belum terhubung. Mengaktifkan adapter lokal mandiri (UTC).`);
+      isSqlDbActive = false;
+      activeDriver = 'memory';
+      await seedMemoryDb();
+
+      try {
+        const { DataConsolidationService } = await import('../services/dataConsolidationService');
+        await DataConsolidationService.consolidateAll();
+      } catch (migErr: unknown) {
+        console.warn('[FieldOps Database] Warning saat konsolidasi data lokal:', getErrorMessage(migErr));
+      }
+
+      return { isMariaDb: false, activeDriver: 'memory' };
+    }
   }
 
   try {
-    const testPool = mysql.createPool(dbConfig);
+    const testPool = mysql.createPool({
+      host: dbConfig.host,
+      port: dbConfig.port,
+      user: dbConfig.user,
+      password: dbConfig.password,
+      database: dbConfig.database,
+      connectionLimit: dbConfig.connectionLimit,
+      timezone: dbConfig.timezone
+    });
     testPool.on('connection', (connection) => {
       connection.query("SET time_zone = '+00:00'");
     });
@@ -226,11 +395,13 @@ export async function initDatabase(options?: { forceMemory?: boolean }): Promise
     await conn.ping();
     conn.release();
     pool = testPool;
-    isMariaDbActive = true;
+    pgPool = null;
+    isSqlDbActive = true;
+    activeDriver = 'mariadb';
     console.log(`[FieldOps Database] Terhubung ke MariaDB (UTC +00:00, Strict TIMESTAMP SQL Compat v1.2.6) di ${dbConfig.host}:${dbConfig.port}/${dbConfig.database}`);
 
     // Jalankan migrasi file skema berversi
-    await runMigrations(pool);
+    await runMigrations({ client: 'mariadb', pool });
 
     // Konsolidasi & backup data historis ke model tunggal secara idempotent
     try {
@@ -240,10 +411,11 @@ export async function initDatabase(options?: { forceMemory?: boolean }): Promise
       console.warn('[FieldOps Database] Warning saat konsolidasi data:', getErrorMessage(migErr));
     }
 
-    return { isMariaDb: true };
+    return { isMariaDb: true, activeDriver: 'mariadb' };
   } catch {
     console.warn(`[FieldOps Database] MariaDB (${dbConfig.host}:${dbConfig.port}) belum terhubung. Mengaktifkan adapter lokal mandiri (UTC).`);
-    isMariaDbActive = false;
+    isSqlDbActive = false;
+    activeDriver = 'memory';
     await seedMemoryDb();
 
     try {
@@ -253,7 +425,7 @@ export async function initDatabase(options?: { forceMemory?: boolean }): Promise
       console.warn('[FieldOps Database] Warning saat konsolidasi data lokal:', getErrorMessage(migErr));
     }
 
-    return { isMariaDb: false };
+    return { isMariaDb: false, activeDriver: 'memory' };
   }
 }
 
@@ -261,7 +433,16 @@ export async function initDatabase(options?: { forceMemory?: boolean }): Promise
  * Unified Query Executor
  */
 export async function executeQuery<T = any>(sql: string, params: unknown[] = []): Promise<T[]> {
-  if (isMariaDbActive && pool) {
+  if (isSqlDbActive && activeDriver === 'postgres' && pgPool) {
+    const pgSql = translateRuntimeSqlToPg(sql);
+    const res = await pgPool.query<Record<string, unknown>>(pgSql, params);
+    if (isWriteDmlQuery(sql)) {
+      return buildPgWriteResult(res.rows, res.rowCount) as unknown as T[];
+    }
+    return normalizeRowDates(res.rows) as T[];
+  }
+
+  if (isSqlDbActive && activeDriver === 'mariadb' && pool) {
     const [rows] = await pool.query(sql, params);
     return normalizeRowDates(rows) as T[];
   }
@@ -279,15 +460,40 @@ export interface DbTxConnection {
 export async function runTransaction<T>(
   callback: (conn: DbTxConnection) => Promise<T>
 ): Promise<T> {
-  if (isMariaDbActive && pool) {
+  if (isSqlDbActive && activeDriver === 'postgres' && pgPool) {
+    const client = await pgPool.connect();
+    await client.query("SET TIME ZONE 'UTC'");
+    await client.query('BEGIN');
+    try {
+      const result = await callback({
+        query: async <R = any>(sql: string, params: unknown[] = []): Promise<R> => {
+          const pgSql = translateRuntimeSqlToPg(sql);
+          const res = await client.query<Record<string, unknown>>(pgSql, params);
+          if (isWriteDmlQuery(sql)) {
+            return buildPgWriteResult(res.rows, res.rowCount) as unknown as R;
+          }
+          return normalizeRowDates(res.rows) as unknown as R;
+        }
+      });
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  if (isSqlDbActive && activeDriver === 'mariadb' && pool) {
     const conn = await pool.getConnection();
     await conn.query("SET time_zone = '+00:00'");
     await conn.beginTransaction();
     try {
       const result = await callback({
-        query: async <T = any>(sql: string, params?: unknown[]): Promise<T> => {
+        query: async <R = any>(sql: string, params?: unknown[]): Promise<R> => {
           const [res] = await conn.query(sql, params);
-          return normalizeRowDates(res) as T;
+          return normalizeRowDates(res) as R;
         }
       });
       await conn.commit();

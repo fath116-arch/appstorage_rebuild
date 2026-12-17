@@ -1,0 +1,392 @@
+/**
+ * PostgreSQL Compatibility & SQL Translation Layer
+ * Menerjemahkan placeholder, DML, dan DDL MariaDB ke dialek PostgreSQL secara deterministik.
+ */
+
+const TABLE_CONFLICT_KEYS: Record<string, string> = {
+  users: 'id',
+  jenis: 'id',
+  produk: 'id',
+  box: 'id',
+  item: 'id',
+  stok_jumlah: 'produk_id, box_id',
+  pengaturan: 'kunci',
+  wa_thresholds: 'id',
+  wa_config: 'id',
+  sesi: 'id',
+  api_keys: 'id',
+  _schema_migrations: 'name'
+};
+
+/**
+ * Menghapus backtick MariaDB di luar string literal.
+ * Identifier skema proyek menggunakan huruf kecil standar sehingga aman tanpa tanda kutip.
+ */
+function stripBackticksOutsideStrings(sql: string): string {
+  let out = '';
+  let inSingle = false;
+  let inDouble = false;
+
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i];
+    const prev = i > 0 ? sql[i - 1] : '';
+
+    if (ch === "'" && !inDouble && prev !== '\\') {
+      inSingle = !inSingle;
+      out += ch;
+    } else if (ch === '"' && !inSingle && prev !== '\\') {
+      inDouble = !inDouble;
+      out += ch;
+    } else if (ch === '`' && !inSingle && !inDouble) {
+      // Lewati backtick di luar string literal
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+/**
+ * Mengonversi placeholder `?` (MariaDB) menjadi `$1, $2, ...` (PostgreSQL)
+ * tanpa menyentuh tanda `?` di dalam string literal atau komentar SQL.
+ */
+export function convertPlaceholdersToPg(sql: string): string {
+  let out = '';
+  let paramIndex = 1;
+  let inSingle = false;
+  let inDouble = false;
+  let inLineComment = false;
+  let inBlockComment = false;
+
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i];
+    const next = i + 1 < sql.length ? sql[i + 1] : '';
+    const prev = i > 0 ? sql[i - 1] : '';
+
+    if (inLineComment) {
+      out += ch;
+      if (ch === '\n') inLineComment = false;
+      continue;
+    }
+
+    if (inBlockComment) {
+      out += ch;
+      if (ch === '*' && next === '/') {
+        out += next;
+        i++;
+        inBlockComment = false;
+      }
+      continue;
+    }
+
+    if (!inSingle && !inDouble) {
+      if (ch === '-' && next === '-') {
+        inLineComment = true;
+        out += ch;
+        continue;
+      }
+      if (ch === '/' && next === '*') {
+        inBlockComment = true;
+        out += ch;
+        continue;
+      }
+    }
+
+    if (ch === "'" && !inDouble && prev !== '\\') {
+      inSingle = !inSingle;
+      out += ch;
+      continue;
+    }
+
+    if (ch === '"' && !inSingle && prev !== '\\') {
+      inDouble = !inDouble;
+      out += ch;
+      continue;
+    }
+
+    if (ch === '?' && !inSingle && !inDouble) {
+      out += `$${paramIndex++}`;
+    } else {
+      out += ch;
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Mengonversi `INSERT INTO table ... ON DUPLICATE KEY UPDATE ...` ke `ON CONFLICT (...) DO UPDATE SET ...`
+ */
+function translateUpsertToPg(sql: string): string {
+  const dupMatch = sql.match(/\bON\s+DUPLICATE\s+KEY\s+UPDATE\b/i);
+  if (!dupMatch || dupMatch.index === undefined) {
+    return sql;
+  }
+
+  const beforeDup = sql.slice(0, dupMatch.index).trimEnd();
+  const afterDup = sql.slice(dupMatch.index + dupMatch[0].length).trim();
+
+  const tableMatch = beforeDup.match(/^\s*INSERT\s+INTO\s+([a-zA-Z0-9_]+)/i);
+  const tableName = tableMatch ? tableMatch[1].toLowerCase() : '';
+  const conflictTarget = TABLE_CONFLICT_KEYS[tableName] || 'id';
+
+  const translatedAssign = afterDup.replace(/\bVALUES\s*\(\s*([a-zA-Z0-9_]+)\s*\)/gi, 'EXCLUDED.$1');
+  return `${beforeDup} ON CONFLICT (${conflictTarget}) DO UPDATE SET ${translatedAssign}`;
+}
+
+/**
+ * Mengonversi `INSERT IGNORE INTO ...` menjadi `INSERT INTO ... ON CONFLICT DO NOTHING`
+ */
+function translateInsertIgnoreToPg(sql: string): string {
+  if (!/^\s*INSERT\s+IGNORE\s+INTO\b/i.test(sql)) {
+    return sql;
+  }
+  const withoutIgnore = sql.replace(/^\s*INSERT\s+IGNORE\s+INTO\b/i, 'INSERT INTO');
+  if (/\bON\s+CONFLICT\b/i.test(withoutIgnore)) {
+    return withoutIgnore;
+  }
+  return `${withoutIgnore} ON CONFLICT DO NOTHING`;
+}
+
+/**
+ * Mengecek apakah query merupakan DML tulis (`INSERT`, `UPDATE`, `DELETE`)
+ */
+export function isWriteDmlQuery(sql: string): boolean {
+  const upper = sql.trimStart().toUpperCase();
+  return upper.startsWith('INSERT') || upper.startsWith('UPDATE') || upper.startsWith('DELETE');
+}
+
+/**
+ * Menerjemahkan query SQL runtime MariaDB ke PostgreSQL (termasuk placeholder `$1, $2, ...`).
+ */
+export function translateRuntimeSqlToPg(sql: string): string {
+  let out = stripBackticksOutsideStrings(sql).trim();
+  if (out.endsWith(';')) {
+    out = out.slice(0, -1).trimEnd();
+  }
+
+  out = out.replace(/\bIFNULL\s*\(/gi, 'COALESCE(');
+  out = out.replace(/\bUTC_TIMESTAMP\s*\(\s*\)/gi, 'CURRENT_TIMESTAMP');
+  out = out.replace(/\bNOW\s*\(\s*\)/gi, 'CURRENT_TIMESTAMP');
+
+  out = translateInsertIgnoreToPg(out);
+  out = translateUpsertToPg(out);
+
+  if (/^\s*INSERT\s+INTO\b/i.test(out) && !/\bRETURNING\b/i.test(out)) {
+    out = `${out} RETURNING *`;
+  }
+
+  return convertPlaceholdersToPg(out);
+}
+
+/**
+ * Menerjemahkan definisi tipe kolom MariaDB ke PostgreSQL.
+ */
+function mapColumnTypesToPg(fragment: string): string {
+  let out = fragment;
+  out = out.replace(/\bBIGINT\s*\(\s*\d+\s*\)\s*(?:UNSIGNED\s+)?(?:NOT\s+NULL\s+)?AUTO_INCREMENT\s+PRIMARY\s+KEY/gi, 'BIGSERIAL PRIMARY KEY');
+  out = out.replace(/\bINT(?:EGER)?\s*(?:\(\s*\d+\s*\))?\s*(?:UNSIGNED\s+)?(?:NOT\s+NULL\s+)?AUTO_INCREMENT\s+PRIMARY\s+KEY/gi, 'SERIAL PRIMARY KEY');
+  out = out.replace(/\bBIGINT\s*(?:\(\s*\d+\s*\))?\s*(?:UNSIGNED\s+)?AUTO_INCREMENT/gi, 'BIGSERIAL');
+  out = out.replace(/\bINT(?:EGER)?\s*(?:\(\s*\d+\s*\))?\s*(?:UNSIGNED\s+)?AUTO_INCREMENT/gi, 'SERIAL');
+  out = out.replace(/\bTINYINT\s*\(\s*1\s*\)/gi, 'SMALLINT');
+  out = out.replace(/\bTINYINT\s*(?:\(\s*\d+\s*\))?/gi, 'SMALLINT');
+  out = out.replace(/\bBIGINT\s*\(\s*\d+\s*\)/gi, 'BIGINT');
+  out = out.replace(/\bINT\s*\(\s*\d+\s*\)/gi, 'INTEGER');
+  out = out.replace(/\bUNSIGNED\b/gi, '');
+  out = out.replace(/\bDATETIME(?:\s*\(\s*\d+\s*\))?/gi, 'TIMESTAMP');
+  out = out.replace(/\bTIMESTAMP(?:\s*\(\s*\d+\s*\))?/gi, 'TIMESTAMP');
+  out = out.replace(/\b(?:LONGTEXT|MEDIUMTEXT|TINYTEXT)\b/gi, 'TEXT');
+  out = out.replace(/\bDOUBLE\b/gi, 'DOUBLE PRECISION');
+  out = out.replace(/\bENUM\s*\([^)]+\)/gi, 'VARCHAR(64)');
+  out = out.replace(/\bON\s+UPDATE\s+CURRENT_TIMESTAMP(?:\s*\(\s*\d*\s*\))?/gi, '');
+  out = out.replace(/\bCOMMENT\s+'[^']*'/gi, '');
+  return out;
+}
+
+/**
+ * Memecah isi `CREATE TABLE (...)` berdasarkan koma level-atas (di luar tanda kurung dan kutipan).
+ */
+function splitTopLevelCommas(body: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  let depth = 0;
+  let inSingle = false;
+
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    const prev = i > 0 ? body[i - 1] : '';
+
+    if (ch === "'" && prev !== '\\') {
+      inSingle = !inSingle;
+      current += ch;
+      continue;
+    }
+
+    if (!inSingle) {
+      if (ch === '(') depth++;
+      else if (ch === ')') depth = Math.max(0, depth - 1);
+      else if (ch === ',' && depth === 0) {
+        if (current.trim()) parts.push(current.trim());
+        current = '';
+        continue;
+      }
+    }
+
+    current += ch;
+  }
+
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+}
+
+/**
+ * Menghapus komentar `-- ...` di luar string literal agar koma di dalam komentar
+ * tidak memecah definisi kolom `CREATE TABLE`.
+ */
+function stripLineCommentsOutsideStrings(sql: string): string {
+  let out = '';
+  let inSingle = false;
+  let inDouble = false;
+  let inLineComment = false;
+
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i];
+    const next = i + 1 < sql.length ? sql[i + 1] : '';
+    const prev = i > 0 ? sql[i - 1] : '';
+
+    if (inLineComment) {
+      if (ch === '\n') {
+        inLineComment = false;
+        out += ch;
+      }
+      continue;
+    }
+
+    if (ch === "'" && !inDouble && prev !== '\\') {
+      inSingle = !inSingle;
+      out += ch;
+      continue;
+    }
+
+    if (ch === '"' && !inSingle && prev !== '\\') {
+      inDouble = !inDouble;
+      out += ch;
+      continue;
+    }
+
+    if (!inSingle && !inDouble && ch === '-' && next === '-') {
+      inLineComment = true;
+      i++;
+      continue;
+    }
+
+    out += ch;
+  }
+
+  return out;
+}
+
+/**
+ * Menerjemahkan satu statement DDL/migrasi MariaDB ke satu atau lebih statement PostgreSQL.
+ */
+export function translateMigrationStatementToPg(rawStatement: string): string[] {
+  let stmt = stripBackticksOutsideStrings(rawStatement);
+  stmt = stripLineCommentsOutsideStrings(stmt).trim();
+  if (!stmt) return [];
+
+  // RENAME TABLE old_name TO new_name
+  const renameMatch = stmt.match(/^RENAME\s+TABLE\s+([a-zA-Z0-9_]+)\s+TO\s+([a-zA-Z0-9_]+)/i);
+  if (renameMatch) {
+    return [`ALTER TABLE ${renameMatch[1]} RENAME TO ${renameMatch[2]}`];
+  }
+
+  // CREATE TABLE
+  const createTableMatch = stmt.match(
+    /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-zA-Z0-9_]+)\s*\(([\s\S]*)\)\s*(?:ENGINE\s*=[\s\S]*)?$/i
+  );
+  if (createTableMatch) {
+    const tableName = createTableMatch[1];
+    const body = createTableMatch[2];
+    const items = splitTopLevelCommas(body);
+    const pgColumnsAndConstraints: string[] = [];
+    const postIndexes: string[] = [];
+
+    for (const item of items) {
+      const trimmed = item.trim();
+      const uniqueKeyMatch = trimmed.match(/^UNIQUE\s+(?:KEY|INDEX)\s+([a-zA-Z0-9_]+)\s*\(([^)]+)\)/i);
+      if (uniqueKeyMatch) {
+        pgColumnsAndConstraints.push(`CONSTRAINT ${uniqueKeyMatch[1]} UNIQUE (${uniqueKeyMatch[2]})`);
+        continue;
+      }
+
+      const plainKeyMatch = trimmed.match(/^(?:KEY|INDEX)\s+([a-zA-Z0-9_]+)\s*\(([^)]+)\)/i);
+      if (plainKeyMatch) {
+        postIndexes.push(`CREATE INDEX IF NOT EXISTS ${plainKeyMatch[1]} ON ${tableName} (${plainKeyMatch[2]})`);
+        continue;
+      }
+
+      pgColumnsAndConstraints.push(mapColumnTypesToPg(trimmed));
+    }
+
+    const createSql = `CREATE TABLE IF NOT EXISTS ${tableName} (\n  ${pgColumnsAndConstraints.join(',\n  ')}\n)`;
+    return [createSql, ...postIndexes];
+  }
+
+  // CREATE [UNIQUE] INDEX
+  if (/^CREATE\s+(?:UNIQUE\s+)?INDEX\b/i.test(stmt)) {
+    const withIfNotExists = stmt.replace(
+      /^CREATE\s+(UNIQUE\s+)?INDEX\s+(?!IF\s+NOT\s+EXISTS\b)/i,
+      (_, uniq: string | undefined) => `CREATE ${uniq || ''}INDEX IF NOT EXISTS `
+    );
+    return [withIfNotExists];
+  }
+
+  // DROP INDEX idx ON table -> DROP INDEX IF EXISTS idx
+  const dropIdxMatch = stmt.match(/^DROP\s+INDEX\s+(?:IF\s+EXISTS\s+)?([a-zA-Z0-9_]+)\s+ON\s+[a-zA-Z0-9_]+/i);
+  if (dropIdxMatch) {
+    return [`DROP INDEX IF EXISTS ${dropIdxMatch[1]}`];
+  }
+
+  // ALTER TABLE
+  if (/^ALTER\s+TABLE\b/i.test(stmt)) {
+    const tableMatch = stmt.match(/^ALTER\s+TABLE\s+([a-zA-Z0-9_]+)\s+([\s\S]+)$/i);
+    if (tableMatch) {
+      const tableName = tableMatch[1];
+      let clause = tableMatch[2].trim();
+
+      const addIdxMatch = clause.match(/^ADD\s+(UNIQUE\s+)?(?:INDEX|KEY)\s+([a-zA-Z0-9_]+)\s*\(([^)]+)\)/i);
+      if (addIdxMatch) {
+        const uniq = addIdxMatch[1] ? 'UNIQUE ' : '';
+        return [`CREATE ${uniq}INDEX IF NOT EXISTS ${addIdxMatch[2]} ON ${tableName} (${addIdxMatch[3]})`];
+      }
+
+      const dropFkMatch = clause.match(/^DROP\s+FOREIGN\s+KEY\s+(?:IF\s+EXISTS\s+)?([a-zA-Z0-9_]+)/i);
+      if (dropFkMatch) {
+        return [`ALTER TABLE ${tableName} DROP CONSTRAINT IF EXISTS ${dropFkMatch[1]}`];
+      }
+
+      const dropIdxAlterMatch = clause.match(/^DROP\s+(?:INDEX|KEY)\s+(?:IF\s+EXISTS\s+)?([a-zA-Z0-9_]+)/i);
+      if (dropIdxAlterMatch) {
+        return [`DROP INDEX IF EXISTS ${dropIdxAlterMatch[1]}`];
+      }
+
+      // Hapus klausa posisi kolom MariaDB (AFTER col / FIRST)
+      clause = clause.replace(/\s+AFTER\s+[a-zA-Z0-9_]+/gi, '');
+      clause = clause.replace(/\s+FIRST\b/gi, '');
+
+      // MODIFY COLUMN col TYPE ... -> ALTER COLUMN col TYPE TYPE
+      const modifyMatch = clause.match(/^MODIFY\s+(?:COLUMN\s+)?([a-zA-Z0-9_]+)\s+([\s\S]+)$/i);
+      if (modifyMatch) {
+        const colName = modifyMatch[1];
+        const colDef = mapColumnTypesToPg(modifyMatch[2]).trim();
+        const typeOnly = colDef.split(/\s+(?:NOT\s+NULL|NULL|DEFAULT|PRIMARY|UNIQUE|CHECK|REFERENCES)\b/i)[0].trim();
+        return [`ALTER TABLE ${tableName} ALTER COLUMN ${colName} TYPE ${typeOnly}`];
+      }
+
+      return [`ALTER TABLE ${tableName} ${mapColumnTypesToPg(clause)}`];
+    }
+  }
+
+  // DML di file migrasi (INSERT IGNORE, INSERT ... ON DUPLICATE KEY UPDATE, UPDATE, DELETE)
+  return [translateRuntimeSqlToPg(stmt)];
+}

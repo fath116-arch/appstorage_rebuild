@@ -3,10 +3,12 @@
  */
 
 import mysql from 'mysql2/promise';
+import type { Pool as PgPool } from 'pg';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getErrorMessage } from '../utils/errorUtils';
+import { translateMigrationStatementToPg } from './postgresCompat';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -76,12 +78,25 @@ export function splitSqlStatements(sql: string): string[] {
   return statements;
 }
 
+export type MigrationDbTarget =
+  | { client: 'mariadb'; pool: mysql.Pool }
+  | { client: 'postgres'; pool: PgPool };
+
 /**
  * Menjalankan migrasi SQL berurutan (idempoten, mencatat histori di _schema_migrations)
+ * Mendukung dual-driver MariaDB dan PostgreSQL.
  */
-export async function runMigrations(dbPool: mysql.Pool): Promise<void> {
+export async function runMigrations(target: MigrationDbTarget | mysql.Pool): Promise<void> {
+  const normalizedTarget: MigrationDbTarget =
+    'client' in target ? target : { client: 'mariadb', pool: target };
   const migrationsDir = path.join(__dirname, 'migrations');
 
+  if (normalizedTarget.client === 'postgres') {
+    await runPostgresMigrations(normalizedTarget.pool, migrationsDir);
+    return;
+  }
+
+  const dbPool = normalizedTarget.pool;
   await dbPool.query(`
     CREATE TABLE IF NOT EXISTS _schema_migrations (
       name VARCHAR(120) PRIMARY KEY,
@@ -91,7 +106,9 @@ export async function runMigrations(dbPool: mysql.Pool): Promise<void> {
 
   const [appliedRows] = await dbPool.query('SELECT name FROM _schema_migrations');
   const appliedSet = new Set<string>(
-    Array.isArray(appliedRows) ? appliedRows.map((r: any) => String(r.name)) : []
+    Array.isArray(appliedRows)
+      ? appliedRows.map((r) => String((r as { name?: unknown }).name ?? ''))
+      : []
   );
 
   // Deteksi jika DB sudah berada di skema v1.4.0 sebelum _schema_migrations dibuat
@@ -141,5 +158,87 @@ export async function runMigrations(dbPool: mysql.Pool): Promise<void> {
 
     await dbPool.query('INSERT IGNORE INTO _schema_migrations (name) VALUES (?)', [file]);
     console.log(`[FieldOps Migration] Berhasil menjalankan: ${file}`);
+  }
+}
+
+async function runPostgresMigrations(pgPool: PgPool, migrationsDir: string): Promise<void> {
+  await pgPool.query(`
+    CREATE TABLE IF NOT EXISTS _schema_migrations (
+      name VARCHAR(120) PRIMARY KEY,
+      applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  const appliedRes = await pgPool.query<{ name: string }>('SELECT name FROM _schema_migrations');
+  const appliedSet = new Set<string>(appliedRes.rows.map((r) => String(r.name)));
+
+  // Jika tabel inti v1.4 belum lengkap (mis. akibat migrasi gagal sebelumnya), izinkan migrasi ulang secara idempoten
+  const coreCheckRes = await pgPool.query<{ tablename: string }>(
+    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename IN ('produk', 'item', 'stok_jumlah')"
+  );
+  if (coreCheckRes.rows.length < 3 && appliedSet.size > 0) {
+    await pgPool.query('DELETE FROM _schema_migrations');
+    appliedSet.clear();
+  }
+
+  const tipeRes = await pgPool.query<{ exists: boolean }>(
+    `SELECT EXISTS (
+      SELECT 1 FROM information_schema.tables
+      WHERE table_schema = 'public' AND table_name = 'tipe'
+    ) AS exists`
+  );
+  const hasTipeTable = Boolean(tipeRes.rows[0]?.exists);
+
+  const colRes = await pgPool.query<{ exists: boolean }>(
+    `SELECT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'produk' AND column_name = 'mode_stok'
+    ) AS exists`
+  );
+  const hasProdukModeStok = Boolean(colRes.rows[0]?.exists);
+  const alreadyV140 = !hasTipeTable && hasProdukModeStok;
+
+  for (const file of MIGRATION_FILES) {
+    if (appliedSet.has(file)) {
+      continue;
+    }
+
+    if (alreadyV140 && file <= '19_v140_remove_tipe_variant.sql') {
+      await pgPool.query(
+        'INSERT INTO _schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING',
+        [file]
+      );
+      continue;
+    }
+
+    const filePath = path.join(migrationsDir, file);
+    if (!fs.existsSync(filePath)) continue;
+
+    const sql = fs.readFileSync(filePath, 'utf-8');
+    const statements = splitSqlStatements(sql);
+
+    for (const statement of statements) {
+      const pgStatements = translateMigrationStatementToPg(statement);
+      for (const pgStmt of pgStatements) {
+        try {
+          await pgPool.query(pgStmt);
+        } catch (e: unknown) {
+          const message = getErrorMessage(e, '');
+          if (
+            !message.includes('already exists') &&
+            !message.includes('does not exist') &&
+            !message.includes('duplicate key value')
+          ) {
+            console.warn(`[Migration Warning PG] ${file}: ${message}`);
+          }
+        }
+      }
+    }
+
+    await pgPool.query(
+      'INSERT INTO _schema_migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING',
+      [file]
+    );
+    console.log(`[FieldOps Migration PG] Berhasil menjalankan: ${file}`);
   }
 }
