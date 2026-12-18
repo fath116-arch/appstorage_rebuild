@@ -191,6 +191,13 @@ Migrasi `18_v1315_demo_mode_isolation.sql` dan `20_v142_demo_mode_sandbox_comple
 - **Sandbox Eksklusif (`DEMO_MODE=true`) via Saklar ON/OFF Developer (`Settings -> System Check`)**: Saat Developer mengaktifkan saklar Mode Demo (`POST /api/setup/demo-mode` dengan `enabled: true`), server otomatis memanggil `DemoDataService.seedDemoData()` bila belum ada data demo (`is_demo = 1`). Selama aktif, **hanya** data demo (`is_demo = 1`) yang ditampilkan dan dapat diubah; seluruh data asli (`is_demo = 0`) disembunyikan & diblokir dari mutasi, dan seluruh entitas/mutasi baru otomatis dicap `is_demo = 1`.
 - **Nonaktif (`DEMO_MODE=false`) & Pembersihan Selektif (`npm run demo:clean`)**: Mematikan saklar Mode Demo langsung menyembunyikan seluruh data dan perubahan selama Mode Demo aktif (`is_demo = 1`) dan mengembalikan tampilan ke data nyata (`is_demo = 0`) tanpa menghapus data produksi. Sisa data demo (`is_demo = 1`) tetap dapat dihapus bersih kapan saja lewat `npm run demo:clean` (`--dry-run` / `--allow-production`).
 
+### I. Paritas Provider & Normalisasi Integrasi (`21_v142_integration_pg_parity.sql`)
+
+Migrasi `21_v142_integration_pg_parity.sql` menstandarkan nilai lintas MariaDB dan PostgreSQL agar pembacaan stok standar maupun kabel `roll_meter` berjalan identik:
+- Menormalkan kolom `produk.mode_stok` (`'per_id'`, `'jumlah'`, `'roll_meter'`), `produk.sumber_id`, serta flag `aktif = 1`.
+- Membersihkan `item.roll_status = ''` menjadi `NULL` dan menormalkan `item.status` huruf kecil agar unit standar tidak terlewat dari kueri box/SN integrasi maupun konsumsi tiket.
+- Menambahkan indeks komposit `idx_produk_aktif_mode_stok (aktif, mode_stok)` dan memperluas peta `TABLE_CONFLICT_KEYS` di `postgresCompat.ts` untuk `ticket_consumptions`, `ticket_idempotency`, dan `ticket_integration_logs`.
+
 ---
 
 ## 📐 2. Aturan Mutasi Stok Atomik & Kebijakan Zona Waktu (UTC ↔ WIB)

@@ -13,6 +13,8 @@ import crypto from 'crypto';
 import express from 'express';
 import { executeQuery, runTransaction } from '../db/database';
 import { CableStockService, toCm, withProdukLock } from '../services/cableStockService';
+import { normalizeModeStok } from '../services/catalogService';
+import { parseExternalStockLimit, queryExternalIntegrationStock } from '../services/ticketInventoryService';
 import { WhatsappAlertService } from '../services/whatsappAlertService';
 import { getErrorMessage } from '../utils/errorUtils';
 import { parseToDate } from '../utils/timezone';
@@ -273,10 +275,23 @@ async function logIntegrationEvent(input: {
   }
 }
 
+interface CableProdukDbRow {
+  id: number | string;
+  nama?: string | null;
+  produk_nama?: string | null;
+  prefix_id?: string | null;
+  mode_stok?: string | null;
+  sumber_id?: string | null;
+  roll_length_default?: number | string | null;
+  is_demo?: boolean | number | null;
+  tipe_stok?: string | null;
+  jenis_nama?: string | null;
+}
+
 async function listActiveCableProduks(): Promise<CableProdukRow[]> {
   const showDemo = await isDemoModeEnabled();
-  const rows = await executeQuery<any>(
-    `SELECT p.id, p.nama, p.nama as produk_nama, p.prefix_id, p.mode_stok, p.roll_length_default, p.is_demo,
+  const rows = await executeQuery<CableProdukDbRow>(
+    `SELECT p.id, p.nama, p.nama as produk_nama, p.prefix_id, p.mode_stok, p.sumber_id, p.roll_length_default, p.is_demo,
             p.tipe_stok, j.nama as jenis_nama
      FROM produk p
      JOIN jenis j ON p.jenis_id = j.id
@@ -288,8 +303,11 @@ async function listActiveCableProduks(): Promise<CableProdukRow[]> {
     nama: String(r.nama || r.produk_nama || ''),
     produk_nama: String(r.produk_nama || r.nama || ''),
     prefix_id: r.prefix_id || null,
-    mode_stok: String(r.mode_stok || 'roll_meter'),
-    roll_length_default: r.roll_length_default ?? null,
+    mode_stok: normalizeModeStok(r.mode_stok, r.sumber_id),
+    roll_length_default:
+      r.roll_length_default !== null && r.roll_length_default !== undefined
+        ? Number(r.roll_length_default)
+        : null,
     is_demo: r.is_demo ?? 0,
     tipe_stok: r.tipe_stok || 'meter',
     jenis_nama: r.jenis_nama || ''
@@ -327,9 +345,94 @@ async function resolveUserActor(identifier: string): Promise<UserLookupRow | nul
   );
 }
 
+async function handleUnifiedIntegrationStockRead(req: express.Request, res: express.Response) {
+  try {
+    const auth = await authenticateIntegrationKey(req, res, 'inventory.read');
+    if (!auth.valid) {
+      await logIntegrationEvent({
+        eventType: auth.eventType || 'AUTH_FAILED',
+        httpStatus: auth.statusCode || 401,
+        apiKeyId: auth.keyRecord?.id,
+        apiKeyName: auth.keyRecord?.name,
+        message: auth.error || 'Autentikasi gagal.'
+      });
+      return res.status(auth.statusCode || 401).json({
+        ok: false,
+        code: auth.code,
+        message: auth.error,
+        retryable: auth.statusCode === 429,
+        ...(auth.retryAfterSeconds ? { retryAfterSeconds: auth.retryAfterSeconds } : {})
+      });
+    }
+
+    const search = String(req.query.search ?? req.query.q ?? '').trim();
+    const skuFilter = req.query.sku ? String(req.query.sku).trim() : '';
+    const trackingParam =
+      (req.query.tracking ?? req.query.modeStok ?? req.query.mode_stok ?? req.query.mode) as
+        | string
+        | string[]
+        | undefined;
+    const jenisIdRaw = req.query.jenisId ?? req.query.jenis_id ?? req.query.kategoriId;
+    const jenisId = jenisIdRaw ? parseInt(String(jenisIdRaw), 10) : undefined;
+    const kategori = req.query.kategori ? String(req.query.kategori).trim() : undefined;
+    const kategoriBarang = req.query.kategoriBarang ? String(req.query.kategoriBarang).trim() : undefined;
+    const stockStatus = req.query.stockStatus
+      ? String(req.query.stockStatus).trim()
+      : req.query.status
+        ? String(req.query.status).trim()
+        : undefined;
+    const inStockRaw = String(req.query.inStockOnly ?? req.query.onlyAvailable ?? '').trim().toLowerCase();
+    const inStockOnly = inStockRaw === 'true' || inStockRaw === '1';
+    const includeSnRaw = String(req.query.includeSn ?? req.query.include_sn ?? '').trim().toLowerCase();
+    const includeSn = includeSnRaw === 'true' || includeSnRaw === '1';
+    const snLimitRaw = req.query.snLimit ? parseInt(String(req.query.snLimit), 10) : 100;
+    const snLimit = Number.isFinite(snLimitRaw) ? Math.min(500, Math.max(1, snLimitRaw)) : 100;
+    const limit = parseExternalStockLimit(req.query.limit, 200);
+    const offsetRaw = req.query.offset ? parseInt(String(req.query.offset), 10) : 0;
+    const offset = Number.isFinite(offsetRaw) ? Math.max(0, offsetRaw) : 0;
+
+    const stockResult = await queryExternalIntegrationStock({
+      search,
+      sku: skuFilter,
+      trackingRaw: trackingParam,
+      jenisId: jenisId && Number.isFinite(jenisId) ? jenisId : undefined,
+      kategori,
+      kategoriBarang,
+      stockStatus,
+      inStockOnly,
+      includeSn,
+      snLimit,
+      limit,
+      offset
+    });
+
+    await logIntegrationEvent({
+      eventType: 'STOCK_READ',
+      httpStatus: 200,
+      systemName: auth.keyRecord?.system_name,
+      apiKeyId: auth.keyRecord?.id,
+      apiKeyName: auth.keyRecord?.name,
+      isDemo: Number(auth.keyRecord?.is_demo || 0) === 1,
+      message: `Pembacaan katalog integrasi (${stockResult.items.length} dari ${stockResult.total} produk${includeSn ? ', dengan SN' : ''}).`
+    });
+
+    return res.json({ ok: true, success: true, ...stockResult });
+  } catch (err) {
+    return res.status(500).json({ ok: false, code: 'INTERNAL_ERROR', message: getErrorMessage(err) });
+  }
+}
+
+/**
+ * GET /api/integrasi/ticket/stock (dan alias /barang, /produk)
+ * Endpoint terpadu untuk membaca seluruh stok standar (serial/per_id & quantity/jumlah) maupun roll_meter.
+ */
+router.get('/stock', handleUnifiedIntegrationStockRead);
+router.get('/barang', handleUnifiedIntegrationStockRead);
+router.get('/produk', handleUnifiedIntegrationStockRead);
+
 /**
  * GET /api/integrasi/ticket/jenis-kabel
- * Daftar produk kabel aktif dengan sisa total meter, roll utuh, dan rincian roll terbuka
+ * Daftar produk kabel aktif (default roll_meter), serta mendukung ?include_all=true atau ?mode_stok=...
  */
 router.get('/jenis-kabel', async (req, res) => {
   try {
@@ -351,6 +454,53 @@ router.get('/jenis-kabel', async (req, res) => {
       });
     }
 
+    const includeAllRaw = String(req.query.include_all ?? req.query.includeAll ?? req.query.all ?? '').trim().toLowerCase();
+    const includeAll = includeAllRaw === 'true' || includeAllRaw === '1';
+    const explicitModeParam =
+      (req.query.mode_stok ?? req.query.modeStok ?? req.query.tracking) as string | string[] | undefined;
+
+    if (includeAll || explicitModeParam) {
+      const trackingParam = includeAll && !explicitModeParam ? 'all' : explicitModeParam;
+      const includeSnRaw = String(req.query.includeSn ?? req.query.include_sn ?? '').trim().toLowerCase();
+      const stockResult = await queryExternalIntegrationStock({
+        search: String(req.query.search ?? req.query.q ?? '').trim(),
+        sku: req.query.sku ? String(req.query.sku).trim() : '',
+        trackingRaw: trackingParam,
+        includeSn: includeSnRaw === 'true' || includeSnRaw === '1',
+        limit: parseExternalStockLimit(req.query.limit, 200),
+        offset: req.query.offset ? Math.max(0, parseInt(String(req.query.offset), 10) || 0) : 0
+      });
+      const mapped = stockResult.items.map((item) => ({
+        ...item,
+        roll_length_default: item.cableSummary?.rollLengthDefault ?? null,
+        total_meter: item.cableSummary?.totalMeter ?? 0,
+        roll_utuh: item.cableSummary?.rollUtuh ?? 0,
+        roll_terbuka: item.cableSummary?.rollTerbuka ?? 0,
+        roll_habis: item.cableSummary?.rollHabis ?? 0,
+        open_rolls: item.cableSummary?.openRolls ?? []
+      }));
+
+      await logIntegrationEvent({
+        eventType: 'STOCK_READ',
+        httpStatus: 200,
+        systemName: auth.keyRecord?.system_name,
+        apiKeyId: auth.keyRecord?.id,
+        apiKeyName: auth.keyRecord?.name,
+        isDemo: Number(auth.keyRecord?.is_demo || 0) === 1,
+        message: `Pembacaan daftar produk via /jenis-kabel (${mapped.length} produk).`
+      });
+
+      return res.json({
+        ok: true,
+        success: true,
+        total: stockResult.total,
+        limit: stockResult.limit,
+        offset: stockResult.offset,
+        hasMore: stockResult.hasMore,
+        items: mapped
+      });
+    }
+
     const produks = await listActiveCableProduks();
     const items = [];
     for (const p of produks) {
@@ -361,6 +511,8 @@ router.get('/jenis-kabel', async (req, res) => {
         nama: p.nama,
         produk_nama: p.nama,
         jenis_nama: p.jenis_nama || '',
+        mode_stok: 'roll_meter',
+        tracking: 'roll_meter',
         roll_length_default: p.roll_length_default ?? null,
         total_meter: summary.total_meter,
         roll_utuh: summary.roll_utuh,

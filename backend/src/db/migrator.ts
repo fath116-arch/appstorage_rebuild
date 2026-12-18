@@ -35,7 +35,8 @@ const MIGRATION_FILES = [
   '17_v1310_cable_roll_meter.sql',
   '18_v1315_demo_mode_isolation.sql',
   '19_v140_remove_tipe_variant.sql',
-  '20_v142_demo_mode_sandbox_complete.sql'
+  '20_v142_demo_mode_sandbox_complete.sql',
+  '21_v142_integration_pg_parity.sql'
 ];
 
 /**

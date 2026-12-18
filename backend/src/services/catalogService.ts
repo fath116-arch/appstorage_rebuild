@@ -132,6 +132,24 @@ interface InsertResultRow {
   id?: number;
 }
 
+export function normalizeModeStok(
+  modeStok?: unknown,
+  sumberId?: unknown
+): 'per_id' | 'jumlah' | 'roll_meter' {
+  const rawMode = String(modeStok ?? '').trim().toLowerCase();
+  const rawSumber = String(sumberId ?? '').trim().toLowerCase();
+  if (rawMode === 'roll_meter' || rawMode === 'roll' || rawMode === 'kabel' || rawMode === 'cable') {
+    return 'roll_meter';
+  }
+  if (rawMode === 'jumlah' || rawMode === 'quantity' || rawMode === 'qty' || rawMode === 'tanpa_id') {
+    return 'jumlah';
+  }
+  if (rawSumber === 'tanpa_id' && (!rawMode || rawMode === 'standard')) {
+    return 'jumlah';
+  }
+  return 'per_id';
+}
+
 export class CatalogService {
   /**
    * Menghitung ringkasan stok produk berdasarkan kondisi & mode_stok:
@@ -142,14 +160,17 @@ export class CatalogService {
    */
   static async computeProdukStockSummary(produkId: number, modeStok?: string): Promise<ProductStockSummary> {
     const showDemo = await isDemoModeEnabled();
-    let resolvedMode = modeStok;
-    if (!resolvedMode) {
-      const modeRows = await executeQuery<{ mode_stok?: string }>(
-        `SELECT p.mode_stok FROM produk p WHERE p.id = ?${demoModeSqlPredicate('p', showDemo)}`,
+    let resolvedRawMode = modeStok;
+    let resolvedRawSumber: string | undefined;
+    if (!resolvedRawMode) {
+      const modeRows = await executeQuery<{ mode_stok?: string; sumber_id?: string }>(
+        `SELECT p.mode_stok, p.sumber_id FROM produk p WHERE p.id = ?${demoModeSqlPredicate('p', showDemo)}`,
         [produkId]
       );
-      resolvedMode = modeRows?.[0]?.mode_stok || 'per_id';
+      resolvedRawMode = modeRows?.[0]?.mode_stok;
+      resolvedRawSumber = modeRows?.[0]?.sumber_id;
     }
+    const resolvedMode = normalizeModeStok(resolvedRawMode, resolvedRawSumber);
 
     if (resolvedMode === 'roll_meter') {
       const cableRows = await executeQuery<{
@@ -981,8 +1002,13 @@ export class CatalogService {
               COALESCE(SUM(CASE WHEN i.length_remaining IS NOT NULL THEN i.length_remaining ELSE 0 END), 0) as total_meter
        FROM item i
        JOIN box b ON i.box_id = b.id
-       WHERE i.produk_id = ? AND i.status = 'aktif'
-         AND (i.roll_status IS NULL OR (i.roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(i.length_remaining, 0) > 0 AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')))${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}
+       WHERE i.produk_id = ? AND LOWER(TRIM(i.status)) = 'aktif'
+         AND (
+           i.roll_status IS NULL
+           OR TRIM(i.roll_status) = ''
+           OR (UPPER(TRIM(i.roll_status)) IN ('UTUH', 'TERBUKA') AND COALESCE(i.length_remaining, 0) > 0)
+         )
+         AND (i.kondisi IS NULL OR LOWER(TRIM(i.kondisi)) != 'rusak')${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}
        GROUP BY b.id, b.kode, b.keterangan`,
       [produkId]
     );
@@ -997,24 +1023,26 @@ export class CatalogService {
 
     const boxMap: Record<string, ProductBoxDistribution> = {};
     for (const ib of itemBoxes) {
+      const boxKey = String(ib.box_id);
       const meterVal = Number((Math.round(Number(ib.total_meter || 0) * 100) / 100).toFixed(2));
-      boxMap[ib.box_id] = {
-        box_id: ib.box_id,
+      boxMap[boxKey] = {
+        box_id: boxKey,
         box_kode: ib.box_kode,
         box_keterangan: ib.box_keterangan,
-        jumlah: Number(ib.jumlah),
+        jumlah: Number(ib.jumlah || 0),
         ...(meterVal > 0 ? { total_meter: meterVal } : {})
       };
     }
     for (const sb of sjBoxes) {
-      if (boxMap[sb.box_id]) {
-        boxMap[sb.box_id].jumlah += Number(sb.jumlah);
+      const boxKey = String(sb.box_id);
+      if (boxMap[boxKey]) {
+        boxMap[boxKey].jumlah += Number(sb.jumlah || 0);
       } else {
-        boxMap[sb.box_id] = {
-          box_id: sb.box_id,
+        boxMap[boxKey] = {
+          box_id: boxKey,
           box_kode: sb.box_kode,
           box_keterangan: sb.box_keterangan,
-          jumlah: Number(sb.jumlah)
+          jumlah: Number(sb.jumlah || 0)
         };
       }
     }
@@ -1022,17 +1050,30 @@ export class CatalogService {
   }
 
   private static normalizeProdukFields(p: Produk): Produk {
+    p.id = Number(p.id);
+    p.jenis_id = Number(p.jenis_id);
+    const normalizedMode = normalizeModeStok(p.mode_stok, p.sumber_id);
+    p.mode_stok = normalizedMode;
     p.kategori_barang = p.kategori_barang || 'Barang Habis Pakai';
-    p.tipe_stok = p.tipe_stok || (p.mode_stok === 'roll_meter' ? 'roll' : 'unit');
-    p.sumber_id = p.sumber_id || (p.mode_stok === 'jumlah' ? 'tanpa_id' : 'scan_sn');
-    p.mode_stok = p.mode_stok || (p.sumber_id === 'tanpa_id' ? 'jumlah' : 'per_id');
+    p.tipe_stok = p.tipe_stok || (normalizedMode === 'roll_meter' ? 'roll' : 'unit');
+    p.sumber_id = p.sumber_id || (normalizedMode === 'jumlah' ? 'tanpa_id' : normalizedMode === 'roll_meter' ? 'otomatis' : 'scan_sn');
+    p.roll_length_default =
+      p.roll_length_default !== null && p.roll_length_default !== undefined
+        ? Number(p.roll_length_default)
+        : null;
     p.id_dikunci = Number(p.id_dikunci || 0);
     p.kategori_id = p.jenis_id;
     p.kategori_nama = p.jenis_nama;
     return p;
   }
 
-  static async listProduk(filters?: { jenis_id?: number; kategori?: string; kategori_barang?: string; search?: string }): Promise<Produk[]> {
+  static async listProduk(filters?: {
+    jenis_id?: number;
+    kategori?: string;
+    kategori_barang?: string;
+    mode_stok?: string | string[];
+    search?: string;
+  }): Promise<Produk[]> {
     const showDemo = await isDemoModeEnabled();
     let sql = `
       SELECT p.*, j.nama as jenis_nama
@@ -1065,10 +1106,20 @@ export class CatalogService {
 
     sql += ' ORDER BY p.nama ASC';
 
-    const prods = await executeQuery<Produk>(sql, params);
+    const rawProds = await executeQuery<Produk>(sql, params);
+    const requestedModes = filters?.mode_stok
+      ? new Set(
+          (Array.isArray(filters.mode_stok) ? filters.mode_stok : [filters.mode_stok])
+            .map(m => normalizeModeStok(m))
+        )
+      : null;
 
-    for (const p of prods) {
+    const prods: Produk[] = [];
+    for (const p of rawProds) {
       this.normalizeProdukFields(p);
+      if (requestedModes && !requestedModes.has(p.mode_stok)) {
+        continue;
+      }
       const summary = await this.computeProdukStockSummary(Number(p.id), p.mode_stok);
       p.stok_tersedia = summary.stok_tersedia;
       p.stok_dipesan = summary.stok_dipesan;
@@ -1077,6 +1128,7 @@ export class CatalogService {
       p.stok_total = summary.stok_total;
       p.total_stok = Number(summary.stok_tersedia.toFixed(2));
       p.stok_per_kondisi = summary.stok_per_kondisi;
+      prods.push(p);
     }
 
     return prods;
@@ -1091,6 +1143,7 @@ export class CatalogService {
     kategori_id?: number;
     kategori?: string;
     kategori_barang?: string;
+    mode_stok?: string | string[];
     search?: string;
     status?: string;
   }): Promise<Produk[]> {
@@ -1100,6 +1153,7 @@ export class CatalogService {
       jenis_id: jId,
       kategori: filters?.kategori,
       kategori_barang: filters?.kategori_barang,
+      mode_stok: filters?.mode_stok,
       search: filters?.search
     });
 

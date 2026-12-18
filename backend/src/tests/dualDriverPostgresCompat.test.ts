@@ -3,6 +3,9 @@
  */
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildDbConfigFromEnv, normalizeDbClient } from '../db/database';
 import {
   convertPlaceholdersToPg,
@@ -10,6 +13,7 @@ import {
   translateMigrationStatementToPg,
   translateRuntimeSqlToPg
 } from '../db/postgresCompat';
+import { normalizeModeStok } from '../services/catalogService';
 
 async function runTests() {
   // 1. Normalisasi DB_CLIENT
@@ -134,6 +138,37 @@ async function runTests() {
     'ALTER TABLE stok_jumlah_v140 RENAME TO stok_jumlah',
     'CREATE INDEX IF NOT EXISTS idx_stok_jumlah_is_demo ON stok_jumlah (is_demo)'
   ]);
+
+  // 6. Konflik upsert tabel integrasi tiket & komentar di awal query INSERT
+  const ticketConsumeUpsert = translateRuntimeSqlToPg(
+    `/* idempotent */ INSERT INTO ticket_consumptions (ticket_id, api_key_id, payload_json)
+     VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE payload_json = VALUES(payload_json)`
+  );
+  assert.match(ticketConsumeUpsert, /ON CONFLICT \(ticket_id\) DO UPDATE SET payload_json = EXCLUDED\.payload_json/i);
+  assert.match(ticketConsumeUpsert, /RETURNING \*/i);
+
+  // 7. Translasi migrasi 21_v142_integration_pg_parity.sql ke PostgreSQL
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  const mig21Path = path.resolve(currentDir, '../db/migrations/21_v142_integration_pg_parity.sql');
+  const mig21Sql = fs.readFileSync(mig21Path, 'utf8');
+  const mig21Stmts = mig21Sql
+    .replace(/--.*$/gm, '')
+    .split(/;\s*(?:\r?\n|$)/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  assert.ok(mig21Stmts.length >= 4, 'Migrasi 21 harus memiliki statement normalisasi dan indeks');
+  for (const stmt of mig21Stmts) {
+    const translated = translateMigrationStatementToPg(stmt);
+    assert.ok(translated.length > 0);
+  }
+
+  // 8. Normalisasi canonical mode_stok lintas variasi database/legacy
+  assert.equal(normalizeModeStok('per_id', 'manual'), 'per_id');
+  assert.equal(normalizeModeStok('SERIAL', 'scan_sn'), 'per_id');
+  assert.equal(normalizeModeStok('quantity', 'tanpa_id'), 'jumlah');
+  assert.equal(normalizeModeStok('standard', 'tanpa_id'), 'jumlah');
+  assert.equal(normalizeModeStok('ROLL_METER', 'otomatis'), 'roll_meter');
+  assert.equal(normalizeModeStok('', 'tanpa_id'), 'jumlah');
 
   console.log('✅ Semua uji dualDriverPostgresCompat lulus!');
 }

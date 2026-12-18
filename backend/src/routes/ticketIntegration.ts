@@ -11,8 +11,9 @@ import { DbTxConnection, executeQuery, runTransaction } from '../db/database';
 import { AuthenticatedRequest, requireAuth, requireFeature } from '../middleware/authMiddleware';
 import { ActivityDetailInput, ActivityLogService } from '../services/activityLogService';
 import { CableStockService, computeRollStatus, fromCm, toCm } from '../services/cableStockService';
-import { CatalogService } from '../services/catalogService';
+import { normalizeModeStok } from '../services/catalogService';
 import { StockService } from '../services/stockService';
+import { parseExternalStockLimit, queryExternalIntegrationStock } from '../services/ticketInventoryService';
 import { WhatsappAlertService } from '../services/whatsappAlertService';
 import { getErrorMessage } from '../utils/errorUtils';
 import { parseToDate, toMysqlUtcDatetime, toMysqlUtcSeconds } from '../utils/timezone';
@@ -523,6 +524,7 @@ interface LockedProdukRow {
   produk_nama?: string;
   prefix_id?: string | null;
   mode_stok?: string;
+  sumber_id?: string;
   roll_length_default?: number | null;
   is_demo?: boolean | number;
   tipe_stok?: string;
@@ -662,7 +664,13 @@ async function executeTicketConsumption(
           const itemRow = itemRows?.[0];
 
           if (itemRow) {
-            if (itemRow.roll_status) {
+            const rollStatusUpper = String(itemRow.roll_status || '').trim().toUpperCase();
+            if (
+              normalizeModeStok(itemRow.mode_stok) === 'roll_meter' ||
+              rollStatusUpper === 'UTUH' ||
+              rollStatusUpper === 'TERBUKA' ||
+              rollStatusUpper === 'HABIS'
+            ) {
               throw new TicketApiError(
                 400,
                 'VALIDATION_ERROR',
@@ -697,7 +705,7 @@ async function executeTicketConsumption(
 
           // 2b. Match product SKU (prefix_id / PROD-<id> / p.nama)
           const produkRows = (await conn.query(
-            `SELECT p.id, p.nama, p.nama as produk_nama, p.prefix_id, p.mode_stok, p.roll_length_default, p.is_demo, p.tipe_stok
+            `SELECT p.id, p.nama, p.nama as produk_nama, p.prefix_id, p.mode_stok, p.sumber_id, p.roll_length_default, p.is_demo, p.tipe_stok
              FROM produk p
              WHERE p.aktif = 1${demoModeSqlPredicate('p', showDemo)}
                AND (UPPER(p.prefix_id) = UPPER(?) OR CONCAT('PROD-', p.id) = UPPER(?) OR UPPER(p.nama) = UPPER(?))
@@ -716,8 +724,9 @@ async function executeTicketConsumption(
           }
 
           const prodName = matchedProduk.nama || matchedProduk.produk_nama || sku;
+          const canonicalProdMode = normalizeModeStok(matchedProduk.mode_stok, matchedProduk.sumber_id);
 
-          if (matchedProduk.mode_stok === 'roll_meter') {
+          if (canonicalProdMode === 'roll_meter') {
             const metersCm = toCm(qty);
             const maxAllowedMeters = Math.max(Number(matchedProduk.roll_length_default || 1000) * 10, 20000);
             if (metersCm <= 0 || qty > maxAllowedMeters) {
@@ -745,7 +754,7 @@ async function executeTicketConsumption(
           }
 
           // Strict SN Enforcement: serial-tracked products MUST provide physical SN (kode_id)
-          if (matchedProduk.mode_stok !== 'jumlah') {
+          if (canonicalProdMode !== 'jumlah') {
             throw new TicketApiError(
               400,
               'SERIAL_REQUIRED',
@@ -1865,174 +1874,46 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
       );
     }
 
-    const search = String(req.query.search ?? req.query.q ?? '').trim().toLowerCase();
-    const searchTokens = search
-      .split(/[\s/,|-]+/)
-      .map(tok => tok.trim())
-      .filter(Boolean);
-    const skuFilter = req.query.sku ? String(req.query.sku).trim().toUpperCase() : '';
+    const search = String(req.query.search ?? req.query.q ?? '').trim();
+    const skuFilter = req.query.sku ? String(req.query.sku).trim() : '';
+    const trackingParam =
+      (req.query.tracking ?? req.query.modeStok ?? req.query.mode_stok ?? req.query.mode) as
+        | string
+        | string[]
+        | undefined;
+    const jenisIdRaw = req.query.jenisId ?? req.query.jenis_id ?? req.query.kategoriId;
+    const jenisId = jenisIdRaw ? parseInt(String(jenisIdRaw), 10) : undefined;
+    const kategori = req.query.kategori ? String(req.query.kategori).trim() : undefined;
+    const kategoriBarang = req.query.kategoriBarang ? String(req.query.kategoriBarang).trim() : undefined;
+    const stockStatus = req.query.stockStatus
+      ? String(req.query.stockStatus).trim()
+      : req.query.status
+        ? String(req.query.status).trim()
+        : undefined;
+    const inStockRaw = String(req.query.inStockOnly ?? req.query.onlyAvailable ?? '').trim().toLowerCase();
+    const inStockOnly = inStockRaw === 'true' || inStockRaw === '1';
     const includeSnRaw = String(req.query.includeSn || req.query.include_sn || '').trim().toLowerCase();
     const includeSn = includeSnRaw === 'true' || includeSnRaw === '1';
     const snLimitRaw = req.query.snLimit ? parseInt(String(req.query.snLimit), 10) : 100;
     const snLimit = Number.isFinite(snLimitRaw) ? Math.min(500, Math.max(1, snLimitRaw)) : 100;
-
-    const limitRaw = req.query.limit ? parseInt(String(req.query.limit), 10) : 50;
+    const limit = parseExternalStockLimit(req.query.limit, 200);
     const offsetRaw = req.query.offset ? parseInt(String(req.query.offset), 10) : 0;
-    const limit = Number.isFinite(limitRaw) ? Math.min(1000, Math.max(1, limitRaw)) : 50;
     const offset = Number.isFinite(offsetRaw) ? Math.max(0, offsetRaw) : 0;
 
-    const showDemo = await isDemoModeEnabled();
-    const snByProduk = new Map<number, Array<{ kodeId: string; boxKode: string; kondisi: string }>>();
-    if (includeSn || Boolean(search) || Boolean(skuFilter)) {
-      const snRows = await executeQuery<{
-        kode_id: string;
-        produk_id: number;
-        kondisi?: string | null;
-        box_kode: string;
-      }>(
-        `SELECT i.kode_id, i.produk_id, i.kondisi, b.kode AS box_kode
-         FROM item i
-         JOIN box b ON i.box_id = b.id
-         WHERE i.status = 'aktif' AND (i.kondisi IS NULL OR i.kondisi != 'Rusak')${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}
-         ORDER BY i.kode_id ASC`
-      );
-      for (const sn of snRows) {
-        const pId = Number(sn.produk_id);
-        const arr = snByProduk.get(pId) || [];
-        arr.push({
-          kodeId: sn.kode_id,
-          boxKode: sn.box_kode || '',
-          kondisi: sn.kondisi || 'Baik'
-        });
-        snByProduk.set(pId, arr);
-      }
-    }
-
-    const prods = await CatalogService.listProdukWithFullDetails();
-    const allProducts: Array<{
-      sku: string;
-      produkId: number;
-      name: string;
-      produkNama: string;
-      kategoriNama: string;
-      kategoriBarang: string;
-      unit: string;
-      tracking: 'serial' | 'quantity' | 'roll_meter';
-      modeStok: string;
-      prefixId: string | null;
-      available: number;
-      reserved: number;
-      damaged: number;
-      stockStatus: string;
-      boxes: Array<{ boxKode: string; available: number; jumlah: number }>;
-      cableSummary?: {
-        rollUtuh: number;
-        rollTerbuka: number;
-        rollHabis: number;
-        totalMeter: number;
-        rollLengthDefault: number | null;
-        openRolls: Array<{
-          id: string;
-          kode_id: string;
-          box_kode?: string;
-          length_initial: number;
-          length_remaining: number;
-          opened_at?: string | null;
-        }>;
-      } | null;
-      availableSerialNumbers?: Array<{ kodeId: string; boxKode: string; kondisi: string }>;
-      availableSerialNumbersTotal?: number;
-    }> = [];
-
-    for (const p of prods) {
-      const sku = (p.prefix_id && p.prefix_id.trim()) ? p.prefix_id.trim() : `PROD-${p.id}`;
-      const allSnForProduk = snByProduk.get(p.id) || [];
-      const isCable = p.mode_stok === 'roll_meter';
-      const available = isCable && p.cable_summary ? Number(p.cable_summary.total_meter || 0) : Number(p.stok_tersedia || 0);
-      const tracking: 'serial' | 'quantity' | 'roll_meter' = isCable
-        ? 'roll_meter'
-        : p.mode_stok === 'jumlah'
-          ? 'quantity'
-          : 'serial';
-      const boxes = (p.sebaran_box || []).map(sb => ({
-        boxKode: sb.box_kode,
-        available: Number(sb.jumlah || 0),
-        jumlah: Number(sb.jumlah || 0)
-      }));
-
-      const row = {
-        sku,
-        produkId: p.id,
-        name: p.nama,
-        produkNama: p.nama,
-        kategoriNama: p.jenis_nama || p.kategori_nama || '-',
-        kategoriBarang: p.kategori_barang || 'Barang Habis Pakai',
-        unit: isCable ? 'meter' : (p.tipe_stok || 'unit'),
-        tracking,
-        modeStok: p.mode_stok,
-        prefixId: p.prefix_id || null,
-        available,
-        reserved: Number(p.stok_dipesan || 0),
-        damaged: Number(p.stok_rusak || 0),
-        stockStatus: p.status_stok || (available === 0 ? 'habis' : 'aman'),
-        boxes,
-        ...(isCable && p.cable_summary
-          ? {
-              cableSummary: {
-                rollUtuh: p.cable_summary.roll_utuh,
-                rollTerbuka: p.cable_summary.roll_terbuka,
-                rollHabis: p.cable_summary.roll_habis,
-                totalMeter: p.cable_summary.total_meter,
-                rollLengthDefault: p.cable_summary.roll_length_default,
-                openRolls: p.cable_summary.open_rolls
-              }
-            }
-          : {}),
-        ...(includeSn
-          ? {
-              availableSerialNumbers: allSnForProduk.slice(0, snLimit),
-              availableSerialNumbersTotal: allSnForProduk.length
-            }
-          : {})
-      };
-
-      if (skuFilter) {
-        const matchesSku =
-          row.sku.toUpperCase() === skuFilter ||
-          `PROD-${p.id}` === skuFilter ||
-          (p.prefix_id && p.prefix_id.trim().toUpperCase() === skuFilter) ||
-          p.nama.trim().toUpperCase() === skuFilter ||
-          allSnForProduk.some(s => s.kodeId.toUpperCase() === skuFilter);
-        if (!matchesSku) continue;
-      }
-
-      if (search) {
-        const hay = [
-          row.sku,
-          `PROD-${p.id}`,
-          row.name,
-          row.produkNama,
-          row.kategoriNama,
-          row.prefixId || '',
-          p.catatan || '',
-          ...boxes.map(b => b.boxKode),
-          ...(p.cable_summary?.open_rolls || []).map(r => `${r.kode_id} ${r.box_kode || ''}`),
-          ...allSnForProduk.map(s => `${s.kodeId} ${s.boxKode}`)
-        ]
-          .join(' ')
-          .toLowerCase();
-
-        const matchesSearch =
-          hay.includes(search) ||
-          (searchTokens.length > 0 && searchTokens.every(tok => hay.includes(tok)));
-        if (!matchesSearch) continue;
-      }
-
-      allProducts.push(row);
-    }
-
-    const total = allProducts.length;
-    const items = allProducts.slice(offset, offset + limit);
+    const stockResult = await queryExternalIntegrationStock({
+      search,
+      sku: skuFilter,
+      trackingRaw: trackingParam,
+      jenisId: jenisId && Number.isFinite(jenisId) ? jenisId : undefined,
+      kategori,
+      kategoriBarang,
+      stockStatus,
+      inStockOnly,
+      includeSn,
+      snLimit,
+      limit,
+      offset
+    });
 
     if (authRes.keyRecord?.id) {
       await executeQuery('UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?', [authRes.keyRecord.id]);
@@ -2046,16 +1927,12 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
       apiKeyId: authRes.keyRecord?.id || null,
       apiKeyName: authRes.keyRecord?.name || null,
       isDemo: Number(authRes.keyRecord?.is_demo || 0) === 1,
-      message: `Query stok katalog (${items.length} dari ${total} produk${includeSn ? ', dengan SN' : ''}${skuFilter ? `, filter SKU: ${skuFilter}` : search ? `, pencarian: "${search}"` : ''})`
+      message: `Query stok katalog (${stockResult.items.length} dari ${stockResult.total} produk${includeSn ? ', dengan SN' : ''}${skuFilter ? `, filter SKU: ${skuFilter.toUpperCase()}` : search ? `, pencarian: "${search.toLowerCase()}"` : ''})`
     });
 
     return res.json({
       ok: true,
-      total,
-      limit,
-      offset,
-      includeSn,
-      items
+      ...stockResult
     });
   } catch (err: unknown) {
     return sendTicketError(res, toTicketError(err, 'Gagal membaca stok katalog.'));
@@ -2676,9 +2553,9 @@ router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (r
       conditions.push('http_status >= 400');
     }
     if (search) {
-      const like = `%${search}%`;
+      const like = `%${search.toLowerCase()}%`;
       conditions.push(
-        '(ticket_id LIKE ? OR ticket_title LIKE ? OR system_name LIKE ? OR technician_name LIKE ? OR api_key_name LIKE ? OR actor_name LIKE ? OR activity_id LIKE ? OR message LIKE ? OR items_json LIKE ?)'
+        "(LOWER(COALESCE(ticket_id, '')) LIKE ? OR LOWER(COALESCE(ticket_title, '')) LIKE ? OR LOWER(COALESCE(system_name, '')) LIKE ? OR LOWER(COALESCE(technician_name, '')) LIKE ? OR LOWER(COALESCE(api_key_name, '')) LIKE ? OR LOWER(COALESCE(actor_name, '')) LIKE ? OR LOWER(COALESCE(activity_id, '')) LIKE ? OR LOWER(COALESCE(message, '')) LIKE ? OR LOWER(COALESCE(items_json, '')) LIKE ?)"
       );
       for (let i = 0; i < 9; i++) params.push(like);
     }
@@ -2690,7 +2567,25 @@ router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (r
     );
     const total = Number(countRows?.[0]?.total || 0);
 
-    const rows = await executeQuery<any>(
+    interface TicketLogDbRow {
+      id: string;
+      event_type: string;
+      source: string;
+      http_status: number | string;
+      ticket_id?: string | null;
+      ticket_title?: string | null;
+      system_name?: string | null;
+      technician_name?: string | null;
+      api_key_id?: string | null;
+      api_key_name?: string | null;
+      actor_name?: string | null;
+      activity_id?: string | null;
+      items_json?: string | null;
+      message?: string | null;
+      created_at?: string;
+    }
+
+    const rows = await executeQuery<TicketLogDbRow>(
       `SELECT * FROM ticket_integration_logs ${whereClause} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
       [...params, limit, offset]
     );

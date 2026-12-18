@@ -890,8 +890,12 @@ export const TicketIntegrationHub: React.FC = () => {
 
   const docsCodeSnippet = useMemo(() => {
     if (activeCodeLang === 'curl') {
-      return `# 1. Cek Sisa Stok + Pencarian Multi-Token (?search=modem/zte atau ?q=) + Daftar SN & Roll Kabel
-curl -X GET "${baseUrl}/api/tickets/stock?search=modem/zte&limit=100&offset=0&includeSn=true" \\
+      return `# 1. Cek Sisa Stok Terpadu (serial, quantity, & roll_meter) + Filter & Daftar SN Aktif
+curl -X GET "${baseUrl}/api/tickets/stock?tracking=all&limit=200&offset=0&includeSn=true" \\
+  -H "X-API-Key: ${sampleActiveKey}"
+
+# Filter khusus barang standar (serial + quantity) atau cari multi-token (?search=modem/zte)
+curl -X GET "${baseUrl}/api/tickets/stock?tracking=standard&search=modem/zte&inStockOnly=true" \\
   -H "X-API-Key: ${sampleActiveKey}"
 
 # 2. Potong Stok Otomatis (produk 'serial' wajib SN & qty=1; 'roll_meter' dukung panjang meter desimal FIFO)
@@ -923,8 +927,11 @@ curl -X POST "${baseUrl}/api/tickets/refund" \\
     ]
   }'
 
-# 4. Endpoint Khusus Kabel: Daftar Produk Kabel + Pemakaian (Idempoten / Upsert) + Pembatalan
-curl -X GET "${baseUrl}/api/integrasi/ticket/jenis-kabel" \\
+# 4. Gateway /api/integrasi/ticket/*: Baca Semua Barang Standar & Kabel + Pemakaian Kabel
+curl -X GET "${baseUrl}/api/integrasi/ticket/stock?includeSn=true&limit=200" \\
+  -H "X-API-Key: ${sampleActiveKey}"
+
+curl -X GET "${baseUrl}/api/integrasi/ticket/jenis-kabel?include_all=true" \\
   -H "X-API-Key: ${sampleActiveKey}"
 
 curl -X POST "${baseUrl}/api/integrasi/ticket/pemakaian-kabel" \\
@@ -940,11 +947,17 @@ curl -X DELETE "${baseUrl}/api/integrasi/ticket/pemakaian-kabel/TCK-${currentYea
       return `const BASE_URL = '${baseUrl}';
 const API_KEY = '${sampleActiveKey}';
 
-// 1. Cek stok produk (serial, quantity, & roll_meter lengkap dengan cableSummary)
-const stockRes = await fetch(\`\${BASE_URL}/api/tickets/stock?search=modem/zte&includeSn=true&limit=100\`, {
+// 1. Cek stok terpadu (serial, quantity, & roll_meter; pakai tracking=standard untuk barang non-kabel)
+const stockRes = await fetch(\`\${BASE_URL}/api/tickets/stock?tracking=all&includeSn=true&limit=200\`, {
   headers: { 'X-API-Key': API_KEY }
 });
-const stockData = await stockRes.json(); // { ok: true, items: [...] }
+const stockData = await stockRes.json(); // { ok: true, total, hasMore, items: [...] }
+
+// Alternatif endpoint baca terpadu pada prefix /api/integrasi/ticket/stock
+const unifiedRes = await fetch(\`\${BASE_URL}/api/integrasi/ticket/stock?tracking=standard\`, {
+  headers: { 'X-API-Key': API_KEY }
+});
+const unifiedData = await unifiedRes.json();
 
 // 2. Potong stok (/api/tickets/consume mendukung SN fisik & kabel roll_meter dalam 1 payload)
 const consumeRes = await fetch(\`\${BASE_URL}/api/tickets/consume\`, {
@@ -984,10 +997,11 @@ HEADERS = {
     "Content-Type": "application/json",
 }
 
-# 1. Cek sisa stok & daftar jenis kabel
-stock = requests.get(f"{BASE_URL}/api/tickets/stock", headers=HEADERS, params={"search": "modem/zte", "includeSn": "true"})
+# 1. Cek sisa stok terpadu (barang standar & kabel) maupun daftar khusus kabel
+stock = requests.get(f"{BASE_URL}/api/tickets/stock", headers=HEADERS, params={"tracking": "all", "includeSn": "true", "limit": 200})
+standard_only = requests.get(f"{BASE_URL}/api/integrasi/ticket/stock", headers=HEADERS, params={"tracking": "standard"})
 cables = requests.get(f"{BASE_URL}/api/integrasi/ticket/jenis-kabel", headers=HEADERS)
-print(stock.json(), cables.json())
+print(stock.json(), standard_only.json(), cables.json())
 
 # 2. Potong stok gabungan (serial wajib SN & qty=1; roll_meter dukung desimal meter FIFO)
 res = requests.post(
@@ -1015,7 +1029,16 @@ print(del_cable.status_code, del_cable.json())`;
 $baseUrl = "${baseUrl}";
 $apiKey  = "${sampleActiveKey}";
 
-// Catat / perbarui pemakaian kabel khusus tiket (meter berbeda untuk ticket_id + jenis_kabel yang sama otomatis rollback + potong ulang)
+// 1. Baca semua barang standar (serial/quantity) & kabel melalui /api/integrasi/ticket/stock
+$stockCh = curl_init("$baseUrl/api/integrasi/ticket/stock?tracking=all&includeSn=true&limit=200");
+curl_setopt_array($stockCh, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER     => ["X-API-Key: $apiKey"],
+]);
+$stockData = json_decode(curl_exec($stockCh), true);
+curl_close($stockCh);
+
+// 2. Catat / perbarui pemakaian kabel khusus tiket (meter berbeda untuk ticket_id + jenis_kabel yang sama otomatis rollback + potong ulang)
 $payload = json_encode([
     "ticket_id"   => "TCK-${currentYear}-9910",
     "jenis_kabel" => "CBL-DC2C",
@@ -1981,9 +2004,9 @@ $data = json_decode($response, true);
                 Membaca daftar SKU produk (<code className="font-mono">available</code>, <code className="font-mono">tracking</code>, <code className="font-mono">boxes</code>, &amp; <code className="font-mono">cableSummary</code>) dengan pencarian multi-token (<code className="font-mono">?search=modem/zte</code>) dan SN aktif. Izin wajib: <code className="font-mono font-semibold">inventory.read</code>.
               </p>
               <div className="text-xs font-mono text-slate-500 dark:text-slate-400 space-y-0.5 pt-1">
-                <div>tracking: serial | quantity | roll_meter</div>
-                <div>?includeSn=true&amp;snLimit=100 · ekspos SN aktif</div>
-                <div>?limit=100&amp;offset=0 · respons ok: true</div>
+                <div>?tracking=standard | serial | quantity | roll_meter</div>
+                <div>?jenisId=1&amp;inStockOnly=true&amp;includeSn=true&amp;snLimit=100</div>
+                <div>?limit=200 (atau all, maks 1000)&amp;offset=0 · hasMore</div>
               </div>
             </CardInset>
 
@@ -2028,18 +2051,26 @@ $data = json_decode($response, true);
 
           <CardInset padding="xs" className="space-y-2.5">
             <div className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
-              Endpoint Khusus Pemakaian Kabel Roll &amp; Meter (<code className="font-mono">/api/integrasi/ticket/*</code>)
+              Endpoint Integrasi Tiket Terpadu &amp; Khusus Kabel (<code className="font-mono">/api/integrasi/ticket/*</code>)
             </div>
             <p className="text-slate-600 dark:text-slate-300">
-              Selain rute umum <code className="font-mono">/api/tickets/*</code>, aplikasi tiket kabel dapat langsung memakai rute khusus berikut menggunakan API Key yang sama:
+              Selain rute umum <code className="font-mono">/api/tickets/*</code>, aplikasi tiket dapat membaca seluruh barang standar &amp; kabel maupun mengelola pemakaian kabel melalui rute berikut dengan API Key yang sama:
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 space-y-1">
+                <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                  GET /api/integrasi/ticket/stock
+                </div>
+                <div className="text-slate-600 dark:text-slate-300">
+                  Daftar seluruh produk aktif (<code className="font-mono">serial</code>, <code className="font-mono">quantity</code>, &amp; <code className="font-mono">roll_meter</code>; alias <code className="font-mono">/barang</code>, <code className="font-mono">/produk</code>). Dukung <code className="font-mono">?tracking=standard</code> &amp; <code className="font-mono">?includeSn=true</code>. Scope: <code className="font-mono">inventory.read</code>.
+                </div>
+              </div>
               <div className="p-3 rounded-[0.25rem] bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 space-y-1">
                 <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
                   GET /api/integrasi/ticket/jenis-kabel
                 </div>
                 <div className="text-slate-600 dark:text-slate-300">
-                  Daftar jenis kabel aktif (<code className="font-mono">total_meter</code>, <code className="font-mono">roll_utuh</code>, <code className="font-mono">roll_terbuka</code>, <code className="font-mono">open_rolls</code>). Scope: <code className="font-mono">inventory.read</code>.
+                  Daftar produk kabel aktif (<code className="font-mono">total_meter</code>, <code className="font-mono">roll_utuh</code>, <code className="font-mono">open_rolls</code>). Tambahkan <code className="font-mono">?include_all=true</code> atau <code className="font-mono">?mode_stok=standard</code> untuk menyertakan barang standar. Scope: <code className="font-mono">inventory.read</code>.
                 </div>
               </div>
               <div className="p-3 rounded-[0.25rem] bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 space-y-1">

@@ -4,6 +4,15 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.2-integration-stock-parity] - Paritas Pembacaan Stok Standar (`serial`/`quantity`) & `roll_meter` di API Integrasi (PostgreSQL, MariaDB, & MemoryStore) - 2026-12-18
+- **Layanan Pembacaan Stok Terpadu & Filter Integrasi (`backend/src/services/ticketInventoryService.ts`, `backend/src/routes/ticketIntegration.ts`, `backend/src/routes/cableTicketIntegration.ts`)**:
+  - Menyatukan endpoint `GET /api/tickets/stock` dengan rute baru `GET /api/integrasi/ticket/stock` (serta alias `/barang` dan `/produk`) untuk membaca seluruh produk aktif baik tipe stok standar (`per_id`/`serial`, `jumlah`/`quantity`) maupun `roll_meter`.
+  - Mempertahankan kompatibilitas `GET /api/integrasi/ticket/jenis-kabel` (bawaan `roll_meter`) sekaligus mendukung parameter opsional `?include_all=true`, `?all=true`, `?mode_stok=...`, dan `?tracking=...`.
+  - Menambahkan filter `tracking`/`modeStok` (`all`, `standard`, `serial`, `quantity`, `roll_meter`), `jenisId`, `kategori`, `kategoriBarang`, `stockStatus`, `inStockOnly`, menaikkan default `limit` dari `50` ke `200` (mendukung `limit=all` hingga `1000` + flag `hasMore`), memperbaiki blokir salah item standar saat `roll_status = ''` di `POST /api/tickets/consume`, dan menstandarkan pencarian `LOWER(...) LIKE ?` di `/api/tickets/logs` agar peka-kasus identik di PostgreSQL.
+- **Normalisasi Tipe, Paritas Provider DB, & Dokumentasi (`backend/src/services/catalogService.ts`, `backend/src/db/postgresCompat.ts`, `backend/src/db/migrations/21_v142_integration_pg_parity.sql`, `backend/src/db/memoryHandlers/catalogMemory.ts`, `backend/src/db/memoryHandlers/stockMemory.ts`, `frontend/src/components/TicketIntegrationHub.tsx`, `docs/INTEGRASI_TIKET.md`, `docs/DEPLOY.md`)**:
+  - Menambahkan helper kanonik `normalizeModeStok`, menormalkan pembacaan sebaran box & daftar SN aktif untuk menangani `roll_status` kosong (`''` vs `NULL`), case-insensitive `status`/`kondisi`, serta koersi angka `BIGINT`/`DECIMAL` PostgreSQL; melengkapi `TABLE_CONFLICT_KEYS` di `postgresCompat.ts` untuk `ticket_consumptions`, `ticket_idempotency`, dan `ticket_integration_logs`.
+  - Menambahkan migrasi idempoten lintas-provider `21_v142_integration_pg_parity.sql` dan menyinkronkan dokumentasi API serta cuplikan kode integrasi di `TicketIntegrationHub.tsx` dan `docs/INTEGRASI_TIKET.md`.
+
 ## 🛠️ [v1.4.2-postgres-compat-fix] - Perbaikan Aktivasi Mode Demo, Refresh Aktivitas (`GROUP BY`), & Kompatibilitas PostgreSQL - 2026-12-17
 - **Perbaikan Aktivasi Mode Demo & Upsert (`backend/src/db/postgresCompat.ts`, `backend/src/db/database.ts`, `backend/src/db/migrator.ts`, `backend/src/services/backupService.ts`)**:
   - Mengkualifikasi referensi kolom sisi kanan pada `ON CONFLICT ... DO UPDATE SET` dengan nama tabel target (mis. `pengaturan.keterangan`) agar penyimpanan `DEMO_MODE` lewat `SettingService.set()` tidak ditolak PostgreSQL (`column reference "keterangan" is ambiguous`), serta menentukan target konflik natural ketika penyisipan tidak menyertakan `id` (mis. `jenis_id, nama` pada pemulihan produk).

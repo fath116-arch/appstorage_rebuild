@@ -10,8 +10,10 @@ import { AuthService } from '../services/authService';
 import { SessionService } from '../services/sessionService';
 import { CatalogService } from '../services/catalogService';
 import { StockService } from '../services/stockService';
+import { CableStockService } from '../services/cableStockService';
 import { authenticate } from '../middleware/authMiddleware';
 import ticketRouter from '../routes/ticketIntegration';
+import cableTicketRouter from '../routes/cableTicketIntegration';
 import catalogRouter from '../routes/catalog';
 import stockRouter from '../routes/stock';
 
@@ -50,6 +52,7 @@ async function runTests() {
   app.use(express.json());
   app.use(authenticate);
   app.use('/api/tickets', ticketRouter);
+  app.use('/api/integrasi/ticket', cableTicketRouter);
   app.use('/api/catalog', catalogRouter);
   app.use('/api/stock', stockRouter);
 
@@ -249,6 +252,94 @@ async function runTests() {
         stockSnSearch.data.items[0].tracking === 'serial' &&
         stockSnSearch.data.items[0].available === 2,
       'GET /api/tickets/stock?search=...&limit=1 mengenali tracking: serial dengan available: 2'
+    );
+
+    // 3b. Unified /api/integrasi/ticket/stock + cable roll_meter + empty roll_status parity
+    console.log('\n[3b] Paritas Pembacaan Standar & Roll Meter (/api/tickets/stock & /api/integrasi/ticket/*):');
+    const prodCable = await CatalogService.createProduk(
+      {
+        jenis_id: cat.id,
+        nama: `Dropcore 1C ${suffix}`,
+        kategori: 'fast_moving',
+        tipe_stok: 'meter',
+        sumber_id: 'otomatis',
+        mode_stok: 'roll_meter',
+        roll_length_default: 1000,
+        prefix_id: `CBL-${suffix}`,
+      },
+      devId
+    );
+    await CableStockService.addCableRolls({
+      produkId: prodCable.id,
+      boxId: box.id,
+      rollCount: 1,
+      rollLength: 500,
+      kodeIds: [`ROLL-${suffix}-01`],
+      userId: devId,
+    });
+    // Simulate legacy/empty roll_status='' on SN2 to confirm standard item remains readable & consumable
+    await executeQuery(`UPDATE item SET roll_status = '' WHERE kode_id = ?`, [snCode2]);
+
+    const integrasiStockAll = await httpReq(
+      baseUrl,
+      'GET',
+      '/api/integrasi/ticket/stock?includeSn=true',
+      { 'X-API-Key': fullKeyToken }
+    );
+    const allItems = Array.isArray(integrasiStockAll.data?.items) ? integrasiStockAll.data.items : [];
+    const foundSnItem = allItems.find((i: Record<string, unknown>) => i.sku === `ONT-${suffix}`);
+    const foundQtyItem = allItems.find((i: Record<string, unknown>) => i.sku === `PC3M-${suffix}`);
+    const foundCableItem = allItems.find((i: Record<string, unknown>) => i.sku === `CBL-${suffix}`);
+    assert(
+      integrasiStockAll.status === 200 &&
+        integrasiStockAll.data?.ok === true &&
+        Boolean(foundSnItem) &&
+        foundSnItem.tracking === 'serial' &&
+        Array.isArray(foundSnItem.availableSerialNumbers) &&
+        foundSnItem.availableSerialNumbers.length === 2 &&
+        foundSnItem.boxes?.[0]?.available === 2 &&
+        Boolean(foundQtyItem) &&
+        foundQtyItem.tracking === 'quantity' &&
+        foundQtyItem.available === 10 &&
+        Boolean(foundCableItem) &&
+        foundCableItem.tracking === 'roll_meter' &&
+        foundCableItem.available === 500,
+      'GET /api/integrasi/ticket/stock membaca produk standar (serial + quantity) sekaligus roll_meter walau roll_status=""'
+    );
+
+    const integrasiStandardOnly = await httpReq(
+      baseUrl,
+      'GET',
+      '/api/integrasi/ticket/barang?tracking=standard',
+      { 'X-API-Key': fullKeyToken }
+    );
+    assert(
+      integrasiStandardOnly.status === 200 &&
+        Array.isArray(integrasiStandardOnly.data?.items) &&
+        integrasiStandardOnly.data.items.length === 2 &&
+        integrasiStandardOnly.data.items.every((i: Record<string, unknown>) => i.tracking !== 'roll_meter'),
+      'GET /api/integrasi/ticket/barang?tracking=standard hanya mengembalikan barang standar (serial & quantity)'
+    );
+
+    const jenisKabelDefault = await httpReq(
+      baseUrl,
+      'GET',
+      '/api/integrasi/ticket/jenis-kabel',
+      { 'X-API-Key': fullKeyToken }
+    );
+    const jenisKabelAll = await httpReq(
+      baseUrl,
+      'GET',
+      '/api/integrasi/ticket/jenis-kabel?include_all=true',
+      { 'X-API-Key': fullKeyToken }
+    );
+    assert(
+      jenisKabelDefault.status === 200 &&
+        jenisKabelDefault.data?.items?.length === 1 &&
+        jenisKabelDefault.data.items[0].mode_stok === 'roll_meter' &&
+        jenisKabelAll.status === 200 &&
+        jenisKabelAll.data?.items?.length === 3,
+      'GET /api/integrasi/ticket/jenis-kabel mempertahankan default roll_meter dan dukung ?include_all=true untuk semua produk'
     );
 
     // 4. POST /api/tickets/consume

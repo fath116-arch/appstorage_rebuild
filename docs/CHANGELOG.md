@@ -6,6 +6,12 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ---
 
+## 🛠️ [v1.4.2-integration-stock-parity] - Paritas Pembacaan Stok Standar & `roll_meter` pada API Integrasi - 2026-12-18
+- **Pembacaan Stok Terpadu (`ticketInventoryService.ts`, `ticketIntegration.ts`, `cableTicketIntegration.ts`)**:
+  - Menambahkan `GET /api/integrasi/ticket/stock` (`/barang`, `/produk`) dan opsi `?include_all=true`/`?mode_stok=...` pada `/api/integrasi/ticket/jenis-kabel` agar barang standar (`serial`/`per_id` & `quantity`/`jumlah`) maupun `roll_meter` terbaca lengkap; memperluas `GET /api/tickets/stock` dengan filter `tracking`/`modeStok`, `jenisId`, `inStockOnly`, `limit=200` (`all` hingga `1000`), `hasMore`, serta perbaikan deteksi item non-roll saat `roll_status = ''` di `/consume`.
+- **Paritas PostgreSQL, MariaDB, MemoryStore, & Dokumentasi (`catalogService.ts`, `postgresCompat.ts`, `21_v142_integration_pg_parity.sql`, `stockMemory.ts`, `catalogMemory.ts`, `TicketIntegrationHub.tsx`, `INTEGRASI_TIKET.md`, `DEPLOY.md`)**:
+  - Menormalkan `mode_stok`, status aktif/kondisi case-insensitive, `roll_status` kosong (`''` -> `NULL`), koersi numerik PostgreSQL, `TABLE_CONFLICT_KEYS` integrasi tiket, pencarian `LOWER(...) LIKE ?` di `/api/tickets/logs`, dan sinkronisasi dokumentasi UI & REST API.
+
 ## 🛠️ [v1.4.2-postgres-compat-fix] - Perbaikan Aktivasi Mode Demo, Refresh Aktivitas (`GROUP BY`), & Kompatibilitas PostgreSQL - 2026-12-17
 - **Perbaikan Aktivasi Mode Demo & Upsert (`postgresCompat.ts`, `database.ts`, `migrator.ts`, `backupService.ts`)**:
   - Mengkualifikasi kolom target di ekspresi `DO UPDATE SET` untuk mencegah ambiguitas `EXCLUDED`, memilih target konflik natural bila `id` tidak disisipkan, memetakan nullability & `DEFAULT` pada `MODIFY COLUMN`, memelihara indeks `idx_stok_jumlah_is_demo`, menormalisasi `INT8`, dan menyinkronkan sequence `SERIAL` setelah migrasi/restorasi.

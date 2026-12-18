@@ -258,7 +258,7 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
         dibuat_oleh: null,
         dibuat_pada: new Date().toISOString()
       },
-      { numericCols: ['jenis_id', 'aktif', 'id_dikunci', 'is_demo', 'roll_length_default', 'pola_id'] }
+      { numericCols: ['jenis_id', 'aktif', 'id_dikunci', 'is_demo', 'roll_length_default'] }
     );
 
     if (!matchedCols) {

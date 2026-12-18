@@ -281,6 +281,19 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     return { affectedRows: 0 };
   }
 
+  if (upper.startsWith('UPDATE ITEM SET ROLL_STATUS') && upper.includes('WHERE KODE_ID = ?')) {
+    const targetKode = String(params[params.length - 1] || '');
+    const newRollStatus = upper.includes('ROLL_STATUS = ?') ? params[0] : '';
+    let affected = 0;
+    for (const it of memoryStore.item_v2.values()) {
+      if (it.kode_id === targetKode) {
+        it.roll_status = newRollStatus as 'UTUH' | 'TERBUKA' | 'HABIS' | null;
+        affected++;
+      }
+    }
+    return { affectedRows: affected };
+  }
+
   if (upper.startsWith('UPDATE ITEM SET STATUS') || upper.startsWith('UPDATE ITEM SET')) {
     if (upper.includes("STATUS = 'DIPESAN'") || upper.includes('STATUS = "DIPESAN"')) {
       const it = memoryStore.item_v2.get(params[2]);
@@ -492,11 +505,24 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     }
   }
 
-  if (upper.includes("WHERE I.STATUS = 'AKTIF'") && upper.includes('JOIN BOX B ON I.BOX_ID = B.ID') && upper.includes('I.KODE_ID, I.PRODUK_ID')) {
+  if (
+    (upper.includes("WHERE I.STATUS = 'AKTIF'") || upper.includes("WHERE LOWER(TRIM(I.STATUS)) = 'AKTIF'")) &&
+    upper.includes('JOIN BOX B ON I.BOX_ID = B.ID') &&
+    upper.includes('I.KODE_ID, I.PRODUK_ID')
+  ) {
     const demoFilter = getDemoPartitionFilter(upper);
+    const filterHabis = upper.includes('ROLL_STATUS');
     return Array.from(memoryStore.item_v2.values())
       .filter(i => {
-        if (i.status !== 'aktif' || i.kondisi === 'Rusak') return false;
+        const statusNorm = String(i.status || '').trim().toLowerCase();
+        const kondisiNorm = String(i.kondisi || '').trim().toLowerCase();
+        if (statusNorm !== 'aktif' || kondisiNorm === 'rusak') return false;
+        if (filterHabis) {
+          const rs = String(i.roll_status ?? '').trim().toUpperCase();
+          if (rs !== '' && !((rs === 'UTUH' || rs === 'TERBUKA') && Number(i.length_remaining ?? 0) > 0)) {
+            return false;
+          }
+        }
         const b = memoryStore.box.get(i.box_id);
         return matchesDemoPartition(i, demoFilter) && (!b || matchesDemoPartition(b, demoFilter));
       })
@@ -514,19 +540,23 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
 
   if (upper.includes('SELECT B.ID AS BOX_ID, B.KODE AS BOX_KODE') && upper.includes('FROM ITEM')) {
     const demoFilter = getDemoPartitionFilter(upper);
-    const excludeHabisRolls = upper.includes("ROLL_STATUS IN ('UTUH', 'TERBUKA')");
+    const excludeHabisRolls = upper.includes("'UTUH', 'TERBUKA'");
     const prodId = parseInt(String(params[0]), 10);
     let list = Array.from(memoryStore.item_v2.values()).filter(
-      i => Number(i.produk_id) === prodId && i.status === 'aktif' && matchesDemoPartition(i, demoFilter)
+      i =>
+        Number(i.produk_id) === prodId &&
+        String(i.status || '').trim().toLowerCase() === 'aktif' &&
+        matchesDemoPartition(i, demoFilter)
     );
-    if (upper.includes("KONDISI != 'RUSAK'") && !excludeHabisRolls) {
-      list = list.filter(i => i.kondisi !== 'Rusak');
+    if ((upper.includes("KONDISI != 'RUSAK'") || upper.includes("!= 'RUSAK'")) && !excludeHabisRolls) {
+      list = list.filter(i => String(i.kondisi || '').trim().toLowerCase() !== 'rusak');
     }
     if (excludeHabisRolls) {
-      list = list.filter(i =>
-        i.roll_status == null ||
-        ((i.roll_status === 'UTUH' || i.roll_status === 'TERBUKA') && Number(i.length_remaining ?? 0) > 0 && i.kondisi !== 'Rusak')
-      );
+      list = list.filter(i => {
+        if (String(i.kondisi || '').trim().toLowerCase() === 'rusak') return false;
+        const rs = String(i.roll_status ?? '').trim().toUpperCase();
+        return rs === '' || ((rs === 'UTUH' || rs === 'TERBUKA') && Number(i.length_remaining ?? 0) > 0);
+      });
     }
     const boxMap: Record<string, { box_id: string; box_kode: string; box_keterangan: string; jumlah: number; total_meter?: number }> = {};
     for (const it of list) {

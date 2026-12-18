@@ -2,8 +2,8 @@
 
 Dokumen ini ditujukan bagi tim pengembang dan administrator IT untuk menghubungkan aplikasi helpdesk, ticketing, atau portal web internal (seperti **Jira Service Management**, **Zendesk**, **GLPI**, **ServiceNow**, **Laravel/PHP**, **Node.js**, maupun skrip Python) ke **FieldOps IT**.
 
-Melalui gateway `/api/tickets/*` dan rute khusus kabel `/api/integrasi/ticket/*`, aplikasi eksternal dapat:
-1. **Mengecek daftar SKU, sisa stok, ringkasan roll kabel (`cableSummary`), dan (opsional) daftar Serial Number fisik aktif secara real-time** (`GET /api/tickets/stock?includeSn=true` & `GET /api/integrasi/ticket/jenis-kabel`).
+Melalui gateway `/api/tickets/*` dan rute `/api/integrasi/ticket/*`, aplikasi eksternal dapat:
+1. **Mengecek daftar SKU, sisa stok seluruh mode (barang standar `serial` / `quantity` maupun kabel `roll_meter`), ringkasan roll kabel (`cableSummary`), dan (opsional) daftar Serial Number fisik aktif secara real-time** (`GET /api/tickets/stock?includeSn=true`, `GET /api/integrasi/ticket/stock`, & `GET /api/integrasi/ticket/jenis-kabel`).
 2. **Memotong stok gudang secara atomik dan idempoten saat tiket ditutup / diselesaikan teknisi** (`POST /api/tickets/consume`), mendukung item `serial` (SN wajib), `quantity`, maupun kabel **`roll_meter`** (potong meter desimal secara FIFO dari roll terbuka lalu roll utuh).
 3. **Mencatat & memperbarui pemakaian kabel khusus tiket secara idempoten / upsert** (`POST /api/integrasi/ticket/pemakaian-kabel`) dengan pemotongan ulang otomatis bila nilai `meter` berubah.
 4. **Mengembalikan / membatalkan pemakaian stok tiket secara atomik ke box atau roll asal** (`POST /api/tickets/refund` & `DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id`), otomatis memulihkan roll kabel asal (`HABIS → TERBUKA → UTUH`) tanpa menghapus catatan ledger.
@@ -50,23 +50,27 @@ Sertakan `Content-Type: application/json` untuk request `POST`.
 
 Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.1.50:3000` di LAN atau domain Cloudflare Tunnel `https://inventory.perusahaan-anda.com`).
 
-### A. Cek Sisa Stok, Daftar SKU, & Serial Number Opsional (`GET /api/tickets/stock`)
+### A. Cek Sisa Stok, Daftar SKU, & Serial Number Opsional (`GET /api/tickets/stock` & `GET /api/integrasi/ticket/stock`)
 - **Izin Wajib**: `inventory.read`
 - **Query Parameters (Opsional)**:
   - `search` *(string, alias: `q`)*: Pencarian bebas multi-token (dipisah spasi, `/`, `,`, `|`, `-`) sehingga kueri seperti `modem/zte` cocok lintas `sku`, `PROD-<id>`, `nama_produk` / `name`, `kategori`, `catatan` produk, kode `boxKode`, maupun Serial Number aktif (`kode_id`).
-  - `sku` *(string)*: Filter presisi terhadap `prefix_id`, `PROD-<id>`, atau `nama_produk` (case-insensitive).
+  - `sku` *(string)*: Filter presisi terhadap `prefix_id`, `PROD-<id>`, ID produk, `nama_produk`, atau SN aktif (case-insensitive).
+  - `tracking` *(string, alias: `modeStok`, `mode_stok`, `mode`)*: Filter mode stok — mendukung `all` *(default)*, `standard` *(gabungan `serial` + `quantity`)*, `serial` / `per_id` / `sn`, `quantity` / `qty` / `jumlah`, atau `roll_meter` / `roll` / `kabel` (mendukung multi-nilai dipisah koma).
+  - `jenisId` *(number, alias: `jenis_id`, `kategoriId`)* & `kategori` / `kategoriBarang`: Filter produk per kategori atau jenis barang (`Alat` / `Barang Habis Pakai`).
+  - `stockStatus` *(string, alias: `status`)* & `inStockOnly` *(boolean `true` | `1`, alias: `onlyAvailable`)*: Menyaring produk berdasarkan status stok (`aman`, `menipis`, `habis`) atau hanya item dengan sisa stok `> 0`.
   - `includeSn` *(boolean `true` | `1`, default `false`)*: Bila diaktifkan, menyertakan daftar Serial Number fisik aktif non-`Rusak` (`availableSerialNumbers` + `availableSerialNumbersTotal`) per produk.
   - `snLimit` *(number, default `100`, maks `500`)*: Batas jumlah Serial Number per produk yang dikembalikan saat `includeSn=true`.
-  - `limit` *(number, default `50`, maks `1000`)*: Jumlah data per respons.
-  - `offset` *(number, default `0`)*: Posisi awal paginasi.
+  - `limit` *(number | `"all"`, default `200`, maks `1000`)*: Jumlah data per respons (`limit=all` atau `limit=0` mengembalikan hingga `1000` produk sekaligus).
+  - `offset` *(number, default `0`)*: Posisi awal paginasi (`hasMore: true` bila masih ada halaman berikutnya).
 
 #### Contoh Respons `200 OK` (dengan `?search=modem/zte&includeSn=true`)
 ```json
 {
   "ok": true,
   "total": 1,
-  "limit": 50,
+  "limit": 200,
   "offset": 0,
+  "hasMore": false,
   "includeSn": true,
   "items": [
     {
@@ -197,19 +201,22 @@ Ganti `<BASE_URL>` dengan alamat server FieldOps IT Anda (misal `http://192.168.
 
 ---
 
-### D. Endpoint Khusus Kabel Roll & Meter (`/api/integrasi/ticket/*`)
+### D. Endpoint Integrasi Terpadu & Pemakaian Kabel (`/api/integrasi/ticket/*`)
 
-Rute ini dirancang khusus bagi aplikasi tiket yang ingin melaporkan pemakaian kabel per tiket dengan kontrak field sederhana (`ticket_id`, `jenis_kabel`, `meter`, `user`), menggunakan API Key yang sama (`X-API-Key` / `Authorization: Bearer`):
+Rute ini mendukung pembacaan **seluruh barang standar (`serial`/`quantity`) maupun kabel `roll_meter`** serta pelaporan pemakaian kabel per tiket (`ticket_id`, `jenis_kabel`, `meter`, `user`), menggunakan API Key yang sama (`X-API-Key` / `Authorization: Bearer`):
 
-1. **`GET /api/integrasi/ticket/jenis-kabel`** *(Scope: `inventory.read`)*
-   - Mengembalikan `{ ok: true, items: [...] }` berisi seluruh produk kabel `mode_stok = 'roll_meter'` lengkap dengan `produk_id`, `kode`, `nama`, `roll_length_default`, `total_meter`, `roll_utuh`, `roll_terbuka`, `roll_habis`, dan `open_rolls`.
-2. **`POST /api/integrasi/ticket/pemakaian-kabel`** *(Scope: `tickets.consume`)*
+1. **`GET /api/integrasi/ticket/stock`** *(alias: `/barang`, `/produk` · Scope: `inventory.read`)*
+   - Mengembalikan `{ ok: true, total, limit, offset, hasMore, items: [...] }` untuk seluruh produk aktif baik standar (`per_id`/`serial` dan `jumlah`/`quantity`) maupun kabel `roll_meter`. Mendukung seluruh filter `GET /api/tickets/stock` (`search`, `sku`, `tracking`/`mode_stok`, `jenisId`, `inStockOnly`, `includeSn`, `limit`, `offset`).
+2. **`GET /api/integrasi/ticket/jenis-kabel`** *(Scope: `inventory.read`)*
+   - Secara default mengembalikan `{ ok: true, items: [...] }` berisi seluruh produk kabel `mode_stok = 'roll_meter'` lengkap dengan `produk_id`, `kode`, `nama`, `roll_length_default`, `total_meter`, `roll_utuh`, `roll_terbuka`, `roll_habis`, dan `open_rolls`.
+   - Mendukung parameter opsional `?include_all=true` atau `?mode_stok=standard|per_id|jumlah|all` bila aplikasi eksternal ingin membaca barang standar melalui endpoint ini.
+3. **`POST /api/integrasi/ticket/pemakaian-kabel`** *(Scope: `tickets.consume`)*
    - Body: `{ "ticket_id": "TCK-9910", "jenis_kabel": "CBL-DC2C", "meter": 85.5, "user": "teknisi1", "catatan": "Opsional" }`. (`jenis_kabel` menerima `prefix_id`, `PROD-<id>`, atau `produk.nama`).
    - `user` divalidasi terhadap user aktif (`id` / `username` / `email` / `name`); bila tidak ditemukan mengembalikan `HTTP 400 USER_NOT_FOUND`.
    - Jika `(ticket_id, jenis_kabel)` sudah aktif dengan **meter sama** → mengembalikan `HTTP 200` `{ ok: true, idempotent: true, duplicate: true, updated: false }` tanpa memotong ulang.
    - Jika `(ticket_id, jenis_kabel)` sudah aktif dengan **meter berbeda** → server membatalkan potongan lama ke roll asal (`tx_status = 'DIBATALKAN'`) dan memotong ulang sesuai meter baru secara atomik, mengembalikan `HTTP 200` `{ ok: true, updated: true }`.
    - Pemakaian baru mengembalikan `HTTP 201` dengan rincian `deductions`, `stok_minus`, `deficit_meters`, dan `summary_after`.
-3. **`DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id`** *(Scope: `tickets.refund` atau `tickets.consume`)*
+4. **`DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id`** *(Scope: `tickets.refund` atau `tickets.consume`)*
    - Opsional query `?jenis_kabel=...`. Membatalkan pemakaian kabel aktif untuk tiket tersebut, mengembalikan meter ke roll asal (`HABIS → TERBUKA → UTUH`), menandai `tx_status = 'DIBATALKAN'` tanpa menghapus baris transaksi, dan mengembalikan `reverted_count` + `reverted_transactions` (`404 NOT_FOUND` jika tidak ada pemakaian aktif).
 
 ---

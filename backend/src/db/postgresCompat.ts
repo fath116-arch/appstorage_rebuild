@@ -10,11 +10,19 @@ const TABLE_CONFLICT_KEYS: Record<string, string> = {
   box: 'id',
   item: 'id',
   stok_jumlah: 'produk_id, box_id',
+  transaksi: 'id',
+  transaksi_detail: 'id',
+  checklists: 'id',
+  sampah_hapus: 'id',
   pengaturan: 'kunci',
   wa_thresholds: 'id',
+  wa_alert_status: 'id',
   wa_config: 'id',
   sesi: 'id',
   api_keys: 'id',
+  ticket_consumptions: 'ticket_id',
+  ticket_idempotency: 'id',
+  ticket_integration_logs: 'id',
   _schema_migrations: 'name'
 };
 
@@ -149,7 +157,7 @@ function qualifyBareColumnsInRhs(expr: string, tableName: string): string {
 
 function extractInsertedColumns(beforeDup: string): Set<string> {
   const cols = new Set<string>();
-  const colMatch = beforeDup.match(/^\s*INSERT\s+(?:IGNORE\s+)?INTO\s+[a-zA-Z0-9_]+\s*\(([^)]+)\)/i);
+  const colMatch = stripLeadingSqlComments(beforeDup).match(/^\s*INSERT\s+(?:IGNORE\s+)?INTO\s+[a-zA-Z0-9_]+\s*\(([^)]+)\)/i);
   if (!colMatch) return cols;
   for (const rawCol of colMatch[1].split(',')) {
     const clean = rawCol.trim().toLowerCase();
@@ -293,9 +301,10 @@ function translateUpsertToPg(sql: string): string {
   const beforeDup = sql.slice(0, dupMatch.index).trimEnd();
   const afterDup = sql.slice(dupMatch.index + dupMatch[0].length).trim();
 
-  const tableMatch = beforeDup.match(/^\s*INSERT\s+(?:IGNORE\s+)?INTO\s+([a-zA-Z0-9_]+)/i);
+  const beforeDupNoComments = stripLeadingSqlComments(beforeDup);
+  const tableMatch = beforeDupNoComments.match(/^\s*INSERT\s+(?:IGNORE\s+)?INTO\s+([a-zA-Z0-9_]+)/i);
   const tableName = tableMatch ? tableMatch[1].toLowerCase() : '';
-  const insertedCols = extractInsertedColumns(beforeDup);
+  const insertedCols = extractInsertedColumns(beforeDupNoComments);
   const conflictTarget = resolveUpsertConflictTarget(tableName, insertedCols);
 
   const assignments = splitTopLevelAssignments(afterDup).map((assign) => {
@@ -317,10 +326,10 @@ function translateUpsertToPg(sql: string): string {
  * Mengonversi `INSERT IGNORE INTO ...` menjadi `INSERT INTO ... ON CONFLICT DO NOTHING`
  */
 function translateInsertIgnoreToPg(sql: string): string {
-  if (!/^\s*INSERT\s+IGNORE\s+INTO\b/i.test(sql)) {
+  if (!/^\s*INSERT\s+IGNORE\s+INTO\b/i.test(stripLeadingSqlComments(sql))) {
     return sql;
   }
-  const withoutIgnore = sql.replace(/^\s*INSERT\s+IGNORE\s+INTO\b/i, 'INSERT INTO');
+  const withoutIgnore = sql.replace(/\bINSERT\s+IGNORE\s+INTO\b/i, 'INSERT INTO');
   if (/\bON\s+CONFLICT\b/i.test(withoutIgnore)) {
     return withoutIgnore;
   }
@@ -370,7 +379,7 @@ export function translateRuntimeSqlToPg(sql: string): string {
   out = translateInsertIgnoreToPg(out);
   out = translateUpsertToPg(out);
 
-  if (/^\s*INSERT\s+INTO\b/i.test(out) && !/\bRETURNING\b/i.test(out)) {
+  if (/^\s*INSERT\s+INTO\b/i.test(stripLeadingSqlComments(out)) && !/\bRETURNING\b/i.test(out)) {
     out = `${out} RETURNING *`;
   }
 
