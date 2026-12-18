@@ -7,7 +7,7 @@
  */
 
 import crypto from 'crypto';
-import { executeQuery, getDbRuntimeStatus, memoryStore, runTransaction } from '../db/database';
+import { executeQuery, getDbRuntimeStatus, memoryStore, runTransaction, syncPostgresSequences } from '../db/database';
 import { toMysqlUtcDatetime, toMysqlUtcSeconds } from '../utils/timezone';
 
 export interface DemoEntityCounts {
@@ -181,6 +181,17 @@ export class DemoDataService {
       return anyUser[0];
     }
     throw new Error('Belum ada akun pengguna di tabel users. Jalankan "npm run setup:admin" terlebih dahulu sebelum seed data demo.');
+  }
+
+  static hasCompleteDemoCatalog(counts: DemoDataCountSummary): boolean {
+    return (
+      counts.demo.jenis >= 4 &&
+      counts.demo.produk >= 7 &&
+      counts.demo.box >= 3 &&
+      counts.demo.item >= 10 &&
+      counts.demo.stok_jumlah >= 1 &&
+      counts.demo.api_keys >= 1
+    );
   }
 
   static async getDemoDataCounts(): Promise<DemoDataCountSummary> {
@@ -464,6 +475,10 @@ export class DemoDataService {
       if (existing) {
         existing.is_demo = 1;
         existing.aktif = 1;
+        existing.kategori = params.kategori;
+        existing.kategori_barang = params.kategoriBarang;
+        existing.tipe_stok = params.tipeStok;
+        existing.catatan = params.catatan;
         existing.sumber_id = params.sumberId;
         existing.mode_stok = params.modeStok;
         existing.prefix_id = params.prefixId;
@@ -640,7 +655,16 @@ export class DemoDataService {
         });
         created.item++;
       } else {
-        memoryStore.item_v2.get(it.id).is_demo = 1;
+        const cur = memoryStore.item_v2.get(it.id);
+        cur.is_demo = 1;
+        cur.produk_id = it.produk_id;
+        if (!cur.box_id) cur.box_id = it.box_id;
+        if (!cur.status || String(cur.status).trim() === '') {
+          cur.status = it.status;
+        }
+        if (it.roll_status === null && typeof cur.roll_status === 'string' && cur.roll_status.trim() === '') {
+          cur.roll_status = null;
+        }
       }
     }
 
@@ -1035,10 +1059,15 @@ export class DemoDataService {
         if (rows && rows.length > 0) {
           await conn.query(
             `UPDATE produk
-             SET is_demo = 1, aktif = 1, sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ?,
+             SET is_demo = 1, aktif = 1, kategori = ?, kategori_barang = ?, tipe_stok = ?, catatan = ?,
+                 sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ?,
                  roll_length_default = COALESCE(?, roll_length_default), id_dikunci = ?
              WHERE id = ?`,
             [
+              params.kategori,
+              params.kategoriBarang,
+              params.tipeStok,
+              params.catatan,
               params.sumberId,
               params.modeStok,
               params.prefixId,
@@ -1214,7 +1243,16 @@ export class DemoDataService {
           );
           created.item++;
         } else {
-          await conn.query('UPDATE item SET is_demo = 1 WHERE id = ?', [iRows[0].id]);
+          await conn.query(
+            `UPDATE item
+             SET is_demo = 1,
+                 produk_id = ?,
+                 box_id = COALESCE(NULLIF(box_id, ''), ?),
+                 status = CASE WHEN status IS NULL OR TRIM(status) = '' THEN ? ELSE LOWER(TRIM(status)) END,
+                 roll_status = CASE WHEN ? IS NULL AND TRIM(COALESCE(roll_status, '')) = '' THEN NULL ELSE COALESCE(roll_status, ?) END
+             WHERE id = ?`,
+            [it.produk_id, it.box_id, it.status, it.rs, it.rs, iRows[0].id]
+          );
         }
       }
 
@@ -1436,7 +1474,7 @@ export class DemoDataService {
         );
         created.api_keys++;
       } else {
-        await conn.query('UPDATE api_keys SET is_demo = 1 WHERE id = ?', ['demo-key-01']);
+        await conn.query('UPDATE api_keys SET is_demo = 1, is_active = TRUE WHERE id = ?', ['demo-key-01']);
       }
 
       const demoResponseJson = JSON.stringify({
@@ -1569,6 +1607,8 @@ export class DemoDataService {
         }
       }
     });
+
+    await syncPostgresSequences();
   }
 
   static async cleanDemoData(options: { dryRun?: boolean; allowProduction?: boolean } = {}): Promise<CleanDemoResult> {

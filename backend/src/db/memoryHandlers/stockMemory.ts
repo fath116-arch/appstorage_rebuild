@@ -588,7 +588,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     const demoFilter = getDemoPartitionFilter(upper);
     const prodId = parseInt(String(params[0]), 10);
     const rolls = Array.from(memoryStore.item_v2.values()).filter(
-      i => Number(i.produk_id) === prodId && i.status === 'aktif' && matchesDemoPartition(i, demoFilter)
+      i => Number(i.produk_id) === prodId && String(i.status || '').trim().toLowerCase() === 'aktif' && matchesDemoPartition(i, demoFilter)
     );
     let totalMeter = 0;
     let rollUtuh = 0;
@@ -600,22 +600,24 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     let baik = 0;
     let perluPerbaikan = 0;
     for (const r of rolls) {
-      const k = r.kondisi || 'Baik';
+      const k = String(r.kondisi || 'Baik').trim();
+      const kLower = k.toLowerCase();
+      const rsUpper = String(r.roll_status ?? '').trim().toUpperCase();
       const rem = Number(r.length_remaining ?? 0);
-      if (k === 'Rusak') {
+      if (kLower === 'rusak') {
         rollRusak++;
         continue;
       }
-      if (r.roll_status === 'HABIS' || rem <= 0) {
+      if (rsUpper === 'HABIS' || rem <= 0) {
         rollHabis++;
       } else {
-        if (r.roll_status === 'TERBUKA') rollTerbuka++;
+        if (rsUpper === 'TERBUKA') rollTerbuka++;
         else rollUtuh++;
         totalMeter += rem;
-        if (k === 'Baru') {
+        if (kLower === 'baru') {
           baru++;
           rollBaruNormal++;
-        } else if (k === 'Perlu Perbaikan') {
+        } else if (kLower === 'perlu perbaikan') {
           perluPerbaikan++;
         } else {
           baik++;
@@ -644,20 +646,24 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       const total = Array.from(memoryStore.item_v2.values()).filter(
         i =>
           Number(i.produk_id) === prodId &&
-          (i.status === 'aktif' || i.status === 'dipesan') &&
-          (!excludeHabis || i.roll_status !== 'HABIS') &&
+          (String(i.status || '').trim().toLowerCase() === 'aktif' || String(i.status || '').trim().toLowerCase() === 'dipesan') &&
+          (!excludeHabis || String(i.roll_status ?? '').trim().toUpperCase() !== 'HABIS') &&
           matchesDemoPartition(i, demoFilter)
       ).length;
       return [{ total, count: total }];
     }
-    if (upper.includes("WHERE PRODUK_ID = ? AND STATUS = 'DIPESAN'") || upper.includes('WHERE PRODUK_ID = ? AND STATUS = "DIPESAN"')) {
+    if (
+      upper.includes("WHERE PRODUK_ID = ? AND STATUS = 'DIPESAN'") ||
+      upper.includes('WHERE PRODUK_ID = ? AND STATUS = "DIPESAN"') ||
+      upper.includes("AND LOWER(TRIM(STATUS)) = 'DIPESAN'")
+    ) {
       const reservedCount = Array.from(memoryStore.item_v2.values()).filter(
-        i => Number(i.produk_id) === prodId && i.status === 'dipesan' && matchesDemoPartition(i, demoFilter)
+        i => Number(i.produk_id) === prodId && String(i.status || '').trim().toLowerCase() === 'dipesan' && matchesDemoPartition(i, demoFilter)
       ).length;
       return [{ total: reservedCount, count: reservedCount }];
     }
     const items = Array.from(memoryStore.item_v2.values()).filter(
-      i => Number(i.produk_id) === prodId && i.status === 'aktif' && matchesDemoPartition(i, demoFilter)
+      i => Number(i.produk_id) === prodId && String(i.status || '').trim().toLowerCase() === 'aktif' && matchesDemoPartition(i, demoFilter)
     );
     const total = items.length;
     let rusak = 0;
@@ -665,16 +671,18 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     let baik = 0;
     let perlu_perbaikan = 0;
     for (const it of items) {
-      const k = it.kondisi || 'Baik';
-      if (k === 'Rusak') rusak++;
-      else if (k === 'Baru') baru++;
-      else if (k === 'Perlu Perbaikan') perlu_perbaikan++;
+      const kLower = String(it.kondisi || 'Baik').trim().toLowerCase();
+      if (kLower === 'rusak') rusak++;
+      else if (kLower === 'baru') baru++;
+      else if (kLower === 'perlu perbaikan') perlu_perbaikan++;
       else baik++;
     }
-    const count = upper.includes("KONDISI != 'RUSAK'")
-      ? items.filter(i => (i.kondisi || 'Baik') !== 'Rusak').length
-      : total;
-    return [{ total, rusak, baru, baik, perlu_perbaikan, baru_normal: baru + baik, dipesan: 0, count }];
+    const count =
+      upper.includes("KONDISI != 'RUSAK'") || upper.includes("LOWER(TRIM(KONDISI)) != 'RUSAK'")
+        ? items.filter(i => String(i.kondisi || 'Baik').trim().toLowerCase() !== 'rusak').length
+        : total;
+    const effectiveTotal = upper.includes('COUNT(*) AS TOTAL') ? count : total;
+    return [{ total: effectiveTotal, rusak, baru, baik, perlu_perbaikan, baru_normal: baru + baik, dipesan: 0, count }];
   }
 
   if (upper.startsWith('SELECT') && upper.includes('FROM ITEM')) {

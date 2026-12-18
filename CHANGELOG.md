@@ -4,6 +4,13 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.2-pg-demo-self-healing] - Pemulihan Otomatis Mode Demo PostgreSQL, Translasi Migrasi Lanjutan, & Konsistensi Stok Standar - 2026-12-18
+- **Self-Healing Mode Demo & Sinkronisasi Sequence PostgreSQL (`backend/src/routes/setup.ts`, `backend/src/services/demoDataService.ts`, `backend/src/db/database.ts`)**:
+  - Menambahkan `DemoDataService.hasCompleteDemoCatalog()` agar aktivasi `POST /api/setup/demo-mode` memulihkan dataset demo yang tidak lengkap secara idempoten (meski sebagian baris `is_demo = 1` sudah ada di PostgreSQL), memulihkan atribut `produk`, `item`, dan status aktif `api_keys` sandbox, serta menyinkronkan ulang *PostgreSQL sequence* (`syncPostgresSequences()`) termasuk `audit_logs` dan `transactions`.
+- **Translasi Dialek SQL Migrasi & Normalisasi Katalog/Integrasi (`backend/src/db/postgresCompat.ts`, `backend/src/db/migrations/22_v142_pg_catalog_demo_repair.sql`, `backend/src/db/migrator.ts`, `backend/src/services/catalogService.ts`, `backend/src/routes/ticketIntegration.ts`, `backend/src/db/memoryHandlers/`)**:
+  - Memperluas translasi SQL MariaDB → PostgreSQL pada `postgresCompat.ts` untuk `UPDATE ... JOIN ... SET`, `SUBSTRING_INDEX(GROUP_CONCAT(... SEPARATOR ...))` → `SPLIT_PART(STRING_AGG(...))`, `IF()`, `JSON_ARRAY()`, `JSON_QUOTE()`, `JSON_VALID()`, `BOOL_OR(wt.is_watchlist)`, dan `TABLE_CONFLICT_KEYS`.
+  - Menambahkan migrasi idempoten lintas provider `22_v142_pg_catalog_demo_repair.sql`, menormalisasi kueri ringkasan stok (`LOWER(TRIM(...))` / `UPPER(TRIM(...))`), melengkapi kolom `GROUP BY` pada `listJenis()`, memastikan `COALESCE(j.aktif, 1) = 1` pada `listProduk()`, dan menyelaraskan `catalogMemory.ts` serta `stockMemory.ts`.
+
 ## 🛠️ [v1.4.2-integration-stock-parity] - Paritas Pembacaan Stok Standar (`serial`/`quantity`) & `roll_meter` di API Integrasi (PostgreSQL, MariaDB, & MemoryStore) - 2026-12-18
 - **Layanan Pembacaan Stok Terpadu & Filter Integrasi (`backend/src/services/ticketInventoryService.ts`, `backend/src/routes/ticketIntegration.ts`, `backend/src/routes/cableTicketIntegration.ts`)**:
   - Menyatukan endpoint `GET /api/tickets/stock` dengan rute baru `GET /api/integrasi/ticket/stock` (serta alias `/barang` dan `/produk`) untuk membaca seluruh produk aktif baik tipe stok standar (`per_id`/`serial`, `jumlah`/`quantity`) maupun `roll_meter`.

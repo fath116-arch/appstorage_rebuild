@@ -6,6 +6,12 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ---
 
+## 🛠️ [v1.4.2-pg-demo-self-healing] - Pemulihan Otomatis Mode Demo PostgreSQL, Translasi Migrasi Lanjutan, & Konsistensi Stok Standar - 2026-12-18
+- **Self-Healing Mode Demo & Sinkronisasi Sequence (`setup.ts`, `demoDataService.ts`, `database.ts`)**:
+  - Menambahkan deteksi kelengkapan katalog demo (`hasCompleteDemoCatalog`) pada aktivasi Mode Demo agar dataset demo parsial di PostgreSQL langsung dilengkapi secara idempoten beserta `syncPostgresSequences()`.
+- **Translasi PostgreSQL, Migrasi `22`, & Normalisasi Katalog (`postgresCompat.ts`, `22_v142_pg_catalog_demo_repair.sql`, `catalogService.ts`, `ticketIntegration.ts`, `catalogMemory.ts`, `stockMemory.ts`)**:
+  - Mendukung `UPDATE ... JOIN`, `SUBSTRING_INDEX(GROUP_CONCAT(...))`, `IF()`, `JSON_*`, menambah migrasi perbaikan idempoten `22_v142_pg_catalog_demo_repair.sql`, dan menormalisasi kueri stok standar/kabel lintas provider.
+
 ## 🛠️ [v1.4.2-integration-stock-parity] - Paritas Pembacaan Stok Standar & `roll_meter` pada API Integrasi - 2026-12-18
 - **Pembacaan Stok Terpadu (`ticketInventoryService.ts`, `ticketIntegration.ts`, `cableTicketIntegration.ts`)**:
   - Menambahkan `GET /api/integrasi/ticket/stock` (`/barang`, `/produk`) dan opsi `?include_all=true`/`?mode_stok=...` pada `/api/integrasi/ticket/jenis-kabel` agar barang standar (`serial`/`per_id` & `quantity`/`jumlah`) maupun `roll_meter` terbaca lengkap; memperluas `GET /api/tickets/stock` dengan filter `tracking`/`modeStok`, `jenisId`, `inStockOnly`, `limit=200` (`all` hingga `1000`), `hasMore`, serta perbaikan deteksi item non-roll saat `roll_status = ''` di `/consume`.

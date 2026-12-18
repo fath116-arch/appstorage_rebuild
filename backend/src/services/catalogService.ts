@@ -185,17 +185,17 @@ export class CatalogService {
         perlu_perbaikan?: number | string;
       }>(
         `SELECT
-           COALESCE(SUM(CASE WHEN (kondisi IS NULL OR kondisi != 'Rusak') AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN length_remaining ELSE 0 END), 0) as total_meter,
-           SUM(CASE WHEN (kondisi IS NULL OR kondisi != 'Rusak') AND roll_status = 'UTUH' AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_utuh,
-           SUM(CASE WHEN (kondisi IS NULL OR kondisi != 'Rusak') AND roll_status = 'TERBUKA' AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_terbuka,
-           SUM(CASE WHEN (kondisi IS NULL OR kondisi != 'Rusak') AND (roll_status = 'HABIS' OR COALESCE(length_remaining, 0) <= 0) THEN 1 ELSE 0 END) as roll_habis,
-           SUM(CASE WHEN kondisi = 'Rusak' THEN 1 ELSE 0 END) as roll_rusak,
-           SUM(CASE WHEN (kondisi IS NULL OR kondisi IN ('Baru', 'Baik')) AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_baru_normal,
-           SUM(CASE WHEN kondisi = 'Baru' AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as baru,
-           SUM(CASE WHEN (kondisi = 'Baik' OR kondisi IS NULL) AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as baik,
-           SUM(CASE WHEN kondisi = 'Perlu Perbaikan' AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as perlu_perbaikan
+           COALESCE(SUM(CASE WHEN (kondisi IS NULL OR LOWER(TRIM(kondisi)) != 'rusak') AND UPPER(TRIM(COALESCE(roll_status, ''))) IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN length_remaining ELSE 0 END), 0) as total_meter,
+           SUM(CASE WHEN (kondisi IS NULL OR LOWER(TRIM(kondisi)) != 'rusak') AND UPPER(TRIM(COALESCE(roll_status, ''))) = 'UTUH' AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_utuh,
+           SUM(CASE WHEN (kondisi IS NULL OR LOWER(TRIM(kondisi)) != 'rusak') AND UPPER(TRIM(COALESCE(roll_status, ''))) = 'TERBUKA' AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_terbuka,
+           SUM(CASE WHEN (kondisi IS NULL OR LOWER(TRIM(kondisi)) != 'rusak') AND (UPPER(TRIM(COALESCE(roll_status, ''))) = 'HABIS' OR COALESCE(length_remaining, 0) <= 0) THEN 1 ELSE 0 END) as roll_habis,
+           SUM(CASE WHEN LOWER(TRIM(COALESCE(kondisi, ''))) = 'rusak' THEN 1 ELSE 0 END) as roll_rusak,
+           SUM(CASE WHEN (kondisi IS NULL OR TRIM(kondisi) = '' OR LOWER(TRIM(kondisi)) IN ('baru', 'baik')) AND UPPER(TRIM(COALESCE(roll_status, ''))) IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_baru_normal,
+           SUM(CASE WHEN LOWER(TRIM(COALESCE(kondisi, ''))) = 'baru' AND UPPER(TRIM(COALESCE(roll_status, ''))) IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as baru,
+           SUM(CASE WHEN (kondisi IS NULL OR TRIM(kondisi) = '' OR LOWER(TRIM(kondisi)) = 'baik') AND UPPER(TRIM(COALESCE(roll_status, ''))) IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as baik,
+           SUM(CASE WHEN LOWER(TRIM(COALESCE(kondisi, ''))) = 'perlu perbaikan' AND UPPER(TRIM(COALESCE(roll_status, ''))) IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as perlu_perbaikan
          FROM item
-         WHERE produk_id = ? AND status = 'aktif'${demoModeSqlPredicate(undefined, showDemo)}`,
+         WHERE produk_id = ? AND LOWER(TRIM(status)) = 'aktif'${demoModeSqlPredicate(undefined, showDemo)}`,
         [produkId]
       );
 
@@ -225,18 +225,18 @@ export class CatalogService {
     const physicalRows = await executeQuery<PhysicalCountRow & { dipesan?: number | string }>(
       `SELECT
          COUNT(id) as total,
-         SUM(CASE WHEN kondisi = 'Rusak' THEN 1 ELSE 0 END) as rusak,
-         SUM(CASE WHEN kondisi = 'Baru' THEN 1 ELSE 0 END) as baru,
-         SUM(CASE WHEN kondisi = 'Baik' OR kondisi IS NULL THEN 1 ELSE 0 END) as baik,
-         SUM(CASE WHEN kondisi = 'Perlu Perbaikan' THEN 1 ELSE 0 END) as perlu_perbaikan,
-         SUM(CASE WHEN status = 'dipesan' THEN 1 ELSE 0 END) as dipesan
+         SUM(CASE WHEN LOWER(TRIM(COALESCE(kondisi, ''))) = 'rusak' THEN 1 ELSE 0 END) as rusak,
+         SUM(CASE WHEN LOWER(TRIM(COALESCE(kondisi, ''))) = 'baru' THEN 1 ELSE 0 END) as baru,
+         SUM(CASE WHEN kondisi IS NULL OR TRIM(kondisi) = '' OR LOWER(TRIM(kondisi)) = 'baik' THEN 1 ELSE 0 END) as baik,
+         SUM(CASE WHEN LOWER(TRIM(COALESCE(kondisi, ''))) = 'perlu perbaikan' THEN 1 ELSE 0 END) as perlu_perbaikan,
+         SUM(CASE WHEN LOWER(TRIM(status)) = 'dipesan' THEN 1 ELSE 0 END) as dipesan
        FROM item
-       WHERE produk_id = ? AND status = 'aktif'${demoModeSqlPredicate(undefined, showDemo)}`,
+       WHERE produk_id = ? AND LOWER(TRIM(status)) = 'aktif'${demoModeSqlPredicate(undefined, showDemo)}`,
       [produkId]
     );
 
     const reservedRows = await executeQuery<TotalCountRow>(
-      `SELECT COUNT(id) as total FROM item WHERE produk_id = ? AND status = 'dipesan'${demoModeSqlPredicate(undefined, showDemo)}`,
+      `SELECT COUNT(id) as total FROM item WHERE produk_id = ? AND LOWER(TRIM(status)) = 'dipesan'${demoModeSqlPredicate(undefined, showDemo)}`,
       [produkId]
     );
 
@@ -284,11 +284,11 @@ export class CatalogService {
   static async listJenis(): Promise<Jenis[]> {
     const showDemo = await isDemoModeEnabled();
     const list = await executeQuery<Jenis>(
-      `SELECT j.*, COUNT(p.id) as total_produk
+      `SELECT j.id, j.nama, j.sumber_id_bawaan, j.prefix_id_bawaan, j.aktif, j.is_demo, j.dibuat_pada, COUNT(p.id) as total_produk
        FROM jenis j
        LEFT JOIN produk p ON j.id = p.jenis_id AND p.aktif = 1${demoModeSqlPredicate('p', showDemo)}
        WHERE j.aktif = 1${demoModeSqlPredicate('j', showDemo)}
-       GROUP BY j.id
+       GROUP BY j.id, j.nama, j.sumber_id_bawaan, j.prefix_id_bawaan, j.aktif, j.is_demo, j.dibuat_pada
        ORDER BY j.nama ASC`
     );
 
@@ -1079,7 +1079,7 @@ export class CatalogService {
       SELECT p.*, j.nama as jenis_nama
       FROM produk p
       JOIN jenis j ON p.jenis_id = j.id
-      WHERE p.aktif = 1${demoModeSqlPredicate('p', showDemo)}${demoModeSqlPredicate('j', showDemo)}
+      WHERE p.aktif = 1 AND COALESCE(j.aktif, 1) = 1${demoModeSqlPredicate('p', showDemo)}${demoModeSqlPredicate('j', showDemo)}
     `;
     const params: unknown[] = [];
 

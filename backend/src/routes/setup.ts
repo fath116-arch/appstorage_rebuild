@@ -245,7 +245,7 @@ router.post('/demo-mode', requireRole(['developer']), async (req: AuthenticatedR
     let autoSeeded = false;
 
     let counts = await DemoDataService.getDemoDataCounts();
-    if (targetEnabled && counts.demo.total === 0) {
+    if (targetEnabled && (counts.demo.total === 0 || !DemoDataService.hasCompleteDemoCatalog(counts))) {
       await DemoDataService.seedDemoData();
       autoSeeded = true;
       counts = await DemoDataService.getDemoDataCounts();
