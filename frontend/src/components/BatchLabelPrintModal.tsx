@@ -411,9 +411,9 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
         <div className="relative w-full max-w-6xl max-h-[92vh] flex flex-col bg-card border border-line rounded-2xl shadow-2xl overflow-hidden text-fg">
           
           {/* Header Modal */}
-          <div className="no-print flex items-center justify-between p-4 border-b border-slate-800 dark:border-line bg-slate-900 dark:bg-inset">
+          <div className="no-print flex items-center justify-between p-4 border-b ui-modal-header">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-slate-200 dark:bg-elevated dark:border-line dark:text-fg-muted flex items-center justify-center font-bold shadow-md">
+              <div className="w-10 h-10 rounded-xl border ui-header-icon flex items-center justify-center font-bold shadow-md">
                 <Printer className="w-5 h-5" />
               </div>
               <div>
@@ -421,7 +421,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                   <h2 className="text-base sm:text-lg font-extrabold text-white dark:text-fg font-display">
                     Cetak Label Batch A4 Presisi
                   </h2>
-                  <span className="font-mono text-[10px] font-bold text-slate-200 bg-white/10 border border-white/15 dark:text-fg-sub dark:bg-elevated dark:border-line px-2 py-0.5 rounded-full">
+                  <span className="font-mono text-[10px] font-bold border ui-header-chip px-2 py-0.5 rounded-full">
                     190 × 89 mm
                   </span>
                 </div>

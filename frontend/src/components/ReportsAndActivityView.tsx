@@ -23,6 +23,7 @@ import { TransactionHistory, type TransactionHistoryHandle } from './Transaction
 import {
   DashboardPeriodFilter,
   getDefaultDashboardPeriod,
+  getPeriodReportLabels,
   resolveDashboardPeriod,
   type DashboardPeriodSelection
 } from './dashboard/DashboardPeriodFilter';
@@ -103,22 +104,9 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
   }
 
   const isReportTab = reportsSubTab === 'report' && canViewReports;
-  const periodScopeText =
-    periodSelection.mode === 'week'
-      ? 'Pekan Senin–Minggu (WIB)'
-      : periodSelection.mode === 'month'
-      ? 'Rekap Bulanan (WIB)'
-      : periodSelection.mode === 'year'
-      ? 'Rekap Tahunan (WIB)'
-      : 'Semua Waktu (WIB)';
-  const reportTitleText =
-    periodSelection.mode === 'week'
-      ? 'Laporan Stok Mingguan Teknisi IT'
-      : periodSelection.mode === 'month'
-      ? 'Laporan Stok Bulanan Teknisi IT'
-      : periodSelection.mode === 'year'
-      ? 'Laporan Stok Tahunan Teknisi IT'
-      : 'Laporan Stok Menyeluruh Teknisi IT';
+  const periodLabels = getPeriodReportLabels(periodSelection.mode);
+  const periodScopeText = periodLabels.scopeLabel;
+  const reportTitleText = periodLabels.heroTitle;
 
   return (
     <div className="space-y-5">
@@ -158,7 +146,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                 onClick={() => setReportsSubTab('report')}
               >
                 <FileText className="w-3.5 h-3.5" />
-                <span>Weekly Report</span>
+                <span>Period Report</span>
               </HeroTab>
             )}
 

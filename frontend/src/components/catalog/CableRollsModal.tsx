@@ -640,7 +640,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
                         return (
                           <div
                             key={h.id}
-                            className={`p-3 rounded-[0.25rem] border text-xs bg-card dark:bg-inset border-line ${
+                            className={`p-3 rounded-[0.25rem] border text-xs bg-surface-nested border-line ${
                               isCancelled ? 'opacity-65' : ''
                             }`}
                           >

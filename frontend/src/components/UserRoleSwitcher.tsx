@@ -14,6 +14,7 @@ import { UserApprovalsTab } from './users/UserApprovalsTab';
 import { UserManagementTab } from './users/UserManagementTab';
 import { CreateUserTab } from './users/CreateUserTab';
 import { UserActivityLogsTab } from './users/UserActivityLogsTab';
+import { ActiveSessionsPanel } from './users/ActiveSessionsPanel';
 import {
   ShieldCheck,
   LogOut,
@@ -21,7 +22,8 @@ import {
   Users,
   Code2,
   Clock,
-  Activity
+  Activity,
+  Laptop
 } from 'lucide-react';
 import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
@@ -30,20 +32,24 @@ import { StatusPill } from './common/CardKit';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
+type UserRoleTabId = 'matrix' | 'sessions' | 'approvals' | 'users' | 'add' | 'logs';
+
 interface UserRoleSwitcherProps {
   isOpen: boolean;
   onClose: () => void;
   embedded?: boolean;
+  initialTab?: UserRoleTabId;
 }
 
 export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
   isOpen,
   onClose,
-  embedded = false
+  embedded = false,
+  initialTab
 }) => {
   const { user, logout } = useAuth();
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
-  const [activeTab, setActiveTab] = useState<'matrix' | 'approvals' | 'users' | 'add' | 'logs'>('matrix');
+  const [activeTab, setActiveTab] = useState<UserRoleTabId>(initialTab || 'matrix');
   const [logsRefreshCounter, setLogsRefreshCounter] = useState(0);
   const [isLoadingUsers, setIsLoadingUsers] = useState(false);
   const [actionNotice, setActionNotice] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
@@ -71,6 +77,12 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
       .finally(() => setIsLoadingUsers(false));
     setLogsRefreshCounter((c) => c + 1);
   }, [hasAdminAccess]);
+
+  useEffect(() => {
+    if ((embedded || isOpen) && initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [embedded, isOpen, initialTab]);
 
   useEffect(() => {
     if ((embedded || isOpen) && hasAdminAccess) {
@@ -170,6 +182,16 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         <RoleMatrixTab currentUserRole={user?.role} />
       )}
 
+      {activeTab === 'sessions' && (
+        <ActiveSessionsPanel
+          mode="self"
+          onNotice={showNotice}
+          onSignedOut={() => {
+            if (!embedded) onClose();
+          }}
+        />
+      )}
+
       {activeTab === 'approvals' && (
         <UserApprovalsTab
           pendingUsers={pendingUsers}
@@ -217,7 +239,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
       {/* Header */}
       <ModalHeader onClose={!embedded ? onClose : undefined} className="!px-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[0.75rem] bg-white dark:bg-slate-100 border border-line flex items-center justify-center p-1 ui-shadow-1 overflow-hidden shrink-0">
+          <div className="w-10 h-10 rounded-[0.75rem] border ui-logo-tile flex items-center justify-center p-1 ui-shadow-1 overflow-hidden shrink-0">
             <img src="/logo-128.webp" alt="FieldOps IT Logo" className="w-full h-full object-contain" />
           </div>
           <div className="min-w-0">
@@ -240,7 +262,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
       {/* Inline Confirmation / Reset Password Banner */}
       {pendingAction && (
-        <div className="mx-5 mt-4 p-3.5 rounded-[var(--radius-inner)] bg-warning-soft border border-[var(--color-warning-border)] text-xs space-y-2 shrink-0">
+        <div className="mx-5 mt-4 p-3.5 rounded-[var(--radius-inner)] bg-warning-soft border border-warning-line text-xs space-y-2 shrink-0">
           <div className="font-semibold text-warning">
             {pendingAction.type === 'reject' && `Konfirmasi tolak pendaftaran akun "@${pendingAction.username}"?`}
             {pendingAction.type === 'delete' && `Konfirmasi hapus permanen akun "@${pendingAction.username}"? Tindakan ini tidak dapat dibatalkan.`}
@@ -253,7 +275,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               value={resetPasswordValue}
               onChange={(e) => setResetPasswordValue(e.target.value)}
               placeholder="Kata sandi baru..."
-              className="max-w-sm !border-[var(--color-warning-border)]"
+              className="max-w-sm !border-warning-line"
             />
           )}
           <div className="flex items-center gap-2">
@@ -287,7 +309,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
         {/* Current Active Session Info */}
         {user && (
-          <div className="p-4 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shrink-0">
+          <div className="p-4 bg-inset border-b border-line-subtle flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shrink-0">
             <div className="flex items-center gap-3.5">
               <div className={`w-10 h-10 rounded-[0.75rem] flex items-center justify-center font-semibold text-sm shrink-0 ui-shadow-1 ${
                 normalizeRole(user.role) === 'developer'
@@ -309,15 +331,8 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                       normalizeRole(user.role) === 'developer'
                         ? 'info'
                         : normalizeRole(user.role) === 'admin'
-                        ? 'emerald'
-                        : 'slate'
-                    }
-                    className={
-                      normalizeRole(user.role) === 'admin'
-                        ? '!bg-accent-soft !text-accent-text'
-                        : normalizeRole(user.role) === 'technician'
-                        ? '!bg-inset !text-fg-muted !border-line'
-                        : ''
+                        ? 'accent'
+                        : 'neutral'
                     }
                     bordered
                   >
@@ -346,8 +361,8 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         )}
 
         {/* Tab Navigation */}
-        <div className="px-6 pt-3 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] shrink-0">
-          <Tabs<'matrix' | 'approvals' | 'users' | 'add' | 'logs'>
+        <div className="px-6 pt-3 border-b border-line-subtle bg-inset shrink-0">
+          <Tabs<UserRoleTabId>
             tone="emerald"
             size="sm"
             ariaLabel="User management tabs"
@@ -361,6 +376,11 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                 value: 'matrix',
                 label: 'Role Matrix',
                 icon: <ShieldCheck className="w-4 h-4" />,
+              },
+              {
+                value: 'sessions',
+                label: 'Active Sessions',
+                icon: <Laptop className="w-4 h-4" />,
               },
               ...(hasAdminAccess
                 ? ([
@@ -390,7 +410,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                       label: 'User Logs',
                       icon: <Activity className="w-4 h-4" />,
                     },
-                  ] satisfies TabOption<'matrix' | 'approvals' | 'users' | 'add' | 'logs'>[])
+                  ] satisfies TabOption<UserRoleTabId>[])
                 : []),
             ]}
           />

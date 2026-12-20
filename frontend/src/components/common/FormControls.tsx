@@ -31,10 +31,10 @@ export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextArea
 }
 
 const BASE_CONTROL_CLASSES =
-  'w-full bg-[var(--color-surface-input)] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] border transition-colors focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed';
+  'w-full bg-input text-fg placeholder:text-fg-muted border transition-colors focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed';
 
 const NORMAL_BORDER_FOCUS_CLASSES =
-  'border-[var(--color-border-default)] focus:border-accent-strong dark:focus:border-accent';
+  'border-line focus:border-accent-strong dark:focus:border-accent';
 
 const INVALID_BORDER_FOCUS_CLASSES =
   'border-danger focus:border-rose-700 dark:focus:border-rose-300';

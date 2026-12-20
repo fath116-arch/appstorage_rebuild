@@ -113,9 +113,26 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
 - `bg-chart-inflow` / `text-chart-inflow` — warna seri grafik dan legenda **Barang Masuk** (`--chart-inflow`).
 - `bg-chart-outflow` / `text-chart-outflow` — warna seri grafik dan legenda **Barang Keluar** (`--chart-outflow`).
 - `border-success-line` / `border-warning-line` / `border-danger-line` / `border-info-line` — garis tepi status semantik lembut (`--{status}-border`).
+- `bg-surface-nested` — kartu bersarang di dalam modal sub (`bg-card` terang / `oklch(0.299 0.028 259.112)` gelap, identik `bg-card dark:bg-inset`).
+- `bg-modal-header-bg` / `border-modal-header-border` / `text-on-modal-header` — permukaan header modal gelap konsisten (`slate-900`/`slate-800`/putih terang; `inset`/`line-subtle`/putih gelap).
+- `bg-header-chip-bg` / `border-header-chip-border` / `text-header-chip-fg` — chip/badge di dalam header modal gelap (`white/10`, `white/20`, `slate-200` terang; `elevated`, `line`, `fg-sub` gelap).
+- `border-header-icon-border` / `text-header-icon-fg` — bingkai & ikon kotak di header modal gelap (`white/15`, `slate-200` terang; `line`, `fg-muted` gelap).
+- `bg-code-bg` / `text-code-fg` / `border-code-border` — blok kode/terminal (`slate-950`, `emerald-400`, `slate-800` terang; `page`, `emerald-400`, `line-subtle` gelap).
+- `bg-logo-tile-bg` / `border-logo-tile-border` — kotak logo kontras (`white`, `border-line/90` terang; `slate-100`, `slate-300/50` gelap).
+- Alias pelengkap Fase 2E-1 untuk mengganti utilitas `[var(--color-...)]`: `bg-dropdown`, `bg-input`, `bg-success-hover`, `bg-warning-hover`, `bg-danger-hover`, `bg-info-hover`, `bg-btn-secondary-bg`, `bg-btn-secondary-hover`, `text-btn-secondary-fg`, `bg-btn-outline-bg`, `bg-btn-outline-hover`, `bg-btn-ghost-hover`.
 - `ink` / `on-ink` — token lama yang dipertahankan tetapi **tidak dipakai** pada komponen.
 
-> **Penutup Fase 2D (`scripts/lint-colors.allowlist.json` kosong)**: seluruh berkas di `frontend/src` wajib lulus `npm run lint:colors` (bebas literal warna hex/fungsi, keluarga di luar palet, dan `text-accent-strong`), kecuali sumber palet `frontend/src/theme/palette.ts`, pratinjau `/dev/palette`, aturan `@media print` / `mask-image` di `index.css`, serta pengecualian cetak/QR terarah pada `MobileAccessModal.tsx` dan `BatchLabelPrintModal.tsx`.
+#### Kelas Pola Warna Bersama (Fase 2E-1, `frontend/src/index.css`)
+- `.ui-modal-header` — latar, border bawah, dan warna teks header modal gelap (`--modal-header-bg`, `--modal-header-border`, `--on-modal-header`).
+- `.ui-header-chip` — latar, border, dan teks chip di header modal (`--header-chip-bg`, `--header-chip-border`, `--header-chip-fg`).
+- `.ui-header-icon` — latar, border, dan teks kotak ikon di header modal (`--header-chip-bg`, `--header-icon-border`, `--header-icon-fg`).
+- `.ui-code-block` — latar, teks, dan border blok kode/terminal (`--code-bg`, `--code-fg`, `--code-border`).
+- `.ui-logo-tile` — latar dan border kotak logo kontras (`--logo-tile-bg`, `--logo-tile-border`).
+- `StatusPill` (`components/common/CardKit.tsx`) kini menyediakan `tone="accent"` (`bg-accent-soft text-accent-text`, border `border-success-line`) dan `tone="neutral"` (`bg-inset text-fg-muted`, border `border-line`) di samping `emerald` dan `slate` yang tidak diubah.
+
+> **Penutup Fase 2D & Aturan Fase 2E-1 (`lint:colors`)**:
+> - `scripts/lint-colors.allowlist.json` tetap kosong (`[]`); seluruh berkas di `frontend/src` wajib bebas literal warna hex/fungsi, keluarga di luar palet, dan `text-accent-strong`, kecuali sumber palet `frontend/src/theme/palette.ts`, pratinjau `/dev/palette`, aturan `@media print` / `mask-image` di `index.css`, serta pengecualian cetak/QR terarah pada `MobileAccessModal.tsx` dan `BatchLabelPrintModal.tsx`.
+> - Aturan tambahan `[var(--color-` pada `scripts/lint-colors.mjs` melarang utilitas arbitrer CSS variable warna di luar allowlist sementara `scripts/lint-colors-arbitrary.allowlist.json` (3 berkas tersisa setelah Fase 2E-2b).
 
 ### D. Tipografi
 - **UI & Display**: `Inter`, `Plus Jakarta Sans`, `Outfit`, `system-ui, sans-serif`.

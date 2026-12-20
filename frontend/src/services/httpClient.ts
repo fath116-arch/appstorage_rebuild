@@ -1,74 +1,132 @@
 /**
- * Shared HTTP Client & Auth Token Manager
- * Single source of truth for Bearer token fallback and fetch requests.
+ * Shared HTTP Client (Cookie HttpOnly + Auto-Refresh Single-Flight)
+ * No auth tokens are ever stored in localStorage or sessionStorage.
  */
 
-const TOKEN_STORAGE_KEY = 'fieldops_token';
+const LEGACY_TOKEN_STORAGE_KEY = 'fieldops_token';
 
-// Token fallback for browser contexts where third-party iframe cookies are restricted
-let authToken: string | null = null;
+// Bersihkan sisa token lama dari localStorage bila ada (migrasi ke cookie HttpOnly penuh)
 try {
-  authToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+  localStorage.removeItem(LEGACY_TOKEN_STORAGE_KEY);
 } catch {
-  authToken = null;
+  // Abaikan bila penyimpanan lokal tidak tersedia
 }
 
-export function getAuthToken(): string | null {
-  return authToken;
-}
-
-export function setAuthToken(token: string | null): void {
-  authToken = token;
+export function clearLegacyAuthToken(): void {
   try {
-    if (token) {
-      localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    } else {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-    }
+    localStorage.removeItem(LEGACY_TOKEN_STORAGE_KEY);
   } catch {
-    // Ignore storage access errors in restricted iframe contexts
+    // Abaikan bila penyimpanan lokal tidak tersedia
   }
-}
-
-export function clearAuthToken(): void {
-  setAuthToken(null);
 }
 
 export function getAuthHeaders(customHeaders: Record<string, string> = {}): Record<string, string> {
-  const headers: Record<string, string> = {
+  return {
     'Content-Type': 'application/json',
+    'X-Requested-With': 'FieldOps',
     ...customHeaders
   };
-  if (authToken) {
-    headers['Authorization'] = `Bearer ${authToken}`;
-  }
-  return headers;
 }
 
 export interface RequestJsonOptions extends Omit<RequestInit, 'headers'> {
   headers?: Record<string, string>;
   skipAuth?: boolean;
+  skipRefresh?: boolean;
+}
+
+const SESSION_EXPIRED_EVENT = 'fieldops:session-expired';
+
+function dispatchSessionExpired(message?: string): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent(SESSION_EXPIRED_EVENT, {
+      detail: {
+        message: message || 'Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan.'
+      }
+    })
+  );
+}
+
+let inflightRefresh: Promise<{ ok: boolean; message?: string }> | null = null;
+
+/**
+ * Mencoba rotasi refresh token sekali secara terde-duplikasi agar permintaan paralel
+ * tidak memicu deteksi token reuse palsu.
+ */
+export async function attemptSessionRefresh(): Promise<{ ok: boolean; message?: string }> {
+  if (inflightRefresh) return inflightRefresh;
+
+  inflightRefresh = (async () => {
+    try {
+      const res = await fetch('/api/auth/refresh', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'FieldOps'
+        }
+      });
+      const data = (await res.json().catch(() => ({}))) as { success?: boolean; message?: string };
+      if (res.ok && data.success) {
+        return { ok: true };
+      }
+      return {
+        ok: false,
+        message: data.message || 'Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan.'
+      };
+    } catch {
+      return { ok: false, message: 'Tidak bisa memperbarui sesi. Periksa koneksi internet Anda.' };
+    } finally {
+      inflightRefresh = null;
+    }
+  })();
+
+  return inflightRefresh;
+}
+
+function isAuthEndpoint(url: string): boolean {
+  return (
+    url.startsWith('/api/auth/login') ||
+    url.startsWith('/api/auth/refresh') ||
+    url.startsWith('/api/auth/logout') ||
+    url.startsWith('/api/auth/me')
+  );
 }
 
 export async function requestJson<T = Record<string, unknown>>(
   url: string,
   options: RequestJsonOptions = {}
 ): Promise<{ ok: boolean; status: number; data: T }> {
-  const { headers: customHeaders = {}, skipAuth = false, credentials = 'include', ...rest } = options;
+  const { headers: customHeaders = {}, skipAuth = false, skipRefresh = false, credentials = 'include', ...rest } = options;
 
   const headers: Record<string, string> = skipAuth
-    ? { 'Content-Type': 'application/json', ...customHeaders }
+    ? { 'Content-Type': 'application/json', 'X-Requested-With': 'FieldOps', ...customHeaders }
     : getAuthHeaders(customHeaders);
 
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      ...rest,
-      headers,
-      credentials
-    });
-  } catch {
-    throw new Error('Tidak bisa terhubung ke server. Periksa koneksi internet Anda, lalu coba lagi.');
+  const performFetch = async (): Promise<Response> => {
+    try {
+      return await fetch(url, {
+        ...rest,
+        headers,
+        credentials
+      });
+    } catch {
+      throw new Error('Tidak bisa terhubung ke server. Periksa koneksi internet Anda, lalu coba lagi.');
+    }
+  };
+
+  let res = await performFetch();
+
+  // Bila access token 15 menit kedaluwarsa, coba rotasi refresh token sekali secara otomatis
+  if (res.status === 401 && !skipAuth && !skipRefresh && !isAuthEndpoint(url)) {
+    const refreshResult = await attemptSessionRefresh();
+    if (refreshResult.ok) {
+      res = await performFetch();
+    } else {
+      const errData = (await res.json().catch(() => ({}))) as T & { message?: string };
+      dispatchSessionExpired(refreshResult.message || errData?.message);
+      return { ok: false, status: res.status, data: errData };
+    }
   }
 
   const data = (await res.json().catch(() => ({}))) as T;
@@ -82,7 +140,6 @@ export async function apiFetch<T = Record<string, unknown>>(
 ): Promise<T> {
   const { ok, status, data } = await requestJson<T & { message?: string }>(url, options);
   if (!ok) {
-    // Pesan dari server selalu didahulukan; bila tidak ada, pakai pesan sesuai status.
     throw new Error(data?.message || messageForStatus(status, fallbackError));
   }
   return data;

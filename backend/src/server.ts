@@ -9,7 +9,7 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { PROJECT_ROOT_DIR, initDatabase, loadLayeredEnv } from './db/database';
-import { authenticate } from './middleware/authMiddleware';
+import { authenticate, verifyCookieOrigin } from './middleware/authMiddleware';
 import authRoutes from './routes/auth';
 import activitiesRoutes from './routes/activities';
 import ticketRoutes from './routes/ticketIntegration';
@@ -28,6 +28,7 @@ loadLayeredEnv();
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
   // Security Headers Middleware (SEC-05)
@@ -45,8 +46,9 @@ async function startServer() {
   // Inisialisasi Database MariaDB (UTC +00:00) & Konsolidasi Data Kanonis
   await initDatabase();
 
-  // Pasang Middleware Autentikasi Sesi Server
+  // Pasang Middleware Autentikasi Sesi Server & Proteksi Asal Permintaan (Origin/CSRF)
   app.use(authenticate);
+  app.use(verifyCookieOrigin);
 
   const frontendDir = path.resolve(PROJECT_ROOT_DIR, 'frontend');
   const distDir = path.resolve(frontendDir, 'dist');

@@ -59,7 +59,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
     return (
       <TableSizeContext.Provider value={size}>
         {framed ? (
-          <div className="border border-[var(--color-border-default)] rounded-[var(--radius-inner)] overflow-hidden">
+          <div className="border border-line rounded-[var(--radius-inner)] overflow-hidden">
             {tableElement}
           </div>
         ) : (
@@ -80,7 +80,7 @@ export const THead = React.forwardRef<HTMLTableSectionElement, THeadProps>(
   ({ sticky = false, className = '', children, ...rest }, ref) => (
     <thead
       ref={ref}
-      className={`bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] text-[var(--color-text-sub)] font-semibold ${
+      className={`bg-inset border-b border-line-subtle text-fg-sub font-semibold ${
         sticky ? 'sticky top-0 z-10' : ''
       } ${className}`.trim()}
       {...rest}
@@ -100,7 +100,7 @@ export const TBody = React.forwardRef<HTMLTableSectionElement, TBodyProps>(
   ({ divided = true, className = '', children, ...rest }, ref) => (
     <tbody
       ref={ref}
-      className={`${divided ? 'divide-y divide-[var(--color-border-subtle)]' : ''} ${className}`.trim()}
+      className={`${divided ? 'divide-y divide-line-subtle' : ''} ${className}`.trim()}
       {...rest}
     >
       {children}
@@ -131,7 +131,7 @@ export const Tr = React.forwardRef<HTMLTableRowElement, TrProps>(
     const stateClasses = selected
       ? 'bg-accent-soft'
       : hoverable || interactive
-      ? '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)]'
+      ? '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover'
       : '';
 
     return (

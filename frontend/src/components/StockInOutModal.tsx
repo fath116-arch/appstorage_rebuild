@@ -555,9 +555,9 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
       labelledBy="stock-inout-modal-title"
     >
       {/* Header */}
-      <div className="px-5 sm:px-6 py-4 bg-slate-900 dark:bg-inset text-white border-b border-slate-800 dark:border-line-subtle flex items-center justify-between shrink-0">
+      <div className="px-5 sm:px-6 py-4 ui-modal-header border-b flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-[0.75rem] bg-white/10 border border-white/15 flex items-center justify-center text-slate-200 dark:bg-elevated dark:border-line dark:text-fg-muted">
+          <div className="w-8 h-8 rounded-[0.75rem] border ui-header-icon flex items-center justify-center">
             <ArrowUpRight className="w-5 h-5" />
           </div>
           <div>
@@ -668,7 +668,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             )}
 
             {/* Search results table */}
-            <div className="border border-line rounded-[var(--radius-inner)] bg-card dark:bg-inset max-h-44 overflow-y-auto divide-y divide-line-subtle">
+            <div className="border border-line rounded-[var(--radius-inner)] bg-surface-nested max-h-44 overflow-y-auto divide-y divide-line-subtle">
               {searching ? (
                 <div className="p-4 text-center text-fg-muted">Mencari item di katalog...</div>
               ) : searchResults.length === 0 ? (
@@ -965,7 +965,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 description="Belum ada item di Keranjang Keluar. Pilih item dari pencarian di atas."
               />
             ) : (
-              <div className="divide-y divide-line-subtle border border-line rounded-[var(--radius-inner)] bg-card dark:bg-inset">
+              <div className="divide-y divide-line-subtle border border-line rounded-[var(--radius-inner)] bg-surface-nested">
                 {cart.map((entry) => (
                   <div key={entry.key} className="p-2.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">

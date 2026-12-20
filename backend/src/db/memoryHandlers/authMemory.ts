@@ -194,8 +194,20 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
     const list = Array.from(memoryStore.sesi.values());
     if (upper.includes('WHERE USER_ID = ? AND DICABUT_PADA IS NULL')) {
       const filtered = list.filter(s => s.user_id === params[0] && !s.dicabut_pada);
-      filtered.sort((a, b) => new Date(a.dibuat_pada).getTime() - new Date(b.dibuat_pada).getTime());
+      if (upper.includes('ORDER BY AKTIVITAS_TERAKHIR DESC')) {
+        filtered.sort((a, b) => new Date(b.aktivitas_terakhir).getTime() - new Date(a.aktivitas_terakhir).getTime());
+      } else {
+        filtered.sort((a, b) => {
+          const diff = new Date(a.aktivitas_terakhir).getTime() - new Date(b.aktivitas_terakhir).getTime();
+          return diff !== 0 ? diff : new Date(a.dibuat_pada).getTime() - new Date(b.dibuat_pada).getTime();
+        });
+      }
       return filtered;
+    }
+    if (upper.includes('WHERE ID = ? AND USER_ID = ?')) {
+      const match = memoryStore.sesi.get(params[0]);
+      if (!match || match.user_id !== params[1]) return [];
+      return [match];
     }
     if (upper.includes('WHERE S.ID = ?') || upper.includes('WHERE ID = ?')) {
       const match = memoryStore.sesi.get(params[0]);
@@ -213,16 +225,18 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
   }
 
   if (upper.startsWith('INSERT INTO SESI')) {
+    const hasAccessHash = upper.includes('ACCESS_TOKEN_HASH');
     memoryStore.sesi.set(params[0], {
       id: params[0],
       user_id: params[1],
       refresh_hash: params[2],
-      device_id_hash: params[3],
-      user_agent: params[4],
-      ip: params[5],
+      access_token_hash: hasAccessHash ? params[3] : null,
+      device_id_hash: hasAccessHash ? params[4] : params[3],
+      user_agent: hasAccessHash ? params[5] : params[4],
+      ip: hasAccessHash ? params[6] : params[5],
       dibuat_pada: new Date().toISOString(),
       aktivitas_terakhir: new Date().toISOString(),
-      kedaluwarsa_mutlak: normalizeDbDateToIso(params[6]) || String(params[6]),
+      kedaluwarsa_mutlak: normalizeDbDateToIso(hasAccessHash ? params[7] : params[6]) || String(hasAccessHash ? params[7] : params[6]),
       dicabut_pada: null
     });
     return { affectedRows: 1 };
@@ -234,10 +248,31 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
   }
 
   if (upper.startsWith('UPDATE SESI')) {
+    if (upper.includes('SET DICABUT_PADA = NOW() WHERE ID = ? AND USER_ID = ? AND DICABUT_PADA IS NULL')) {
+      const s = memoryStore.sesi.get(params[0]);
+      if (s && s.user_id === params[1] && !s.dicabut_pada) {
+        s.dicabut_pada = new Date().toISOString();
+        return { affectedRows: 1 };
+      }
+      return { affectedRows: 0 };
+    }
     if (upper.includes('SET DICABUT_PADA = NOW() WHERE ID = ?')) {
       const s = memoryStore.sesi.get(params[0]);
-      if (s) s.dicabut_pada = new Date().toISOString();
-      return { affectedRows: s ? 1 : 0 };
+      if (s && !s.dicabut_pada) {
+        s.dicabut_pada = new Date().toISOString();
+        return { affectedRows: 1 };
+      }
+      return { affectedRows: 0 };
+    }
+    if (upper.includes('SET DICABUT_PADA = NOW() WHERE USER_ID = ? AND ID <> ? AND DICABUT_PADA IS NULL')) {
+      let count = 0;
+      for (const s of memoryStore.sesi.values()) {
+        if (s.user_id === params[0] && s.id !== params[1] && !s.dicabut_pada) {
+          s.dicabut_pada = new Date().toISOString();
+          count++;
+        }
+      }
+      return { affectedRows: count };
     }
     if (upper.includes('SET DICABUT_PADA = NOW() WHERE USER_ID = ?')) {
       let count = 0;
@@ -252,6 +287,17 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
     if (upper.includes('SET AKTIVITAS_TERAKHIR = NOW() WHERE ID = ?')) {
       const s = memoryStore.sesi.get(params[0]);
       if (s) s.aktivitas_terakhir = new Date().toISOString();
+      return { affectedRows: s ? 1 : 0 };
+    }
+    if (upper.includes('SET REFRESH_HASH = ?') && upper.includes('ACCESS_TOKEN_HASH = ?')) {
+      const s = memoryStore.sesi.get(params[params.length - 1]);
+      if (s) {
+        s.refresh_hash = params[0];
+        s.access_token_hash = params[1];
+        s.aktivitas_terakhir = new Date().toISOString();
+        s.ip = params[2];
+        s.user_agent = params[3];
+      }
       return { affectedRows: s ? 1 : 0 };
     }
     if (upper.includes('SET REFRESH_HASH = ?')) {

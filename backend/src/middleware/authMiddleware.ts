@@ -1,6 +1,6 @@
 /**
- * Authentication & RBAC Middleware
- * FieldOps IT Inventory Rebuild - v2 Foundation
+ * Authentication, Origin Protection & RBAC Middleware
+ * FieldOps IT Inventory v1.4.2
  */
 
 import { Request, Response, NextFunction } from 'express';
@@ -13,6 +13,9 @@ export interface AuthenticatedRequest extends Request {
   user?: UserProfile;
   sessionId?: string;
   deviceId?: string;
+  authSource?: 'cookie' | 'bearer';
+  authExpiredReason?: string;
+  authExpiredCode?: string;
 }
 
 /**
@@ -26,7 +29,11 @@ export function parseCookies(cookieHeader?: string): Record<string, string> {
     const parts = cookie.split('=');
     const name = parts[0]?.trim();
     if (name) {
-      cookies[name] = decodeURIComponent(parts.slice(1).join('=').trim());
+      try {
+        cookies[name] = decodeURIComponent(parts.slice(1).join('=').trim());
+      } catch {
+        cookies[name] = parts.slice(1).join('=').trim();
+      }
     }
   });
 
@@ -34,16 +41,90 @@ export function parseCookies(cookieHeader?: string): Record<string, string> {
 }
 
 /**
- * Middleware untuk mengekstrak dan memvalidasi sesi server dari Cookie atau Header Bearer
+ * Mengekstrak host dari header Origin/Referer secara aman
  */
-export async function authenticate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+function extractHostFromUrl(rawUrl: string): string | null {
+  try {
+    return new URL(rawUrl).host.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Middleware proteksi asal permintaan (Origin/CSRF) untuk mutasi berbasis cookie
+ */
+export function verifyCookieOrigin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  const method = req.method.toUpperCase();
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+    return next();
+  }
+
+  // Lewati endpoint integrasi eksternal yang menggunakan API Key
+  if (req.path.startsWith('/api/tickets') || req.path.startsWith('/api/integrasi/ticket')) {
+    return next();
+  }
+
+  const cookies = parseCookies(req.headers.cookie);
+  const hasSessionCookie = Boolean(cookies['fieldops_access'] || cookies['fieldops_refresh']);
+  const isLoginOrRefresh = req.path === '/api/auth/login' || req.path === '/api/auth/refresh';
+  if (!hasSessionCookie && !isLoginOrRefresh) {
+    return next();
+  }
+
+  const requestHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+
+  const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin.trim() : '';
+  const refererHeader = typeof req.headers.referer === 'string' ? req.headers.referer.trim() : '';
+  const customHeader = req.headers['x-requested-with'];
+
+  if (originHeader) {
+    const originHost = extractHostFromUrl(originHeader);
+    if (!originHost || !requestHost || originHost !== requestHost) {
+      return res.status(403).json({
+        success: false,
+        message: 'Permintaan ditolak karena asal permintaan tidak valid.'
+      });
+    }
+    return next();
+  }
+
+  if (refererHeader) {
+    const refererHost = extractHostFromUrl(refererHeader);
+    if (!refererHost || !requestHost || refererHost !== requestHost) {
+      return res.status(403).json({
+        success: false,
+        message: 'Permintaan ditolak karena rujukan asal tidak valid.'
+      });
+    }
+    return next();
+  }
+
+  // Bila browser/klien tidak mengirim Origin maupun Referer, wajibkan header kustom aplikasi
+  if (hasSessionCookie && !customHeader && !req.headers.authorization) {
+    return res.status(403).json({
+      success: false,
+      message: 'Permintaan ditolak: header verifikasi permintaan tidak ditemukan.'
+    });
+  }
+
+  return next();
+}
+
+/**
+ * Middleware untuk mengekstrak dan memvalidasi sesi server dari Cookie HttpOnly (atau Header Bearer + Device ID)
+ */
+export async function authenticate(req: AuthenticatedRequest, _res: Response, next: NextFunction) {
   const cookies = parseCookies(req.headers.cookie);
   const authHeader = req.headers.authorization;
-  const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
-  
-  // Dukung cookie access token v2, session legacy, atau bearer
-  const token = cookies['fieldops_access'] || cookies['fieldops_session'] || bearerToken;
-  const deviceId = cookies['fieldops_device'];
+  const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+
+  const cookieToken = cookies['fieldops_access'];
+  const token = cookieToken || bearerToken;
+  const deviceId = cookies['fieldops_device'] || (typeof req.headers['x-device-id'] === 'string' ? req.headers['x-device-id'].trim() : undefined);
 
   if (!token) {
     return next();
@@ -55,6 +136,10 @@ export async function authenticate(req: AuthenticatedRequest, res: Response, nex
       req.user = result.user;
       req.sessionId = result.sessionId;
       req.deviceId = deviceId;
+      req.authSource = cookieToken ? 'cookie' : 'bearer';
+    } else if (result.reason) {
+      req.authExpiredReason = result.reason;
+      req.authExpiredCode = result.expiredCode;
     }
   } catch (err) {
     console.warn('[Auth Middleware Warning]:', err);
@@ -70,7 +155,8 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
   if (!req.user) {
     return res.status(401).json({
       success: false,
-      message: 'Akses ditolak: Anda harus login terlebih dahulu.'
+      code: req.authExpiredCode || 'UNAUTHENTICATED',
+      message: req.authExpiredReason || 'Akses ditolak: Anda harus login terlebih dahulu.'
     });
   }
   next();
@@ -84,7 +170,8 @@ export function requireRole(allowedRoles: UserRole[]) {
     if (!req.user) {
       return res.status(401).json({
         success: false,
-        message: 'Akses ditolak: Sesi tidak terautentikasi.'
+        code: req.authExpiredCode || 'UNAUTHENTICATED',
+        message: req.authExpiredReason || 'Akses ditolak: Sesi tidak terautentikasi.'
       });
     }
 
@@ -107,7 +194,8 @@ export function requireFeature(featureKey: FeatureKey) {
     if (!req.user) {
       return res.status(401).json({
         success: false,
-        message: 'Akses ditolak: Sesi tidak terautentikasi.'
+        code: req.authExpiredCode || 'UNAUTHENTICATED',
+        message: req.authExpiredReason || 'Akses ditolak: Sesi tidak terautentikasi.'
       });
     }
 

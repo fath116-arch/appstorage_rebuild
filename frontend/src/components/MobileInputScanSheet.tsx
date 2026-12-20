@@ -190,7 +190,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 onClose();
                 onOpenStockIn();
               }}
-              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-success-soft hover:bg-[var(--color-success-hover)] border border-[var(--color-success-border)] flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
+              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-success-soft hover:bg-success-hover border border-success-line flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
             >
               <div className="w-10 h-10 rounded-[0.25rem] bg-accent-solid text-on-solid flex items-center justify-center shrink-0">
                 <ArrowDownLeft className="w-5 h-5" />
@@ -213,7 +213,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 onClose();
                 onOpenStockOut();
               }}
-              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-slate-900 dark:bg-[var(--color-surface-modal-elevated)] hover:bg-slate-800 dark:hover:bg-[var(--color-btn-secondary-hover)] border border-slate-800 dark:border-line/40 flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
+              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-slate-900 dark:bg-modal-elevated hover:bg-slate-800 dark:hover:bg-btn-secondary-hover border border-slate-800 dark:border-line/40 flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
             >
               <div className="w-10 h-10 rounded-[0.25rem] bg-white/10 text-emerald-400 flex items-center justify-center shrink-0">
                 <ArrowUpRight className="w-5 h-5" />
@@ -241,7 +241,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                   setScanPanelOpen(true);
                 }
               }}
-              className="w-full min-h-[56px] p-3 flex items-center gap-3.5 text-left hover:bg-slate-100/80 dark:hover:bg-[var(--color-btn-secondary-hover)]/60 transition-colors"
+              className="w-full min-h-[56px] p-3 flex items-center gap-3.5 text-left hover:bg-slate-100/80 dark:hover:bg-btn-secondary-hover/60 transition-colors"
             >
               <div className="w-10 h-10 rounded-[0.25rem] bg-slate-200 dark:bg-elevated text-fg-label flex items-center justify-center shrink-0">
                 <QrCode className="w-5 h-5" />
@@ -270,7 +270,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                     {isCameraActive ? 'Matikan Kamera' : 'Buka Kamera'}
                   </Button>
 
-                  <label className="min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border border-line bg-card dark:bg-elevated text-fg-label cursor-pointer hover:bg-inset dark:hover:bg-[var(--color-btn-secondary-hover)] transition-colors">
+                  <label className="min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border border-line bg-card dark:bg-elevated text-fg-label cursor-pointer hover:bg-inset dark:hover:bg-btn-secondary-hover transition-colors">
                     <Upload className="w-4 h-4" />
                     <span>{isPhotoScanning ? 'Memindai...' : 'Pilih Foto'}</span>
                     <input

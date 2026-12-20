@@ -22,17 +22,21 @@ async function httpJson(
   baseUrl: string,
   method: string,
   path: string,
-  token?: string,
+  cookie?: string,
   body?: unknown
-): Promise<{ status: number; data: any }> {
-  const headers: Record<string, string> = {};
-  if (token) headers['Authorization'] = `Bearer ${token}`;
+): Promise<{ status: number; data: any; cookies: string }> {
+  const headers: Record<string, string> = {
+    'X-Requested-With': 'FieldOps'
+  };
+  if (cookie) headers['Cookie'] = cookie;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch(`${baseUrl}${path}`, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined
   });
+  const setCookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+  const cookieHeader = setCookies.map((c) => c.split(';')[0]).filter(Boolean).join('; ');
   const text = await res.text();
   let data: any = text;
   try {
@@ -40,7 +44,11 @@ async function httpJson(
   } catch {
     // Keep text
   }
-  return { status: res.status, data };
+  return { status: res.status, data, cookies: cookieHeader };
+}
+
+function sessionCookie(sess: { accessToken: string; deviceId: string }): string {
+  return `fieldops_access=${sess.accessToken}; fieldops_device=${sess.deviceId}`;
 }
 
 async function runTests() {
@@ -101,8 +109,11 @@ async function runTests() {
       username: `devlog_${suffix}`,
       password: pwd
     });
-    assert(devLogin.status === 200 && Boolean(devLogin.data?.token), 'Developer berhasil login untuk uji log');
-    const devToken = devLogin.data.token as string;
+    assert(
+      devLogin.status === 200 && devLogin.data?.success === true && !devLogin.data?.token && devLogin.cookies.includes('fieldops_access='),
+      'Developer berhasil login via cookie HttpOnly tanpa membocorkan token di JSON'
+    );
+    const devCookie = devLogin.cookies;
 
     const adminSession = await SessionService.createSession(
       {
@@ -147,7 +158,10 @@ async function runTests() {
     // 2. Jalankan aksi manajemen akun melalui endpoint API
     console.log('\n[2] Pengujian Pencatatan Log Manajemen Akun & Kontrol Akses:');
     const targetUsername = `target_${suffix}`;
-    const createRes = await httpJson(baseUrl, 'POST', '/api/auth/users', adminSession.accessToken, {
+    const adminCookie = sessionCookie(adminSession);
+    const techCookie = sessionCookie(techSession);
+
+    const createRes = await httpJson(baseUrl, 'POST', '/api/auth/users', adminCookie, {
       username: targetUsername,
       name: 'User Target Baru',
       email: `${targetUsername}@test.local`,
@@ -158,30 +172,30 @@ async function runTests() {
     assert(createRes.status === 200 && createRes.data?.success === true, 'Admin dapat membuat akun Teknisi baru (tercatat buat_akun)');
     const createdUserId = createRes.data.user.id as string;
 
-    const approveRes = await httpJson(baseUrl, 'POST', `/api/auth/users/${createdUserId}/approve`, adminSession.accessToken);
+    const approveRes = await httpJson(baseUrl, 'POST', `/api/auth/users/${createdUserId}/approve`, adminCookie);
     assert(approveRes.status === 200, 'Admin dapat menyetujui akun (tercatat setujui_akun)');
 
-    const statusRes = await httpJson(baseUrl, 'POST', `/api/auth/users/${createdUserId}/status`, adminSession.accessToken, {
+    const statusRes = await httpJson(baseUrl, 'POST', `/api/auth/users/${createdUserId}/status`, adminCookie, {
       status: 'SUSPENDED'
     });
     assert(statusRes.status === 200, 'Admin dapat mengubah status akun (tercatat ubah_status_akun)');
 
-    const featuresRes = await httpJson(baseUrl, 'PUT', `/api/auth/users/${createdUserId}/features`, devToken, {
+    const featuresRes = await httpJson(baseUrl, 'PUT', `/api/auth/users/${createdUserId}/features`, devCookie, {
       feature_permissions: { catalog_view: true, dashboard: false }
     });
     assert(featuresRes.status === 200, 'Developer dapat mengatur fitur akun (tercatat ubah_akses_fitur)');
 
-    const resetRes = await httpJson(baseUrl, 'POST', `/api/auth/users/${createdUserId}/reset-password`, adminSession.accessToken, {
+    const resetRes = await httpJson(baseUrl, 'POST', `/api/auth/users/${createdUserId}/reset-password`, adminCookie, {
       newPassword: 'NewUserPass#456'
     });
     assert(resetRes.status === 200, 'Admin dapat mereset kata sandi akun (tercatat reset_sandi)');
 
-    const deleteRes = await httpJson(baseUrl, 'DELETE', `/api/auth/users/${createdUserId}`, adminSession.accessToken);
+    const deleteRes = await httpJson(baseUrl, 'DELETE', `/api/auth/users/${createdUserId}`, adminCookie);
     assert(deleteRes.status === 200, 'Admin dapat menghapus akun (tercatat hapus_akun)');
 
     // 3. Cek feed /api/activities bersih dari USER_ACTIVITY_ACTIONS
     console.log('\n[3] Verifikasi Feed Riwayat Barang (/api/activities) Bersih dari Log User:');
-    const actFeedRes = await httpJson(baseUrl, 'GET', '/api/activities?limit=300', devToken);
+    const actFeedRes = await httpJson(baseUrl, 'GET', '/api/activities?limit=300', devCookie);
     assert(actFeedRes.status === 200 && Array.isArray(actFeedRes.data?.transactions), 'GET /api/activities mengembalikan daftar transaksi');
     const leakedUserTx = (actFeedRes.data.transactions as Array<{ aksi: string }>).filter((tx) =>
       (USER_ACTIVITY_ACTIONS as readonly string[]).includes(tx.aksi)
@@ -194,13 +208,13 @@ async function runTests() {
 
     // 4. Cek RBAC & filter GET /api/auth/user-logs
     console.log('\n[4] Verifikasi Endpoint GET /api/auth/user-logs (RBAC Admin & Developer + Filter):');
-    const techLogsRes = await httpJson(baseUrl, 'GET', '/api/auth/user-logs', techSession.accessToken);
+    const techLogsRes = await httpJson(baseUrl, 'GET', '/api/auth/user-logs', techCookie);
     assert(techLogsRes.status === 403, 'Teknisi ditolak mengakses GET /api/auth/user-logs (403)');
 
-    const adminLogsRes = await httpJson(baseUrl, 'GET', '/api/auth/user-logs?limit=200', adminSession.accessToken);
+    const adminLogsRes = await httpJson(baseUrl, 'GET', '/api/auth/user-logs?limit=200', adminCookie);
     assert(adminLogsRes.status === 200 && Array.isArray(adminLogsRes.data?.logs), 'Admin dengan akses users_manage dapat mengakses GET /api/auth/user-logs');
 
-    const devLogsRes = await httpJson(baseUrl, 'GET', '/api/auth/user-logs?limit=200', devToken);
+    const devLogsRes = await httpJson(baseUrl, 'GET', '/api/auth/user-logs?limit=200', devCookie);
     assert(devLogsRes.status === 200 && Array.isArray(devLogsRes.data?.logs), 'Developer dapat mengakses GET /api/auth/user-logs');
 
     const allActions = new Set((devLogsRes.data.logs as Array<{ aksi: string }>).map((l) => l.aksi));
@@ -208,7 +222,7 @@ async function runTests() {
       assert(allActions.has(expectedAction), `Log aktivitas user merekam aksi "${expectedAction}"`);
     }
 
-    const authOnlyRes = await httpJson(baseUrl, 'GET', '/api/auth/user-logs?category=auth&limit=200', adminSession.accessToken);
+    const authOnlyRes = await httpJson(baseUrl, 'GET', '/api/auth/user-logs?category=auth&limit=200', adminCookie);
     const authOnlyValid = (authOnlyRes.data.logs as Array<{ category: string }>).every((l) => l.category === 'auth');
     assert(authOnlyRes.status === 200 && authOnlyRes.data.logs.length > 0 && authOnlyValid, 'Filter category=auth hanya mengembalikan log login/logout');
 
@@ -216,7 +230,7 @@ async function runTests() {
       baseUrl,
       'GET',
       `/api/auth/user-logs?category=account&search=${encodeURIComponent(targetUsername)}&limit=100`,
-      adminSession.accessToken
+      adminCookie
     );
     assert(
       accountSearchRes.status === 200 &&
@@ -226,9 +240,9 @@ async function runTests() {
     );
 
     // 5. Logout juga tercatat di user-logs dan tidak bocor ke /api/activities
-    const logoutRes = await httpJson(baseUrl, 'POST', '/api/auth/logout', devToken);
+    const logoutRes = await httpJson(baseUrl, 'POST', '/api/auth/logout', devCookie);
     assert(logoutRes.status === 200, 'Logout berhasil');
-    const afterLogoutUserLogs = await httpJson(baseUrl, 'GET', '/api/auth/user-logs?category=auth&limit=50', adminSession.accessToken);
+    const afterLogoutUserLogs = await httpJson(baseUrl, 'GET', '/api/auth/user-logs?category=auth&limit=50', adminCookie);
     assert(
       (afterLogoutUserLogs.data.logs as Array<{ aksi: string }>).some((l) => l.aksi === 'logout'),
       'Aktivitas logout tercatat di GET /api/auth/user-logs'

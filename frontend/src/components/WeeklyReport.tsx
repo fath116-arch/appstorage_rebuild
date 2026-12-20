@@ -35,6 +35,7 @@ import {
 } from '../utils/timezone';
 import {
   getPeriodFilenameSlug,
+  getPeriodReportLabels,
   type DashboardPeriodSelection,
   type ResolvedDashboardPeriod
 } from './dashboard/DashboardPeriodFilter';
@@ -99,6 +100,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
   const [clockInfo, setClockInfo] = useState<DebugClockResponse | null>(null);
   const [loadingReport, setLoadingReport] = useState(false);
   const reportDisplay = useCatalogDisplayState('reports_weekly', 25);
+  const periodLabels = getPeriodReportLabels(periodSelection.mode);
 
   const canSaveApprovalConfig = isWarehouseManager(user?.role);
   const [approvalConfig, setApprovalConfig] = useState<ReportApprovalConfig>(DEFAULT_REPORT_APPROVAL_CONFIG);
@@ -368,7 +370,11 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
       const periodSlug = getPeriodFilenameSlug(periodSelection);
       exportWeeklyReportToExcel(
         weekTransactions,
-        `Laporan_Mutasi_Stok_${periodSlug}_${getWibDateKey(new Date())}.xlsx`
+        `Laporan_Mutasi_Stok_${periodSlug}_${getWibDateKey(new Date())}.xlsx`,
+        {
+          title: periodLabels.excelTitle,
+          periodLabel
+        }
       );
     } catch (err: unknown) {
       showToast(getErrorMessage(err, 'Ekspor Excel belum bisa dimuat. Coba lagi.'), 'error');
@@ -397,7 +403,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
   if (loadingReport) {
     return (
       <div className="space-y-5" role="status" aria-live="polite" aria-busy="true">
-        <span className="sr-only">Memuat laporan mingguan...</span>
+        <span className="sr-only">Memuat laporan periode...</span>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="glass p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
@@ -560,7 +566,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         <div className="p-5 sm:p-6 border-b border-line">
           <CardHeader
             eyebrow="Rekapitulasi Pergerakan"
-            title="Matriks Pergerakan Stok Produk Mingguan"
+            title={periodLabels.matrixTitle}
             subtitle="Komparasi estimasi stok awal vs mutasi masuk/keluar vs stok fisik tersedia akhir."
             right={
               <div className="flex items-center gap-2 flex-wrap">
@@ -892,6 +898,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
         periodLabel={periodLabel}
+        reportTitle={periodLabels.printTitle}
         approvalConfig={approvalConfig}
         itemsData={filteredWeeklyStats.map(i => ({
           sku: i.sku,

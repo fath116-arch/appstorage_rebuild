@@ -261,7 +261,8 @@ function styleStatusCell(statusCell: ExcelJS.Cell, statusUpper: string) {
  */
 export async function exportWeeklyReportToExcel(
   transactions: CanonicalTransactionView[],
-  filename = `fieldops-laporan-transaksi-${getWibDateKey(new Date())}.xlsx`
+  filename = `fieldops-laporan-transaksi-${getWibDateKey(new Date())}.xlsx`,
+  options?: { title?: string; periodLabel?: string }
 ) {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'FieldOps IT';
@@ -269,11 +270,15 @@ export async function exportWeeklyReportToExcel(
 
   const worksheet = workbook.addWorksheet('Laporan Mutasi Barang');
 
-  const titleRow = worksheet.addRow(['LAPORAN MUTASI BARANG IT LAPANGAN']);
+  const safeTitle = sanitizeFormulaInput(options?.title || 'LAPORAN MUTASI BARANG IT LAPANGAN');
+  const titleRow = worksheet.addRow([safeTitle]);
   titleRow.font = { name: 'Segoe UI', size: 14, bold: true, color: { argb: '0F172A' } };
 
+  const periodPrefix = options?.periodLabel
+    ? `Periode: ${sanitizeFormulaInput(options.periodLabel)} | `
+    : '';
   const subTitleRow = worksheet.addRow([
-    `Tanggal Ditarik: ${formatWibDateTime(new Date())} | Total Record Mutasi: ${transactions.length} Entri`
+    `${periodPrefix}Tanggal Ditarik: ${formatWibDateTime(new Date())} | Total Record Mutasi: ${transactions.length} Entri`
   ]);
   subTitleRow.font = { name: 'Segoe UI', size: 10, italic: true, color: { argb: '64748B' } };
 

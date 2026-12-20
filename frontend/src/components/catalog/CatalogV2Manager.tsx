@@ -817,10 +817,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       const activeRolls = prod.cable_summary.roll_utuh + prod.cable_summary.roll_terbuka;
       return (
         <div className="font-mono tabular-nums">
-          <div className="font-semibold text-emerald-700 dark:text-emerald-400">
+          <div className="font-semibold text-fg">
             {activeRolls} Roll
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400">
+          <div className="text-xs text-fg-muted">
             {prod.cable_summary.total_meter.toLocaleString('id-ID')} m · {prod.roll_length_default || 1000}m/roll
           </div>
         </div>
@@ -829,7 +829,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
     return (
       <div className="font-mono tabular-nums">
-        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+        <span className="font-semibold text-fg">
           {avail} {prod.tipe_stok || 'unit'}
         </span>
       </div>
@@ -845,26 +845,26 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     const rusakVal = Number(prod.stok_rusak ?? 0);
 
     return (
-      <div className="bg-slate-50/80 dark:bg-[var(--color-surface-inset)] p-3 sm:p-4 border-t border-slate-100 dark:border-slate-600/40 space-y-3">
+      <div className="bg-inset p-3 sm:p-4 border-t border-line-subtle space-y-3">
         {/* 3 Clickable Condition Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           {/* Card 1: Jumlah Total */}
           <button
             type="button"
             onClick={() => openProductDetailScreen(prod, 'all')}
-            className="text-left p-3.5 rounded-[1rem] bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 hover:border-slate-400 dark:hover:border-slate-500 ui-shadow-1 ui-card-interactive flex flex-col justify-between gap-2 group"
+            className="text-left p-3.5 rounded-[1rem] bg-elevated border border-line hover:border-line-strong ui-shadow-1 ui-card-interactive flex flex-col justify-between gap-2 group"
           >
             <div className="flex items-center justify-between w-full">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <span className="text-xs font-semibold text-fg-sub">
                 Jumlah Total
               </span>
-              <Package className="w-4 h-4 text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200" />
+              <Package className="w-4 h-4 text-fg-muted group-hover:text-fg-label" />
             </div>
             <div>
-              <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white">
-                {totalVal} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">{unitLabel}</span>
+              <div className="text-2xl font-semibold font-mono tabular-nums text-fg">
+                {totalVal} <span className="text-xs font-normal text-fg-muted">{unitLabel}</span>
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-xs text-fg-muted mt-0.5">
                 {isCable && prod.cable_summary
                   ? `${prod.cable_summary.roll_utuh} Utuh · ${prod.cable_summary.roll_terbuka} Terbuka · ${prod.cable_summary.total_meter.toLocaleString('id-ID')} m`
                   : 'Seluruh stok aktif & dipesan · Klik untuk rincian'}
@@ -876,19 +876,19 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           <button
             type="button"
             onClick={() => openProductDetailScreen(prod, 'normal')}
-            className="text-left p-3.5 rounded-[1rem] bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 hover:border-emerald-500 dark:hover:border-emerald-400 ui-shadow-1 ui-card-interactive flex flex-col justify-between gap-2 group"
+            className="text-left p-3.5 rounded-[1rem] bg-elevated border border-line hover:border-success-line ui-shadow-1 ui-card-interactive flex flex-col justify-between gap-2 group"
           >
             <div className="flex items-center justify-between w-full">
-              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              <span className="text-xs font-semibold text-success">
                 Baru / Normal
               </span>
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle2 className="w-4 h-4 text-success" />
             </div>
             <div>
-              <div className="text-2xl font-semibold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                {normalVal} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">{unitLabel}</span>
+              <div className="text-2xl font-semibold font-mono tabular-nums text-success">
+                {normalVal} <span className="text-xs font-normal text-fg-muted">{unitLabel}</span>
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-xs text-fg-muted mt-0.5">
                 Kondisi Baru &amp; Baik saja · Klik untuk rincian
               </div>
             </div>
@@ -898,19 +898,19 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           <button
             type="button"
             onClick={() => openProductDetailScreen(prod, 'rusak')}
-            className="text-left p-3.5 rounded-[1rem] bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 hover:border-rose-500 dark:hover:border-rose-400 ui-shadow-1 ui-card-interactive flex flex-col justify-between gap-2 group"
+            className="text-left p-3.5 rounded-[1rem] bg-elevated border border-line hover:border-danger-line ui-shadow-1 ui-card-interactive flex flex-col justify-between gap-2 group"
           >
             <div className="flex items-center justify-between w-full">
-              <span className="text-xs font-semibold text-rose-700 dark:text-rose-400">
+              <span className="text-xs font-semibold text-danger">
                 Rusak
               </span>
-              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+              <AlertTriangle className="w-4 h-4 text-danger" />
             </div>
             <div>
-              <div className="text-2xl font-semibold font-mono tabular-nums text-rose-700 dark:text-rose-400">
-                {rusakVal} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">{unitLabel}</span>
+              <div className="text-2xl font-semibold font-mono tabular-nums text-danger">
+                {rusakVal} <span className="text-xs font-normal text-fg-muted">{unitLabel}</span>
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-xs text-fg-muted mt-0.5">
                 Unit / item berkondisi Rusak · Klik untuk rincian
               </div>
             </div>
@@ -918,13 +918,13 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
         </div>
 
         {/* Compact Config, Box Spread & Action Strip (Zero Pills) */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-600/50 text-xs text-slate-600 dark:text-slate-300">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pt-2 border-t border-line-subtle text-xs text-fg-sub">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono">
             <span className="inline-flex items-center gap-1">
               {prod.id_dikunci ? (
-                <Lock className="w-3 h-3 text-amber-500 dark:text-amber-400" />
+                <Lock className="w-3 h-3 text-warning" />
               ) : (
-                <Unlock className="w-3 h-3 text-slate-500 dark:text-slate-400" />
+                <Unlock className="w-3 h-3 text-fg-muted" />
               )}
               <span>
                 {isCable
@@ -945,7 +945,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             {prod.pola_id && (
               <>
                 <span aria-hidden="true">·</span>
-                <span>Pola ID: <code className="text-emerald-700 dark:text-emerald-400">{prod.pola_id}</code></span>
+                <span>Pola ID: <code className="text-fg-label">{prod.pola_id}</code></span>
               </>
             )}
             {prod.sebaran_box && prod.sebaran_box.length > 0 && (
@@ -1220,7 +1220,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             <Card padding="none" className="overflow-hidden" role="status" aria-live="polite" aria-busy="true">
               <span className="sr-only">Memuat katalog...</span>
               <ProductTableHeader />
-              <div className="divide-y divide-[var(--color-border-subtle)]">
+              <div className="divide-y divide-line-subtle">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <div
                     key={i}
@@ -1430,7 +1430,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
         labelledBy="create-product-modal-title"
       >
         <ModalHeader onClose={() => setIsAddProductOpen(false)}>
-          <h3 id="create-product-modal-title" className="font-semibold text-slate-900 dark:text-white text-base">
+          <h3 id="create-product-modal-title" className="font-semibold text-fg text-base">
             Buat Produk Baru
           </h3>
         </ModalHeader>
@@ -1438,7 +1438,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
         <form onSubmit={handleCreateProduct} className="flex flex-col flex-1 min-h-0 text-xs">
           <ModalBody className="space-y-4">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Pilih Kategori Katalog *
                 </label>
                 <Select
@@ -1455,7 +1455,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Nama Produk * (Contoh: Adaptor 12V 2A, ONT ZTE F609, Kabel UTP Cat6)
                 </label>
                 <Input
@@ -1468,7 +1468,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Kategori Perputaran *
                 </label>
                 <div className="flex flex-wrap items-center gap-4">
@@ -1478,7 +1478,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     checked={newProdKategori === 'fast_moving'}
                     onChange={() => setNewProdKategori('fast_moving')}
                     label="Fast Moving (Pengadaan Baru)"
-                    labelClassName="text-slate-800 dark:text-slate-200"
+                    labelClassName="text-fg-label"
                   />
                   <Radio
                     size="sm"
@@ -1486,14 +1486,14 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     checked={newProdKategori === 'recycle'}
                     onChange={() => setNewProdKategori('recycle')}
                     label="Recycle (Bekas Tarikan / Servis)"
-                    labelClassName="text-slate-800 dark:text-slate-200"
+                    labelClassName="text-fg-label"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Jenis Barang *
                   </label>
                   <Select
@@ -1507,7 +1507,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Satuan Stok *
                   </label>
                   <Input
@@ -1527,8 +1527,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                           onClick={() => setNewProdTipeStok(sug)}
                           className={`text-xs px-1.5 py-0.5 rounded transition-colors ${
                             newProdTipeStok.toLowerCase() === sug.toLowerCase()
-                              ? 'bg-emerald-700 text-white font-semibold'
-                              : 'bg-[var(--color-surface-inset)] text-slate-600 dark:text-slate-300 hover:bg-[var(--color-surface-hover)]'
+                              ? 'bg-accent-solid text-on-solid font-semibold'
+                              : 'bg-inset text-fg-sub hover:bg-hover'
                           }`}
                         >
                           {sug}
@@ -1540,9 +1540,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               </div>
 
               {/* Mode Stok & Aturan ID */}
-              <div className="p-3.5 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-3">
+              <div className="p-3.5 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-line-subtle space-y-3">
                 <div>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1.5">
+                  <span className="font-semibold text-fg-label block mb-1.5">
                     Mode Pelacakan Stok:
                   </span>
                   <div className="grid grid-cols-2 gap-2">
@@ -1551,12 +1551,12 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       onClick={() => setNewProdModeStok(newProdSumberId === 'tanpa_id' ? 'jumlah' : 'per_id')}
                       className={`p-2 rounded-lg border text-left transition-colors ${
                         newProdModeStok !== 'roll_meter'
-                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-semibold'
-                          : 'border-[var(--color-border-default)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] text-slate-700 dark:text-slate-300 hover:bg-[var(--color-surface-hover)]'
+                          ? 'border-accent bg-accent-soft text-accent-text font-semibold'
+                          : 'border-line bg-surface-nested text-fg-sub hover:bg-hover'
                       }`}
                     >
                       <span className="block text-xs">Standar (Unit / Qty / SN)</span>
-                      <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
+                      <span className="block text-xs font-normal text-fg-muted">
                         Per item ber-ID atau stok jumlah bulk
                       </span>
                     </button>
@@ -1568,15 +1568,15 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       }}
                       className={`p-2 rounded-lg border text-left transition-colors ${
                         newProdModeStok === 'roll_meter'
-                          ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-semibold'
-                          : 'border-[var(--color-border-default)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] text-slate-700 dark:text-slate-300 hover:bg-[var(--color-surface-hover)]'
+                          ? 'border-accent bg-accent-soft text-accent-text font-semibold'
+                          : 'border-line bg-surface-nested text-fg-sub hover:bg-hover'
                       }`}
                     >
                       <span className="flex items-center gap-1 text-xs">
                         <Ruler className="w-3.5 h-3.5" />
                         <span>Roll (meter) · Kabel</span>
                       </span>
-                      <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
+                      <span className="block text-xs font-normal text-fg-muted">
                         Lacak per roll (UTUH/TERBUKA/HABIS) &amp; sisa meter
                       </span>
                     </button>
@@ -1585,7 +1585,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
                 {newProdModeStok === 'roll_meter' && (
                   <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-semibold text-fg-label mb-1">
                       Panjang per Roll Standar (meter) *
                     </label>
                     <Input
@@ -1602,7 +1602,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 )}
 
                 <div>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200 block mb-1.5">
+                  <span className="font-semibold text-fg-label block mb-1.5">
                     Aturan Identitas Fisik Item (ID Rule):
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1620,12 +1620,12 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                         }}
                         className={`p-2 rounded-lg border text-left flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed transition-colors ${
                           newProdSumberId === mode
-                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-semibold'
-                            : 'border-[var(--color-border-default)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] text-slate-700 dark:text-slate-300 hover:bg-[var(--color-surface-hover)]'
+                            ? 'border-accent bg-accent-soft text-accent-text font-semibold'
+                            : 'border-line bg-surface-nested text-fg-sub hover:bg-hover'
                         }`}
                       >
                         <span className="text-xs tracking-wider font-mono">{mode}</span>
-                        <span className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        <span className="text-xs text-fg-muted mt-1">
                           {mode === 'scan_sn' && 'Barcode / SN Pabrik'}
                           {mode === 'otomatis' && 'Auto-generate QR'}
                           {mode === 'manual' && 'Ketik Bebas'}
@@ -1638,7 +1638,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
                 {newProdSumberId === 'otomatis' && (
                   <div>
-                    <label className="block font-medium text-slate-600 dark:text-slate-300 mb-1">
+                    <label className="block font-medium text-fg-sub mb-1">
                       Prefix ID Otomatis (Contoh: {newProdModeStok === 'roll_meter' ? 'CAT6, DC1K' : 'ADP12, CAB'})
                     </label>
                     <Input
@@ -1653,7 +1653,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
                 {newProdSumberId !== 'tanpa_id' && (
                   <div className="space-y-1.5">
-                    <label className="block font-medium text-slate-600 dark:text-slate-300">
+                    <label className="block font-medium text-fg-sub">
                       Pola Validasi ID (Opsional)
                     </label>
                     <Input
@@ -1669,7 +1669,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       mono
                     />
                     {newProdPolaIdError && (
-                      <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{newProdPolaIdError}</p>
+                      <p className="text-xs text-danger font-medium">{newProdPolaIdError}</p>
                     )}
                     {newProdPolaId.trim() && (
                       <div className="flex items-center gap-2 pt-0.5">
@@ -1686,12 +1686,12 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                           try {
                             const ok = new RegExp(newProdPolaId.trim(), 'i').test(newProdTestSn.trim());
                             return (
-                              <span className={`text-xs font-semibold shrink-0 ${ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                              <span className={`text-xs font-semibold shrink-0 ${ok ? 'text-success' : 'text-danger'}`}>
                                 {ok ? 'Cocok' : 'Tidak cocok'}
                               </span>
                             );
                           } catch {
-                            return <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">Format pola tidak valid</span>;
+                            return <span className="text-xs font-semibold text-danger">Format pola tidak valid</span>;
                           }
                         })()}
                       </div>
@@ -1702,7 +1702,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Stok Awal Fisik (Opsional)
                   </label>
                   <div className="relative">
@@ -1717,14 +1717,14 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       mono
                       className="font-semibold pr-12"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 text-xs">
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-muted text-xs">
                       {newProdModeStok === 'roll_meter' ? 'roll' : newProdTipeStok || 'unit'}
                     </span>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Box Tujuan Stok Awal
                   </label>
                   <Select
@@ -1742,7 +1742,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Catatan / Keterangan Tambahan
                 </label>
                 <Textarea
@@ -1791,10 +1791,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           labelledBy="edit-product-modal-title"
         >
           <ModalHeader onClose={() => setEditingProductTarget(null)}>
-            <h3 id="edit-product-modal-title" className="font-semibold text-slate-900 dark:text-white text-base">
+            <h3 id="edit-product-modal-title" className="font-semibold text-fg text-base">
               Ubah Produk &amp; Aturan ID
             </h3>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-fg-muted">
               Produk saat ini: <strong>{editingProductTarget.nama}</strong>
             </span>
           </ModalHeader>
@@ -1811,7 +1811,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               )}
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Nama Produk *
                 </label>
                 <Input
@@ -1825,7 +1825,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Perputaran
                   </label>
                   <Select
@@ -1838,7 +1838,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Jenis Barang
                   </label>
                   <Select
@@ -1851,7 +1851,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Satuan Stok
                   </label>
                   <Input
@@ -1865,7 +1865,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Mode Stok Produk
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -1875,8 +1875,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     onClick={() => setEditProdModeStok(editProdSumberId === 'tanpa_id' ? 'jumlah' : 'per_id')}
                     className={`py-1.5 px-2.5 rounded-[var(--radius-inner)] border text-left text-xs disabled:opacity-40 transition-colors ${
                       editProdModeStok !== 'roll_meter'
-                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-semibold'
-                        : 'ui-surface-modal-sub text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[var(--color-surface-hover)]'
+                        ? 'border-accent bg-accent-soft text-accent-text font-semibold'
+                        : 'ui-surface-modal-sub text-fg-sub hover:bg-hover'
                     }`}
                   >
                     Standar (Ber-ID / Bulk)
@@ -1890,8 +1890,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     }}
                     className={`py-1.5 px-2.5 rounded-[var(--radius-inner)] border text-left text-xs flex items-center gap-1 disabled:opacity-40 transition-colors ${
                       editProdModeStok === 'roll_meter'
-                        ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-semibold'
-                        : 'ui-surface-modal-sub text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[var(--color-surface-hover)]'
+                        ? 'border-accent bg-accent-soft text-accent-text font-semibold'
+                        : 'ui-surface-modal-sub text-fg-sub hover:bg-hover'
                     }`}
                   >
                     <Ruler className="w-3.5 h-3.5 shrink-0" />
@@ -1902,7 +1902,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
               {editProdModeStok === 'roll_meter' && (
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Panjang per Roll Standar (meter) *
                   </label>
                   <Input
@@ -1919,7 +1919,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               )}
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Sumber ID Item
                 </label>
                 <Select
@@ -1944,7 +1944,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
               {editProdSumberId === 'otomatis' && (
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Prefix ID (Jika otomatis)
                   </label>
                   <Input
@@ -1959,7 +1959,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
               {editProdSumberId !== 'tanpa_id' && (
                 <div className="space-y-1.5">
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="block font-semibold text-fg-label">
                     Pola Validasi ID (Opsional)
                   </label>
                   <Input
@@ -1975,7 +1975,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     mono
                   />
                   {editProdPolaIdError && (
-                    <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{editProdPolaIdError}</p>
+                    <p className="text-xs text-danger font-medium">{editProdPolaIdError}</p>
                   )}
                   {editProdPolaId.trim() && (
                     <div className="flex items-center gap-2">
@@ -1992,12 +1992,12 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                         try {
                           const ok = new RegExp(editProdPolaId.trim(), 'i').test(editProdTestSn.trim());
                           return (
-                            <span className={`text-xs font-semibold shrink-0 ${ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                            <span className={`text-xs font-semibold shrink-0 ${ok ? 'text-success' : 'text-danger'}`}>
                               {ok ? 'Cocok' : 'Tidak cocok'}
                             </span>
                           );
                         } catch {
-                          return <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">Format pola tidak valid</span>;
+                          return <span className="text-xs font-semibold text-danger">Format pola tidak valid</span>;
                         }
                       })()}
                     </div>
@@ -2006,7 +2006,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               )}
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Catatan Produk
                 </label>
                 <Textarea
@@ -2026,7 +2026,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     Number(editProdRollLen) !== Number(editingProductTarget.roll_length_default || 0))) && (
                   <div className="p-3 ui-surface-modal-sub border rounded-[var(--radius-inner)] space-y-2.5">
                     <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-semibold text-fg-label mb-1">
                         Alasan Perubahan Aturan ID *
                       </label>
                       <Input
@@ -2039,8 +2039,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                        Ketik ulang nama produk persis <code className="font-mono text-amber-700 dark:text-amber-300">{editingProductTarget.nama}</code> *
+                      <label className="block font-semibold text-fg-label mb-1">
+                        Ketik ulang nama produk persis <code className="font-mono text-warning">{editingProductTarget.nama}</code> *
                       </label>
                       <Input
                         ref={editProdConfirmRef}
@@ -2055,7 +2055,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     </div>
                     {editProdNeedsReauth && (
                       <div>
-                        <label className="block font-semibold text-rose-700 dark:text-rose-300 mb-1">
+                        <label className="block font-semibold text-danger mb-1">
                           Verifikasi Kata Sandi Akun Anda *
                         </label>
                         <Input
@@ -2066,7 +2066,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                           placeholder="Masukkan kata sandi Anda"
                           value={editProdReauthPassword}
                           onChange={(e) => setEditProdReauthPassword(e.target.value)}
-                          className="!border-rose-300 dark:!border-rose-700/60"
+                          className="!border-danger-line"
                         />
                       </div>
                     )}
@@ -2110,7 +2110,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           labelledBy="add-jenis-modal-title"
         >
           <ModalHeader onClose={() => setIsAddJenisOpen(false)}>
-            <h3 id="add-jenis-modal-title" className="font-semibold text-slate-900 dark:text-white text-base">
+            <h3 id="add-jenis-modal-title" className="font-semibold text-fg text-base">
               Tambah Kategori Baru
             </h3>
           </ModalHeader>
@@ -2118,7 +2118,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           <form onSubmit={handleCreateJenis} className="flex flex-col flex-1 min-h-0 text-xs">
             <ModalBody className="space-y-3.5">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Nama Kategori * (Contoh: Adaptor, Modem/ONU, Router, SFP, Kabel)
                 </label>
                 <Input
@@ -2131,7 +2131,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Sumber ID Bawaan untuk Kategori Ini
                 </label>
                 <Select
@@ -2146,7 +2146,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Prefix Bawaan (Opsional)
                 </label>
                 <Input
@@ -2224,8 +2224,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           labelledBy="edit-jenis-modal-title"
         >
           <ModalHeader onClose={() => setEditingJenis(null)}>
-            <h3 id="edit-jenis-modal-title" className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-              <Pencil className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+            <h3 id="edit-jenis-modal-title" className="font-semibold text-fg text-base flex items-center gap-2">
+              <Pencil className="w-4 h-4 text-fg-muted" />
               <span>Ubah Kategori</span>
             </h3>
           </ModalHeader>
@@ -2233,7 +2233,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           <form onSubmit={handleUpdateJenis} className="flex flex-col flex-1 min-h-0 text-xs">
             <ModalBody className="space-y-3.5">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Nama Kategori *
                 </label>
                 <Input
@@ -2245,7 +2245,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Sumber ID Bawaan
                 </label>
                 <Select
@@ -2260,7 +2260,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Prefix Bawaan (Opsional)
                 </label>
                 <Input
@@ -2307,11 +2307,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           labelledBy="move-product-modal-title"
         >
           <ModalHeader onClose={() => setMovingProductTarget(null)}>
-            <h3 id="move-product-modal-title" className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-              <ArrowRightLeft className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+            <h3 id="move-product-modal-title" className="font-semibold text-fg text-base flex items-center gap-2">
+              <ArrowRightLeft className="w-4 h-4 text-fg-muted" />
               <span>Pindah Produk ke Kategori Lain</span>
             </h3>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-fg-muted">
               Produk: <strong>{movingProductTarget.nama}</strong> ({movingProductTarget.jenis_nama})
             </span>
           </ModalHeader>
@@ -2319,7 +2319,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           <form onSubmit={handleExecuteMoveSingleProduct} className="flex flex-col flex-1 min-h-0 text-xs">
             <ModalBody className="space-y-3.5">
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Kategori Tujuan *
                 </label>
                 <Select
@@ -2374,11 +2374,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           labelledBy="cat-delete-choice-modal-title"
         >
           <ModalHeader onClose={() => setCategoryDeleteChoice(null)}>
-            <h3 id="cat-delete-choice-modal-title" className="font-semibold text-slate-900 dark:text-white text-base flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-amber-500 dark:text-amber-400" />
+            <h3 id="cat-delete-choice-modal-title" className="font-semibold text-fg text-base flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-warning" />
               <span>Hapus Kategori &ldquo;{categoryDeleteChoice.category.nama}&rdquo;</span>
             </h3>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-fg-muted">
               Masih terdapat {categoryDeleteChoice.activeProducts.length} produk aktif di kategori ini.
             </span>
           </ModalHeader>
@@ -2390,7 +2390,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   <div
                     className={`p-3 rounded-[var(--radius-inner)] border transition-colors space-y-2 ${
                       catDeleteMode === 'move_products'
-                        ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/40'
+                        ? 'border-accent bg-accent-soft'
                         : 'ui-surface-modal-sub'
                     }`}
                   >
@@ -2401,7 +2401,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       onChange={() => setCatDeleteMode('move_products')}
                       label="Pindahkan semua produk ke kategori lain, lalu hapus kategori ini"
                       description="Aman meskipun produk memiliki stok aktif atau riwayat mutasi."
-                      labelClassName="font-semibold text-slate-900 dark:text-white"
+                      labelClassName="font-semibold text-fg"
                       wrapperClassName="w-full"
                     />
                     {catDeleteMode === 'move_products' && (
@@ -2427,7 +2427,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 <div
                   className={`p-3 rounded-[var(--radius-inner)] border transition-colors ${
                     catDeleteMode === 'cascade'
-                      ? 'border-rose-500 bg-rose-50/50 dark:bg-rose-950/40'
+                      ? 'border-danger bg-danger-soft'
                       : 'ui-surface-modal-sub'
                   }`}
                 >
@@ -2439,7 +2439,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     onChange={() => setCatDeleteMode('cascade')}
                     label="Hapus kategori beserta seluruh produknya (Cascade)"
                     description="Hanya diizinkan jika seluruh produk di dalamnya sudah ber-stok 0 (tidak ada stok aktif/dipesan/rusak)."
-                    labelClassName="font-semibold text-rose-800 dark:text-rose-300"
+                    labelClassName="font-semibold text-danger"
                     wrapperClassName="w-full"
                   />
                 </div>

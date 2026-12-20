@@ -32,10 +32,10 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
+          <h4 className="font-semibold text-sm text-fg">
             Antrean Persetujuan Akun Baru
           </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-fg-muted">
             {isDeveloper
               ? 'Setujui atau tolak permintaan akun yang masih berstatus menunggu persetujuan.'
               : 'Admin dapat menyetujui atau menolak akun Admin dan Teknisi yang menunggu persetujuan.'}
@@ -52,7 +52,7 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
         </Button>
       </div>
 
-      <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] overflow-hidden bg-white dark:bg-[var(--color-surface-inset)]">
+      <div className="divide-y divide-line-subtle border border-line rounded-[0.75rem] overflow-hidden bg-surface-nested">
         {pendingUsers.length === 0 ? (
           <EmptyState
             size="md"
@@ -73,7 +73,7 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <strong className="text-slate-900 dark:text-white font-semibold">
+                    <strong className="text-fg font-semibold">
                       {u.name}
                     </strong>
                     <StatusPill tone="slate" size="md" mono className="!font-normal">
@@ -83,7 +83,7 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
                       {getRoleDisplayLabel(u.role)}
                     </StatusPill>
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+                  <div className="text-xs text-fg-muted mt-0.5 flex flex-wrap items-center gap-2">
                     <span>{u.email}</span>
                     <span>&bull;</span>
                     <span>{u.department || '-'}</span>
@@ -118,7 +118,7 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
                     </Button>
                   </div>
                 ) : (
-                  <span className="text-xs text-slate-500 dark:text-slate-400 italic shrink-0">
+                  <span className="text-xs text-fg-muted italic shrink-0">
                     Memerlukan persetujuan Developer
                   </span>
                 )}

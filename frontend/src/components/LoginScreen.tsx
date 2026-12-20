@@ -20,7 +20,7 @@ interface LoginScreenProps {
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
-  const { login } = useAuth();
+  const { login, sessionNotice, clearSessionNotice } = useAuth();
   const [mode, setMode] = useState<'login' | 'forgot'>('login');
 
   // Form states
@@ -57,6 +57,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     e.preventDefault();
     setErrorMsg('');
     setSuccessMsg('');
+    clearSessionNotice();
     setFieldErrors({});
     setIsLoading(true);
 
@@ -138,7 +139,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       >
         {/* Header Branding */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white dark:bg-slate-100 border border-line ui-shadow-2 p-3 mb-1 overflow-hidden">
+          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full border ui-logo-tile ui-shadow-2 p-3 mb-1 overflow-hidden">
             <img
               src="/logo-128.webp"
               alt="FieldOps IT Icon"
@@ -177,6 +178,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             }
           >
             <span className="font-semibold">Reset / Pemulihan Kata Sandi</span>
+          </AlertBanner>
+        )}
+
+        {/* Session Expired Notice */}
+        {sessionNotice && !errorMsg && (
+          <AlertBanner variant="warning" className="p-3.5 animate-in fade-in">
+            {sessionNotice}
           </AlertBanner>
         )}
 

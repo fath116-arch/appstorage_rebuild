@@ -79,19 +79,19 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
     >
       <ModalHeader onClose={onClose}>
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-[0.75rem] bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25 shrink-0">
+          <div className="p-2.5 rounded-[0.75rem] bg-warning-soft text-warning border border-warning-line shrink-0">
             <Trash2 className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 id="trash-modal-title" className="text-base font-semibold text-slate-900 dark:text-white">
+              <h2 id="trash-modal-title" className="text-base font-semibold text-fg">
                 Kotak Sampah &amp; Retensi 14 Hari
               </h2>
               <StatusPill tone="slate" size="md" mono>
                 {trashItems.length} entri
               </StatusPill>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-fg-muted mt-0.5">
               Objek yang dinonaktifkan disimpan 14 hari sebelum pembersihan permanen.
             </p>
           </div>
@@ -99,9 +99,9 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
       </ModalHeader>
 
       {/* Toolbar */}
-      <div className="p-4 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-card)]/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
+      <div className="p-4 border-b border-line-subtle bg-card/40 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
         <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               type="text"
               value={searchTerm}
@@ -136,28 +136,28 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
             }
           />
         ) : (
-          <div className="divide-y divide-slate-200 dark:divide-slate-600/40 border border-slate-200 dark:border-slate-600/50 rounded-[var(--radius-inner)] overflow-hidden">
+          <div className="divide-y divide-line dark:divide-line-subtle border border-line rounded-[var(--radius-inner)] overflow-hidden">
             {filtered.map(({ entry, label }) => (
               <div
                 key={entry.id}
-                className="p-3.5 bg-white dark:bg-[var(--color-surface-elevated)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                className="p-3.5 bg-card dark:bg-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <StatusPill tone="slate" size="xs" mono>
                       {entry.jenis_objek}
                     </StatusPill>
-                    <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-mono text-xs text-fg-muted">
                       #{entry.objek_id}
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      oleh <strong className="text-slate-700 dark:text-slate-200">{entry.nama_penghapus || entry.dihapus_oleh}</strong>
+                    <span className="text-xs text-fg-muted">
+                      oleh <strong className="text-fg-label">{entry.nama_penghapus || entry.dihapus_oleh}</strong>
                     </span>
                   </div>
-                  <h4 className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                  <h4 className="font-semibold text-fg text-sm">
                     {label}
                   </h4>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono">
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-fg-muted font-mono">
                     <span>Dihapus: {formatWibDateTime(entry.dihapus_pada)}</span>
                     <span>·</span>
                     <span>Purge: {formatWibDateTime(entry.purge_setelah)}</span>
@@ -169,7 +169,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
                     <Clock className="w-3 h-3" />
                     {typeof entry.sisa_hari === 'number' ? `${entry.sisa_hari} hari tersisa` : entry.status}
                   </StatusPill>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                  <span className="text-xs text-fg-muted font-mono">
                     Log: {entry.aktivitas_id}
                   </span>
                 </div>
@@ -180,8 +180,8 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
       </ModalBody>
 
       <ModalFooter className="justify-between text-xs">
-        <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-          <AlertTriangle className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
+        <span className="text-xs text-fg-muted flex items-center gap-1.5">
+          <AlertTriangle className="w-3.5 h-3.5 text-warning shrink-0" />
           Pemulihan arsip snapshot permanen dijalankan oleh administrator via skrip retensi server.
         </span>
         <Button variant="secondary" size="sm" onClick={onClose}>

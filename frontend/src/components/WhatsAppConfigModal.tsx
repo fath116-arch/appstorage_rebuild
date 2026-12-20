@@ -254,14 +254,14 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
       {/* Modal Header */}
       <ModalHeader onClose={!embedded ? onClose : undefined} className="!px-5 !py-3.5">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded-[0.75rem] shrink-0">
+          <div className="p-2 bg-inset text-fg-sub rounded-[0.75rem] shrink-0">
             <BellRing className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h2 id="wa-config-modal-title" className="text-base font-semibold text-slate-900 dark:text-white">
+            <h2 id="wa-config-modal-title" className="text-base font-semibold text-fg">
               Pengaturan WhatsApp Alert{canManageCredentials ? ' & Gateway Ganda' : ''}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-fg-muted">
               4 Slot Penerima (Saklar ON/OFF), Ambang Berjenjang (Produk &gt; Global), Jeda 15 Menit
             </p>
           </div>
@@ -290,7 +290,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
       ) : null}
 
       {/* Tab Navigation */}
-      <div className="px-5 pt-3 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] shrink-0">
+      <div className="px-5 pt-3 border-b border-line-subtle bg-inset shrink-0">
         <Tabs<'config' | 'thresholds' | 'logs'>
           tone="emerald"
           size="sm"
@@ -355,7 +355,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
       </ModalBody>
 
       {!embedded && (
-        <ModalFooter className="!px-5 !justify-between text-xs text-slate-500 dark:text-slate-400">
+        <ModalFooter className="!px-5 !justify-between text-xs text-fg-muted">
           <span>FieldOps IT WhatsApp Alert Integration</span>
           <Button variant="secondary" size="sm" onClick={onClose}>
             Tutup

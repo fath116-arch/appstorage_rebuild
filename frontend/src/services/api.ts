@@ -3,7 +3,7 @@
  * FieldOps IT — Single Unified Model
  */
 
-import { clearAuthToken, requestJson, setAuthToken, apiFetch } from './httpClient';
+import { clearLegacyAuthToken, requestJson, apiFetch } from './httpClient';
 
 export interface UserProfile {
   id: string;
@@ -75,10 +75,27 @@ export interface ToolBagRecord {
   total_unit: number;
 }
 
+export interface ActiveSessionItem {
+  id: string;
+  user_agent: string;
+  ip: string;
+  dibuat_pada: string;
+  aktivitas_terakhir: string;
+  kedaluwarsa_mutlak: string;
+  is_current: boolean;
+}
+
+export interface SessionPolicyInfo {
+  idleTimeoutMinutes: number;
+  absoluteTimeoutHours: number;
+  maxSessionsPerAccount: number;
+}
+
 interface AuthResponse {
   success: boolean;
   user?: UserProfile;
-  token?: string;
+  expiresInSeconds?: number;
+  absoluteExpiry?: string;
   message?: string;
 }
 
@@ -107,10 +124,8 @@ export const api = {
       skipAuth: true,
       body: JSON.stringify({ username, password: passwordAttempt })
     });
-    if (data.token) {
-      setAuthToken(data.token);
-    }
     if (data.success) {
+      clearLegacyAuthToken();
       try {
         localStorage.setItem(LAST_LOGIN_KEY, String(Date.now()));
       } catch {
@@ -120,20 +135,81 @@ export const api = {
     return data;
   },
 
-  async getMe(): Promise<{ success: boolean; user?: UserProfile }> {
-    const { ok, data } = await requestJson<{ success: boolean; user?: UserProfile }>('/api/auth/me');
+  async getMe(): Promise<{ success: boolean; user?: UserProfile; reason?: string; code?: string }> {
+    const { ok, data } = await requestJson<{ success: boolean; user?: UserProfile; reason?: string; code?: string }>('/api/auth/me');
     if (!ok) return { success: false };
     return data;
   },
 
   async logout(): Promise<void> {
-    clearAuthToken();
+    clearLegacyAuthToken();
     try {
       localStorage.removeItem(LAST_LOGIN_KEY);
     } catch {
       // Ignore storage error
     }
-    await requestJson('/api/auth/logout', { method: 'POST' });
+    await requestJson('/api/auth/logout', { method: 'POST', skipRefresh: true });
+  },
+
+  async getMySessions(): Promise<{ success: boolean; sessions: ActiveSessionItem[]; policy?: SessionPolicyInfo }> {
+    const data = await apiFetch<{ success: boolean; sessions?: ActiveSessionItem[]; policy?: SessionPolicyInfo }>(
+      '/api/auth/sessions',
+      { method: 'GET' },
+      'Daftar sesi aktif belum bisa dimuat.'
+    );
+    return {
+      success: data.success,
+      sessions: data.sessions || [],
+      policy: data.policy
+    };
+  },
+
+  async revokeMySession(sessionId: string): Promise<{ success: boolean; revokedCurrent?: boolean; message: string }> {
+    return apiFetch<{ success: boolean; revokedCurrent?: boolean; message: string }>(
+      `/api/auth/sessions/${encodeURIComponent(sessionId)}`,
+      { method: 'DELETE' },
+      'Sesi perangkat belum bisa dicabut.'
+    );
+  },
+
+  async revokeMyAllSessions(keepCurrent = false): Promise<{ success: boolean; revokedCount?: number; signedOut?: boolean; message: string }> {
+    return apiFetch<{ success: boolean; revokedCount?: number; signedOut?: boolean; message: string }>(
+      '/api/auth/sessions/revoke-all',
+      {
+        method: 'POST',
+        body: JSON.stringify({ keepCurrent })
+      },
+      'Sesi belum bisa ditutup.'
+    );
+  },
+
+  async getUserSessions(userId: string): Promise<{ success: boolean; sessions: ActiveSessionItem[]; policy?: SessionPolicyInfo }> {
+    const data = await apiFetch<{ success: boolean; sessions?: ActiveSessionItem[]; policy?: SessionPolicyInfo }>(
+      `/api/auth/users/${encodeURIComponent(userId)}/sessions`,
+      { method: 'GET' },
+      'Daftar sesi pengguna belum bisa dimuat.'
+    );
+    return {
+      success: data.success,
+      sessions: data.sessions || [],
+      policy: data.policy
+    };
+  },
+
+  async revokeUserSession(userId: string, sessionId: string): Promise<{ success: boolean; message: string }> {
+    return apiFetch<{ success: boolean; message: string }>(
+      `/api/auth/users/${encodeURIComponent(userId)}/sessions/${encodeURIComponent(sessionId)}`,
+      { method: 'DELETE' },
+      'Sesi perangkat pengguna belum bisa dicabut.'
+    );
+  },
+
+  async revokeAllUserSessions(userId: string): Promise<{ success: boolean; revokedCount?: number; message: string }> {
+    return apiFetch<{ success: boolean; revokedCount?: number; message: string }>(
+      `/api/auth/users/${encodeURIComponent(userId)}/revoke-sessions`,
+      { method: 'POST' },
+      'Seluruh sesi pengguna belum bisa dicabut.'
+    );
   },
 
   async requestConfirmationToken(payload: {

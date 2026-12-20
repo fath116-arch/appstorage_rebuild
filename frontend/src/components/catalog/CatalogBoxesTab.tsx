@@ -92,9 +92,9 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
         />
 
         {boxSearch.trim() !== '' && (
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-600/50 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <div className="pt-2 border-t border-line-subtle flex items-center justify-between text-xs text-fg-muted">
             <span>
-              Filter global aktif: <strong className="text-slate-800 dark:text-slate-200">{boxSearch}</strong>
+              Filter global aktif: <strong className="text-fg-label">{boxSearch}</strong>
             </span>
             <Button
               type="button"
@@ -120,8 +120,8 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
       )}
 
       {loading ? (
-        <Card padding="none" className="p-12 text-center text-slate-500 dark:text-slate-400">
-          <Spinner size="lg" className="mx-auto mb-2 text-emerald-500" label="" />
+        <Card padding="none" className="p-12 text-center text-fg-muted">
+          <Spinner size="lg" className="mx-auto mb-2 text-accent" label="" />
           <span>Memuat data Storage Box...</span>
         </Card>
       ) : filteredBoxes.length === 0 ? (
@@ -155,7 +155,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
             <div role="rowgroup">
               <div
                 role="row"
-                className={`${BOX_TABLE_GRID} py-3 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-slate-600 dark:text-slate-300 rounded-t-[calc(var(--radius-card)-1px)] select-none`}
+                className={`${BOX_TABLE_GRID} py-3 bg-inset border-b border-line-subtle text-xs font-semibold text-fg-sub rounded-t-[calc(var(--radius-card)-1px)] select-none`}
               >
                 <div role="columnheader" className="min-w-0">
                   <span className="md:hidden">Box &amp; Lokasi</span>
@@ -174,30 +174,30 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
               </div>
             </div>
 
-            <div role="rowgroup" className="divide-y divide-[var(--color-border-subtle)]">
+            <div role="rowgroup" className="divide-y divide-line-subtle">
               {boxPagination.pagedItems.map((box) => (
                 <div
                   key={String(box.id)}
                   data-anim-item
                   role="row"
-                  className={`${BOX_TABLE_GRID} py-3 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)]`}
+                  className={`${BOX_TABLE_GRID} py-3 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover`}
                 >
                   <div role="cell" className="min-w-0">
-                    <div className="font-mono font-semibold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate">
+                    <div className="font-mono font-semibold text-xs sm:text-sm text-fg truncate">
                       {box.kode}
                     </div>
-                    <div className="md:hidden text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    <div className="md:hidden text-xs text-fg-muted truncate mt-0.5">
                       {box.keterangan || 'Tanpa keterangan lokasi'}
                     </div>
                   </div>
 
-                  <div role="cell" className="hidden md:block text-sm text-slate-600 dark:text-slate-300 truncate">
+                  <div role="cell" className="hidden md:block text-sm text-fg-sub truncate">
                     {box.keterangan || 'Tanpa keterangan lokasi'}
                   </div>
 
-                  <div role="cell" className="text-right font-mono tabular-nums text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                  <div role="cell" className="text-right font-mono tabular-nums text-xs sm:text-sm font-semibold text-fg whitespace-nowrap">
                     {box.total_item ?? 0}
-                    <span className="hidden md:inline font-normal text-xs text-slate-500 dark:text-slate-400"> item</span>
+                    <span className="hidden md:inline font-normal text-xs text-fg-muted"> item</span>
                   </div>
 
                   <div role="cell" className="flex items-center justify-end gap-1 sm:gap-1.5 shrink-0">
@@ -217,7 +217,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                         variant="ghost"
                         size="sm"
                         onClick={() => onDeleteBox(box)}
-                        className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                        className="!text-danger [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-danger-soft"
                         title={`Hapus Box ${box.kode}`}
                         aria-label={`Hapus Box ${box.kode}`}
                       >

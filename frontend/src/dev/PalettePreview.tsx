@@ -148,6 +148,8 @@ const ALL_TONES: readonly Tone[] = ['dark', 'emerald', 'amber', 'blue', 'rose', 
 
 const ALL_PILL_TONES: readonly StatusPillTone[] = [
   'dark',
+  'accent',
+  'neutral',
   'emerald',
   'success',
   'amber',
@@ -484,6 +486,38 @@ const ThemeColumn: React.FC<{ mode: 'light' | 'dark' }> = ({ mode }) => {
           <div className="p-2 rounded-xl bg-inset border border-line flex items-center gap-2 text-chart-outflow">
             <span className="w-2.5 h-2.5 rounded-full bg-chart-outflow shrink-0" />
             chart-outflow
+          </div>
+        </div>
+      </div>
+
+      {/* Pola Warna Bersama (Fase 2E-1) */}
+      <div className="bg-card border border-line rounded-3xl p-4 space-y-3">
+        <h3 className="text-sm font-semibold text-fg">Pola Warna Bersama (Fase 2E-1)</h3>
+        <div className="rounded-2xl border border-line overflow-hidden">
+          <div className="ui-modal-header border-b px-4 py-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg border ui-header-icon flex items-center justify-center shrink-0">
+                <Package className="w-4 h-4" />
+              </div>
+              <span className="text-xs font-semibold truncate">.ui-modal-header</span>
+            </div>
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full border ui-header-chip shrink-0">
+              .ui-header-chip
+            </span>
+          </div>
+          <div className="p-3 bg-modal-elevated space-y-2.5">
+            <div className="p-2.5 rounded-xl border border-line bg-surface-nested text-xs font-mono text-fg">
+              bg-surface-nested (di dalam modal sub)
+            </div>
+            <pre className="p-2.5 rounded-lg border ui-code-block text-xs font-mono overflow-x-auto">
+              .ui-code-block — cloudflared tunnel --url http://localhost:3000
+            </pre>
+            <div className="flex items-center gap-3 text-xs text-fg-sub">
+              <div className="w-9 h-9 rounded-full border ui-logo-tile flex items-center justify-center p-1 shrink-0">
+                <img src="/logo-128.webp" alt="Logo preview" className="w-full h-full object-contain" />
+              </div>
+              <span className="font-mono">.ui-logo-tile (tile logo terang/gelap)</span>
+            </div>
           </div>
         </div>
       </div>

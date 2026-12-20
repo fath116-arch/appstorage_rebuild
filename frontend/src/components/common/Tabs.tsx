@@ -64,9 +64,9 @@ const PILL_SURFACE_TRACK: Record<TabSurface, string> = {
 
 const PILL_SURFACE_HIGHLIGHT: Record<TabSurface, string> = {
   dark: 'bg-cta ui-shadow-1',
-  card: 'bg-white dark:bg-[var(--color-surface-modal-elevated)] ui-shadow-1',
-  inset: 'bg-white dark:bg-[var(--color-surface-modal-elevated)] ui-shadow-1',
-  bare: 'bg-white dark:bg-[var(--color-surface-modal-elevated)] ui-shadow-1',
+  card: 'bg-white dark:bg-modal-elevated ui-shadow-1',
+  inset: 'bg-white dark:bg-modal-elevated ui-shadow-1',
+  bare: 'bg-white dark:bg-modal-elevated ui-shadow-1',
 };
 
 const PILL_SURFACE_ACTIVE_TEXT: Record<TabSurface, string> = {
@@ -125,7 +125,7 @@ function TabsBase<T extends string>({
           ? 'gap-1.5'
           : `${size === 'xs' ? 'p-0.5 gap-1' : 'p-1 gap-1'} ${
               bordered
-                ? 'border border-[var(--color-border-default)] dark:border-[var(--color-border-subtle)]'
+                ? 'border border-line dark:border-line-subtle'
                 : ''
             }`
       }`

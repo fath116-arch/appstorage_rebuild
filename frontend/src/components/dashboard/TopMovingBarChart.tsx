@@ -63,15 +63,15 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
               <li key={`${item.sku}-${idx}`} className="space-y-1.5" title={`${item.fullName} (${item.sku})`}>
                 <div className="flex items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-5 h-5 rounded-full bg-slate-900/5 dark:bg-[var(--color-surface-dropdown)] text-xs font-semibold text-slate-600 dark:text-slate-200 flex items-center justify-center shrink-0 tabular-nums">
+                    <span className="w-5 h-5 rounded-full bg-slate-900/5 dark:bg-dropdown text-xs font-semibold text-fg-sub dark:text-fg-label flex items-center justify-center shrink-0 tabular-nums">
                       {idx + 1}
                     </span>
-                    <span className="font-semibold text-slate-900 dark:text-white truncate">{item.name}</span>
+                    <span className="font-semibold text-fg truncate">{item.name}</span>
                     {item.isLow && <StatusPill tone="amber">Menipis</StatusPill>}
                   </div>
-                  <span className="font-semibold tabular-nums text-slate-900 dark:text-white shrink-0">
+                  <span className="font-semibold tabular-nums text-fg shrink-0">
                     {item.consumed}
-                    <span className="ml-1 font-medium text-slate-500 dark:text-slate-400">{item.unit}</span>
+                    <span className="ml-1 font-medium text-fg-muted">{item.unit}</span>
                   </span>
                 </div>
                 <SegmentBar
@@ -79,7 +79,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
                   max={maxConsumed}
                   tone={item.isLow ? 'amber' : 'emerald'}
                 />
-                <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                <div className="text-xs text-fg-muted tabular-nums">
                   {item.tickets} pekerjaan &middot; stok saat ini {item.stock} {item.stockUnit || item.unit}
                   {item.subInfo ? ` (${item.subInfo})` : ''}
                 </div>
@@ -89,9 +89,9 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
         )}
       </div>
 
-      <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
         <span className="text-xs">
-          <span className="text-amber-700 dark:text-amber-400 font-semibold">Kuning</span> = stok &le; batas minimum
+          <span className="text-warning font-semibold">Kuning</span> = stok &le; batas minimum
         </span>
         <Button
           variant="primary"

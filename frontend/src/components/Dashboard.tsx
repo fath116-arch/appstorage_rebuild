@@ -510,17 +510,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* Deficit Cable Correction Alert (Admin / Developer Only) */}
       {canResolveDeficit && deficitAlerts.length > 0 && (
-        <Card data-anim-card padding="xl" className="border-amber-300 dark:border-amber-400/35 space-y-4">
+        <Card data-anim-card padding="xl" className="border-warning-line space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="p-2.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300">
+              <div className="p-2.5 rounded-full bg-warning-soft text-warning">
                 <AlertTriangle className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-sm font-semibold text-fg">
                   Perlu Koreksi Stok Kabel (Defisit) · {deficitAlerts.length} transaksi
                 </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
+                <p className="text-xs text-fg-sub dark:text-fg-muted">
                   Pemakaian kabel melebihi sisa meter tercatat. Catat roll masuk atau koreksi roll lalu tandai selesai.
                 </p>
               </div>
@@ -535,22 +535,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </Button>
           </div>
 
-          <CardInset padding="none" className="divide-y divide-slate-200/70 dark:divide-slate-600/35 !border-slate-200 dark:!border-slate-600/35 overflow-hidden">
+          <CardInset padding="none" className="divide-y divide-line/70 dark:divide-line-subtle !border-line dark:!border-line-subtle overflow-hidden">
             {deficitAlerts.map((alert) => (
               <div
                 key={alert.id}
-                className="p-3 bg-slate-50/70 dark:bg-[var(--color-surface-inset)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                className="p-3 bg-inset/70 dark:bg-inset flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
               >
                 <div className="space-y-0.5 min-w-0">
-                  <div className="font-semibold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
+                  <div className="font-semibold text-fg flex flex-wrap items-center gap-2">
                     <span>
                       {alert.cable_produk_nama || `Kabel PROD-${alert.cable_produk_id ?? ''}`}
                     </span>
-                    <span className="font-mono text-rose-700 dark:text-rose-400 tabular-nums">
+                    <span className="font-mono text-danger tabular-nums">
                       Defisit -{Number(alert.deficit_meters).toLocaleString('id-ID')} m (Diminta {Number(alert.requested_meters).toLocaleString('id-ID')} m)
                     </span>
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                  <div className="text-xs text-fg-muted font-mono">
                     {alert.id_aktivitas}
                     {alert.external_ref ? ` · Ref: ${alert.external_ref}` : ''}
                     {alert.actor_nama ? ` · Teknisi: ${alert.actor_nama}` : ''}
@@ -631,7 +631,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 {rangeTransactions.filter(t => t.type === 'OUT').length === 0 ? (
                   <EmptyState
                     size="sm"
-                    className="ui-inset !border-dashed !border-slate-200 dark:!border-slate-600/40 p-6"
+                    className="ui-inset !border-dashed !border-line p-6"
                     description={`Belum ada aktivitas barang keluar pada ${resolvedPeriod.label}.`}
                   />
                 ) : (
@@ -643,29 +643,29 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         key={tx.id_aktivitas}
                         padding="xs"
                         interactive
-                        className="flex items-center justify-between text-xs hover:bg-slate-100/70"
+                        className="flex items-center justify-between text-xs hover:bg-hover/70"
                       >
                       <div className="flex items-center gap-3 truncate">
-                        <div className="min-w-10 h-10 px-2 rounded-full bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 flex items-center justify-center font-semibold tabular-nums text-xs shrink-0">
+                        <div className="min-w-10 h-10 px-2 rounded-full bg-fg text-card flex items-center justify-center font-semibold tabular-nums text-xs shrink-0">
                           {tx.quantity}
                           {tx.item_unit === 'meter' ? 'm' : tx.item_unit === 'roll' ? ' rl' : 'x'}
                         </div>
                         <div className="truncate">
-                          <div className="font-semibold text-slate-900 dark:text-white truncate">
+                          <div className="font-semibold text-fg truncate">
                             {tx.item_name || '-'}
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5 font-mono">
-                            <span className="text-slate-700 dark:text-slate-300 font-semibold">
+                          <div className="text-xs text-fg-muted flex items-center gap-1.5 mt-0.5 font-mono">
+                            <span className="text-fg-label font-semibold">
                               {tx.reference_number || tx.id_aktivitas}
                             </span>
                             {tx.sub_info && (
                               <>
                                 <span>&middot;</span>
-                                <span className="text-slate-600 dark:text-slate-300">{tx.sub_info}</span>
+                                <span className="text-fg-sub">{tx.sub_info}</span>
                               </>
                             )}
                             <span>&middot;</span>
-                            <span className="font-sans text-slate-500 dark:text-slate-400 truncate">
+                            <span className="font-sans text-fg-muted truncate">
                               {tx.recipient_destination || tx.box_asal || '-'}
                             </span>
                           </div>
@@ -673,10 +673,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       </div>
 
                       <div className="text-right shrink-0 ml-3">
-                        <div className="font-semibold text-slate-800 dark:text-slate-200">
+                        <div className="font-semibold text-fg-label">
                           {tx.actor_nama || tx.performed_by || '-'}
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
+                        <div className="text-xs text-fg-muted font-mono tabular-nums mt-0.5">
                           {formatWibShortDate(tx.occurred_at || tx.waktu)} WIB
                         </div>
                       </div>
@@ -686,7 +686,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
           </div>
 
-          <div className="pt-4 mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <div className="pt-4 mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
             <span className="text-xs">Data diperbarui otomatis dari katalog dan log aktivitas.</span>
             <Button
               variant="primary"

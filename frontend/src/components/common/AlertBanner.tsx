@@ -23,10 +23,10 @@ export interface AlertBannerProps {
 }
 
 const VARIANT_CLASSES: Record<AlertBannerVariant, string> = {
-  info: 'bg-[var(--color-info-bg)] border-[var(--color-info-border)] text-[var(--color-info-fg)]',
-  success: 'bg-[var(--color-success-bg)] border-[var(--color-success-border)] text-[var(--color-success-fg)]',
-  warning: 'bg-[var(--color-warning-bg)] border-[var(--color-warning-border)] text-[var(--color-warning-fg)]',
-  danger: 'bg-[var(--color-danger-bg)] border-[var(--color-danger-border)] text-[var(--color-danger-fg)]',
+  info: 'bg-info-soft border-info-line text-info',
+  success: 'bg-success-soft border-success-line text-success',
+  warning: 'bg-warning-soft border-warning-line text-warning',
+  danger: 'bg-danger-soft border-danger-line text-danger',
 };
 
 const DEFAULT_ICONS: Record<AlertBannerVariant, React.ReactNode> = {

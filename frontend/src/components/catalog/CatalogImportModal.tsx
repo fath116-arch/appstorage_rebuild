@@ -406,7 +406,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                 </div>
               </div>
 
-              <div className="border border-line bg-card dark:bg-inset rounded-[var(--radius-inner)] overflow-hidden">
+              <div className="border border-line bg-surface-nested rounded-[var(--radius-inner)] overflow-hidden">
                 <Table size="sm" scrollClassName="max-h-72 overflow-y-auto">
                   <THead sticky className="text-xs font-semibold">
                     <Tr hoverable={false}>

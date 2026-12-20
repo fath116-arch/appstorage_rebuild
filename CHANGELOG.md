@@ -4,6 +4,51 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.2-session-hardening] - Penguatan Keamanan Sesi & Panel Perangkat Aktif - 2026-12-20
+- **Batas Waktu & Kuota Sesi (`22_v142_session_hardening.sql`, `SettingService`, `memorySeed.ts`)**:
+  - Memperketat kebijakan sesi menjadi **Access Token 15 menit** (`900` detik) dengan rotasi otomatis, **Idle Timeout 6 jam** (`360` menit), **Batas Mutlak 12 jam**, dan kuota maksimal **2 perangkat aktif per akun** (login perangkat ke-3 otomatis mencabut sesi paling lama tidak aktif).
+  - Menambah kolom `access_token_hash` pada tabel `sesi` beserta indeksnya dan mencabut sesi lama tanpa hash penuh agar seluruh pengguna wajib masuk ulang sekali.
+- **Validasi Kriptografis, Cookie `HttpOnly`, & Proteksi Asal (`SessionService`, `authMiddleware.ts`, `auth.ts`, `server.ts`, `httpClient.ts`)**:
+  - Memvalidasi hash SHA-256 penuh dari token akses dan pengikatan `device_id_hash` wajib dengan perbandingan waktu konstan (`timingSafeEqual`).
+  - Menghapus penyimpanan `fieldops_token` dari `localStorage`, menghapus pengiriman token mentah di respons JSON, menghapus cookie duplikat lama `fieldops_session`, menggunakan `Max-Age` dinamis sesuai batas sesi, serta menerapkan atribut cookie aman (`HttpOnly; Secure; SameSite=None; Partitioned` pada HTTPS, `SameSite=Lax` pada HTTP lokal) dan verifikasi `Origin` pada mutasi berbasis cookie.
+  - Menambahkan rotasi refresh token otomatis *single-flight* pada `httpClient.ts` saat token akses kedaluwarsa serta menampilkan pemberitahuan ramah di layar login bila sesi berakhir.
+- **Manajemen Perangkat & Sesi Aktif (`ActiveSessionsPanel.tsx`, `UserRoleSwitcher.tsx`, `UserManagementTab.tsx`, `Navbar.tsx`, `UserActivityLogsTab.tsx`)**:
+  - Menambahkan tab **Active Sessions** bagi seluruh pengguna (termasuk pintasan di dropdown profil) untuk melihat perangkat aktif, mencabut perangkat lain, atau keluar dari semua perangkat sekaligus.
+  - Menambahkan modal **Sesi Aktif** pada daftar akun di `UserManagementTab` agar Admin/Developer dapat melihat dan mencabut sesi per perangkat sesuai hierarki peran, lengkap dengan pencatatan audit (`cabut_sesi_mandiri`, `cabut_seluruh_sesi_mandiri`, `cabut_sesi_admin`).
+
+## 🛠️ [v1.4.2-period-report-unify] - Penyatuan Sidebar Reports & Activity serta Judul Dinamis Period Report - 2026-12-20
+- **Penghapusan Menu Duplikat `Weekly Reports` (`AppSidebar.tsx`)**:
+  - Menghapus pintasan duplikat `Weekly Reports` dari grup *Alat Operasional* pada sidebar agar indikator aktif tidak berpindah-pindah saat berganti antara sub-tab laporan dan log aktivitas.
+  - Menu utama **`Reports & Activity`** tetap aktif untuk kedua sub-tab dan mempertahankan sub-tab terakhir yang dibuka (dengan pengaman izin peran di `ReportsAndActivityView`).
+- **Penggantian Label ke `Period Report` & Judul Dinamis (`DashboardPeriodFilter.tsx`, `ReportsAndActivityView.tsx`, `WeeklyReport.tsx`, `Navbar.tsx`, `PrintReportModal.tsx`, `excelExporter.ts`, `TransactionHistory.tsx`)**:
+  - Menambahkan helper `getPeriodReportLabels(mode)` sebagai satu sumber kebenaran judul dinamis (*Mingguan* / *Bulanan* / *Tahunan* / *Menyeluruh*) untuk layar `Period Report`, matriks pergerakan, pratinjau cetak A4, dan ekspor Excel `.xlsx` (termasuk baris subjudul `Periode:` bersanitasi CWE-1236).
+  - Mengganti label sub-tab dan tajuk hasil pencarian global dari `Weekly Report` / `Laporan Mingguan` menjadi **`Period Report`**; kunci internal `'report'`, query `?sub=report`, dan endpoint `/api/reports/weekly` dipertahankan agar tetap kompatibel.
+
+## 🛠️ [v1.4.2-theme-phase-2e2b] - Migrasi Layar Katalog ke Token Semantik - 2026-12-20
+- **Migrasi 5 Berkas Katalog (`CatalogBoxesTab.tsx`, `ProductSummaryTable.tsx`, `CatalogBrowseCategoriesTab.tsx`, `CatalogManageTab.tsx`, `CatalogV2Manager.tsx`)**:
+  - Memigrasikan seluruh utilitas warna literal, pasangan `dark:`, dan `[var(--color-...)]` ke token/alias `@theme inline` (`bg-inset/elevated/surface-nested/hover/accent-soft/accent-solid`, `border-line/line-subtle/line-strong/accent/success-line/danger-line/danger`, `text-fg/fg-sub/fg-muted/fg-label/accent-text/on-solid`, `success/warning/danger`) tanpa mengubah tata letak, radius, animasi, logika, maupun area cetak.
+  - Menurunkan aksen emerald dekoratif pada angka stok/item aktif, eyebrow pengantar, ikon folder/header modal (`Pencil`, `ArrowRightLeft`), dan kode pola ID menjadi netral (`text-fg`/`text-fg-muted`/`text-fg-label`), serta menyeragamkan kotak ikon header Kartu 01–04 di `CatalogManageTab.tsx` ke `bg-inset border border-line text-fg-muted`.
+- **Allowlist & Dokumentasi (`scripts/lint-colors-arbitrary.allowlist.json`, `docs/TEMA_DAN_DESAIN.md`)**:
+  - Memangkas allowlist sementara `[var(--color-` dari **8** menjadi **3** berkas tersisa (`SNPatternSettingsModal.tsx`, `StockInputModal.tsx`, `TicketIntegrationHub.tsx`; 28 temuan); aturan inti `lint:colors` tetap 0 temuan.
+
+## 🛠️ [v1.4.2-theme-phase-2e2a] - Migrasi Komponen Fondasi, Dashboard, Modal Kecil, & Penyeragaman Pola Bersama - 2026-12-20
+- **Migrasi 11 Komponen ke Token Semantik (`Modal.tsx`, `Card.tsx`, `AlertBanner.tsx`, `Pagination.tsx`, `Dashboard.tsx`, `CategoryDonutChart.tsx`, `TopMovingBarChart.tsx`, `BoxManagerModal.tsx`, `UserApprovalsTab.tsx`, `WhatsAppConfigModal.tsx`, `TrashModal.tsx`)**:
+  - Memigrasikan seluruh utilitas warna dan `[var(--color-...)]` ke alias `@theme inline` (`bg-card/inset/elevated/surface-nested/code/hover/dropdown/toast`, `border-line/line-subtle/warning-line`, `text-fg/fg-sub/fg-muted/fg-label/code-fg`, `success/warning/danger/info-*`) tanpa mengubah API prop, tata letak, radius, animasi, logika, maupun area cetak.
+  - Menurunkan aksen emerald dekoratif pada kotak ikon header `BoxManagerModal.tsx` dan `WhatsAppConfigModal.tsx` menjadi netral (`bg-inset text-fg-sub`) sesuai batas aksen 60-30-10.
+- **Penyeragaman Pola Bersama (`MobileAccessModal.tsx`, `BatchLabelPrintModal.tsx`, `UserRoleSwitcher.tsx`, `App.tsx`, `LoginScreen.tsx`, `AppSidebar.tsx`)**:
+  - Menerapkan `.ui-modal-header` (`MobileAccessModal:114`, `BatchLabelPrintModal:414`), `.ui-header-chip` (`BatchLabelPrintModal:424`), dan `.ui-logo-tile` (`UserRoleSwitcher:220`, `App.tsx:384`, `LoginScreen.tsx:141`, `AppSidebar.tsx:813`). Kotak wadah terminal 4 sisi di `GoLiveModal:387, 469` dan `SecurityReportModal:486` tetap dilewati karena membungkus prosa & `<pre>` bersarang.
+- **Allowlist & Dokumentasi (`scripts/lint-colors-arbitrary.allowlist.json`, `docs/TEMA_DAN_DESAIN.md`)**:
+  - Memangkas allowlist sementara `[var(--color-` dari **19** menjadi **8** berkas tersisa untuk Fase 2E-2b/2c; aturan inti `lint:colors` tetap 0 temuan.
+
+## 🛠️ [v1.4.2-theme-phase-2e1] - Token & Kelas Pola Warna Bersama serta Aturan Lint `[var(--color-` - 2026-12-20
+- **Role Token Baru & Kelas Bersama (`frontend/src/theme/palette.ts`, `frontend/src/index.css`, `frontend/src/dev/PalettePreview.tsx`)**:
+  - Menambahkan 14 role semantik baru (`surface-nested`, `modal-header-*`, `header-chip-*`, `header-icon-*`, `code-*`, `logo-tile-*`) beserta alias `@theme inline` pelengkap (`dropdown`, `input`, `success/warning/danger/info-hover`, `btn-secondary-*`, `btn-outline-*`, `btn-ghost-hover`) dengan nilai OKLCH identik mode terang maupun gelap.
+  - Menambahkan kelas bersama `.ui-modal-header`, `.ui-header-chip`, `.ui-header-icon`, `.ui-code-block`, `.ui-logo-tile` dan kartu pratinjau "Pola Warna Bersama (Fase 2E-1)" pada `/dev/palette`.
+- **`StatusPill` & Pembersihan Utilitas Arbitrer (`CardKit.tsx`, `UserRoleSwitcher.tsx`, komponen Fase 2B/2C/2D)**:
+  - Menambahkan `tone="accent"` dan `tone="neutral"` pada `StatusPill` (mempertahankan `emerald` dan `slate`), menghapus override `!bg-*/!text-*/!border-*` di `UserRoleSwitcher.tsx`, menerapkan kelas bersama pada kecocokan persis, serta membersihkan seluruh utilitas `[var(--color-...)]` dari berkas yang sudah dimigrasikan tanpa mengubah tampilan, radius, tata letak, animasi, maupun area cetak.
+- **Penjaga Lint & Dokumentasi (`scripts/lint-colors.mjs`, `scripts/lint-colors-arbitrary.allowlist.json`, `docs/TEMA_DAN_DESAIN.md`)**:
+  - Menambahkan aturan lint gagal untuk pola `[var(--color-` dengan allowlist terpisah berisi 19 berkas yang belum dimigrasikan (`132` temuan) sambil mempertahankan `scripts/lint-colors.allowlist.json` tetap kosong dan seluruh pengecualian cetak/QR utuh.
+
 ## 🛠️ [v1.4.2-reports-pagination] - Batch Tampil & Pagination Bergaya Catalog pada Reports & Activity - 2026-12-19
 - **Batch Tampil & Pagination di Kedua Tab (`WeeklyReport.tsx`, `TransactionHistory.tsx`)**:
   - Memakai ulang `CatalogDisplayToolbar`, `CatalogPaginationFooter`, `paginateBatch`, dan `useCatalogDisplayState` (`10`, `25`, `50`, `100` per halaman; default **25**) pada matriks produk **Weekly Report** (`reports_weekly`) dan log mutasi **Activity Log** (`reports_activity`) dengan penyimpanan preferensi terpisah di `localStorage`.

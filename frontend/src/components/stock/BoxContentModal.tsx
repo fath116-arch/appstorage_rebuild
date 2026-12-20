@@ -636,7 +636,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[0.25rem] border text-xs font-mono ${
                                     isChecked
                                       ? 'bg-accent-soft border-accent'
-                                      : 'bg-card dark:bg-inset border-line'
+                                      : 'bg-surface-nested border-line'
                                   }`}
                                 >
                                   {canMove && (

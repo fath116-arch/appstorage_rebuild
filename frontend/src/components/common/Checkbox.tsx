@@ -70,7 +70,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
 
     const activeClasses = isMarked
       ? 'bg-accent-solid border-accent-solid text-on-solid'
-      : 'bg-[var(--color-surface-input)] border-[var(--color-border-strong)] dark:border-[var(--color-border-default)] text-transparent [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-accent/70';
+      : 'bg-input border-line-strong dark:border-line text-transparent [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-accent/70';
 
     return (
       <label

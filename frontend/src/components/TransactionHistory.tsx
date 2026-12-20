@@ -18,6 +18,7 @@ import {
 } from '../utils/timezone';
 import {
   getPeriodFilenameSlug,
+  getPeriodReportLabels,
   type DashboardPeriodSelection,
   type ResolvedDashboardPeriod
 } from './dashboard/DashboardPeriodFilter';
@@ -290,9 +291,14 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
       try {
         const { exportWeeklyReportToExcel } = await import('../utils/excelExporter');
         const periodSlug = getPeriodFilenameSlug(periodSelection);
+        const periodLabels = getPeriodReportLabels(periodSelection.mode);
         exportWeeklyReportToExcel(
           filteredTransactions,
-          `fieldops-audit-mutasi-${periodSlug}-${getWibDateKey(new Date())}.xlsx`
+          `fieldops-audit-mutasi-${periodSlug}-${getWibDateKey(new Date())}.xlsx`,
+          {
+            title: periodLabels.excelTitle,
+            periodLabel: resolvedPeriod.label
+          }
         );
       } catch (err: unknown) {
         showToast(getErrorMessage(err, 'Ekspor Excel belum bisa dimuat. Coba lagi.'), 'error');

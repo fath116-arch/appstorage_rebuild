@@ -134,6 +134,22 @@ export const roles = {
     'input':                  WHITE,                        // #ffffff
     'code':                   'oklch(0.208 0.04 265.755)',  // #0f172a
 
+    // Pola permukaan bersama (Fase 2E-1)
+    'surface-nested':         WHITE,                        // bg-card (di dalam modal sub)
+    'modal-header-bg':        ln[900],                      // slate-900
+    'modal-header-border':    ln[800],                      // slate-800
+    'on-modal-header':        WHITE,                        // text-white
+    'header-chip-bg':         'oklch(1 0 0 / 0.1)',         // bg-white/10
+    'header-chip-border':     'oklch(1 0 0 / 0.2)',         // border-white/20
+    'header-chip-fg':         ln[200],                      // text-slate-200
+    'header-icon-border':     'oklch(1 0 0 / 0.15)',        // border-white/15
+    'header-icon-fg':         ln[200],                      // text-slate-200
+    'code-bg':                ln[950],                      // bg-slate-950
+    'code-fg':                la[400],                      // text-emerald-400
+    'code-border':            ln[800],                      // border-slate-800
+    'logo-tile-bg':           WHITE,                        // bg-white
+    'logo-tile-border':       soft('oklch(0.916 0.016 257.199)', 90), // border-line/90
+
     'text-main':              'oklch(0.208 0.04 265.755)',  // #0f172a
     'text-sub':               'oklch(0.427 0.038 257.282)', // #425064
     'text-muted':             'oklch(0.503 0.033 256.555)', // #586577
@@ -254,6 +270,22 @@ export const roles = {
     'active':                 'oklch(0.4 0.039 261.488)',   // #3c485d
     'input':                  'oklch(0.307 0.03 260.522)',  // #27303f
     'code':                   'oklch(0.25 0.022 257.282)',  // #1b222c
+
+    // Pola permukaan bersama (Fase 2E-1)
+    'surface-nested':         'oklch(0.299 0.028 259.112)', // dark:bg-inset (#252e3c)
+    'modal-header-bg':        'oklch(0.299 0.028 259.112)', // dark:bg-inset (#252e3c)
+    'modal-header-border':    soft(DARK_BORDER_BASE, 14),   // dark:border-line-subtle
+    'on-modal-header':        WHITE,                        // text-white (tanpa dark:text-white)
+    'header-chip-bg':         dn[800],                      // dark:bg-elevated (#28303f)
+    'header-chip-border':     soft(DARK_BORDER_BASE, 22),   // dark:border-line
+    'header-chip-fg':         dn[300],                      // dark:text-fg-sub (#c7d1de)
+    'header-icon-border':     soft(DARK_BORDER_BASE, 22),   // dark:border-line
+    'header-icon-fg':         'oklch(0.766 0.03 256.507)',  // dark:text-fg-muted (#a7b4c6)
+    'code-bg':                dn[950],                      // dark:bg-page (#181d26)
+    'code-fg':                da[400],                      // dark:text-emerald-400 (#83c1a4)
+    'code-border':            soft(DARK_BORDER_BASE, 14),   // dark:border-line-subtle
+    'logo-tile-bg':           dn[100],                      // dark:bg-slate-100 (#e4e9f0)
+    'logo-tile-border':       soft(dn[300], 50),            // dark:border-slate-300/50
 
     'text-main':              dn[100],                      // #e4e9f0
     'text-sub':               dn[300],                      // #c7d1de

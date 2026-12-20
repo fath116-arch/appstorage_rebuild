@@ -13,7 +13,6 @@ import {
   ArrowLeftRight,
   ClipboardCheck,
   FileSpreadsheet,
-  FileText,
   Home,
   LucideIcon,
   Moon,
@@ -61,7 +60,6 @@ interface SidebarMenuItem {
   iconColorClass: string;
   visible?: boolean;
   tabId?: TabType;
-  reportsSubTabTarget?: 'report' | 'activity';
   badgeCount?: number;
   onAction?: () => void;
 }
@@ -92,8 +90,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const {
     activeTab,
     setActiveTab,
-    reportsSubTab,
-    openReportsActivity,
     products,
     lowOrOutCount,
     refreshData,
@@ -251,7 +247,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       iconColorClass: 'text-fg-muted',
       visible: canViewHistory || canViewReports,
       tabId: 'reports-activity',
-      reportsSubTabTarget: canViewHistory ? 'activity' : 'report',
     },
     {
       id: 'settings',
@@ -268,16 +263,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   );
 
   const allOperationalToolItems: SidebarMenuItem[] = [
-    {
-      id: 'report',
-      label: 'Weekly Reports',
-      description: 'Rekap mingguan & cetak laporan A4',
-      icon: FileText,
-      iconColorClass: 'text-fg-muted',
-      visible: canViewReports,
-      tabId: 'reports-activity',
-      reportsSubTabTarget: 'report',
-    },
     {
       id: 'label',
       label: 'Batch QR Labels',
@@ -313,14 +298,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
   const isItemActive = (item: SidebarMenuItem): boolean => {
     if (!item.tabId) return false;
-    if (item.tabId === 'reports-activity') {
-      if (item.id === 'report') {
-        return activeTab === 'reports-activity' && reportsSubTab === 'report';
-      }
-      if (item.id === 'activity') {
-        return activeTab === 'reports-activity' && (reportsSubTab === 'activity' || !canViewReports);
-      }
-    }
     return activeTab === item.tabId;
   };
 
@@ -332,16 +309,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     clearDesktopTooltip();
     if (item.tabId) {
       const targetTab = item.tabId;
-      const targetSub = item.reportsSubTabTarget;
       if (isMobileContext) {
         onCloseMobile();
       }
       navigateWithReveal(e, () => {
-        if (targetTab === 'reports-activity') {
-          openReportsActivity(targetSub || 'activity');
-        } else {
-          setActiveTab(targetTab);
-        }
+        setActiveTab(targetTab);
       });
     } else {
       if (isMobileContext) {
@@ -429,7 +401,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 } ${
                   active
                     ? 'bg-cta text-on-cta ui-shadow-1 font-semibold'
-                    : 'text-fg-label [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)] font-medium'
+                    : 'text-fg-label [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover font-medium'
                 }`}
               >
                 <span className={`flex items-center min-w-0 ${expanded ? 'gap-2.5' : 'justify-center'}`}>
@@ -441,7 +413,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                     />
                     {!expanded && hasAlertBadge && (
                       <span
-                        className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-amber-600 ring-2 ring-[var(--color-surface-card)]"
+                        className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-amber-600 ring-2 ring-card"
                         aria-hidden="true"
                       />
                     )}
@@ -481,10 +453,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             ? { duration: 0 }
             : { duration: 0.24, ease: [0.16, 1, 0.3, 1] }
         }
-        className="no-print hidden md:flex flex-col sticky top-0 h-[100dvh] shrink-0 z-30 bg-[var(--color-surface-card)] border-r border-[var(--color-border-subtle)] ui-shadow-1 overflow-x-hidden"
+        className="no-print hidden md:flex flex-col sticky top-0 h-[100dvh] shrink-0 z-30 bg-card border-r border-line-subtle ui-shadow-1 overflow-x-hidden"
       >
         {/* Brand & Expand/Collapse Toggle */}
-        <div className="h-16 shrink-0 border-b border-[var(--color-border-subtle)]">
+        <div className="h-16 shrink-0 border-b border-line-subtle">
           {isDesktopExpanded ? (
             <button
               type="button"
@@ -514,10 +486,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onBlur={clearDesktopTooltip}
               aria-label="Ciutkan sidebar menjadi mode ikon"
               aria-expanded={true}
-              className="group w-full h-full px-3.5 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+              className="group w-full h-full px-3.5 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-full bg-white dark:bg-slate-100 border border-line/90 dark:border-slate-300/50 shadow-xs flex items-center justify-center p-1 overflow-hidden shrink-0">
+                <div className="w-9 h-9 rounded-full border ui-logo-tile shadow-xs flex items-center justify-center p-1 overflow-hidden shrink-0">
                   <img
                     src="/logo-128.webp"
                     alt="FieldOps IT Logo"
@@ -570,9 +542,9 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               onBlur={clearDesktopTooltip}
               aria-label="Lebarkan sidebar menu"
               aria-expanded={false}
-              className="group relative w-full h-full flex items-center justify-center transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+              className="group relative w-full h-full flex items-center justify-center transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
             >
-              <div className="w-9 h-9 rounded-full bg-white dark:bg-slate-100 border border-line/90 dark:border-slate-300/50 shadow-xs flex items-center justify-center p-1 overflow-hidden transition-opacity group-hover:opacity-0">
+              <div className="w-9 h-9 rounded-full border ui-logo-tile shadow-xs flex items-center justify-center p-1 overflow-hidden transition-opacity group-hover:opacity-0">
                 <img
                   src="/logo-128.webp"
                   alt="FieldOps IT"
@@ -593,20 +565,20 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           {renderMenuGroup('Navigasi Utama', primaryNavItems, isDesktopExpanded, false)}
 
           {primaryNavItems.length > 0 && operationalToolItems.length > 0 && (
-            <div className="border-t border-[var(--color-border-subtle)] mx-1" aria-hidden="true" />
+            <div className="border-t border-line-subtle mx-1" aria-hidden="true" />
           )}
 
           {renderMenuGroup('Alat Operasional', operationalToolItems, isDesktopExpanded, false)}
         </nav>
 
         {/* Sidebar Footer (Tema, Status Refresh WIB, & Versi) */}
-        <div className="shrink-0 border-t border-[var(--color-border-subtle)]">
+        <div className="shrink-0 border-t border-line-subtle">
           {isDesktopExpanded ? (
             <>
               <ThemeSelector variant="default" />
-              <div className="bg-inset dark:bg-[var(--color-surface-hover)]/70 px-3 py-2.5 border-t border-[var(--color-border-subtle)] space-y-2 text-xs">
+              <div className="bg-inset dark:bg-hover/70 px-3 py-2.5 border-t border-line-subtle space-y-2 text-xs">
                 <DataSyncStatus variant="dropdown" />
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--color-border-subtle)]">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-line-subtle">
                   <button
                     type="button"
                     onClick={() => {
@@ -621,7 +593,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                       })
                     }
                     onMouseLeave={clearDesktopTooltip}
-                    className="font-mono text-xs font-semibold text-success bg-success-soft hover:bg-[var(--color-success-hover)] border border-[var(--color-success-border)] px-2 py-0.5 rounded-full transition-colors cursor-pointer tabular-nums"
+                    className="font-mono text-xs font-semibold text-success bg-success-soft hover:bg-success-hover border border-success-line px-2 py-0.5 rounded-full transition-colors cursor-pointer tabular-nums"
                   >
                     v{VERSION}
                   </button>
@@ -642,7 +614,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               </div>
             </>
           ) : (
-            <div className="py-2.5 px-2 flex flex-col items-center gap-1.5 bg-[var(--color-surface-card)]">
+            <div className="py-2.5 px-2 flex flex-col items-center gap-1.5 bg-card">
               <IconButton
                 variant="ghost"
                 size="md"
@@ -734,7 +706,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                 }
                 onBlur={clearDesktopTooltip}
                 aria-label={`Status uji versi v${VERSION}`}
-                className="font-mono text-xs font-semibold text-accent-text px-1.5 py-1 rounded-full [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)] transition-colors cursor-pointer tabular-nums"
+                className="font-mono text-xs font-semibold text-accent-text px-1.5 py-1 rounded-full [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover transition-colors cursor-pointer tabular-nums"
               >
                 v{VERSION}
               </button>
@@ -761,7 +733,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             }}
             className="no-print hidden md:block fixed -translate-y-1/2 z-[65] pointer-events-none max-w-[240px]"
           >
-            <div className="bg-slate-900 text-white dark:bg-[var(--color-surface-dropdown)] dark:text-fg border border-slate-700/60 dark:border-line rounded-xl px-3 py-2 ui-shadow-3">
+            <div className="bg-slate-900 text-white dark:bg-dropdown dark:text-fg border border-slate-700/60 dark:border-line rounded-xl px-3 py-2 ui-shadow-3">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold whitespace-nowrap">
                   {hoveredTooltip.label}
@@ -797,7 +769,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             : { duration: 0.28, ease: [0.16, 1, 0.3, 1] }
         }
         style={{ width: MOBILE_SIDEBAR_WIDTH }}
-        className={`no-print md:hidden fixed inset-y-0 left-0 z-50 flex flex-col bg-[var(--color-surface-card)] border-r border-[var(--color-border-subtle)] ui-shadow-4 ${
+        className={`no-print md:hidden fixed inset-y-0 left-0 z-50 flex flex-col bg-card border-r border-line-subtle ui-shadow-4 ${
           isMobileOpen ? 'pointer-events-auto' : 'pointer-events-none'
         }`}
       >
@@ -807,10 +779,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           type="button"
           onClick={onCloseMobile}
           aria-label="Tutup menu navigasi"
-          className="h-16 w-full shrink-0 px-3.5 flex items-center justify-between gap-2 text-left bg-slate-900 dark:bg-[var(--color-surface-hover)] text-white border-b border-transparent dark:border-[var(--color-border-subtle)] cursor-pointer transition-colors active:bg-slate-800 dark:active:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+          className="h-16 w-full shrink-0 px-3.5 flex items-center justify-between gap-2 text-left bg-slate-900 dark:bg-hover text-white border-b border-transparent dark:border-line-subtle cursor-pointer transition-colors active:bg-slate-800 dark:active:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-white border border-line/80 flex items-center justify-center p-1 overflow-hidden shrink-0">
+            <div className="w-9 h-9 rounded-full border ui-logo-tile flex items-center justify-center p-1 overflow-hidden shrink-0">
               <img
                 src="/logo-128.webp"
                 alt="FieldOps IT Logo"
@@ -843,7 +815,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           {renderMenuGroup('Navigasi Utama', primaryNavItems, true, true)}
 
           {primaryNavItems.length > 0 && operationalToolItems.length > 0 && (
-            <div className="border-t border-[var(--color-border-subtle)] mx-1" aria-hidden="true" />
+            <div className="border-t border-line-subtle mx-1" aria-hidden="true" />
           )}
 
           {renderMenuGroup('Alat Operasional', operationalToolItems, true, true)}
@@ -851,13 +823,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
         {/* Footer Sidebar Mobile */}
         <div
-          className="shrink-0 border-t border-[var(--color-border-subtle)]"
+          className="shrink-0 border-t border-line-subtle"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
           <ThemeSelector variant="default" />
-          <div className="bg-inset dark:bg-[var(--color-surface-hover)]/70 p-3 border-t border-[var(--color-border-subtle)] space-y-2.5 text-xs">
+          <div className="bg-inset dark:bg-hover/70 p-3 border-t border-line-subtle space-y-2.5 text-xs">
             <DataSyncStatus variant="dropdown" />
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--color-border-subtle)]">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-line-subtle">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -865,7 +837,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                     onCloseMobile();
                     onOpenGoLive();
                   }}
-                  className="font-mono text-xs font-semibold text-success bg-success-soft border border-[var(--color-success-border)] px-2 py-0.5 rounded-full tabular-nums"
+                  className="font-mono text-xs font-semibold text-success bg-success-soft border border-success-line px-2 py-0.5 rounded-full tabular-nums"
                 >
                   v{VERSION}
                 </button>

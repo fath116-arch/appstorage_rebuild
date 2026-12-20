@@ -78,6 +78,9 @@ export const USER_AUTH_ACTIONS = [
 export const USER_SESSION_ACTIONS = [
   'cabut_sesi_otomatis',
   'deteksi_token_reuse',
+  'cabut_sesi_mandiri',
+  'cabut_seluruh_sesi_mandiri',
+  'cabut_sesi_admin',
   'cabut_seluruh_sesi_admin'
 ] as const;
 

@@ -58,6 +58,44 @@ function isHttpsRequest(req: express.Request): boolean {
   return forwardedProto === 'https';
 }
 
+function getCookieSecurityAttrs(req: express.Request): string {
+  return isHttpsRequest(req)
+    ? 'HttpOnly; Secure; SameSite=None; Partitioned'
+    : 'HttpOnly; SameSite=Lax';
+}
+
+function buildSessionCookieHeaders(
+  req: express.Request,
+  params: {
+    accessToken: string;
+    refreshToken: string;
+    accessMaxAge: number;
+    refreshMaxAge: number;
+    deviceId?: string;
+  }
+): string[] {
+  const attrs = getCookieSecurityAttrs(req);
+  const cookies = [
+    `fieldops_access=${params.accessToken}; Path=/; ${attrs}; Max-Age=${Math.max(1, Math.floor(params.accessMaxAge))}`,
+    `fieldops_refresh=${params.refreshToken}; Path=/; ${attrs}; Max-Age=${Math.max(1, Math.floor(params.refreshMaxAge))}`,
+    // Bersihkan cookie duplikat lama bila masih tersimpan di browser
+    `fieldops_session=; Path=/; ${attrs}; Max-Age=0`
+  ];
+  if (params.deviceId) {
+    cookies.push(`fieldops_device=${params.deviceId}; Path=/; ${attrs}; Max-Age=${365 * 24 * 3600}`);
+  }
+  return cookies;
+}
+
+function clearSessionCookieHeaders(req: express.Request): string[] {
+  const attrs = getCookieSecurityAttrs(req);
+  return [
+    `fieldops_access=; Path=/; ${attrs}; Max-Age=0`,
+    `fieldops_refresh=; Path=/; ${attrs}; Max-Age=0`,
+    `fieldops_session=; Path=/; ${attrs}; Max-Age=0`
+  ];
+}
+
 /**
  * POST /api/auth/login
  * Memverifikasi username dan password di backend, mengeluarkan cookie httpOnly v2 (access, refresh, device)
@@ -86,9 +124,9 @@ router.post('/login', loginRateLimiter, async (req: AuthenticatedRequest, res: e
     }
 
     const cookies = parseCookies(req.headers.cookie);
-    const clientDeviceId = cookies['fieldops_device'] || req.body.deviceId;
+    const clientDeviceId = cookies['fieldops_device'];
 
-    // Buat Sesi Server v2 dengan Token Berumur Pendek, Rotasi Refresh Token, & Device ID
+    // Buat Sesi Server dengan Token Akses 15 menit, Rotasi Refresh Token, & Device ID wajib
     const sessionRes = await SessionService.createSession(
       result.user,
       clientIp,
@@ -96,24 +134,24 @@ router.post('/login', loginRateLimiter, async (req: AuthenticatedRequest, res: e
       clientDeviceId
     );
 
-    const secureFlag = isHttpsRequest(req) ? '; Secure' : '';
+    res.setHeader(
+      'Set-Cookie',
+      buildSessionCookieHeaders(req, {
+        accessToken: sessionRes.accessToken,
+        refreshToken: sessionRes.refreshToken,
+        deviceId: sessionRes.deviceId,
+        accessMaxAge: sessionRes.expiresInSeconds,
+        refreshMaxAge: sessionRes.refreshExpiresInSeconds
+      })
+    );
 
-    // Pasang cookie HttpOnly terisolasi (30 Hari Persistent Session)
-    res.setHeader('Set-Cookie', [
-      `fieldops_access=${sessionRes.accessToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${sessionRes.expiresInSeconds}${secureFlag}`,
-      `fieldops_refresh=${sessionRes.refreshToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secureFlag}`,
-      `fieldops_device=${sessionRes.deviceId}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${365 * 24 * 3600}${secureFlag}`,
-      `fieldops_session=${sessionRes.accessToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${sessionRes.expiresInSeconds}${secureFlag}`
-    ]);
-
+    // Jangan pernah mengirim token mentah di body JSON respons
     return res.json({
       success: true,
       message: 'Login berhasil.',
       user: result.user,
-      token: sessionRes.accessToken,
-      refreshToken: sessionRes.refreshToken,
-      deviceId: sessionRes.deviceId,
-      expiresInSeconds: sessionRes.expiresInSeconds
+      expiresInSeconds: sessionRes.expiresInSeconds,
+      absoluteExpiry: sessionRes.absoluteExpiry
     });
   } catch (err: unknown) {
     console.error('[Auth Login Error]:', err);
@@ -141,7 +179,9 @@ router.get('/me', (req: AuthenticatedRequest, res: express.Response) => {
   if (!req.user) {
     return res.status(200).json({
       success: false,
-      user: null
+      user: null,
+      reason: req.authExpiredReason || undefined,
+      code: req.authExpiredCode || undefined
     });
   }
   return res.json({
@@ -152,45 +192,47 @@ router.get('/me', (req: AuthenticatedRequest, res: express.Response) => {
 
 /**
  * POST /api/auth/refresh
- * Merotasi refresh token untuk memperpanjang access token (Anti-Replay)
+ * Merotasi refresh token dari cookie HttpOnly untuk memperpanjang access token (Anti-Replay)
  */
 router.post('/refresh', async (req: AuthenticatedRequest, res: express.Response) => {
   try {
     const cookies = parseCookies(req.headers.cookie);
-    const refreshToken = cookies['fieldops_refresh'] || req.body.refreshToken;
-    const deviceId = cookies['fieldops_device'] || req.body.deviceId;
+    const refreshToken = cookies['fieldops_refresh'];
+    const deviceId = cookies['fieldops_device'];
     const clientIp = sanitizeClientIp((req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1');
     const userAgent = req.headers['user-agent'] || 'Unknown Client';
 
-    if (!refreshToken) {
-      return res.status(401).json({ success: false, message: 'Refresh token tidak ditemukan.' });
+    if (!refreshToken || !deviceId) {
+      res.setHeader('Set-Cookie', clearSessionCookieHeaders(req));
+      return res.status(401).json({
+        success: false,
+        message: 'Sesi telah berakhir. Silakan masuk kembali.'
+      });
     }
 
     const result = await SessionService.rotateRefreshToken(refreshToken, deviceId, clientIp, userAgent);
 
     if (!result.success || !result.accessToken || !result.newRefreshToken) {
-      res.setHeader('Set-Cookie', [
-        'fieldops_access=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax',
-        'fieldops_refresh=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax',
-        'fieldops_session=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax'
-      ]);
+      res.setHeader('Set-Cookie', clearSessionCookieHeaders(req));
       return res.status(401).json({ success: false, message: result.message });
     }
 
-    const secureFlag = isHttpsRequest(req) ? '; Secure' : '';
-
-    res.setHeader('Set-Cookie', [
-      `fieldops_access=${result.accessToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secureFlag}`,
-      `fieldops_refresh=${result.newRefreshToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secureFlag}`,
-      `fieldops_session=${result.accessToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secureFlag}`
-    ]);
+    res.setHeader(
+      'Set-Cookie',
+      buildSessionCookieHeaders(req, {
+        accessToken: result.accessToken,
+        refreshToken: result.newRefreshToken,
+        accessMaxAge: result.accessExpiresInSeconds || 900,
+        refreshMaxAge: result.refreshExpiresInSeconds || 3600
+      })
+    );
 
     return res.json({
       success: true,
       message: 'Token berhasil dirotasi.',
-      token: result.accessToken,
-      refreshToken: result.newRefreshToken,
-      user: result.user
+      user: result.user,
+      expiresInSeconds: result.accessExpiresInSeconds,
+      absoluteExpiry: result.absoluteExpiry
     });
   } catch (err: unknown) {
     return res.status(500).json({ success: false, message: getErrorMessage(err) });
@@ -207,16 +249,91 @@ router.post('/logout', async (req: AuthenticatedRequest, res: express.Response) 
     await AuthService.logout(req.sessionId);
   }
 
-  res.setHeader('Set-Cookie', [
-    'fieldops_access=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax',
-    'fieldops_refresh=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax',
-    'fieldops_session=; Path=/; HttpOnly; Max-Age=0; SameSite=Lax'
-  ]);
+  res.setHeader('Set-Cookie', clearSessionCookieHeaders(req));
 
   return res.json({
     success: true,
     message: 'Logout berhasil. Sesi telah dimusnahkan.'
   });
+});
+
+/**
+ * GET /api/auth/sessions
+ * Daftar perangkat/sesi aktif milik pengguna saat ini
+ */
+router.get('/sessions', requireAuth, async (req: AuthenticatedRequest, res: express.Response) => {
+  try {
+    const policy = await SessionService.getPolicy();
+    const sessions = await SessionService.listActiveSessions(req.user!.id, req.sessionId);
+    return res.json({
+      success: true,
+      sessions,
+      policy: {
+        idleTimeoutMinutes: policy.idleTimeoutMinutes,
+        absoluteTimeoutHours: policy.absoluteTimeoutHours,
+        maxSessionsPerAccount: policy.maxSessionsPerAccount
+      }
+    });
+  } catch (err: unknown) {
+    return res.status(500).json({ success: false, message: getErrorMessage(err) });
+  }
+});
+
+/**
+ * DELETE /api/auth/sessions/:sessionId
+ * Mencabut satu sesi milik pengguna saat ini
+ */
+router.delete('/sessions/:sessionId', requireAuth, async (req: AuthenticatedRequest, res: express.Response) => {
+  try {
+    const targetSessionId = String(req.params.sessionId || '').trim();
+    if (!targetSessionId) {
+      return res.status(400).json({ success: false, message: 'ID sesi tidak valid.' });
+    }
+    const revoked = await SessionService.revokeOwnSession(targetSessionId, req.user!.id);
+    if (!revoked) {
+      return res.status(404).json({ success: false, message: 'Sesi aktif tidak ditemukan atau sudah dicabut.' });
+    }
+    const isCurrent = targetSessionId === req.sessionId;
+    if (isCurrent) {
+      res.setHeader('Set-Cookie', clearSessionCookieHeaders(req));
+    }
+    return res.json({
+      success: true,
+      revokedCurrent: isCurrent,
+      message: isCurrent
+        ? 'Sesi perangkat ini berhasil ditutup.'
+        : 'Sesi perangkat tersebut berhasil dicabut.'
+    });
+  } catch (err: unknown) {
+    return res.status(500).json({ success: false, message: getErrorMessage(err) });
+  }
+});
+
+/**
+ * POST /api/auth/sessions/revoke-all
+ * Keluar dari seluruh perangkat (opsional pertahankan perangkat saat ini)
+ */
+router.post('/sessions/revoke-all', requireAuth, async (req: AuthenticatedRequest, res: express.Response) => {
+  try {
+    const keepCurrent = Boolean(req.body?.keepCurrent);
+    const revokedCount = await SessionService.revokeOwnAllSessions(
+      req.user!.id,
+      keepCurrent ? req.sessionId : undefined
+    );
+    if (!keepCurrent) {
+      res.setHeader('Set-Cookie', clearSessionCookieHeaders(req));
+    }
+    return res.json({
+      success: true,
+      revokedCount,
+      signedOut: !keepCurrent,
+      message: keepCurrent
+        ? `Berhasil mencabut ${revokedCount} sesi di perangkat lain.`
+        : `Anda telah keluar dari seluruh perangkat (${revokedCount} sesi dicabut).`
+    });
+  } catch (err: unknown) {
+    return res.status(500).json({ success: false, message: getErrorMessage(err) });
+  }
 });
 
 /**
@@ -776,6 +893,77 @@ router.post('/confirm-token', requireAuth, async (req: AuthenticatedRequest, res
 });
 
 /**
+ * GET /api/auth/users/:id/sessions
+ * Melihat daftar sesi aktif milik pengguna tertentu (Akses: Developer & Admin dengan users_manage)
+ */
+router.get('/users/:id/sessions', requireAuth, requireFeature('users_manage'), async (req: AuthenticatedRequest, res: express.Response) => {
+  try {
+    const targetUserId = String(req.params.id);
+    const users = await executeQuery<Pick<AuthUserRow, 'id' | 'role'>>(
+      'SELECT id, role FROM users WHERE id = ?',
+      [targetUserId]
+    );
+    const target = users && users[0];
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Pengguna tidak ditemukan.' });
+    }
+    if (isDeveloperRole(target.role) && !isDeveloperRole(req.user?.role)) {
+      return res.status(403).json({ success: false, message: 'Hanya peran Developer yang dapat melihat sesi akun Developer.' });
+    }
+
+    const sessions = await SessionService.listActiveSessions(targetUserId, req.sessionId);
+    const policy = await SessionService.getPolicy();
+    return res.json({
+      success: true,
+      sessions,
+      policy: {
+        idleTimeoutMinutes: policy.idleTimeoutMinutes,
+        absoluteTimeoutHours: policy.absoluteTimeoutHours,
+        maxSessionsPerAccount: policy.maxSessionsPerAccount
+      }
+    });
+  } catch (err: unknown) {
+    return res.status(500).json({ success: false, message: getErrorMessage(err) });
+  }
+});
+
+/**
+ * DELETE /api/auth/users/:id/sessions/:sessionId
+ * Mencabut satu sesi tertentu milik pengguna lain (Akses: Developer & Admin dengan users_manage)
+ */
+router.delete('/users/:id/sessions/:sessionId', requireAuth, requireFeature('users_manage'), async (req: AuthenticatedRequest, res: express.Response) => {
+  try {
+    const targetUserId = String(req.params.id);
+    const targetSessionId = String(req.params.sessionId || '').trim();
+    const users = await executeQuery<Pick<AuthUserRow, 'id' | 'role'>>(
+      'SELECT id, role FROM users WHERE id = ?',
+      [targetUserId]
+    );
+    const target = users && users[0];
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Pengguna tidak ditemukan.' });
+    }
+    if (isDeveloperRole(target.role) && !isDeveloperRole(req.user?.role)) {
+      return res.status(403).json({ success: false, message: 'Hanya peran Developer yang dapat mencabut sesi akun Developer.' });
+    }
+
+    const revoked = await SessionService.revokeUserSessionByAdmin(targetSessionId, targetUserId, req.user!.id);
+    if (!revoked) {
+      return res.status(404).json({ success: false, message: 'Sesi aktif tidak ditemukan atau sudah dicabut.' });
+    }
+    if (targetSessionId === req.sessionId) {
+      res.setHeader('Set-Cookie', clearSessionCookieHeaders(req));
+    }
+    return res.json({
+      success: true,
+      message: 'Sesi perangkat pengguna berhasil dicabut.'
+    });
+  } catch (err: unknown) {
+    return res.status(500).json({ success: false, message: getErrorMessage(err) });
+  }
+});
+
+/**
  * POST /api/auth/users/:id/revoke-sessions
  * Memaksa cabut seluruh sesi akun pengguna lain (Akses: Developer & Admin dengan users_manage)
  */
@@ -792,8 +980,12 @@ router.post('/users/:id/revoke-sessions', requireAuth, requireFeature('users_man
     }
 
     const revokedCount = await SessionService.revokeAllUserSessions(targetUserId, req.user!.id);
+    if (targetUserId === req.user?.id) {
+      res.setHeader('Set-Cookie', clearSessionCookieHeaders(req));
+    }
     return res.json({
       success: true,
+      revokedCount,
       message: `Berhasil mencabut ${revokedCount} sesi aktif untuk pengguna tersebut.`
     });
   } catch (err: unknown) {

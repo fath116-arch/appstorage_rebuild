@@ -215,7 +215,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
   const innerContent = (
     <>
       {/* Header Modal */}
-      <div className="p-4 sm:p-5 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white flex items-start justify-between border-b border-slate-800 dark:border-[var(--color-border-subtle)] shrink-0">
+      <div className="p-4 sm:p-5 ui-modal-header flex items-start justify-between border-b shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-[0.75rem] bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0">
             <ShieldAlert className="w-5 h-5" />
@@ -225,7 +225,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
               <h2 id="security-report-modal-title" className="text-base sm:text-lg font-semibold font-display tracking-tight text-white">
                 Laporan Audit Keamanan &amp; Performa Sistem
               </h2>
-              <span className="text-xs font-mono font-semibold bg-white/10 text-slate-200 border border-white/20 dark:bg-elevated dark:text-fg-sub dark:border-line px-2 py-0.5 rounded-full">
+              <span className="text-xs font-mono font-semibold border ui-header-chip px-2 py-0.5 rounded-full">
                 v{APP_VERSION}
               </span>
             </div>
@@ -262,8 +262,8 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
       </div>
 
         {/* Top KPI Summary Banner */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-4 bg-inset border-b border-[var(--color-border-subtle)] shrink-0 text-xs">
-          <div className="p-3 bg-card dark:bg-elevated border border-[var(--color-danger-border)] rounded-[1rem] ui-shadow-1">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-4 bg-inset border-b border-line-subtle shrink-0 text-xs">
+          <div className="p-3 bg-card dark:bg-elevated border border-danger-line rounded-[1rem] ui-shadow-1">
             <div className="flex items-center justify-between text-danger font-medium">
               <span>Critical Risk</span>
               <AlertTriangle className="w-4 h-4" />
@@ -274,7 +274,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
             <div className="text-xs text-fg-muted mt-0.5">Aturan DB & Client RBAC</div>
           </div>
 
-          <div className="p-3 bg-card dark:bg-elevated border border-[var(--color-warning-border)] rounded-[1rem] ui-shadow-1">
+          <div className="p-3 bg-card dark:bg-elevated border border-warning-line rounded-[1rem] ui-shadow-1">
             <div className="flex items-center justify-between text-warning font-medium">
               <span>High Risk</span>
               <ShieldAlert className="w-4 h-4" />
@@ -285,7 +285,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
             <div className="text-xs text-fg-muted mt-0.5">WA Gateway & Npm Audit</div>
           </div>
 
-          <div className="p-3 bg-card dark:bg-elevated border border-[var(--color-info-border)] rounded-[1rem] ui-shadow-1">
+          <div className="p-3 bg-card dark:bg-elevated border border-info-line rounded-[1rem] ui-shadow-1">
             <div className="flex items-center justify-between text-info font-medium">
               <span>Bundle Size</span>
               <Cpu className="w-4 h-4" />
@@ -296,7 +296,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
             <div className="text-xs text-fg-muted mt-0.5">Gzip: 463.98 kB</div>
           </div>
 
-          <div className="p-3 bg-card dark:bg-elevated border border-[var(--color-success-border)] rounded-[1rem] ui-shadow-1">
+          <div className="p-3 bg-card dark:bg-elevated border border-success-line rounded-[1rem] ui-shadow-1">
             <div className="flex items-center justify-between text-success font-medium">
               <span>Remidiasi</span>
               <CheckCircle2 className="w-4 h-4" />
@@ -309,7 +309,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
         </div>
 
         {/* Tab Navigation Controls */}
-        <div className="px-4 pt-3 border-b border-[var(--color-border-subtle)] bg-inset shrink-0 text-xs font-medium">
+        <div className="px-4 pt-3 border-b border-line-subtle bg-inset shrink-0 text-xs font-medium">
           <Tabs<'findings' | 'performance' | 'checklist'>
             tone="emerald"
             size="sm"
@@ -384,12 +384,12 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                       key={finding.id}
                       className={`p-3.5 rounded-[var(--radius-inner)] border transition-all ${
                         finding.severity === 'CRITICAL'
-                          ? 'bg-danger-soft border-[var(--color-danger-border)]'
+                          ? 'bg-danger-soft border-danger-line'
                           : finding.severity === 'HIGH'
-                          ? 'bg-warning-soft border-[var(--color-warning-border)]'
+                          ? 'bg-warning-soft border-warning-line'
                           : finding.severity === 'MEDIUM'
-                          ? 'bg-info-soft border-[var(--color-info-border)]'
-                          : 'bg-success-soft border-[var(--color-success-border)]'
+                          ? 'bg-info-soft border-info-line'
+                          : 'bg-success-soft border-success-line'
                       }`}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-line/70">
@@ -467,7 +467,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                       {finding.codeSnippet && (
                         <div className="mt-3 pt-2 border-t border-line/70">
                           <span className="text-xs font-mono text-fg-muted">Potongan Solusi Kode:</span>
-                          <pre className="mt-1 p-2 bg-slate-900 dark:bg-[var(--color-surface-code)] text-emerald-400 font-mono text-xs rounded-[0.25rem] overflow-x-auto">
+                          <pre className="mt-1 p-2 bg-slate-900 dark:bg-code text-emerald-400 font-mono text-xs rounded-[0.25rem] overflow-x-auto">
                             <code>{finding.codeSnippet}</code>
                           </pre>
                         </div>
@@ -489,7 +489,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                     <Cpu className="w-4 h-4 text-slate-300" />
                     <span>Analisis Ukuran Hasil Build Produksi (`npm run build`)</span>
                   </div>
-                  <span className="text-xs font-mono bg-white/10 text-slate-200 px-2.5 py-0.5 rounded-full border border-white/20 dark:bg-elevated dark:text-fg-sub dark:border-line">
+                  <span className="text-xs font-mono border ui-header-chip px-2.5 py-0.5 rounded-full">
                     Target: &lt; 500 kB
                   </span>
                 </div>
@@ -505,7 +505,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                     <span>Main JS Chunk (1,676 kB)</span>
                     <span className="text-amber-400">335% dari Batas Ideal</span>
                   </div>
-                  <div className="w-full h-3 bg-slate-800 dark:bg-[var(--color-surface-code)] rounded-full overflow-hidden flex">
+                  <div className="w-full h-3 bg-slate-800 dark:bg-code rounded-full overflow-hidden flex">
                     <div className="bg-emerald-500 h-full w-[30%]" title="Ideal Size (500 kB)" />
                     <div className="bg-amber-500 h-full w-[70%]" title="Excess Modules (1.17 MB)" />
                   </div>
@@ -563,7 +563,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
           {activeTab === 'checklist' && (
             <div className="space-y-4 text-xs">
               
-              <div className="p-4 bg-success-soft border border-[var(--color-success-border)] rounded-[var(--radius-inner)] flex items-center justify-between">
+              <div className="p-4 bg-success-soft border border-success-line rounded-[var(--radius-inner)] flex items-center justify-between">
                 <div>
                   <h3 className="font-semibold text-fg text-sm">
                     Status Progres Remidiasi Keamanan

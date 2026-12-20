@@ -53,7 +53,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
       ? tone === 'rose'
         ? 'border-danger-solid bg-danger-solid'
         : 'border-accent-solid bg-accent-solid'
-      : 'border-[var(--color-border-strong)] dark:border-[var(--color-border-default)] bg-[var(--color-surface-input)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-accent/70';
+      : 'border-line-strong dark:border-line bg-input [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-accent/70';
 
     const focusRingClass =
       tone === 'rose'

@@ -100,6 +100,7 @@ const AppContent: React.FC = () => {
   const [selectedItemForStockOut, setSelectedItemForStockOut] = useState<{ kode_id?: string; produk_id?: number } | null>(null);
 
   const [isUserRoleOpen, setIsUserRoleOpen] = useState(false);
+  const [userRoleInitialTab, setUserRoleInitialTab] = useState<'matrix' | 'sessions'>('matrix');
   const [isGoLiveOpen, setIsGoLiveOpen] = useState(false);
   const [isMobileAccessOpen, setIsMobileAccessOpen] = useState(false);
   const [isLabelPrintOpen, setIsLabelPrintOpen] = useState(false);
@@ -323,7 +324,14 @@ const AppContent: React.FC = () => {
           isMobileSidebarOpen={isMobileSidebarOpen}
           onToggleMobileSidebar={handleToggleMobileSidebar}
           onCloseMobileSidebar={handleCloseMobileSidebar}
-          onOpenUserModal={() => setIsUserRoleOpen(true)}
+          onOpenUserModal={() => {
+            setUserRoleInitialTab('matrix');
+            setIsUserRoleOpen(true);
+          }}
+          onOpenActiveSessions={() => {
+            setUserRoleInitialTab('sessions');
+            setIsUserRoleOpen(true);
+          }}
         />
 
         <main
@@ -381,7 +389,7 @@ const AppContent: React.FC = () => {
         <footer className="no-print border-t border-line/60 dark:border-line/40 glass py-4 pb-28 md:pb-6 mt-12 text-xs text-fg-muted">
           <div className="w-full px-4 sm:px-5 lg:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="w-5 h-5 rounded-md bg-white dark:bg-slate-100 border border-line flex items-center justify-center p-0.5 shrink-0">
+              <div className="w-5 h-5 rounded-md border ui-logo-tile flex items-center justify-center p-0.5 shrink-0">
                 <img src="/logo-128.webp" alt="FieldOps IT" className="w-full h-full object-contain" />
               </div>
               <span className="font-semibold text-fg">FieldOps IT</span>
@@ -446,6 +454,7 @@ const AppContent: React.FC = () => {
         <Suspense fallback={<ModalSkeleton />}>
           <UserRoleSwitcher
             isOpen={isUserRoleOpen}
+            initialTab={userRoleInitialTab}
             onClose={() => setIsUserRoleOpen(false)}
           />
         </Suspense>

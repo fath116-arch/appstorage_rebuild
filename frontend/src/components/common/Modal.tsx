@@ -202,7 +202,7 @@ export const Modal: React.FC<ModalProps> = ({
         aria-describedby={describedBy}
         aria-label={!labelledBy ? ariaLabel : undefined}
         tabIndex={-1}
-        className={`ui-surface-modal ui-concentric rounded-3xl border border-[var(--color-border-default)] text-[var(--color-text-main)] w-full ${MODAL_SIZE_CLASSES[size]} max-h-[92vh] flex flex-col overflow-hidden my-auto focus:outline-none animate-in fade-in zoom-in-95 duration-200 ${className}`.trim()}
+        className={`ui-surface-modal ui-concentric rounded-3xl border border-line text-fg w-full ${MODAL_SIZE_CLASSES[size]} max-h-[92vh] flex flex-col overflow-hidden my-auto focus:outline-none animate-in fade-in zoom-in-95 duration-200 ${className}`.trim()}
       >
         {children}
       </div>
@@ -217,7 +217,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
   className = '',
 }) => (
   <div
-    className={`px-5 sm:px-6 py-4 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] flex items-center justify-between gap-3 shrink-0 ${className}`.trim()}
+    className={`px-5 sm:px-6 py-4 border-b border-line-subtle bg-inset flex items-center justify-between gap-3 shrink-0 ${className}`.trim()}
   >
     <div className="min-w-0 flex-1">{children}</div>
     {onClose && (
@@ -242,7 +242,7 @@ export const ModalBody: React.FC<ModalBodyProps> = ({ children, className = '' }
 
 export const ModalFooter: React.FC<ModalFooterProps> = ({ children, className = '' }) => (
   <div
-    className={`px-5 sm:px-6 py-3 border-t border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] flex items-center justify-end gap-2 shrink-0 ${className}`.trim()}
+    className={`px-5 sm:px-6 py-3 border-t border-line-subtle bg-inset flex items-center justify-end gap-2 shrink-0 ${className}`.trim()}
   >
     {children}
   </div>

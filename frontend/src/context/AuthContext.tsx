@@ -1,16 +1,21 @@
 /**
- * Authentication Context (Server-Authoritative)
- * FieldOps IT Inventory Rebuild
+ * Authentication Context (Server-Authoritative Cookie Sessions)
+ * FieldOps IT Inventory v1.4.2
  */
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api, UserProfile } from '../services/api';
+import { attemptSessionRefresh } from '../services/httpClient';
 import { normalizeRole } from '../utils/permissions';
+import { getErrorMessage } from '../utils/errorUtils';
 
 interface AuthContextType {
   user: UserProfile | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  sessionNotice: string | null;
+  clearSessionNotice: () => void;
+  forceSignedOut: (message?: string) => void;
   login: (username: string, passwordAttempt: string) => Promise<{ success: boolean; message?: string }>;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
@@ -20,6 +25,14 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 function sanitizeUser(u: UserProfile): UserProfile {
   return { ...u, role: normalizeRole(u.role) };
+}
+
+function hasSessionFlag(): boolean {
+  try {
+    return localStorage.getItem('fieldops_has_session') === '1';
+  } catch {
+    return false;
+  }
 }
 
 function syncSessionFlag(authenticated: boolean) {
@@ -39,6 +52,19 @@ function syncSessionFlag(authenticated: boolean) {
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+
+  const clearSessionNotice = useCallback(() => {
+    setSessionNotice(null);
+  }, []);
+
+  const forceSignedOut = useCallback((message?: string) => {
+    syncSessionFlag(false);
+    setUser(null);
+    if (message) {
+      setSessionNotice(message);
+    }
+  }, []);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -49,6 +75,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         syncSessionFlag(false);
         setUser(null);
+        if (res.reason) {
+          setSessionNotice(res.reason);
+        }
       }
     } catch {
       syncSessionFlag(false);
@@ -56,38 +85,65 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // Verifikasi sesi server saat aplikasi dimuat
+  // Dengarkan event sesi berakhir otomatis dari httpClient
+  useEffect(() => {
+    const handleExpired = (event: Event) => {
+      const custom = event as CustomEvent<{ message?: string }>;
+      forceSignedOut(custom.detail?.message || 'Sesi Anda telah berakhir. Silakan masuk kembali.');
+    };
+    window.addEventListener('fieldops:session-expired', handleExpired);
+    return () => window.removeEventListener('fieldops:session-expired', handleExpired);
+  }, [forceSignedOut]);
+
+  // Verifikasi sesi server saat aplikasi dimuat (dengan 1x auto-refresh bila access cookie 15m habis)
   useEffect(() => {
     let isMounted = true;
-    api.getMe()
-      .then(res => {
-        if (isMounted) {
-          if (res.success && res.user) {
-            syncSessionFlag(true);
-            setUser(sanitizeUser(res.user));
-          } else {
-            syncSessionFlag(false);
-            setUser(null);
+    const bootstrapAuth = async () => {
+      try {
+        const hadSession = hasSessionFlag();
+        let res = await api.getMe();
+
+        if (!res.success && hadSession && (!res.code || res.code === 'UNAUTHENTICATED' || res.code === 'INVALID_TOKEN')) {
+          const refreshed = await attemptSessionRefresh();
+          if (refreshed.ok) {
+            res = await api.getMe();
+          } else if (isMounted) {
+            setSessionNotice(refreshed.message || res.reason || 'Sesi Anda telah berakhir. Silakan masuk kembali.');
           }
         }
-      })
-      .catch(() => {
+
+        if (!isMounted) return;
+
+        if (res.success && res.user) {
+          syncSessionFlag(true);
+          setSessionNotice(null);
+          setUser(sanitizeUser(res.user));
+        } else {
+          syncSessionFlag(false);
+          setUser(null);
+          if (hadSession && res.reason) {
+            setSessionNotice(res.reason);
+          }
+        }
+      } catch {
         if (isMounted) {
           syncSessionFlag(false);
           setUser(null);
         }
-      })
-      .finally(() => {
+      } finally {
         if (isMounted) setIsLoading(false);
         (window as Window & { __FIELDOPS_AUTH_READY?: boolean }).__FIELDOPS_AUTH_READY = true;
         window.dispatchEvent(new Event('fieldops:auth-ready'));
-      });
+      }
+    };
 
+    void bootstrapAuth();
     return () => { isMounted = false; };
   }, []);
 
   const login = async (username: string, passwordAttempt: string) => {
     try {
+      setSessionNotice(null);
       const res = await api.login(username, passwordAttempt);
       if (res.success && res.user) {
         syncSessionFlag(true);
@@ -95,8 +151,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { success: true };
       }
       return { success: false, message: res.message || 'Login gagal.' };
-    } catch (err: any) {
-      return { success: false, message: err.message || 'Terjadi kesalahan jaringan.' };
+    } catch (err: unknown) {
+      return { success: false, message: getErrorMessage(err, 'Terjadi kesalahan jaringan.') };
     }
   };
 
@@ -105,12 +161,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await api.logout();
     } finally {
       syncSessionFlag(false);
+      setSessionNotice(null);
       setUser(null);
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, refreshUser, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: !!user,
+        isLoading,
+        sessionNotice,
+        clearSessionNotice,
+        forceSignedOut,
+        login,
+        refreshUser,
+        logout
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

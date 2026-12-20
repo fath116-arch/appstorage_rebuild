@@ -54,13 +54,22 @@ async function runTests() {
   // Test 2: Pengaturan Dinamis Bebas Hardcode
   console.log('\n[2] Pengujian Pengaturan Dinamis (Tabel pengaturan):');
   const accessTtl = await SettingService.getInt('ACCESS_TOKEN_TTL_DETIK');
-  assert(accessTtl === 2592000, `ACCESS_TOKEN_TTL_DETIK terbaca dari konfigurasi: ${accessTtl} detik (30 hari)`);
+  assert(accessTtl === 900, `ACCESS_TOKEN_TTL_DETIK terbaca dari konfigurasi: ${accessTtl} detik (15 menit)`);
+
+  const idleMenit = await SettingService.getInt('IDLE_TIMEOUT_MENIT');
+  assert(idleMenit === 360, `IDLE_TIMEOUT_MENIT terbaca dari konfigurasi: ${idleMenit} menit (6 jam)`);
+
+  const absoluteJam = await SettingService.getInt('ABSOLUTE_TIMEOUT_JAM');
+  assert(absoluteJam === 12, `ABSOLUTE_TIMEOUT_JAM terbaca dari konfigurasi: ${absoluteJam} jam`);
+
+  const maxSesiDefault = await SettingService.getInt('MAX_SESI_PER_AKUN');
+  assert(maxSesiDefault === 2, `MAX_SESI_PER_AKUN terbaca dari konfigurasi: ${maxSesiDefault} perangkat`);
 
   const retensiHari = await SettingService.getInt('RETENSI_SAMPAH_HARI');
   assert(retensiHari === 14, `RETENSI_SAMPAH_HARI terbaca dari konfigurasi: ${retensiHari} hari`);
 
-  // Test 3: Sesi Server-Authoritative & Penegakan Kuota MAX_SESI_PER_AKUN
-  console.log('\n[3] Pengujian Sesi Server & Pembatasan Kuota (MAX_SESI_PER_AKUN):');
+  // Test 3: Sesi Server-Authoritative, Validasi Hash Penuh, Device Binding Wajib, & Kuota 2 Perangkat
+  console.log('\n[3] Pengujian Sesi Server & Penguatan Keamanan (v1.4.2):');
   const userDev = {
     id: 'usr-dev-01',
     username: 'developer',
@@ -72,32 +81,62 @@ async function runTests() {
     status: 'ACTIVE'
   };
 
-  // Uji penegakan kuota = 1 secara dinamis lalu kembalikan ke bawaan (50)
-  await SettingService.set('MAX_SESI_PER_AKUN', '1');
+  // Pastikan kuota 2 perangkat (bawaan baru)
+  await SettingService.set('MAX_SESI_PER_AKUN', '2');
   try {
-    // Login 1 (Komputer)
-    const sess1 = await SessionService.createSession(userDev, '192.168.1.10', 'Mozilla/Desktop');
+    // Login 1 (Laptop) & Login 2 (HP) -> keduanya aktif
+    const sess1 = await SessionService.createSession(userDev, '192.168.1.10', 'Chrome/Windows');
+    const sess2 = await SessionService.createSession(userDev, '10.0.0.5', 'Safari/iPhone');
     const checkSess1 = await SessionService.validateSession(sess1.accessToken, sess1.deviceId);
-    assert(checkSess1.valid === true, 'Sesi 1 berhasil dibuat dan valid di server');
-
-    // Login 2 (Ponsel) -> Sesi 1 harus otomatis dicabut saat MAX_SESI_PER_AKUN = 1!
-    const sess2 = await SessionService.createSession(userDev, '10.0.0.5', 'Mobile/Safari');
-    const checkSess1AfterLogin2 = await SessionService.validateSession(sess1.accessToken, sess1.deviceId);
-    assert(checkSess1AfterLogin2.valid === false, 'Login kedua berhasil mencabut sesi pertama otomatis (MAX_SESI_PER_AKUN)');
-
     const checkSess2 = await SessionService.validateSession(sess2.accessToken, sess2.deviceId);
-    assert(checkSess2.valid === true, 'Sesi 2 aktif sebagai sesi tunggal pengguna');
+    assert(checkSess1.valid === true && checkSess2.valid === true, 'Dua perangkat (laptop + HP) dapat aktif bersamaan (MAX_SESI_PER_AKUN=2)');
+
+    // Validasi penuh token: ID sesi benar tapi rahasia salah harus DITOLAK
+    const forgedToken = `${sess1.sessionId}.0000000000000000deadbeef`;
+    const checkForged = await SessionService.validateSession(forgedToken, sess1.deviceId);
+    assert(checkForged.valid === false, 'Token dengan ID sesi benar tapi rahasia salah ditolak server');
+
+    // Validasi wajib device ID: tanpa deviceId harus DITOLAK
+    const checkMissingDevice = await SessionService.validateSession(sess1.accessToken);
+    assert(checkMissingDevice.valid === false, 'Permintaan tanpa deviceId ditolak server');
+
+    // Login 3 -> Sesi paling lama (sess1) otomatis dicabut!
+    const sess3 = await SessionService.createSession(userDev, '10.0.0.8', 'Firefox/Linux');
+    const checkSess1After3 = await SessionService.validateSession(sess1.accessToken, sess1.deviceId);
+    const checkSess3 = await SessionService.validateSession(sess3.accessToken, sess3.deviceId);
+    assert(checkSess1After3.valid === false && checkSess3.valid === true, 'Login perangkat ke-3 otomatis mencabut sesi paling lama');
+
+    // Daftar sesi aktif tidak membocorkan hash sensitif & menandai is_current
+    const activeList = await SessionService.listActiveSessions(userDev.id, sess3.sessionId);
+    assert(
+      activeList.length === 2 &&
+        activeList.some(s => s.id === sess3.sessionId && s.is_current) &&
+        !('refresh_hash' in activeList[0]) &&
+        !('access_token_hash' in activeList[0]),
+      'Daftar sesi aktif menampilkan 2 perangkat tanpa membocorkan hash token'
+    );
+
+    // Ownership check revokeOwnSession
+    const wrongOwnerRevoke = await SessionService.revokeOwnSession(sess3.sessionId, 'usr-other-999');
+    assert(wrongOwnerRevoke === false, 'Pengguna lain tidak dapat mencabut sesi milik pengguna berbeda');
+
+    const ownRevoke = await SessionService.revokeOwnSession(sess2.sessionId, userDev.id);
+    assert(ownRevoke === true, 'Pengguna dapat mencabut sesi perangkat lainnya sendiri');
 
     // Test 4: Rotasi Refresh Token & Anti-Replay Detection
     console.log('\n[4] Pengujian Rotasi Refresh Token & Deteksi Penyalinan Token (Anti-Replay):');
-    const rotate1 = await SessionService.rotateRefreshToken(sess2.refreshToken, sess2.deviceId, '10.0.0.5', 'Mobile/Safari');
-    assert(rotate1.success === true, 'Rotasi refresh token berhasil menghasilkan access token dan refresh token baru');
+    const rotate1 = await SessionService.rotateRefreshToken(sess3.refreshToken, sess3.deviceId, '10.0.0.8', 'Firefox/Linux');
+    assert(rotate1.success === true && !!rotate1.accessToken, 'Rotasi refresh token berhasil menghasilkan access token dan refresh token baru');
 
-    // Upaya memakai ulang refresh token lama yang sudah dirotasi -> Harap ditolak!
-    const replayAttempt = await SessionService.rotateRefreshToken(sess2.refreshToken, sess2.deviceId, '10.0.0.99', 'HackerTool');
+    // Access token lama setelah rotasi tidak boleh lagi berlaku!
+    const checkOldAccess = await SessionService.validateSession(sess3.accessToken, sess3.deviceId);
+    assert(checkOldAccess.valid === false, 'Access token lama tidak berlaku lagi setelah rotasi token');
+
+    // Upaya memakai ulang refresh token lama yang sudah dirotasi -> Harus ditolak!
+    const replayAttempt = await SessionService.rotateRefreshToken(sess3.refreshToken, sess3.deviceId, '10.0.0.99', 'HackerTool');
     assert(replayAttempt.success === false, 'Penggunaan ulang refresh token lama ditolak (Anti-Replay aktif)');
   } finally {
-    await SettingService.set('MAX_SESI_PER_AKUN', '50');
+    await SettingService.set('MAX_SESI_PER_AKUN', '2');
   }
 
   // Test 5: Penegakan Konfirmasi Bertingkat (Tier 2 & 3 Server Enforcement)

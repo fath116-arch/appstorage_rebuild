@@ -25,7 +25,7 @@ export type CardInsetProps<T extends React.ElementType = 'div'> = Omit<CardProps
 const CARD_VARIANT_CLASSES: Record<CardVariant, string> = {
   default: 'glass',
   inset: 'ui-inset',
-  flat: 'ui-concentric bg-[var(--color-surface-card)] border border-[var(--color-border-subtle)] rounded-[var(--radius-card)]',
+  flat: 'ui-concentric bg-card border border-line-subtle rounded-[var(--radius-card)]',
 };
 
 const CARD_PADDING_CLASSES: Record<CardPadding, string> = {

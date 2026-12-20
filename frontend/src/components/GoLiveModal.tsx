@@ -92,9 +92,9 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
       labelledBy="go-live-modal-title"
     >
       {/* Header */}
-      <div className="px-6 py-4 border-b border-slate-800 dark:border-[var(--color-border-subtle)] flex items-center justify-between gap-3 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white shrink-0">
+      <div className="px-6 py-4 border-b ui-modal-header flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-[var(--radius-inner)] bg-white/10 text-slate-200 border border-white/15 dark:bg-elevated dark:text-fg-muted dark:border-line flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-[var(--radius-inner)] border ui-header-icon flex items-center justify-center shrink-0">
             <Rocket className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -102,7 +102,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
               <h2 id="go-live-modal-title" className="text-base font-semibold">
                 Panduan Peluncuran, Akses Jarak Jauh & Keamanan v{APP_VERSION}
               </h2>
-              <span className="font-mono text-xs font-semibold bg-white/10 text-slate-200 border border-white/20 dark:bg-elevated dark:text-fg-sub dark:border-line px-2 py-0.5 rounded-full">
+              <span className="font-mono text-xs font-semibold border ui-header-chip px-2 py-0.5 rounded-full">
                 v{APP_VERSION}
               </span>
             </div>
@@ -122,7 +122,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
       </div>
 
       {/* Tab switcher inside modal */}
-      <div className="px-6 pt-3 pb-2 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div className="px-6 pt-3 pb-2 border-b border-line-subtle bg-inset flex flex-wrap items-center justify-between gap-2 shrink-0">
         <Tabs<'checklist' | 'cloudflare' | 'deployment' | 'changelog' | 'architecture'>
           variant="pill"
           surface="bare"
@@ -230,7 +230,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                     </Button>
                   </div>
                   <p className="text-fg-muted text-xs mt-0.5">
-                    Unduh file Excel <code>.xlsx</code> untuk katalog dan laporan mingguan. Verifikasi header berwarna, autowidth, dan formula total nilai aset.
+                    Unduh file Excel <code>.xlsx</code> untuk katalog dan laporan periode. Verifikasi header berwarna, autowidth, dan formula total nilai aset.
                   </p>
                 </div>
               </div>
@@ -374,7 +374,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
           {/* SECTION 2: CLOUDFLARE TUNNEL SETUP GUIDE */}
           {activeTabSection === 'cloudflare' && (
             <div className="space-y-4">
-              <div className="p-3.5 bg-info-soft border border-[var(--color-info-border)] rounded-[0.75rem] space-y-2 text-fg-sub">
+              <div className="p-3.5 bg-info-soft border border-info-line rounded-[0.75rem] space-y-2 text-fg-sub">
                 <div className="font-semibold text-xs flex items-center gap-2 text-info">
                   <Globe className="w-4 h-4 text-info" />
                   <span>Panduan Menyambungkan ke Cloudflare Tunnel (Akses Dimana Saja)</span>
@@ -396,14 +396,14 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                 <div className="space-y-2 text-xs">
                   <div>
                     <span className="text-slate-300 text-xs block mb-1">Cara Quick Tunnel (Seketika Tanpa Login Cloudflare):</span>
-                    <pre className="p-3 bg-slate-950 dark:bg-[var(--color-bg-page)] rounded-[0.25rem] text-emerald-400 font-mono overflow-x-auto border border-slate-800 dark:border-[var(--color-border-subtle)]">
+                    <pre className="p-3 rounded-[0.25rem] font-mono overflow-x-auto border ui-code-block">
 cloudflared tunnel --url http://localhost:3000
                     </pre>
                   </div>
 
                   <div>
                     <span className="text-slate-300 text-xs block mb-1">Cara dengan Named Tunnel / Domain Cloudflare yang Sudah Dibuat:</span>
-                    <pre className="p-3 bg-slate-950 dark:bg-[var(--color-bg-page)] rounded-[0.25rem] text-emerald-400 font-mono overflow-x-auto border border-slate-800 dark:border-[var(--color-border-subtle)]">
+                    <pre className="p-3 rounded-[0.25rem] font-mono overflow-x-auto border ui-code-block">
 # 1. Jalankan tunnel yang sudah ada (ganti NAMA_TUNNEL dengan nama tunnel Anda)
 cloudflared tunnel run NAMA_TUNNEL
 
@@ -454,12 +454,12 @@ cloudflared tunnel run --config /path/to/config.yml
                 className="p-3.5"
               >
                 <div className="space-y-1.5 font-mono text-xs mt-1">
-                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-[var(--color-warning-border)] text-fg">
+                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-warning-line text-fg">
                     <span className="text-fg-muted font-sans text-xs block font-semibold mb-0.5">1. Cara menyalin file environment:</span>
                     <code>copy .env.example .env</code> <span className="text-fg-muted font-sans text-xs">(Windows CMD)</span><br />
                     <code>cp .env.example .env</code> <span className="text-fg-muted font-sans text-xs">(macOS / Linux / Git Bash)</span>
                   </div>
-                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-[var(--color-warning-border)] text-fg">
+                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-warning-line text-fg">
                     <span className="text-fg-muted font-sans text-xs block font-semibold mb-0.5">2. Menjalankan salinan port berbeda (contoh 3001):</span>
                     <code>npm run dev -- --port=3001</code>
                   </div>
@@ -471,7 +471,7 @@ cloudflared tunnel run --config /path/to/config.yml
                   <Terminal className="w-4 h-4" />
                   <span>Langkah Lengkap Eksekusi Lokal & Jaringan HP</span>
                 </div>
-                <pre className="p-3 bg-slate-950 dark:bg-[var(--color-bg-page)] rounded-[0.25rem] text-emerald-400 font-mono text-xs overflow-x-auto leading-relaxed border border-slate-800 dark:border-[var(--color-border-subtle)]">
+                <pre className="p-3 rounded-[0.25rem] font-mono text-xs overflow-x-auto leading-relaxed border ui-code-block">
 # 1. Install seluruh dependensi (.npmrc legacy-peer-deps aktif)
 npm install
 

@@ -64,6 +64,21 @@ const ACTION_META_MAP: Record<string, ActionMeta> = {
     toneClass: 'text-danger',
     icon: AlertTriangle
   },
+  cabut_sesi_mandiri: {
+    label: 'Cabut Sesi Mandiri',
+    toneClass: 'text-fg-sub',
+    icon: LogOut
+  },
+  cabut_seluruh_sesi_mandiri: {
+    label: 'Keluar Semua Perangkat',
+    toneClass: 'text-warning',
+    icon: ShieldAlert
+  },
+  cabut_sesi_admin: {
+    label: 'Cabut Perangkat (Admin)',
+    toneClass: 'text-warning',
+    icon: ShieldAlert
+  },
   cabut_seluruh_sesi_admin: {
     label: 'Cabut Sesi Admin',
     toneClass: 'text-warning',

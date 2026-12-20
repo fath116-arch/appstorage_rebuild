@@ -4,6 +4,7 @@ import path from 'node:path';
 const ROOT = process.cwd();
 const SCAN_DIR = path.join(ROOT, 'frontend', 'src');
 const ALLOWLIST_PATH = path.join(ROOT, 'scripts', 'lint-colors.allowlist.json');
+const ARBITRARY_ALLOWLIST_PATH = path.join(ROOT, 'scripts', 'lint-colors-arbitrary.allowlist.json');
 
 const SCAN_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.css']);
 
@@ -29,6 +30,7 @@ const FUNC_COLOR_RE = /\b(?:rgba?|hsla?|oklch)\(/g;
 const BANNED_CLASS_RE =
   /\b(?:bg|text|border|ring|from|to|via|divide|placeholder|outline|decoration|fill|stroke|accent|caret)-(?:blue|teal|cyan|indigo|sky|purple|red)-(?:50|100|200|300|400|500|600|700|800|900|950)(?:\/\d+)?\b/g;
 const ACCENT_STRONG_TEXT_RE = /\btext-accent-strong\b/g;
+const ARBITRARY_COLOR_VAR_RE = /\[var\(--color-/g;
 
 function toPosixRel(absPath) {
   return path.relative(ROOT, absPath).split(path.sep).join('/');
@@ -118,26 +120,36 @@ function scanFile(absPath) {
     for (const m of line.matchAll(ACCENT_STRONG_TEXT_RE)) {
       violations.push({ line: i + 1, kind: 'accent-strong-text', token: m[0] });
     }
+    for (const m of line.matchAll(ARBITRARY_COLOR_VAR_RE)) {
+      violations.push({ line: i + 1, kind: 'arbitrary-color-var', token: m[0] });
+    }
   }
   return violations;
 }
 
-function loadAllowlist() {
-  if (!fs.existsSync(ALLOWLIST_PATH)) return [];
-  const parsed = JSON.parse(fs.readFileSync(ALLOWLIST_PATH, 'utf8'));
+function loadAllowlistFile(filePath, label) {
+  if (!fs.existsSync(filePath)) return [];
+  const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
   if (!Array.isArray(parsed)) {
-    throw new Error('scripts/lint-colors.allowlist.json harus berupa array string path.');
+    throw new Error(`${label} harus berupa array string path.`);
   }
   return parsed.map((p) => String(p).replace(/\\/g, '/'));
 }
 
 function main() {
-  const allowlistArr = loadAllowlist();
+  const allowlistArr = loadAllowlistFile(ALLOWLIST_PATH, 'scripts/lint-colors.allowlist.json');
   const allowlistSet = new Set(allowlistArr);
+  const arbitraryAllowlistArr = loadAllowlistFile(
+    ARBITRARY_ALLOWLIST_PATH,
+    'scripts/lint-colors-arbitrary.allowlist.json'
+  );
+  const arbitraryAllowlistSet = new Set(arbitraryAllowlistArr);
 
   const files = collectFiles(SCAN_DIR).sort((a, b) => toPosixRel(a).localeCompare(toPosixRel(b)));
   const errors = [];
   const warnings = [];
+  const arbitraryErrors = [];
+  const arbitraryWarnings = [];
   const writeMode = process.argv.includes('--print-violators');
 
   for (const file of files) {
@@ -150,10 +162,23 @@ function main() {
       continue;
     }
 
-    if (allowlistSet.has(rel)) {
-      warnings.push({ rel, hits });
-    } else {
-      errors.push({ rel, hits });
+    const coreHits = hits.filter((h) => h.kind !== 'arbitrary-color-var');
+    const arbitraryHits = hits.filter((h) => h.kind === 'arbitrary-color-var');
+
+    if (coreHits.length > 0) {
+      if (allowlistSet.has(rel)) {
+        warnings.push({ rel, hits: coreHits });
+      } else {
+        errors.push({ rel, hits: coreHits });
+      }
+    }
+
+    if (arbitraryHits.length > 0) {
+      if (arbitraryAllowlistSet.has(rel)) {
+        arbitraryWarnings.push({ rel, hits: arbitraryHits });
+      } else {
+        arbitraryErrors.push({ rel, hits: arbitraryHits });
+      }
     }
   }
 
@@ -164,6 +189,13 @@ function main() {
   if (warnings.length > 0) {
     console.log(`\nPeringatan (allowlist, ${warnings.length} berkas):`);
     for (const { rel, hits } of warnings) {
+      console.log(`  WARN  ${rel}: ${hits.length} temuan`);
+    }
+  }
+
+  if (arbitraryWarnings.length > 0) {
+    console.log(`\nPeringatan [var(--color- (allowlist sementara, ${arbitraryWarnings.length} berkas):`);
+    for (const { rel, hits } of arbitraryWarnings) {
       console.log(`  WARN  ${rel}: ${hits.length} temuan`);
     }
   }
@@ -181,13 +213,31 @@ function main() {
     }
   }
 
+  if (arbitraryErrors.length > 0) {
+    console.error(`\nGAGAL [var(--color- (${arbitraryErrors.length} berkas di luar allowlist):`);
+    for (const { rel, hits } of arbitraryErrors) {
+      console.error(`  FAIL  ${rel}: ${hits.length} temuan`);
+      for (const h of hits.slice(0, 10)) {
+        console.error(`        L${h.line} [${h.kind}] ${h.token}`);
+      }
+      if (hits.length > 10) {
+        console.error(`        ... +${hits.length - 10} lainnya`);
+      }
+    }
+  }
+
   const totalWarnHits = warnings.reduce((sum, w) => sum + w.hits.length, 0);
   const totalErrHits = errors.reduce((sum, e) => sum + e.hits.length, 0);
+  const totalArbWarnHits = arbitraryWarnings.reduce((sum, w) => sum + w.hits.length, 0);
+  const totalArbErrHits = arbitraryErrors.reduce((sum, e) => sum + e.hits.length, 0);
   console.log(
     `\nRingkasan: ${errors.length} berkas gagal (${totalErrHits} temuan), ${warnings.length} berkas peringatan (${totalWarnHits} temuan), ${allowlistArr.length} berkas di allowlist.`
   );
+  console.log(
+    `Ringkasan [var(--color-: ${arbitraryErrors.length} berkas gagal (${totalArbErrHits} temuan), ${arbitraryWarnings.length} berkas peringatan (${totalArbWarnHits} temuan), ${arbitraryAllowlistArr.length} berkas di allowlist.`
+  );
 
-  if (errors.length > 0) {
+  if (errors.length > 0 || arbitraryErrors.length > 0) {
     process.exitCode = 1;
   }
 }

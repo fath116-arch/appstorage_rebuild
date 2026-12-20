@@ -26,7 +26,7 @@ export const ProductTableHeader: React.FC = () => {
   return (
     <div
       role="row"
-      className={`${PRODUCT_TABLE_GRID} py-3 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-slate-600 dark:text-slate-300 rounded-t-[calc(var(--radius-card)-1px)] select-none`}
+      className={`${PRODUCT_TABLE_GRID} py-3 bg-inset border-b border-line-subtle text-xs font-semibold text-fg-sub rounded-t-[calc(var(--radius-card)-1px)] select-none`}
     >
       <div role="columnheader" className="min-w-0">
         <span className="md:hidden">Produk</span>
@@ -167,7 +167,7 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
     <div
       data-anim-item
       className={`relative ${isMenuOpen ? 'z-20' : 'z-0'} ${
-        !isLast || isExpanded ? 'border-b border-[var(--color-border-subtle)]' : ''
+        !isLast || isExpanded ? 'border-b border-line-subtle' : ''
       }`}
     >
       <div
@@ -176,37 +176,37 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
         aria-expanded={isExpanded}
         onClick={onToggleExpand}
         onKeyDown={handleRowKeyDown}
-        className={`${PRODUCT_TABLE_GRID} py-3 cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400 ${
+        className={`${PRODUCT_TABLE_GRID} py-3 cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${
           isLast && !isExpanded ? 'rounded-b-[calc(var(--radius-card)-1px)]' : ''
         }`}
       >
         {/* Kolom 1: Nama Produk + Kategori kecil di bawahnya */}
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate">
+            <span className="font-semibold text-xs sm:text-sm text-fg truncate">
               {produk.nama}
             </span>
             {isExpanded ? (
-              <ChevronUp className="w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+              <ChevronUp className="w-3.5 h-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
             ) : (
-              <ChevronDown className="w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+              <ChevronDown className="w-3.5 h-3.5 shrink-0 text-fg-muted" aria-hidden="true" />
             )}
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+          <div className="text-xs text-fg-muted truncate mt-0.5">
             {produk.jenis_nama || 'Tanpa Kategori'}
           </div>
         </div>
 
         {/* Kolom 2: Jumlah Total (Roll aktif + sub-info meter untuk kabel) */}
         <div className="text-right font-mono tabular-nums shrink-0">
-          <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+          <div className="text-xs sm:text-sm font-semibold text-fg whitespace-nowrap">
             {totalDisplay.toLocaleString('id-ID')}{' '}
-            <span className="font-normal text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-normal text-xs text-fg-muted">
               {unitLabel}
             </span>
           </div>
           {isCable && produk.cable_summary && (
-            <div className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+            <div className="text-xs text-fg-muted whitespace-nowrap">
               {totalMeter.toLocaleString('id-ID')} m
             </div>
           )}
@@ -222,7 +222,7 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
             }}
             aria-label={`Lihat rincian stok Normal ${produk.nama}: ${normalVal.toLocaleString('id-ID')} ${unitLabel}`}
             title={`Lihat rincian stok Baru / Normal ${produk.nama}`}
-            className="inline-flex items-center justify-end gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono tabular-nums text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400"
+            className="inline-flex items-center justify-end gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono tabular-nums text-xs sm:text-sm font-semibold text-success transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <span className="sr-only">Normal </span>
             <span>{normalVal.toLocaleString('id-ID')}</span>
@@ -239,10 +239,10 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
             }}
             aria-label={`Lihat rincian stok Rusak ${produk.nama}: ${rusakVal.toLocaleString('id-ID')} ${unitLabel}`}
             title={`Lihat rincian stok Rusak ${produk.nama}`}
-            className={`inline-flex items-center justify-end gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono tabular-nums text-xs sm:text-sm font-semibold transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400 ${
+            className={`inline-flex items-center justify-end gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono tabular-nums text-xs sm:text-sm font-semibold transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               rusakVal > 0
-                ? 'text-rose-700 dark:text-rose-400'
-                : 'text-slate-400 dark:text-slate-500'
+                ? 'text-danger'
+                : 'text-fg-muted'
             }`}
           >
             <span className="sr-only">Rusak </span>
@@ -257,14 +257,14 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
             onClick={(e) => e.stopPropagation()}
             className="md:hidden text-right font-mono tabular-nums text-xs leading-snug select-none"
           >
-            <div className="font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+            <div className="font-medium text-success whitespace-nowrap">
               Normal {normalVal.toLocaleString('id-ID')}
             </div>
             <div
               className={`font-medium whitespace-nowrap ${
                 rusakVal > 0
-                  ? 'text-rose-700 dark:text-rose-400'
-                  : 'text-slate-400 dark:text-slate-500'
+                  ? 'text-danger'
+                  : 'text-fg-muted'
               }`}
             >
               Rusak {rusakVal.toLocaleString('id-ID')}
@@ -311,9 +311,9 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
                           onCloseMenu();
                           onEdit();
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-2xl text-xs font-medium text-left text-slate-800 dark:text-slate-100 transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-2xl text-xs font-medium text-left text-fg transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
-                        <Pencil className="w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
+                        <Pencil className="w-3.5 h-3.5 shrink-0 text-fg-muted" />
                         <span>Edit Produk</span>
                       </button>
                     )}
@@ -326,9 +326,9 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
                           onCloseMenu();
                           onMove();
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-2xl text-xs font-medium text-left text-slate-800 dark:text-slate-100 transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-elevated)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-2xl text-xs font-medium text-left text-fg transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
-                        <ArrowRightLeft className="w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
+                        <ArrowRightLeft className="w-3.5 h-3.5 shrink-0 text-fg-muted" />
                         <span>Pindahkan Produk</span>
                       </button>
                     )}
@@ -341,7 +341,7 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
                           onCloseMenu();
                           onDelete();
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-2xl text-xs font-medium text-left text-rose-700 dark:text-rose-400 transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-danger-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 min-h-[44px] sm:min-h-[38px] rounded-2xl text-xs font-medium text-left text-danger transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-danger-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                       >
                         <Trash2 className="w-3.5 h-3.5 shrink-0" />
                         <span>Hapus Produk</span>

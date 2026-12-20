@@ -46,12 +46,12 @@ export async function seedMemoryDb(): Promise<void> {
     });
   }
 
-  // Set default v1.4.0 Pengaturan Sistem (30 Hari Persistent Session & Multi-Perangkat)
+  // Set default v1.4.2 Pengaturan Keamanan Sesi (Access 15m, Idle 6 jam, Absolut 12 jam, Maks 2 perangkat)
   const defaultSettings: Array<[string, string, string]> = [
-    ['ACCESS_TOKEN_TTL_DETIK', '2592000', 'Masa berlaku access token (30 hari)'],
-    ['IDLE_TIMEOUT_MENIT', '43200', 'Sesi mati bila tidak ada aktivitas (30 hari)'],
-    ['ABSOLUTE_TIMEOUT_JAM', '720', 'Sesi mati mutlak setelah 30 hari'],
-    ['MAX_SESI_PER_AKUN', '50', 'Batas sesi aktif per akun (multi-perangkat diizinkan)'],
+    ['ACCESS_TOKEN_TTL_DETIK', '900', 'Masa berlaku access token (15 menit)'],
+    ['IDLE_TIMEOUT_MENIT', '360', 'Sesi mati bila tidak ada aktivitas (6 jam)'],
+    ['ABSOLUTE_TIMEOUT_JAM', '12', 'Sesi mati mutlak setelah 12 jam'],
+    ['MAX_SESI_PER_AKUN', '2', 'Batas sesi aktif per akun (maksimal 2 perangkat: HP dan laptop)'],
     ['REAUTH_MENIT', '15', 'Batas waktu re-autentikasi password untuk aksi tingkat 3'],
     ['RETENSI_SAMPAH_HARI', '14', 'Masa simpan sampah hapus permanen sebelum dibersihkan'],
     ['CONFIRMATION_TOKEN_TTL_DETIK', '120', 'Masa berlaku token konfirmasi bertingkat sekali pakai'],

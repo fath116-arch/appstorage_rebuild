@@ -109,6 +109,52 @@ export function getPeriodFilenameSlug(selection: DashboardPeriodSelection): stri
   return `bulan-${selection.year}-${String(selection.month + 1).padStart(2, '0')}`;
 }
 
+export interface PeriodReportLabels {
+  scopeLabel: string;
+  heroTitle: string;
+  matrixTitle: string;
+  printTitle: string;
+  excelTitle: string;
+}
+
+export function getPeriodReportLabels(mode: DashboardPeriodMode): PeriodReportLabels {
+  switch (mode) {
+    case 'week':
+      return {
+        scopeLabel: 'Pekan Senin–Minggu (WIB)',
+        heroTitle: 'Laporan Stok Mingguan Teknisi IT',
+        matrixTitle: 'Matriks Pergerakan Stok Produk Mingguan',
+        printTitle: 'LAPORAN AUDIT & MUTASI STOK MINGGUAN IT',
+        excelTitle: 'LAPORAN MUTASI BARANG MINGGUAN IT LAPANGAN',
+      };
+    case 'month':
+      return {
+        scopeLabel: 'Rekap Bulanan (WIB)',
+        heroTitle: 'Laporan Stok Bulanan Teknisi IT',
+        matrixTitle: 'Matriks Pergerakan Stok Produk Bulanan',
+        printTitle: 'LAPORAN AUDIT & MUTASI STOK BULANAN IT',
+        excelTitle: 'LAPORAN MUTASI BARANG BULANAN IT LAPANGAN',
+      };
+    case 'year':
+      return {
+        scopeLabel: 'Rekap Tahunan (WIB)',
+        heroTitle: 'Laporan Stok Tahunan Teknisi IT',
+        matrixTitle: 'Matriks Pergerakan Stok Produk Tahunan',
+        printTitle: 'LAPORAN AUDIT & MUTASI STOK TAHUNAN IT',
+        excelTitle: 'LAPORAN MUTASI BARANG TAHUNAN IT LAPANGAN',
+      };
+    case 'all':
+    default:
+      return {
+        scopeLabel: 'Semua Waktu (WIB)',
+        heroTitle: 'Laporan Stok Menyeluruh Teknisi IT',
+        matrixTitle: 'Matriks Pergerakan Stok Produk Menyeluruh',
+        printTitle: 'LAPORAN AUDIT & MUTASI STOK MENYELURUH IT',
+        excelTitle: 'LAPORAN MUTASI BARANG MENYELURUH IT LAPANGAN',
+      };
+  }
+}
+
 export function resolveDashboardPeriod(selection: DashboardPeriodSelection): ResolvedDashboardPeriod {
   if (selection.mode === 'all') {
     return {

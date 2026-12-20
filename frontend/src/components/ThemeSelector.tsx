@@ -39,8 +39,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
     <div
       className={
         isCompact
-          ? 'px-3 py-2 bg-inset dark:bg-[var(--color-surface-hover)]/65 border-b border-line/60'
-          : 'px-3 py-2 bg-inset/80 dark:bg-[var(--color-surface-hover)]/75 border-t border-line/60'
+          ? 'px-3 py-2 bg-inset dark:bg-hover/65 border-b border-line/60'
+          : 'px-3 py-2 bg-inset/80 dark:bg-hover/75 border-t border-line/60'
       }
     >
       <div
@@ -50,7 +50,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
       >
         <span>{isCompact ? 'Tema Tampilan' : 'Pilih Tema Tampilan'}</span>
         <span
-          className={`font-mono text-xs text-fg-muted dark:text-fg-label bg-slate-200 dark:bg-[var(--color-surface-input)] rounded capitalize ${
+          className={`font-mono text-xs text-fg-muted dark:text-fg-label bg-slate-200 dark:bg-input rounded capitalize ${
             isCompact ? 'px-1.5' : 'px-2 py-0.5 font-semibold'
           }`}
         >
@@ -61,7 +61,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
       <SlidingTabsTrack
         role="radiogroup"
         ariaLabel="Mode tampilan"
-        className="grid grid-cols-2 gap-1 p-1 font-medium rounded-[1.25rem] bg-slate-200/80 dark:bg-[var(--color-surface-input)] text-xs"
+        className="grid grid-cols-2 gap-1 p-1 font-medium rounded-[1.25rem] bg-slate-200/80 dark:bg-input text-xs"
       >
         {THEME_OPTIONS.map((opt) => {
           const Icon = opt.icon;

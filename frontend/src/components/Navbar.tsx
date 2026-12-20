@@ -21,6 +21,7 @@ import {
   Box as BoxIcon,
   Menu,
   PanelLeftClose,
+  Laptop,
   LucideIcon,
 } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -39,6 +40,7 @@ export interface NavbarProps {
   onToggleMobileSidebar: () => void;
   onCloseMobileSidebar: () => void;
   onOpenUserModal: () => void;
+  onOpenActiveSessions?: () => void;
 }
 
 interface PageMetaConfig {
@@ -80,6 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleMobileSidebar,
   onCloseMobileSidebar,
   onOpenUserModal,
+  onOpenActiveSessions,
 }) => {
   const {
     activeTab,
@@ -228,7 +231,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const renderQuickResultsDropdown = () => (
     <div className="absolute left-0 right-0 sm:w-96 mt-2 ui-surface-dropdown rounded-3xl border z-[65] overflow-hidden max-h-[65vh] overflow-y-auto">
-      <div className="px-3 py-2 bg-inset dark:bg-[var(--color-surface-hover)]/80 border-b border-line/60 flex items-center justify-between text-xs text-fg-muted">
+      <div className="px-3 py-2 bg-inset dark:bg-hover/80 border-b border-line/60 flex items-center justify-between text-xs text-fg-muted">
         <span>
           Hasil cepat untuk &ldquo;<strong className="text-fg-label">{globalSearchQuery.trim()}</strong>&rdquo;
         </span>
@@ -259,7 +262,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-inset dark:hover:bg-[var(--color-surface-hover)] flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-inset dark:hover:bg-hover flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-fg truncate">{p.nama}</div>
@@ -294,7 +297,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-inset dark:hover:bg-[var(--color-surface-hover)] flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-inset dark:hover:bg-hover flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-mono font-semibold text-fg truncate">{b.kode}</div>
@@ -325,7 +328,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-inset dark:hover:bg-[var(--color-surface-hover)] flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-inset dark:hover:bg-hover flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-fg truncate">
@@ -353,7 +356,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="p-2 space-y-1">
               <div className="px-2 py-1 text-xs font-semibold text-fg-muted flex items-center gap-1.5">
                 <FileText className="w-3 h-3 text-fg-muted" />
-                <span>Laporan Mingguan</span>
+                <span>Period Report</span>
               </div>
               {quickResults.reports.map((rep) => (
                 <button
@@ -364,7 +367,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     setSearchFocused(false);
                     setMobileSearchOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-inset dark:hover:bg-[var(--color-surface-hover)] flex items-center justify-between gap-2 transition-colors"
+                  className="w-full text-left px-2.5 py-2 rounded-2xl hover:bg-inset dark:hover:bg-hover flex items-center justify-between gap-2 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-fg truncate">{rep.name}</div>
@@ -399,7 +402,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-label={isMobileSidebarOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
               className="md:hidden flex items-center gap-2 p-1 pr-2.5 min-h-[44px] rounded-full hover:bg-slate-900/5 dark:hover:bg-elevated/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <div className="w-9 h-9 rounded-full bg-white dark:bg-slate-100 border border-line/90 dark:border-slate-300/50 shadow-xs flex items-center justify-center p-1 overflow-hidden shrink-0">
+              <div className="w-9 h-9 rounded-full border ui-logo-tile shadow-xs flex items-center justify-center p-1 overflow-hidden shrink-0">
                 <img
                   src="/logo-128.webp"
                   alt="FieldOps IT Logo"
@@ -438,7 +441,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 placeholder="Cari produk, box, nomor seri (SN), transaksi..."
                 aria-label="Pencarian Global FieldOps IT"
-                className="w-full pl-9 pr-8 py-1.5 min-h-[36px] text-base md:text-xs bg-slate-100/90 dark:bg-elevated border border-line dark:border-line/50 rounded-full text-fg placeholder:text-fg-muted focus:bg-card dark:focus:bg-[var(--color-surface-hover)] focus:outline-hidden focus:border-accent-strong dark:focus:border-accent transition-colors ui-shadow-1"
+                className="w-full pl-9 pr-8 py-1.5 min-h-[36px] text-base md:text-xs bg-slate-100/90 dark:bg-elevated border border-line dark:border-line/50 rounded-full text-fg placeholder:text-fg-muted focus:bg-card dark:focus:bg-hover focus:outline-hidden focus:border-accent-strong dark:focus:border-accent transition-colors ui-shadow-1"
               />
               {globalSearchQuery && (
                 <IconButton
@@ -492,7 +495,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onCloseMobileSidebar();
                     setUserDropdownOpen(next);
                   }}
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-fg-label bg-slate-900/5 dark:bg-elevated hover:bg-slate-900/10 dark:hover:bg-[var(--color-surface-hover)] border border-line/60 dark:border-line/50 rounded-full transition-all whitespace-nowrap shrink-0 ui-shadow-1"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-fg-label bg-slate-900/5 dark:bg-elevated hover:bg-slate-900/10 dark:hover:bg-hover border border-line/60 dark:border-line/50 rounded-full transition-all whitespace-nowrap shrink-0 ui-shadow-1"
                 >
                   <div className="text-right hidden lg:block">
                     <div className="font-semibold text-fg text-xs truncate max-w-[90px]">
@@ -531,7 +534,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         </StatusPill>
                       </div>
 
-                      <div className="px-3 py-2 bg-inset dark:bg-[var(--color-surface-hover)]/70 text-xs border-b border-line/60 space-y-1">
+                      <div className="px-3 py-2 bg-inset dark:bg-hover/70 text-xs border-b border-line/60 space-y-1">
                         <div className="flex items-center justify-between">
                           <span className="text-fg-muted font-medium">Peran Server:</span>
                           <StatusPill tone="slate" size="xs" mono>
@@ -570,10 +573,26 @@ export const Navbar: React.FC<NavbarProps> = ({
                               onOpenUserModal();
                             }
                           }}
-                          className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-inset dark:hover:bg-[var(--color-surface-hover)] rounded-2xl transition-colors font-medium text-fg-label"
+                          className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-inset dark:hover:bg-hover rounded-2xl transition-colors font-medium text-fg-label"
                         >
                           <ShieldCheck className="w-4 h-4 text-fg-muted" />
                           <span>{canManageUsers ? 'Account Management' : 'Role Permissions'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            closeAllDropdowns();
+                            if (onOpenActiveSessions) {
+                              onOpenActiveSessions();
+                            } else {
+                              onOpenUserModal();
+                            }
+                          }}
+                          className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-inset dark:hover:bg-hover rounded-2xl transition-colors font-medium text-fg-label"
+                        >
+                          <Laptop className="w-4 h-4 text-fg-muted" />
+                          <span>Active Sessions</span>
                         </button>
 
                         <div className="border-t border-line/60 pt-1.5 mt-1">

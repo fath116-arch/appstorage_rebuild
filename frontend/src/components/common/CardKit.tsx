@@ -19,6 +19,8 @@ export type Tone = 'dark' | 'emerald' | 'amber' | 'blue' | 'rose' | 'slate';
 
 export type StatusPillTone =
   | Tone
+  | 'accent'
+  | 'neutral'
   | 'success'
   | 'warning'
   | 'danger'
@@ -49,6 +51,8 @@ const ICON_TONE: Record<Tone, string> = {
 
 const BADGE_TONE: Record<StatusPillTone, string> = {
   dark: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
+  accent: 'bg-accent-soft text-accent-text',
+  neutral: 'bg-inset text-fg-muted',
   emerald: 'bg-success-soft text-success',
   success: 'bg-success-soft text-success',
   amber: 'bg-warning-soft text-warning',
@@ -64,17 +68,19 @@ const BADGE_TONE: Record<StatusPillTone, string> = {
 
 const BADGE_BORDER_TONE: Record<StatusPillTone, string> = {
   dark: 'border border-slate-800 dark:border-slate-300/40',
-  emerald: 'border border-[var(--color-success-border)]',
-  success: 'border border-[var(--color-success-border)]',
-  amber: 'border border-[var(--color-warning-border)]',
-  warning: 'border border-[var(--color-warning-border)]',
-  rose: 'border border-[var(--color-danger-border)]',
-  danger: 'border border-[var(--color-danger-border)]',
-  info: 'border border-[var(--color-info-border)]',
-  cyan: 'border border-[var(--color-info-border)]',
-  blue: 'border border-[var(--color-info-border)]',
+  accent: 'border border-success-line',
+  neutral: 'border border-line',
+  emerald: 'border border-success-line',
+  success: 'border border-success-line',
+  amber: 'border border-warning-line',
+  warning: 'border border-warning-line',
+  rose: 'border border-danger-line',
+  danger: 'border border-danger-line',
+  info: 'border border-info-line',
+  cyan: 'border border-info-line',
+  blue: 'border border-info-line',
   indigo: 'border border-line',
-  slate: 'border border-[var(--color-border-default)]',
+  slate: 'border border-line',
 };
 
 const PILL_SIZE: Record<StatusPillSize, string> = {
@@ -172,7 +178,7 @@ export const HeroSegmentedTrack: React.FC<{
     <SlidingTabsTrack
       role={role}
       ariaLabel={ariaLabel}
-      className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-elevated rounded-full font-semibold border border-[var(--color-border-default)] dark:border-[var(--color-border-subtle)] ${
+      className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-elevated rounded-full font-semibold border border-line dark:border-line-subtle ${
         compact ? 'p-0.5 text-xs' : 'p-1 text-xs'
       } ${className}`}
     >

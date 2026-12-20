@@ -54,12 +54,12 @@ export const Pagination: React.FC<PaginationProps> = ({
 
   const content = (
     <>
-      <div className="flex flex-wrap items-center gap-2.5 text-[var(--color-text-muted)] tabular-nums">
+      <div className="flex flex-wrap items-center gap-2.5 text-fg-muted tabular-nums">
         <span>
           {totalLabel ?? (
             <>
-              Halaman <strong className="text-[var(--color-text-main)]">{safePage}</strong> dari{' '}
-              <strong className="text-[var(--color-text-main)]">{safePageCount}</strong>
+              Halaman <strong className="text-fg">{safePage}</strong> dari{' '}
+              <strong className="text-fg">{safePageCount}</strong>
             </>
           )}
         </span>
@@ -101,7 +101,7 @@ export const Pagination: React.FC<PaginationProps> = ({
               <span
                 key={`el-${idx}`}
                 aria-hidden="true"
-                className="px-1.5 text-[var(--color-text-muted)] select-none"
+                className="px-1.5 text-fg-muted select-none"
               >
                 …
               </span>
@@ -139,7 +139,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   if (compact) {
     return (
       <div
-        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs pt-2.5 border-t border-[var(--color-border-subtle)] ${className}`.trim()}
+        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs pt-2.5 border-t border-line-subtle ${className}`.trim()}
       >
         {content}
       </div>

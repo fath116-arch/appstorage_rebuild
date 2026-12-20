@@ -11,8 +11,10 @@ import {
   Trash2,
   Sliders,
   RotateCcw,
-  CheckCircle2
+  CheckCircle2,
+  Laptop
 } from 'lucide-react';
+import { ActiveSessionsPanel } from './ActiveSessionsPanel';
 import { api, UserProfile } from '../../services/api';
 import {
   FEATURE_CATALOG,
@@ -67,6 +69,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
   const [draftState, setDraftState] = useState<Record<FeatureKey, boolean> | null>(null);
   const [isSavingFeatures, setIsSavingFeatures] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
+  const [sessionModalUser, setSessionModalUser] = useState<UserProfile | null>(null);
 
   const openFeatureModal = (u: UserProfile) => {
     setModalError(null);
@@ -264,6 +267,16 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       )}
 
                       <IconButton
+                        variant="secondary"
+                        size="xs"
+                        onClick={() => setSessionModalUser(u)}
+                        title="Lihat & Kelola Sesi Aktif"
+                        aria-label={`Kelola sesi aktif ${u.username}`}
+                      >
+                        <Laptop className="w-3.5 h-3.5" />
+                      </IconButton>
+
+                      <IconButton
                         variant="amber-soft"
                         size="xs"
                         onClick={() => onResetPassword(u.id, u.username)}
@@ -400,6 +413,48 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                 <span>{isSavingFeatures ? 'Menyimpan...' : 'Simpan Pengaturan Fitur'}</span>
               </Button>
             </div>
+          </ModalFooter>
+        </Modal>
+      )}
+
+      {sessionModalUser && (
+        <Modal
+          isOpen={Boolean(sessionModalUser)}
+          onClose={() => setSessionModalUser(null)}
+          size="lg"
+          labelledBy="admin-user-sessions-title"
+        >
+          <ModalHeader onClose={() => setSessionModalUser(null)}>
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-full bg-inset border border-line flex items-center justify-center text-fg-muted shrink-0">
+                <Laptop className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 id="admin-user-sessions-title" className="text-sm font-semibold text-fg font-display">
+                  Sesi Aktif: {sessionModalUser.name}
+                </h3>
+                <p className="text-xs text-fg-muted font-mono">
+                  @{sessionModalUser.username} &bull; {getRoleDisplayLabel(sessionModalUser.role)}
+                </p>
+              </div>
+            </div>
+          </ModalHeader>
+          <ModalBody>
+            <ActiveSessionsPanel
+              mode="admin"
+              targetUserId={sessionModalUser.id}
+              targetUsername={sessionModalUser.username}
+              onNotice={(type, text) => {
+                onFeatureNotice?.(type, text);
+                onRefreshUsers();
+              }}
+              onSignedOut={() => setSessionModalUser(null)}
+            />
+          </ModalBody>
+          <ModalFooter>
+            <Button variant="secondary" size="sm" onClick={() => setSessionModalUser(null)}>
+              Tutup
+            </Button>
           </ModalFooter>
         </Modal>
       )}

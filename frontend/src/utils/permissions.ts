@@ -82,7 +82,7 @@ export const FEATURE_CATALOG: FeatureDefinition[] = [
   {
     key: 'reports_view',
     label: 'Laporan & Cetak Label/Dokumen',
-    description: 'Melihat laporan mingguan, cetak dokumen pengesahan, dan cetak label QR.',
+    description: 'Melihat laporan periode, cetak dokumen pengesahan, dan cetak label QR.',
     category: 'Permohonan & Laporan',
     defaultRoles: ['developer', 'admin', 'technician']
   },

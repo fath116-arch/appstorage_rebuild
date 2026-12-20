@@ -40,7 +40,7 @@ const CustomPieTooltip: React.FC<CustomPieTooltipProps> = ({ active, payload }) 
   const cat = active && payload && payload.length ? payload[0]?.payload : undefined;
   if (!cat) return null;
   return (
-    <div className="bg-slate-900 dark:bg-[var(--color-surface-toast)] text-white dark:text-slate-100 p-2.5 sm:p-3 rounded-xl ui-shadow-4 border border-slate-700/80 dark:border-[var(--color-border-default)] text-xs pointer-events-none select-none z-20 max-w-[210px]">
+    <div className="bg-code dark:bg-toast text-on-modal-header dark:text-fg p-2.5 sm:p-3 rounded-xl ui-shadow-4 border border-slate-700/80 dark:border-line text-xs pointer-events-none select-none z-20 max-w-[210px]">
       <div className="flex items-center gap-2 mb-1.5">
         <span
           className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-white/30"
@@ -48,9 +48,9 @@ const CustomPieTooltip: React.FC<CustomPieTooltipProps> = ({ active, payload }) 
         />
         <span className="font-semibold text-slate-100 text-xs truncate">{cat.name}</span>
       </div>
-      <div className="flex items-center justify-between gap-3 text-xs pt-1.5 border-t border-slate-700 dark:border-slate-600/40">
+      <div className="flex items-center justify-between gap-3 text-xs pt-1.5 border-t border-slate-700 dark:border-line-subtle">
         <span className="text-slate-300">Total Stok Fisik:</span>
-        <span className="font-mono font-semibold text-emerald-400 tabular-nums">
+        <span className="font-mono font-semibold text-code-fg tabular-nums">
           {cat.value} item
         </span>
       </div>
@@ -122,10 +122,10 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
 
           {/* Total di tengah donut */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <span className="text-2xl font-semibold font-display tabular-nums text-slate-900 dark:text-white">
+            <span className="text-2xl font-semibold font-display tabular-nums text-fg">
               {totalStock}
             </span>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Total stok</span>
+            <span className="text-xs font-medium text-fg-muted">Total stok</span>
           </div>
         </div>
 
@@ -135,7 +135,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
               <CardInset
                 padding="none"
                 interactive
-                className="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-300 px-3 py-2"
+                className="flex items-center justify-between gap-2 text-fg-label px-3 py-2"
               >
                 <div className="flex items-center gap-2 truncate">
                   <span
@@ -145,7 +145,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
                   />
                   <span className="truncate font-medium">{cat.name}</span>
                 </div>
-                <span className="font-semibold text-slate-900 dark:text-white tabular-nums">{cat.value}</span>
+                <span className="font-semibold text-fg tabular-nums">{cat.value}</span>
               </CardInset>
             </li>
           ))}

@@ -101,6 +101,32 @@
   --color-info-solid: var(--info-solid);
   --color-info-solid-hover: var(--info-solid-hover);
   --color-toast: var(--toast);
+  --color-dropdown: var(--dropdown);
+  --color-input: var(--input);
+  --color-success-hover: var(--success-hover);
+  --color-warning-hover: var(--warning-hover);
+  --color-danger-hover: var(--danger-hover);
+  --color-info-hover: var(--info-hover);
+  --color-btn-secondary-bg: var(--btn-secondary-bg);
+  --color-btn-secondary-hover: var(--btn-secondary-hover);
+  --color-btn-secondary-fg: var(--btn-secondary-fg);
+  --color-btn-outline-bg: var(--btn-outline-bg);
+  --color-btn-outline-hover: var(--btn-outline-hover);
+  --color-btn-ghost-hover: var(--btn-ghost-hover);
+  --color-surface-nested: var(--surface-nested);
+  --color-modal-header-bg: var(--modal-header-bg);
+  --color-modal-header-border: var(--modal-header-border);
+  --color-on-modal-header: var(--on-modal-header);
+  --color-header-chip-bg: var(--header-chip-bg);
+  --color-header-chip-border: var(--header-chip-border);
+  --color-header-chip-fg: var(--header-chip-fg);
+  --color-header-icon-border: var(--header-icon-border);
+  --color-header-icon-fg: var(--header-icon-fg);
+  --color-code-bg: var(--code-bg);
+  --color-code-fg: var(--code-fg);
+  --color-code-border: var(--code-border);
+  --color-logo-tile-bg: var(--logo-tile-bg);
+  --color-logo-tile-border: var(--logo-tile-border);
   --color-chart-inflow: var(--chart-inflow);
   --color-chart-outflow: var(--chart-outflow);
 }
@@ -380,6 +406,32 @@
 }
 .ui-modal-backdrop {
   background: var(--scrim);
+}
+
+/* Pola warna bersama Fase 2E-1 (nilai identik terang/gelap dari palette.ts) */
+.ui-modal-header {
+  background-color: var(--modal-header-bg);
+  border-bottom-color: var(--modal-header-border);
+  color: var(--on-modal-header);
+}
+.ui-header-chip {
+  background-color: var(--header-chip-bg);
+  border-color: var(--header-chip-border);
+  color: var(--header-chip-fg);
+}
+.ui-header-icon {
+  background-color: var(--header-chip-bg);
+  border-color: var(--header-icon-border);
+  color: var(--header-icon-fg);
+}
+.ui-code-block {
+  background-color: var(--code-bg);
+  color: var(--code-fg);
+  border-color: var(--code-border);
+}
+.ui-logo-tile {
+  background-color: var(--logo-tile-bg);
+  border-color: var(--logo-tile-border);
 }
 
 /* Header & footer menempel di tepi viewport dengan sudut persegi */

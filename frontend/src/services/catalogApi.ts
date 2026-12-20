@@ -3,7 +3,7 @@
  * Client-side communication for Jenis, Atribut, and Produk
  */
 
-import { apiFetch, getAuthToken, requestJson } from './httpClient';
+import { apiFetch, requestJson } from './httpClient';
 
 export interface AtributOpsi {
   id: number;
@@ -434,11 +434,10 @@ export const catalogApi = {
 
   // IMPOR EXCEL / GOOGLE SPREADSHEET
   async downloadImportTemplate(): Promise<void> {
-    const token = getAuthToken();
     const res = await fetch('/api/import/template', {
       method: 'GET',
       credentials: 'include',
-      headers: token ? { Authorization: `Bearer ${token}` } : {}
+      headers: { 'X-Requested-With': 'FieldOps' }
     });
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));

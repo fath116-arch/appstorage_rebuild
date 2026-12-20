@@ -119,7 +119,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
       labelledBy="confirm-delete-modal-title"
       className="p-5 space-y-4 overflow-y-auto"
     >
-      <div className="flex items-start justify-between border-b border-[var(--color-border-subtle)] pb-3">
+      <div className="flex items-start justify-between border-b border-line-subtle pb-3">
         <div className="flex items-center gap-2.5">
           <div className={`p-2 rounded-[0.75rem] ${target.blockerMessage ? 'bg-warning-soft text-warning' : 'bg-danger-soft text-danger'}`}>
             {target.blockerMessage ? <AlertTriangle className="w-5 h-5" /> : <Trash2 className="w-5 h-5" />}
@@ -152,7 +152,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
             <p className="text-fg-muted leading-relaxed">
               Kosongkan stok / selesaikan atau pindahkan data terkait terlebih dahulu sebelum menghapus {target.entityLabel.toLowerCase()} ini.
             </p>
-            <div className="flex justify-end pt-2 border-t border-[var(--color-border-subtle)]">
+            <div className="flex justify-end pt-2 border-t border-line-subtle">
               <Button variant="secondary" onClick={onClose}>
                 Mengerti
               </Button>
@@ -165,7 +165,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
             </AlertBanner>
 
             {target.itemLabels && target.itemLabels.length > 0 && (
-              <div className="p-2.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-[var(--color-border-subtle)] max-h-28 overflow-y-auto space-y-1">
+              <div className="p-2.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-line-subtle max-h-28 overflow-y-auto space-y-1">
                 <div className="text-xs font-semibold text-fg-muted">Daftar target penghapusan:</div>
                 {target.itemLabels.slice(0, 8).map((lbl, idx) => (
                   <div key={idx} className="text-xs font-mono text-fg-label truncate">
@@ -221,7 +221,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
               </AlertBanner>
             )}
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-line-subtle">
               <Button variant="secondary" onClick={onClose}>
                 Batal
               </Button>

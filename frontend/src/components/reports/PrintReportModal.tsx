@@ -38,6 +38,7 @@ interface PrintReportModalProps {
   isOpen: boolean;
   onClose: () => void;
   periodLabel: string;
+  reportTitle?: string;
   itemsData: ReportItemRow[];
   totalInflow: number;
   totalOutflow: number;
@@ -52,6 +53,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
   isOpen,
   onClose,
   periodLabel,
+  reportTitle = 'LAPORAN AUDIT & MUTASI STOK DATA BARANG IT',
   itemsData,
   totalInflow,
   totalOutflow,
@@ -143,7 +145,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
           {/* 2. JUDUL LAPORAN & METADATA CETAK */}
           <div className="text-center my-4">
             <h3 className="text-sm sm:text-base font-bold uppercase tracking-wide text-slate-900 underline underline-offset-4">
-              LAPORAN AUDIT &amp; MUTASI STOK DATA BARANG IT
+              {reportTitle}
             </h3>
             <p className="text-xs text-slate-600 mt-1 font-medium">
               Periode Laporan: <span className="font-bold text-slate-900 font-mono">{periodLabel}</span>

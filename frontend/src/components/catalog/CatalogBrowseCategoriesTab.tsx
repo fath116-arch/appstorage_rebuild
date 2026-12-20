@@ -137,20 +137,20 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
   const renderStatusText = (status: string) => {
     if (status === 'habis') {
       return (
-        <span className="text-xs font-medium text-rose-600 dark:text-rose-400 inline-flex items-center gap-1 whitespace-nowrap">
+        <span className="text-xs font-medium text-danger inline-flex items-center gap-1 whitespace-nowrap">
           <XCircle className="w-3.5 h-3.5" /> Habis
         </span>
       );
     }
     if (status === 'menipis') {
       return (
-        <span className="text-xs font-medium text-amber-600 dark:text-amber-400 inline-flex items-center gap-1 whitespace-nowrap">
+        <span className="text-xs font-medium text-warning inline-flex items-center gap-1 whitespace-nowrap">
           <AlertTriangle className="w-3.5 h-3.5" /> Menipis
         </span>
       );
     }
     return (
-      <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 whitespace-nowrap">
+      <span className="text-xs font-medium text-success inline-flex items-center gap-1 whitespace-nowrap">
         <CheckCircle2 className="w-3.5 h-3.5" /> Aman
       </span>
     );
@@ -161,10 +161,10 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
       const activeRolls = prod.cable_summary.roll_utuh + prod.cable_summary.roll_terbuka;
       return (
         <div className="font-mono tabular-nums text-right">
-          <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-            {activeRolls} <span className="font-normal text-xs text-slate-500 dark:text-slate-400">Roll</span>
+          <div className="text-xs sm:text-sm font-semibold text-fg whitespace-nowrap">
+            {activeRolls} <span className="font-normal text-xs text-fg-muted">Roll</span>
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+          <div className="text-xs text-fg-muted whitespace-nowrap">
             {prod.cable_summary.total_meter.toLocaleString('id-ID')} m
           </div>
         </div>
@@ -172,9 +172,9 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
     }
     const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
     return (
-      <div className="font-mono tabular-nums text-right text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+      <div className="font-mono tabular-nums text-right text-xs sm:text-sm font-semibold text-fg whitespace-nowrap">
         {avail}{' '}
-        <span className="font-normal text-xs text-slate-500 dark:text-slate-400">
+        <span className="font-normal text-xs text-fg-muted">
           {prod.tipe_stok || 'unit'}
         </span>
       </div>
@@ -193,10 +193,10 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
     <div ref={rootRef} className="space-y-4">
       {(selectedCategoryId !== null || searchQuery.trim() !== '') && (
         <Card padding="sm" className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="text-slate-600 dark:text-slate-300">
+          <div className="text-fg-sub">
             {searchQuery.trim() !== '' ? (
               <span>
-                Menampilkan kategori &amp; produk cocok dengan &ldquo;<strong className="text-slate-900 dark:text-white">{searchQuery}</strong>&rdquo;
+                Menampilkan kategori &amp; produk cocok dengan &ldquo;<strong className="text-fg">{searchQuery}</strong>&rdquo;
               </span>
             ) : (
               <span>Menelusuri isi kategori terpilih</span>
@@ -252,7 +252,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                 <div role="rowgroup">
                   <div
                     role="row"
-                    className={`${CATEGORY_TABLE_GRID} py-3 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-slate-600 dark:text-slate-300 rounded-t-[calc(var(--radius-card)-1px)] select-none`}
+                    className={`${CATEGORY_TABLE_GRID} py-3 bg-inset border-b border-line-subtle text-xs font-semibold text-fg-sub rounded-t-[calc(var(--radius-card)-1px)] select-none`}
                   >
                     <div role="columnheader" className="min-w-0">
                       <span className="md:hidden">Kategori</span>
@@ -278,7 +278,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                   </div>
                 </div>
 
-                <div role="rowgroup" className="divide-y divide-[var(--color-border-subtle)]">
+                <div role="rowgroup" className="divide-y divide-line-subtle">
                   {catPagination.pagedItems.map((cat, idx) => {
                     const isLast = idx === catPagination.pagedItems.length - 1;
                     return (
@@ -295,38 +295,38 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                             setSelectedCategoryId(cat.id);
                           }
                         }}
-                        className={`${CATEGORY_TABLE_GRID} py-3 cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400 ${
+                        className={`${CATEGORY_TABLE_GRID} py-3 cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${
                           isLast ? 'rounded-b-[calc(var(--radius-card)-1px)]' : ''
                         }`}
                       >
                         <div className="min-w-0">
-                          <div className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate">
+                          <div className="font-semibold text-xs sm:text-sm text-fg truncate">
                             {cat.nama}
                           </div>
-                          <div className="md:hidden text-xs font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                          <div className="md:hidden text-xs font-mono text-fg-muted truncate mt-0.5">
                             Prefix: {cat.prefix_id_bawaan || '-'}
                           </div>
                         </div>
 
-                        <div className="hidden md:block font-mono text-xs text-slate-500 dark:text-slate-400 truncate">
+                        <div className="hidden md:block font-mono text-xs text-fg-muted truncate">
                           {cat.prefix_id_bawaan || '-'}
                         </div>
 
                         <div className="text-right font-mono tabular-nums shrink-0">
-                          <div className="hidden md:block text-sm text-slate-800 dark:text-slate-200">
+                          <div className="hidden md:block text-sm text-fg-label">
                             {cat.productCount}
                           </div>
                           <div className="md:hidden text-xs leading-snug">
-                            <div className="font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                            <div className="font-semibold text-fg whitespace-nowrap">
                               {cat.productCount} produk
                             </div>
-                            <div className="font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                            <div className="font-medium text-fg-muted whitespace-nowrap">
                               {cat.totalStock} stok
                             </div>
                           </div>
                         </div>
 
-                        <div className="hidden md:block text-right font-mono tabular-nums text-sm font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                        <div className="hidden md:block text-right font-mono tabular-nums text-sm font-semibold text-fg whitespace-nowrap">
                           {cat.totalStock}
                         </div>
 
@@ -355,7 +355,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                                 onClick={() => onDeleteCategory(cat)}
                                 title={`Hapus Kategori ${cat.nama}`}
                                 aria-label={`Hapus Kategori ${cat.nama}`}
-                                className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                                className="!text-danger [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-danger-soft"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </IconButton>
@@ -364,7 +364,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                               type="button"
                               onClick={() => setSelectedCategoryId(cat.id)}
                               aria-label={`Buka kategori ${cat.nama}`}
-                              className="md:hidden p-1.5 rounded-full text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400"
+                              className="md:hidden p-1.5 rounded-full text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                             >
                               <ChevronRight className="w-4 h-4" />
                             </button>
@@ -392,15 +392,15 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
         <div className="space-y-4">
           <Card padding="md" className="sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-1">
+              <div className="flex items-center gap-2 text-xs text-fg-muted mb-1">
                 <span>Kategori</span>
                 <span aria-hidden="true">/</span>
-                <span className="text-slate-900 dark:text-white font-semibold">{activeCategory?.nama}</span>
+                <span className="text-fg font-semibold">{activeCategory?.nama}</span>
               </div>
-              <h3 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <Folder className="w-4 h-4 text-emerald-500" />
+              <h3 className="text-base font-semibold text-fg flex items-center gap-2">
+                <Folder className="w-4 h-4 text-fg-muted" />
                 <span>{activeCategory?.nama}</span>
-                <span className="text-xs font-normal text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                <span className="text-xs font-normal text-fg-muted font-mono tabular-nums">
                   ({activeCategoryProducts.length} Produk)
                 </span>
               </h3>
@@ -408,8 +408,8 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
 
             <div className="flex items-center gap-3 flex-wrap">
               <div className="text-right">
-                <span className="text-xs text-slate-500 dark:text-slate-400 block">Total Stok Tersedia:</span>
-                <span className="text-base font-semibold font-mono tabular-nums text-slate-900 dark:text-white">
+                <span className="text-xs text-fg-muted block">Total Stok Tersedia:</span>
+                <span className="text-base font-semibold font-mono tabular-nums text-fg">
                   {activeCategory?.totalStock} unit/roll
                 </span>
               </div>
@@ -462,7 +462,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                 <div role="rowgroup">
                   <div
                     role="row"
-                    className={`${CATEGORY_PRODUCT_TABLE_GRID} py-3 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-slate-600 dark:text-slate-300 rounded-t-[calc(var(--radius-card)-1px)] select-none`}
+                    className={`${CATEGORY_PRODUCT_TABLE_GRID} py-3 bg-inset border-b border-line-subtle text-xs font-semibold text-fg-sub rounded-t-[calc(var(--radius-card)-1px)] select-none`}
                   >
                     <div role="columnheader" className="min-w-0">
                       Produk
@@ -480,7 +480,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                   </div>
                 </div>
 
-                <div role="rowgroup" className="divide-y divide-[var(--color-border-subtle)]">
+                <div role="rowgroup" className="divide-y divide-line-subtle">
                   {prodPagination.pagedItems.map((prod) => {
                     const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
                     const isOut = avail <= 0;
@@ -490,29 +490,29 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                         key={prod.id}
                         data-anim-item
                         role="row"
-                        className={`${CATEGORY_PRODUCT_TABLE_GRID} py-3 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)]`}
+                        className={`${CATEGORY_PRODUCT_TABLE_GRID} py-3 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover`}
                       >
                         <div role="cell" className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate">
+                            <span className="font-semibold text-xs sm:text-sm text-fg truncate">
                               {prod.nama}
                             </span>
                             {isOut ? (
-                              <span className="text-xs font-medium text-rose-600 dark:text-rose-400">· Habis</span>
+                              <span className="text-xs font-medium text-danger">· Habis</span>
                             ) : isLow ? (
-                              <span className="text-xs font-medium text-amber-600 dark:text-amber-400">· Menipis</span>
+                              <span className="text-xs font-medium text-warning">· Menipis</span>
                             ) : null}
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                          <div className="text-xs text-fg-muted truncate mt-0.5">
                             {prod.kategori_barang || 'Barang Habis Pakai'}
                             {prod.prefix_id ? ` · Prefix ${prod.prefix_id}` : ''}
                           </div>
-                          <div className="md:hidden text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                          <div className="md:hidden text-xs font-mono tabular-nums text-fg-muted mt-0.5 truncate">
                             N {prod.stok_baru_normal ?? avail} · R {prod.stok_rusak ?? 0}
                           </div>
                         </div>
 
-                        <div role="cell" className="hidden md:block font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300">
+                        <div role="cell" className="hidden md:block font-mono tabular-nums text-xs text-fg-sub">
                           Total {prod.stok_total ?? avail} · Normal {prod.stok_baru_normal ?? avail} · Rusak {prod.stok_rusak ?? 0}
                         </div>
 

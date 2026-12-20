@@ -304,10 +304,10 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       const rolls = prod.cable_summary.roll_utuh + prod.cable_summary.roll_terbuka;
       return (
         <div className="font-mono tabular-nums text-right">
-          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-            {rolls} <span className="font-normal text-slate-500 dark:text-slate-400">Roll</span>
+          <div className="text-xs font-semibold text-fg whitespace-nowrap">
+            {rolls} <span className="font-normal text-fg-muted">Roll</span>
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+          <div className="text-xs text-fg-muted whitespace-nowrap">
             {prod.cable_summary.total_meter.toLocaleString('id-ID')} m
           </div>
         </div>
@@ -315,9 +315,9 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
     }
     const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
     return (
-      <div className="font-mono tabular-nums text-right text-xs font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+      <div className="font-mono tabular-nums text-right text-xs font-semibold text-fg whitespace-nowrap">
         {avail}{' '}
-        <span className="font-normal text-slate-500 dark:text-slate-400">
+        <span className="font-normal text-fg-muted">
           {prod.tipe_stok || 'unit'}
         </span>
       </div>
@@ -340,18 +340,18 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       <Card padding="lg">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            <div className="flex items-center gap-2 text-xs font-semibold text-fg-muted">
               <Sliders className="w-4 h-4" />
               <span>Pusat Pengaturan &amp; Perubahan Massal Katalog</span>
             </div>
-            <h2 className="text-base font-semibold text-slate-900 dark:text-white mt-1">
+            <h2 className="text-base font-semibold text-fg mt-1">
               Kelola Produk, Anggota Kategori, Storage Box &amp; Pemulihan Data
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-fg-muted mt-0.5">
               Seluruh perubahan massal, penetapan manual anggota kategori, penghapusan kategori, serta pengaturan ID dikelompokkan per fitur dalam tabel terpadu dengan batch 10/25/50/100.
             </p>
           </div>
-          <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums shrink-0">
+          <div className="flex items-center gap-3 text-xs text-fg-muted font-mono tabular-nums shrink-0">
             <span>{products.length} Produk</span>
             <span aria-hidden="true">/</span>
             <span>{categories.length} Kategori</span>
@@ -365,16 +365,16 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* KARTU 1: PENGATURAN PRODUK & ATURAN ID                                */}
       {/* ===================================================================== */}
       <Card as="section" padding="lg" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-600/50">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line-subtle">
           <div className="flex items-start gap-2.5">
-            <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-[var(--color-surface-elevated)] text-emerald-600 dark:text-emerald-400 shrink-0">
+            <div className="p-2 rounded-[0.75rem] bg-inset border border-line text-fg-muted shrink-0">
               <Tag className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-fg">
                 01. Pengaturan Produk &amp; Aturan ID
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-fg-muted">
                 Ubah spesifikasi produk dan aturan ID secara langsung, pindah kategori massal, atau hapus produk kosong secara serentak.
               </p>
             </div>
@@ -426,9 +426,9 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 onClick={() => onToggleSelectAllProducts(filteredProductIds)}
                 leftIcon={
                   allFilteredProductsSelected ? (
-                    <CheckSquare className="w-4 h-4 text-emerald-500" />
+                    <CheckSquare className="w-4 h-4 text-accent-text" />
                   ) : (
-                    <Square className="w-4 h-4 text-slate-400" />
+                    <Square className="w-4 h-4 text-fg-muted" />
                   )
                 }
                 className="!px-3"
@@ -495,18 +495,18 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           <EmptyState
             size="md"
             description="Tidak ada produk yang cocok dengan filter."
-            className="border-t border-slate-100 dark:border-slate-600/50"
+            className="border-t border-line-subtle"
           />
         ) : (
           <div
             role="table"
             aria-label="Pengaturan Produk dan Aturan ID"
-            className="border border-[var(--color-border-subtle)] rounded-[var(--radius-inner)] overflow-hidden"
+            className="border border-line-subtle rounded-[var(--radius-inner)] overflow-hidden"
           >
             <div role="rowgroup">
               <div
                 role="row"
-                className={`${prodGridClass} py-2.5 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-slate-600 dark:text-slate-300 select-none`}
+                className={`${prodGridClass} py-2.5 bg-inset border-b border-line-subtle text-xs font-semibold text-fg-sub select-none`}
               >
                 <div role="columnheader" className="min-w-0">
                   <span className="md:hidden">Produk &amp; Aturan</span>
@@ -526,7 +526,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               </div>
             </div>
 
-            <div role="rowgroup" className="divide-y divide-[var(--color-border-subtle)]">
+            <div role="rowgroup" className="divide-y divide-line-subtle">
               {prodPagination.pagedItems.map((prod) => {
                 const isProdChecked = selectedProductIds.includes(prod.id);
                 return (
@@ -535,8 +535,8 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     role="row"
                     className={`${prodGridClass} py-2.5 transition-colors ${
                       isProdChecked
-                        ? 'bg-emerald-50/40 dark:bg-emerald-950/25'
-                        : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)]'
+                        ? 'bg-accent-soft'
+                        : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover'
                     }`}
                   >
                     <div role="cell" className="flex items-start gap-2.5 min-w-0">
@@ -550,20 +550,20 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         />
                       )}
                       <div className="min-w-0">
-                        <div className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate">
+                        <div className="font-semibold text-xs sm:text-sm text-fg truncate">
                           {prod.nama}
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        <div className="text-xs text-fg-muted truncate mt-0.5">
                           {prod.jenis_nama || 'Tanpa Kategori'}
                           <span className="hidden md:inline">
                             {' '}· {prod.kategori === 'recycle' ? 'Recycle' : 'Fast Moving'} · {prod.kategori_barang || 'Barang Habis Pakai'}
                           </span>
                         </div>
-                        <div className="md:hidden text-xs font-mono text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5 truncate">
+                        <div className="md:hidden text-xs font-mono text-fg-muted flex items-center gap-1 mt-0.5 truncate">
                           {prod.id_dikunci ? (
-                            <Lock className="w-3 h-3 text-amber-500 shrink-0" />
+                            <Lock className="w-3 h-3 text-warning shrink-0" />
                           ) : (
-                            <Unlock className="w-3 h-3 text-slate-400 shrink-0" />
+                            <Unlock className="w-3 h-3 text-fg-muted shrink-0" />
                           )}
                           <span className="truncate">
                             {formatProdMode(prod)}
@@ -573,17 +573,17 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       </div>
                     </div>
 
-                    <div role="cell" className="hidden md:block font-mono text-xs text-slate-600 dark:text-slate-300 min-w-0">
+                    <div role="cell" className="hidden md:block font-mono text-xs text-fg-sub min-w-0">
                       <div className="inline-flex items-center gap-1.5">
                         {prod.id_dikunci ? (
-                          <Lock className="w-3 h-3 text-amber-500 shrink-0" />
+                          <Lock className="w-3 h-3 text-warning shrink-0" />
                         ) : (
-                          <Unlock className="w-3 h-3 text-slate-400 shrink-0" />
+                          <Unlock className="w-3 h-3 text-fg-muted shrink-0" />
                         )}
                         <span className="truncate">{formatProdMode(prod)}</span>
                       </div>
                       {prod.prefix_id && (
-                        <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                        <div className="text-xs text-fg-muted truncate">
                           Prefix: {prod.prefix_id}
                         </div>
                       )}
@@ -639,7 +639,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                           onClick={() => onDeleteSingleProduct(prod)}
                           title={`Hapus Produk ${prod.nama}`}
                           aria-label={`Hapus Produk ${prod.nama}`}
-                          className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                          className="!text-danger [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-danger-soft"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </IconButton>
@@ -668,16 +668,16 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* KARTU 2: PENGATURAN JELAJAH KATEGORI & ANGGOTA BARANG MANUAL          */}
       {/* ===================================================================== */}
       <Card as="section" padding="lg" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-600/50">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line-subtle">
           <div className="flex items-start gap-2.5">
-            <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-[var(--color-surface-elevated)] text-emerald-600 dark:text-emerald-400 shrink-0">
+            <div className="p-2 rounded-[0.75rem] bg-inset border border-line text-fg-muted shrink-0">
               <Folder className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-fg">
                 02. Pengaturan Kategori &amp; Anggota Produk (Manual)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-fg-muted">
                 Buat, ubah, hapus kategori (dengan opsi pindah atau ikut hapus produk), serta atur barang apa saja yang masuk ke dalam kategori secara manual.
               </p>
             </div>
@@ -690,7 +690,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   variant="secondary"
                   size="sm"
                   onClick={onToggleSelectAllCategories}
-                  leftIcon={allCatsSelected ? <CheckSquare className="w-4 h-4 text-emerald-500" /> : <Square className="w-4 h-4 text-slate-400" />}
+                  leftIcon={allCatsSelected ? <CheckSquare className="w-4 h-4 text-accent-text" /> : <Square className="w-4 h-4 text-fg-muted" />}
                   className="!px-3"
                 >
                   {allCatsSelected ? 'Batal Pilih Kategori' : `Pilih Semua (${categories.length})`}
@@ -733,7 +733,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
           <div className="lg:col-span-5 space-y-2.5">
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="text-xs font-semibold text-fg-muted">
               Daftar Kategori ({categories.length})
             </div>
 
@@ -741,18 +741,18 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               <EmptyState
                 size="sm"
                 description="Belum ada kategori."
-                className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)] py-6"
+                className="border border-dashed border-line rounded-[var(--radius-inner)] py-6"
               />
             ) : (
               <div
                 role="table"
                 aria-label="Daftar Kategori"
-                className="border border-[var(--color-border-subtle)] rounded-[var(--radius-inner)] overflow-hidden"
+                className="border border-line-subtle rounded-[var(--radius-inner)] overflow-hidden"
               >
                 <div role="rowgroup">
                   <div
                     role="row"
-                    className={`${catGridClass} py-2.5 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-slate-600 dark:text-slate-300 select-none`}
+                    className={`${catGridClass} py-2.5 bg-inset border-b border-line-subtle text-xs font-semibold text-fg-sub select-none`}
                   >
                     <div role="columnheader" className="min-w-0">
                       Kategori
@@ -768,7 +768,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   </div>
                 </div>
 
-                <div role="rowgroup" className="divide-y divide-[var(--color-border-subtle)]">
+                <div role="rowgroup" className="divide-y divide-line-subtle">
                   {catPagination.pagedItems.map((cat) => {
                     const isCatSelected = selectedCategoryIds.includes(cat.id);
                     const isFocused = activeMemberCategory?.id === cat.id;
@@ -790,10 +790,10 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                             setSelectedToAssignProdIds([]);
                           }
                         }}
-                        className={`${catGridClass} py-2.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400 ${
+                        className={`${catGridClass} py-2.5 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${
                           isFocused
-                            ? 'bg-emerald-50/70 dark:bg-emerald-950/40'
-                            : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)]'
+                            ? 'bg-accent-soft'
+                            : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover'
                         }`}
                       >
                         <div className="flex items-start gap-2 min-w-0">
@@ -808,17 +808,17 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                             </div>
                           )}
                           <div className="min-w-0">
-                            <div className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate">
+                            <div className="font-semibold text-xs sm:text-sm text-fg truncate">
                               {cat.nama}
                             </div>
-                            <div className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                            <div className="text-xs font-mono text-fg-muted truncate">
                               {cat.sumber_id_bawaan}
                               {cat.prefix_id_bawaan ? ` (${cat.prefix_id_bawaan})` : ''}
                             </div>
                           </div>
                         </div>
 
-                        <div className="text-right font-mono tabular-nums text-xs sm:text-sm text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                        <div className="text-right font-mono tabular-nums text-xs sm:text-sm text-fg-sub whitespace-nowrap">
                           {countInCat}
                         </div>
 
@@ -842,7 +842,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                               onClick={() => onDeleteCategory(cat)}
                               title={`Hapus Kategori ${cat.nama}`}
                               aria-label={`Hapus Kategori ${cat.nama}`}
-                              className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                              className="!text-danger [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-danger-soft"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </IconButton>
@@ -868,39 +868,39 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           </div>
 
           {/* Right: Atur Barang/Produk dalam Kategori secara Manual */}
-          <div className="lg:col-span-7 space-y-3 lg:border-l lg:border-slate-100 dark:lg:border-slate-600/50 lg:pl-6">
+          <div className="lg:col-span-7 space-y-3 lg:border-l lg:border-line-subtle lg:pl-6">
             {activeMemberCategory ? (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <div className="text-xs font-semibold text-fg-muted">
                       Anggota Produk dalam Kategori
                     </div>
-                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white mt-0.5">
+                    <h4 className="text-sm font-semibold text-fg mt-0.5">
                       {activeMemberCategory.nama} ({productsInsideActiveCategory.length} produk)
                     </h4>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <div className="text-xs font-medium text-fg-muted">
                     Produk yang saat ini ada di kategori ini:
                   </div>
                   {productsInsideActiveCategory.length === 0 ? (
                     <EmptyState
                       size="sm"
                       description={`Kategori "${activeMemberCategory.nama}" belum memiliki produk. Pilih produk di bawah untuk memasukkannya.`}
-                      className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)]"
+                      className="border border-dashed border-line rounded-[var(--radius-inner)]"
                     />
                   ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-slate-600/40 border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] max-h-48 overflow-y-auto">
+                    <div className="divide-y divide-line-subtle border border-line rounded-[0.75rem] max-h-48 overflow-y-auto">
                       {productsInsideActiveCategory.map((p) => (
                         <div key={p.id} className="px-3 py-2 flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <span className="font-semibold text-slate-800 dark:text-slate-100 truncate block">
+                            <span className="font-semibold text-fg-label truncate block">
                               {p.nama}
                             </span>
-                            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                            <span className="text-xs text-fg-muted font-mono tabular-nums">
                               {formatProdMode(p)} · {formatProdStock(p)}
                             </span>
                           </div>
@@ -921,9 +921,9 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   )}
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-600/50 space-y-2.5">
+                <div className="pt-3 border-t border-line-subtle space-y-2.5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    <span className="text-xs font-semibold text-fg-sub">
                       Masukkan Produk dari Kategori Lain ke &quot;{activeMemberCategory.nama}&quot;:
                     </span>
                     {canManageCatalog && selectedToAssignProdIds.length > 0 && (
@@ -943,7 +943,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   </div>
 
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />
                     <Input
                       size="sm"
                       type="text"
@@ -960,7 +960,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       description="Tidak ada produk lain yang tersedia untuk dipindahkan."
                     />
                   ) : (
-                    <div className="divide-y divide-slate-100 dark:divide-slate-600/40 border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] max-h-56 overflow-y-auto">
+                    <div className="divide-y divide-line-subtle border border-line rounded-[0.75rem] max-h-56 overflow-y-auto">
                       {productsOutsideActiveCategory.map((p) => {
                         const isPicked = selectedToAssignProdIds.includes(p.id);
                         return (
@@ -975,11 +975,11 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                             }}
                             label={p.nama}
                             description={`Dari: ${p.jenis_nama || '-'} · ${formatProdStock(p)}`}
-                            labelClassName="font-semibold text-slate-800 dark:text-slate-100 truncate"
+                            labelClassName="font-semibold text-fg-label truncate"
                             wrapperClassName={`w-full px-3 py-2 flex items-center gap-2.5 transition-colors ${
                               isPicked
-                                ? 'bg-emerald-50/70 dark:bg-emerald-950/40'
-                                : 'hover:bg-slate-50 dark:hover:bg-[var(--color-surface-elevated)]/60'
+                                ? 'bg-accent-soft'
+                                : 'hover:bg-hover'
                             }`}
                           />
                         );
@@ -1002,16 +1002,16 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* KARTU 3: PENGATURAN STORAGE BOX                                       */}
       {/* ===================================================================== */}
       <Card as="section" padding="lg" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-600/50">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line-subtle">
           <div className="flex items-start gap-2.5">
-            <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-[var(--color-surface-elevated)] text-emerald-600 dark:text-emerald-400 shrink-0">
+            <div className="p-2 rounded-[0.75rem] bg-inset border border-line text-fg-muted shrink-0">
               <BoxIcon className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-fg">
                 03. Pengaturan Storage Box
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-fg-muted">
                 Buat box baru, pilih banyak box untuk penghapusan massal, atau buka isi box untuk memindahkan barang antar box &amp; produk.
               </p>
             </div>
@@ -1024,7 +1024,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                   variant="secondary"
                   size="sm"
                   onClick={onToggleSelectAllBoxes}
-                  leftIcon={allBoxesSelected ? <CheckSquare className="w-4 h-4 text-emerald-500" /> : <Square className="w-4 h-4 text-slate-400" />}
+                  leftIcon={allBoxesSelected ? <CheckSquare className="w-4 h-4 text-accent-text" /> : <Square className="w-4 h-4 text-fg-muted" />}
                   className="!px-3"
                 >
                   {allBoxesSelected ? 'Batal Pilih Box' : `Pilih Semua Box (${boxesList.length})`}
@@ -1078,12 +1078,12 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           <div
             role="table"
             aria-label="Pengaturan Storage Box"
-            className="border border-[var(--color-border-subtle)] rounded-[var(--radius-inner)] overflow-hidden"
+            className="border border-line-subtle rounded-[var(--radius-inner)] overflow-hidden"
           >
             <div role="rowgroup">
               <div
                 role="row"
-                className={`${MANAGE_BOX_GRID} py-2.5 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-slate-600 dark:text-slate-300 select-none`}
+                className={`${MANAGE_BOX_GRID} py-2.5 bg-inset border-b border-line-subtle text-xs font-semibold text-fg-sub select-none`}
               >
                 <div role="columnheader" className="min-w-0">
                   <span className="md:hidden">Box &amp; Lokasi</span>
@@ -1102,7 +1102,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               </div>
             </div>
 
-            <div role="rowgroup" className="divide-y divide-[var(--color-border-subtle)]">
+            <div role="rowgroup" className="divide-y divide-line-subtle">
               {boxPagination.pagedItems.map((box) => {
                 const isSelected = selectedBoxIds.includes(box.id);
                 return (
@@ -1111,8 +1111,8 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     role="row"
                     className={`${MANAGE_BOX_GRID} py-2.5 transition-colors ${
                       isSelected
-                        ? 'bg-emerald-50/40 dark:bg-emerald-950/25'
-                        : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)]'
+                        ? 'bg-accent-soft'
+                        : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover'
                     }`}
                   >
                     <div role="cell" className="flex items-start gap-2.5 min-w-0">
@@ -1126,22 +1126,22 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                         />
                       )}
                       <div className="min-w-0">
-                        <div className="font-mono font-semibold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate">
+                        <div className="font-mono font-semibold text-xs sm:text-sm text-fg truncate">
                           {box.kode}
                         </div>
-                        <div className="md:hidden text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                        <div className="md:hidden text-xs text-fg-muted truncate mt-0.5">
                           {box.keterangan || 'Tanpa keterangan lokasi'}
                         </div>
                       </div>
                     </div>
 
-                    <div role="cell" className="hidden md:block text-sm text-slate-600 dark:text-slate-300 truncate">
+                    <div role="cell" className="hidden md:block text-sm text-fg-sub truncate">
                       {box.keterangan || 'Tanpa keterangan lokasi'}
                     </div>
 
-                    <div role="cell" className="text-right font-mono tabular-nums text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                    <div role="cell" className="text-right font-mono tabular-nums text-xs sm:text-sm font-semibold text-fg whitespace-nowrap">
                       {box.total_item ?? 0}
-                      <span className="hidden md:inline font-normal text-xs text-slate-500 dark:text-slate-400"> item</span>
+                      <span className="hidden md:inline font-normal text-xs text-fg-muted"> item</span>
                     </div>
 
                     <div role="cell" className="flex items-center justify-end gap-1 md:gap-1.5 shrink-0">
@@ -1162,7 +1162,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                           onClick={() => onDeleteBox(box)}
                           title={`Hapus Box ${box.kode}`}
                           aria-label={`Hapus Box ${box.kode}`}
-                          className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                          className="!text-danger [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-danger-soft"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </IconButton>
@@ -1191,15 +1191,15 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* KARTU 4: ATURAN SERIAL NUMBER, IMPOR & PEMULIHAN DATA                 */}
       {/* ===================================================================== */}
       <Card as="section" padding="lg" className="space-y-4">
-        <div className="flex items-start gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-600/50">
-          <div className="p-2 rounded-[0.75rem] bg-slate-100 dark:bg-[var(--color-surface-elevated)] text-emerald-600 dark:text-emerald-400 shrink-0">
+        <div className="flex items-start gap-2.5 pb-3 border-b border-line-subtle">
+          <div className="p-2 rounded-[0.75rem] bg-inset border border-line text-fg-muted shrink-0">
             <Settings className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-semibold text-fg">
               04. Aturan ID, Impor Massal &amp; Kotak Sampah
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-fg-muted">
               Konfigurasi standar pola Nomor Seri (SN) global, impor massal katalog produk dan stok awal via Excel/Sheets, serta kotak sampah.
             </p>
           </div>
@@ -1223,7 +1223,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               variant="secondary"
               size="md"
               onClick={onOpenSNPatterns}
-              leftIcon={<Settings className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
+              leftIcon={<Settings className="w-4 h-4 text-fg-muted" />}
               className="gap-2"
             >
               Aturan Pola Nomor Seri (SN)

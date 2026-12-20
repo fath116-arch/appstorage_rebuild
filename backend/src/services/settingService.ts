@@ -13,9 +13,9 @@ export class SettingService {
   // Default values sesuai SECURITY_GUIDE.md
   private static DEFAULTS: Record<string, string> = {
     ACCESS_TOKEN_TTL_DETIK: '900',       // 15 menit
-    IDLE_TIMEOUT_MENIT: '30',           // 30 menit
+    IDLE_TIMEOUT_MENIT: '360',          // 6 jam
     ABSOLUTE_TIMEOUT_JAM: '12',         // 12 jam
-    MAX_SESI_PER_AKUN: '1',             // 1 sesi per user (ponsel+komputer bisa dinaikkan ke 2)
+    MAX_SESI_PER_AKUN: '2',             // Maksimal 2 perangkat (HP & laptop)
     REAUTH_MENIT: '15',                 // Minta password ulang untuk aksi tingkat 3 jika lewat 15 menit
     RETENSI_SAMPAH_HARI: '14',          // Retensi hapus permanen 14 hari
     CONFIRMATION_TOKEN_TTL_DETIK: '120',// Token konfirmasi sekali pakai (120 detik)

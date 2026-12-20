@@ -98,14 +98,14 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
     >
       <ModalHeader onClose={onClose}>
         <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 rounded-[0.75rem]">
+          <div className="p-2 bg-inset text-fg-sub rounded-[0.75rem]">
             <BoxIcon className="w-5 h-5" />
           </div>
           <div>
-            <h3 id="box-manager-modal-title" className="font-semibold text-slate-900 dark:text-white text-base">
+            <h3 id="box-manager-modal-title" className="font-semibold text-fg text-base">
               Daftar Lokasi Storage Box
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-fg-muted">
               Setiap box dapat menyimpan produk campuran dengan label QR unik
             </p>
           </div>
@@ -117,7 +117,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
         {/* Toolbar & Search */}
         <div className="flex items-center justify-between gap-3 text-xs">
           <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               size="sm"
               type="text"
@@ -142,13 +142,13 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
 
         {/* Form Tambah Box */}
         {isAdding && (
-          <form onSubmit={handleCreateBox} className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-3 text-xs animate-in fade-in">
-            <span className="font-semibold text-slate-800 dark:text-slate-200 block">
+          <form onSubmit={handleCreateBox} className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-line-subtle space-y-3 text-xs animate-in fade-in">
+            <span className="font-semibold text-fg-label block">
               Buat Lokasi Box Baru:
             </span>
 
             <div>
-              <label className="block text-slate-600 dark:text-slate-300 mb-1">Kode Box * (Contoh: BOX-A-01, BIN-22)</label>
+              <label className="block text-fg-sub mb-1">Kode Box * (Contoh: BOX-A-01, BIN-22)</label>
               <Input
                 size="sm"
                 mono
@@ -162,7 +162,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-slate-600 dark:text-slate-300 mb-1">Keterangan Lokasi Rak / Posisi</label>
+              <label className="block text-fg-sub mb-1">Keterangan Lokasi Rak / Posisi</label>
               <Input
                 size="sm"
                 type="text"
@@ -195,32 +195,32 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
 
         {/* List Box Cards */}
         {loading ? (
-          <div className="p-8 text-center text-slate-500 dark:text-slate-400">
-            <Spinner size="lg" className="mx-auto mb-2 text-emerald-500" label="" />
+          <div className="p-8 text-center text-fg-muted">
+            <Spinner size="lg" className="mx-auto mb-2 text-accent" label="" />
             <span>Memuat lokasi Storage Box...</span>
           </div>
         ) : filteredBoxes.length === 0 ? (
           <EmptyState
             size="sm"
             description="Tidak ada lokasi box ditemukan."
-            className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)] py-6"
+            className="border border-dashed border-line rounded-[var(--radius-inner)] py-6"
           />
         ) : (
           <div className="space-y-2 text-xs">
             {filteredBoxes.map(b => (
               <div
                 key={b.id}
-                className="p-2.5 ui-surface-modal-sub ui-card-interactive border border-[var(--color-border-subtle)] rounded-[var(--radius-inner)] flex items-center justify-between hover:border-emerald-500 transition-colors"
+                className="p-2.5 ui-surface-modal-sub ui-card-interactive border border-line-subtle rounded-[var(--radius-inner)] flex items-center justify-between hover:border-accent transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-[var(--color-surface-inset)] font-mono font-semibold text-slate-800 dark:text-slate-200 rounded-md">
+                  <div className="p-2 bg-inset font-mono font-semibold text-fg-label rounded-md">
                     {b.kode}
                   </div>
                   <div>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200 block">
+                    <span className="font-semibold text-fg-label block">
                       {b.keterangan || 'Storage Box General'}
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                    <span className="text-xs text-fg-muted font-mono">
                       Kapasitas Terisi: <strong>{b.total_item || 0} unit</strong>
                     </span>
                   </div>
