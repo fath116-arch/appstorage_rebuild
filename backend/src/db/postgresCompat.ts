@@ -6,15 +6,12 @@
 const TABLE_CONFLICT_KEYS: Record<string, string> = {
   users: 'id',
   jenis: 'id',
-  atribut: 'id',
-  atribut_opsi: 'id',
   produk: 'id',
   box: 'id',
   item: 'id',
   stok_jumlah: 'produk_id, box_id',
   transaksi: 'id',
   transaksi_detail: 'id',
-  cable_usage_entries: 'id',
   checklists: 'id',
   sampah_hapus: 'id',
   pengaturan: 'kunci',
@@ -26,9 +23,6 @@ const TABLE_CONFLICT_KEYS: Record<string, string> = {
   ticket_consumptions: 'ticket_id',
   ticket_idempotency: 'id',
   ticket_integration_logs: 'id',
-  audit_logs: 'id',
-  items: 'id',
-  transactions: 'id',
   _schema_migrations: 'name'
 };
 
@@ -369,232 +363,6 @@ export function isWriteDmlQuery(sql: string): boolean {
   return upper.startsWith('INSERT') || upper.startsWith('UPDATE') || upper.startsWith('DELETE');
 }
 
-function findMatchingParen(sql: string, openIdx: number): number {
-  let depth = 0;
-  let inSingle = false;
-  let inDouble = false;
-
-  for (let i = openIdx; i < sql.length; i++) {
-    const ch = sql[i];
-    const prev = i > 0 ? sql[i - 1] : '';
-
-    if (ch === "'" && !inDouble && prev !== '\\') {
-      inSingle = !inSingle;
-      continue;
-    }
-    if (ch === '"' && !inSingle && prev !== '\\') {
-      inDouble = !inDouble;
-      continue;
-    }
-    if (!inSingle && !inDouble) {
-      if (ch === '(') depth++;
-      else if (ch === ')') {
-        depth--;
-        if (depth === 0) return i;
-      }
-    }
-  }
-  return -1;
-}
-
-function rewriteFunctionCall(
-  sql: string,
-  funcName: string,
-  transformArgs: (innerArgsText: string) => string
-): string {
-  const regex = new RegExp(`\\b${funcName}\\s*\\(`, 'i');
-  let current = sql;
-  let safety = 0;
-
-  while (safety++ < 64) {
-    let matchIdx = -1;
-    let openParenIdx = -1;
-    let inSingle = false;
-    let inDouble = false;
-
-    for (let i = 0; i < current.length; i++) {
-      const ch = current[i];
-      const prev = i > 0 ? current[i - 1] : '';
-      if (ch === "'" && !inDouble && prev !== '\\') {
-        inSingle = !inSingle;
-        continue;
-      }
-      if (ch === '"' && !inSingle && prev !== '\\') {
-        inDouble = !inDouble;
-        continue;
-      }
-      if (!inSingle && !inDouble) {
-        const slice = current.slice(i);
-        const m = slice.match(regex);
-        if (m && m.index === 0) {
-          const charBefore = i > 0 ? current[i - 1] : '';
-          if (!/[a-zA-Z0-9_.]/.test(charBefore)) {
-            matchIdx = i;
-            openParenIdx = i + m[0].length - 1;
-            break;
-          }
-        }
-      }
-    }
-
-    if (matchIdx === -1 || openParenIdx === -1) break;
-    const closeParenIdx = findMatchingParen(current, openParenIdx);
-    if (closeParenIdx === -1) break;
-
-    const inner = current.slice(openParenIdx + 1, closeParenIdx);
-    const rewritten = transformArgs(inner);
-    current = `${current.slice(0, matchIdx)}${rewritten}${current.slice(closeParenIdx + 1)}`;
-  }
-
-  return current;
-}
-
-function translateMysqlFunctionsToPg(sql: string): string {
-  let out = sql;
-  out = out.replace(/\bIFNULL\s*\(/gi, 'COALESCE(');
-  out = out.replace(/\bUTC_TIMESTAMP\s*\(\s*\)/gi, 'CURRENT_TIMESTAMP');
-  out = out.replace(/\bNOW\s*\(\s*\)/gi, 'CURRENT_TIMESTAMP');
-
-  // GROUP_CONCAT(expr [ORDER BY ord] [SEPARATOR sep]) -> STRING_AGG(CAST(expr AS TEXT), sep [ORDER BY ord])
-  out = rewriteFunctionCall(out, 'GROUP_CONCAT', (inner) => {
-    const trimmed = inner.trim();
-    const sepMatch = trimmed.match(/\s+SEPARATOR\s+('(?:[^'\\]|\\.)*')\s*$/i);
-    const sepLiteral = sepMatch ? sepMatch[1] : "','";
-    const beforeSep = sepMatch ? trimmed.slice(0, sepMatch.index).trim() : trimmed;
-    const orderMatch = beforeSep.match(/\s+ORDER\s+BY\s+([\s\S]+)$/i);
-    const exprPart = orderMatch ? beforeSep.slice(0, orderMatch.index).trim() : beforeSep;
-    const orderClause = orderMatch ? ` ORDER BY ${orderMatch[1].trim()}` : '';
-    return `STRING_AGG(CAST(${exprPart} AS TEXT), ${sepLiteral}${orderClause})`;
-  });
-
-  // SUBSTRING_INDEX(str, delim, 1) -> SPLIT_PART(str, delim, 1)
-  out = rewriteFunctionCall(out, 'SUBSTRING_INDEX', (inner) => {
-    const args = splitTopLevelCommas(inner);
-    if (args.length === 3 && args[2].trim() === '1') {
-      return `SPLIT_PART(${args[0]}, ${args[1]}, 1)`;
-    }
-    return `SPLIT_PART(${args.join(', ')})`;
-  });
-
-  // JSON_ARRAY(...) -> json_build_array(...)::text
-  out = rewriteFunctionCall(out, 'JSON_ARRAY', (inner) => {
-    const trimmed = inner.trim();
-    if (!trimmed) return "'[]'";
-    return `json_build_array(${trimmed})::text`;
-  });
-
-  // JSON_QUOTE(val) -> to_json(CAST(val AS TEXT))::text
-  out = rewriteFunctionCall(out, 'JSON_QUOTE', (inner) => {
-    return `to_json(CAST(${inner.trim()} AS TEXT))::text`;
-  });
-
-  // JSON_VALID(val) -> cek pola awal JSON object/array secara deterministik di PostgreSQL
-  out = rewriteFunctionCall(out, 'JSON_VALID', (inner) => {
-    return `(TRIM(COALESCE(CAST(${inner.trim()} AS TEXT), '')) ~ '^[\\{\\[]')`;
-  });
-
-  // IF(cond, t, f) -> (CASE WHEN cond THEN t ELSE f END)
-  out = rewriteFunctionCall(out, 'IF', (inner) => {
-    const args = splitTopLevelCommas(inner);
-    if (args.length === 3) {
-      return `(CASE WHEN ${args[0]} THEN ${args[1]} ELSE ${args[2]} END)`;
-    }
-    return `COALESCE(${inner})`;
-  });
-
-  return out;
-}
-
-function findTopLevelKeyword(sql: string, keywordRegex: RegExp, startFrom = 0): { index: number; matchText: string } | null {
-  let depth = 0;
-  let inSingle = false;
-  let inDouble = false;
-
-  for (let i = startFrom; i < sql.length; i++) {
-    const ch = sql[i];
-    const prev = i > 0 ? sql[i - 1] : '';
-
-    if (ch === "'" && !inDouble && prev !== '\\') {
-      inSingle = !inSingle;
-      continue;
-    }
-    if (ch === '"' && !inSingle && prev !== '\\') {
-      inDouble = !inDouble;
-      continue;
-    }
-    if (!inSingle && !inDouble) {
-      if (ch === '(') depth++;
-      else if (ch === ')') depth = Math.max(0, depth - 1);
-      else if (depth === 0) {
-        const prevChar = i > 0 ? sql[i - 1] : ' ';
-        if (/[a-zA-Z0-9_.]/.test(prevChar)) continue;
-        const m = sql.slice(i).match(keywordRegex);
-        if (m && m.index === 0) {
-          return { index: i, matchText: m[0] };
-        }
-      }
-    }
-  }
-  return null;
-}
-
-/**
- * Mengonversi sintaks MariaDB `UPDATE t alias JOIN src ON cond SET alias.col = val [WHERE filter]`
- * menjadi sintaks PostgreSQL `UPDATE t alias SET col = val FROM src WHERE (cond) [AND (filter)]`.
- */
-function translateUpdateJoinToPg(sql: string): string {
-  const noComments = stripLeadingSqlComments(sql);
-  if (!/^\s*UPDATE\b/i.test(noComments)) {
-    return sql;
-  }
-
-  const updateMatch = noComments.match(/^\s*UPDATE\s+([a-zA-Z0-9_]+)(?:\s+(?:AS\s+)?([a-zA-Z0-9_]+))?/i);
-  if (!updateMatch) return sql;
-
-  const targetTable = updateMatch[1];
-  const targetAlias = updateMatch[2] && !/^(?:INNER|LEFT|RIGHT|JOIN|SET)$/i.test(updateMatch[2]) ? updateMatch[2] : '';
-
-  const joinHit = findTopLevelKeyword(noComments, /^(?:INNER\s+)?JOIN\b/i, updateMatch[0].length);
-  const setHit = findTopLevelKeyword(noComments, /^SET\b/i, updateMatch[0].length);
-  if (!joinHit || !setHit || joinHit.index > setHit.index) {
-    return sql;
-  }
-
-  const joinSegment = noComments.slice(joinHit.index + joinHit.matchText.length, setHit.index).trim();
-  const onHit = findTopLevelKeyword(joinSegment, /^ON\b/i, 0);
-  if (!onHit) {
-    return sql;
-  }
-
-  const fromSource = joinSegment.slice(0, onHit.index).trim();
-  const onCond = joinSegment.slice(onHit.index + onHit.matchText.length).trim();
-
-  const afterSet = noComments.slice(setHit.index + setHit.matchText.length);
-  const whereHit = findTopLevelKeyword(afterSet, /^WHERE\b/i, 0);
-  const rawSetClause = (whereHit ? afterSet.slice(0, whereHit.index) : afterSet).trim();
-  const rawWhereClause = whereHit ? afterSet.slice(whereHit.index + whereHit.matchText.length).trim() : '';
-
-  const targetPrefixes = [targetTable, targetAlias].filter(Boolean);
-  const cleanedAssignments = splitTopLevelAssignments(rawSetClause).map((assign) => {
-    const eqIdx = assign.indexOf('=');
-    if (eqIdx === -1) return assign;
-    let lhs = assign.slice(0, eqIdx).trim();
-    const rhs = assign.slice(eqIdx + 1).trim();
-    for (const prefix of targetPrefixes) {
-      const prefixRe = new RegExp(`^${prefix}\\.`, 'i');
-      if (prefixRe.test(lhs)) {
-        lhs = lhs.replace(prefixRe, '');
-        break;
-      }
-    }
-    return `${lhs} = ${rhs}`;
-  });
-
-  const targetHeader = targetAlias ? `${targetTable} ${targetAlias}` : targetTable;
-  const combinedWhere = rawWhereClause ? `(${onCond}) AND (${rawWhereClause})` : onCond;
-  return `UPDATE ${targetHeader} SET ${cleanedAssignments.join(', ')} FROM ${fromSource} WHERE ${combinedWhere}`;
-}
-
 /**
  * Menerjemahkan query SQL runtime MariaDB ke PostgreSQL (termasuk placeholder `$1, $2, ...`).
  */
@@ -604,8 +372,10 @@ export function translateRuntimeSqlToPg(sql: string): string {
     out = out.slice(0, -1).trimEnd();
   }
 
-  out = translateMysqlFunctionsToPg(out);
-  out = translateUpdateJoinToPg(out);
+  out = out.replace(/\bIFNULL\s*\(/gi, 'COALESCE(');
+  out = out.replace(/\bUTC_TIMESTAMP\s*\(\s*\)/gi, 'CURRENT_TIMESTAMP');
+  out = out.replace(/\bNOW\s*\(\s*\)/gi, 'CURRENT_TIMESTAMP');
+
   out = translateInsertIgnoreToPg(out);
   out = translateUpsertToPg(out);
 
@@ -841,7 +611,6 @@ export function translateMigrationStatementToPg(rawStatement: string): string[] 
     }
   }
 
-  // DML di file migrasi (INSERT IGNORE, INSERT ... ON DUPLICATE KEY UPDATE, UPDATE JOIN, DELETE)
-  const compatStmt = stmt.replace(/\bMAX\s*\(\s*wt\.is_watchlist\s*\)/gi, 'BOOL_OR(wt.is_watchlist)');
-  return [translateRuntimeSqlToPg(compatStmt)];
+  // DML di file migrasi (INSERT IGNORE, INSERT ... ON DUPLICATE KEY UPDATE, UPDATE, DELETE)
+  return [translateRuntimeSqlToPg(stmt)];
 }

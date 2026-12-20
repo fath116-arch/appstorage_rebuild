@@ -139,7 +139,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
       <div className="fixed inset-0" onClick={onClose} />
 
       <motion.div
-        className="relative z-10 w-full sm:max-w-md ui-surface-modal rounded-t-3xl sm:rounded-3xl border-t sm:border border-slate-200 overflow-hidden"
+        className="relative z-10 w-full sm:max-w-md ui-surface-modal rounded-t-3xl sm:rounded-3xl border-t sm:border border-line overflow-hidden"
         initial={panelHidden}
         animate={panelShown}
         exit={panelHidden}
@@ -159,16 +159,16 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
           className="sm:hidden pt-3 pb-1 cursor-grab touch-none"
           onPointerDown={(e) => dragControls.start(e)}
         >
-          <div className="w-10 h-1.5 bg-slate-300 dark:bg-slate-500 rounded-full mx-auto" />
+          <div className="w-10 h-1.5 bg-line-strong rounded-full mx-auto" />
         </div>
 
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-600/50 flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-line/50 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-white font-display">
+            <h2 className="text-sm font-semibold text-fg font-display">
               Input &amp; Scan Cepat
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+            <p className="text-xs text-fg-muted truncate">
               Catat mutasi barang atau pindai barcode SN &amp; Box
             </p>
           </div>
@@ -190,16 +190,16 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 onClose();
                 onOpenStockIn();
               }}
-              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-emerald-50 dark:bg-emerald-950/45 hover:bg-emerald-100 dark:hover:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/80 flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
+              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-success-soft hover:bg-[var(--color-success-hover)] border border-[var(--color-success-border)] flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
             >
-              <div className="w-10 h-10 rounded-[0.25rem] bg-emerald-700 text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-[0.25rem] bg-accent-solid text-on-solid flex items-center justify-center shrink-0">
                 <ArrowDownLeft className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-semibold text-emerald-950 dark:text-emerald-200">
+                <div className="text-xs font-semibold text-fg">
                   Catat Barang Masuk (+ Scan SN)
                 </div>
-                <div className="text-xs text-emerald-800/85 dark:text-emerald-300/90 truncate">
+                <div className="text-xs text-success truncate">
                   Tambah stok unit, roll kabel, atau pindai barcode kamera
                 </div>
               </div>
@@ -213,7 +213,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 onClose();
                 onOpenStockOut();
               }}
-              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-slate-900 dark:bg-[var(--color-surface-modal-elevated)] hover:bg-slate-800 dark:hover:bg-[var(--color-btn-secondary-hover)] border border-slate-800 dark:border-slate-500/40 flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
+              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-slate-900 dark:bg-[var(--color-surface-modal-elevated)] hover:bg-slate-800 dark:hover:bg-[var(--color-btn-secondary-hover)] border border-slate-800 dark:border-line/40 flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
             >
               <div className="w-10 h-10 rounded-[0.25rem] bg-white/10 text-emerald-400 flex items-center justify-center shrink-0">
                 <ArrowUpRight className="w-5 h-5" />
@@ -230,7 +230,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
           )}
 
           {/* Universal Scan to Search Catalog / Box */}
-          <div className="rounded-[1rem] border border-slate-200 bg-slate-50 ui-surface-modal-sub overflow-hidden ui-shadow-1">
+          <div className="rounded-[1rem] border border-line bg-inset ui-surface-modal-sub overflow-hidden ui-shadow-1">
             <button
               type="button"
               onClick={() => {
@@ -243,22 +243,22 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
               }}
               className="w-full min-h-[56px] p-3 flex items-center gap-3.5 text-left hover:bg-slate-100/80 dark:hover:bg-[var(--color-btn-secondary-hover)]/60 transition-colors"
             >
-              <div className="w-10 h-10 rounded-[0.25rem] bg-slate-200 dark:bg-[var(--color-surface-elevated)] text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-[0.25rem] bg-slate-200 dark:bg-elevated text-fg-label flex items-center justify-center shrink-0">
                 <QrCode className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-semibold text-slate-900 dark:text-white">
+                <div className="text-xs font-semibold text-fg">
                   Scan Barcode / QR Cari Barang &amp; Box
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                <div className="text-xs text-fg-muted truncate">
                   Pindai SN perangkat atau label Box langsung menuju Catalog
                 </div>
               </div>
-              <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+              <Search className="w-4 h-4 text-fg-muted shrink-0" />
             </button>
 
             {scanPanelOpen && (
-              <div className="px-3.5 pb-3.5 pt-2 border-t border-slate-200 dark:border-slate-600/50 space-y-3">
+              <div className="px-3.5 pb-3.5 pt-2 border-t border-line/50 space-y-3">
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     variant={isCameraActive ? 'danger' : 'primary'}
@@ -270,7 +270,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                     {isCameraActive ? 'Matikan Kamera' : 'Buka Kamera'}
                   </Button>
 
-                  <label className="min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-300 dark:border-slate-600/60 bg-white dark:bg-[var(--color-surface-elevated)] text-slate-700 dark:text-slate-200 cursor-pointer hover:bg-slate-100 dark:hover:bg-[var(--color-btn-secondary-hover)] transition-colors">
+                  <label className="min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border border-line bg-card dark:bg-elevated text-fg-label cursor-pointer hover:bg-inset dark:hover:bg-[var(--color-btn-secondary-hover)] transition-colors">
                     <Upload className="w-4 h-4" />
                     <span>{isPhotoScanning ? 'Memindai...' : 'Pilih Foto'}</span>
                     <input
@@ -293,7 +293,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 <div className={isCameraActive ? 'block' : 'hidden'}>
                   <video
                     ref={videoRef}
-                    className="w-full h-44 object-cover rounded-[0.25rem] bg-black border border-slate-300 dark:border-slate-700"
+                    className="w-full h-44 object-cover rounded-[0.25rem] bg-black border border-line"
                     playsInline
                     muted
                   />

@@ -161,7 +161,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
           {/* Cooldown 15 Menit */}
           <div>
             <label className="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
-              Jeda Minimum Antar Alert (Menit) <span className="text-red-500">*</span>
+              Jeda Minimum Antar Alert (Menit) <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
               <Input

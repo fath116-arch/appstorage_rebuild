@@ -402,7 +402,7 @@ async function getStockInTx(conn: DbTxConnection, produkId: number): Promise<num
     [produkId]
   )) as Array<{ total?: number | string }>;
   const itemRows = (await conn.query(
-    `SELECT COUNT(*) as total FROM item WHERE produk_id = ? AND LOWER(TRIM(status)) = 'aktif' AND (kondisi IS NULL OR LOWER(TRIM(kondisi)) != 'rusak')${demoFilter}`,
+    `SELECT COUNT(*) as total FROM item WHERE produk_id = ? AND status = 'aktif' AND (kondisi IS NULL OR kondisi != 'Rusak')${demoFilter}`,
     [produkId]
   )) as Array<{ total?: number | string }>;
   return Number(sjRows?.[0]?.total || 0) + Number(itemRows?.[0]?.total || 0);
@@ -684,9 +684,7 @@ async function executeTicketConsumption(
                 `SKU "${sku}" adalah Serial Number unit tunggal. Kuantitas wajib bernilai 1.`
               );
             }
-            const itemStatusNorm = String(itemRow.status || '').trim().toLowerCase();
-            const itemKondisiNorm = String(itemRow.kondisi || '').trim().toLowerCase();
-            if (itemStatusNorm !== 'aktif' || itemKondisiNorm === 'rusak' || usedSnIds.has(itemRow.id)) {
+            if (itemRow.status !== 'aktif' || itemRow.kondisi === 'Rusak' || usedSnIds.has(itemRow.id)) {
               throw new TicketApiError(
                 409,
                 'OUT_OF_STOCK',
@@ -1276,7 +1274,7 @@ async function executeTicketRefund(
               `SKU "${sku}" adalah Serial Number unit tunggal. Kuantitas refund wajib bernilai 1.`
             );
           }
-          if (String(itemRow.status || '').trim().toLowerCase() !== 'keluar' || seenSnIds.has(itemRow.id)) {
+          if (itemRow.status !== 'keluar' || seenSnIds.has(itemRow.id)) {
             throw new TicketApiError(
               409,
               'OUT_OF_STOCK',

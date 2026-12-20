@@ -217,19 +217,19 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
       {/* Header */}
       <ModalHeader onClose={!embedded ? onClose : undefined} className="!px-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[0.75rem] bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/50 flex items-center justify-center p-1 ui-shadow-1 overflow-hidden shrink-0">
+          <div className="w-10 h-10 rounded-[0.75rem] bg-white dark:bg-slate-100 border border-line flex items-center justify-center p-1 ui-shadow-1 overflow-hidden shrink-0">
             <img src="/logo-128.webp" alt="FieldOps IT Logo" className="w-full h-full object-contain" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 id="user-role-modal-title" className="font-semibold text-slate-900 dark:text-white text-base font-display">
+              <h3 id="user-role-modal-title" className="font-semibold text-fg text-base font-display">
                 Manajemen Akun, Peran &amp; Persetujuan
               </h3>
-              <StatusPill tone="cyan" mono bordered>
+              <StatusPill tone="info" mono bordered>
                 Server RBAC
               </StatusPill>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-fg-muted">
               {isDeveloper
                 ? 'Kelola semua akun, persetujuan, dan aktif/nonaktifkan fitur per akun.'
                 : 'Pembuatan dan persetujuan akun Admin & Teknisi dikelola di sini.'}
@@ -240,8 +240,8 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
       {/* Inline Confirmation / Reset Password Banner */}
       {pendingAction && (
-        <div className="mx-5 mt-4 p-3.5 rounded-[var(--radius-inner)] bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/50 text-xs space-y-2 shrink-0">
-          <div className="font-semibold text-amber-900 dark:text-amber-200">
+        <div className="mx-5 mt-4 p-3.5 rounded-[var(--radius-inner)] bg-warning-soft border border-[var(--color-warning-border)] text-xs space-y-2 shrink-0">
+          <div className="font-semibold text-warning">
             {pendingAction.type === 'reject' && `Konfirmasi tolak pendaftaran akun "@${pendingAction.username}"?`}
             {pendingAction.type === 'delete' && `Konfirmasi hapus permanen akun "@${pendingAction.username}"? Tindakan ini tidak dapat dibatalkan.`}
             {pendingAction.type === 'reset-password' && `Masukkan kata sandi baru untuk akun "@${pendingAction.username}":`}
@@ -253,7 +253,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               value={resetPasswordValue}
               onChange={(e) => setResetPasswordValue(e.target.value)}
               placeholder="Kata sandi baru..."
-              className="max-w-sm !border-amber-300 dark:!border-amber-600/70"
+              className="max-w-sm !border-[var(--color-warning-border)]"
             />
           )}
           <div className="flex items-center gap-2">
@@ -289,33 +289,44 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         {user && (
           <div className="p-4 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shrink-0">
             <div className="flex items-center gap-3.5">
-              <div className={`w-10 h-10 rounded-[0.75rem] flex items-center justify-center font-semibold text-sm shrink-0 ui-shadow-1 text-white ${
-                normalizeRole(user.role) === 'developer' ? 'bg-cyan-700' : normalizeRole(user.role) === 'admin' ? 'bg-emerald-700' : 'bg-blue-600'
+              <div className={`w-10 h-10 rounded-[0.75rem] flex items-center justify-center font-semibold text-sm shrink-0 ui-shadow-1 ${
+                normalizeRole(user.role) === 'developer'
+                  ? 'bg-info-soft text-info'
+                  : normalizeRole(user.role) === 'admin'
+                  ? 'bg-accent-soft text-accent-text'
+                  : 'bg-inset text-fg-muted border border-line'
               }`}>
                 {normalizeRole(user.role) === 'developer' ? <Code2 className="w-5 h-5" /> : user.name.charAt(0)}
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-slate-900 dark:text-white text-sm">{user.name}</span>
-                  <StatusPill tone="slate" size="md" mono bordered className="!font-semibold bg-white dark:bg-[var(--color-surface-elevated)]">
+                  <span className="font-semibold text-fg text-sm">{user.name}</span>
+                  <StatusPill tone="slate" size="md" mono bordered className="!font-semibold bg-card dark:bg-elevated">
                     @{user.username}
                   </StatusPill>
                   <StatusPill
                     tone={
                       normalizeRole(user.role) === 'developer'
-                        ? 'cyan'
+                        ? 'info'
                         : normalizeRole(user.role) === 'admin'
                         ? 'emerald'
-                        : 'blue'
+                        : 'slate'
+                    }
+                    className={
+                      normalizeRole(user.role) === 'admin'
+                        ? '!bg-accent-soft !text-accent-text'
+                        : normalizeRole(user.role) === 'technician'
+                        ? '!bg-inset !text-fg-muted !border-line'
+                        : ''
                     }
                     bordered
                   >
                     {getRoleDisplayLabel(user.role)}
                   </StatusPill>
                 </div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 flex items-center gap-3">
+                <div className="text-xs text-fg-sub mt-0.5 flex items-center gap-3">
                   <span>Divisi: <strong>{user.department}</strong></span>
-                  <span>Status: <strong className="text-emerald-600 dark:text-emerald-400 font-semibold">{user.status}</strong></span>
+                  <span>Status: <strong className="text-accent-text font-semibold">{user.status}</strong></span>
                 </div>
               </div>
             </div>
@@ -342,7 +353,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
             ariaLabel="User management tabs"
             value={activeTab}
             onChange={setActiveTab}
-            highlightClassName="bg-emerald-500"
+            highlightClassName="bg-accent"
             className="!gap-2"
             itemClassName="!pb-2.5 !pt-0 !px-0"
             items={[
@@ -356,10 +367,10 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
                     {
                       value: 'approvals',
                       label: 'Approvals',
-                      icon: <Clock className="w-4 h-4 text-amber-500" />,
+                      icon: <Clock className="w-4 h-4 text-warning" />,
                       badge:
                         pendingUsers.length > 0 ? (
-                          <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-amber-700 text-white animate-pulse">
+                          <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-warning-solid text-on-solid animate-pulse">
                             {pendingUsers.length}
                           </span>
                         ) : undefined,
@@ -393,7 +404,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         )}
 
         {!embedded && (
-          <ModalFooter className="!px-6 text-xs text-slate-500 dark:text-slate-400">
+          <ModalFooter className="!px-6 text-xs text-fg-muted">
             <Button variant="secondary" size="sm" onClick={onClose}>
               Tutup
             </Button>

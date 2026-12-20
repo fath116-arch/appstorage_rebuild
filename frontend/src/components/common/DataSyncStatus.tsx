@@ -86,7 +86,7 @@ export const DataSyncStatus: React.FC<DataSyncStatusProps> = ({
         disabled={isSyncing}
         title={tooltipText}
         aria-label={tooltipText}
-        className={`hidden md:inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-full text-xs font-medium bg-slate-100/85 dark:bg-[var(--color-surface-elevated)] hover:bg-slate-200/80 dark:hover:bg-[var(--color-surface-hover)] border border-slate-200/70 dark:border-slate-600/40 text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 ui-shadow-1 disabled:opacity-75 ${className}`.trim()}
+        className={`hidden md:inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-full text-xs font-medium bg-slate-100/85 dark:bg-elevated hover:bg-slate-200/80 dark:hover:bg-[var(--color-surface-hover)] border border-line/70 dark:border-line/40 text-fg-label transition-colors whitespace-nowrap shrink-0 ui-shadow-1 disabled:opacity-75 ${className}`.trim()}
       >
         <span
           className={`w-2 h-2 rounded-full shrink-0 ${
@@ -103,10 +103,10 @@ export const DataSyncStatus: React.FC<DataSyncStatusProps> = ({
         <RefreshCw
           className={`w-3.5 h-3.5 shrink-0 ${
             isSyncing
-              ? 'animate-spin text-amber-600 dark:text-amber-400'
+              ? 'animate-spin text-warning'
               : isError
-              ? 'text-rose-600 dark:text-rose-400'
-              : 'text-emerald-700 dark:text-emerald-400'
+              ? 'text-danger'
+              : 'text-success'
           }`}
         />
         <span className="hidden lg:inline font-mono tabular-nums">
@@ -125,7 +125,7 @@ export const DataSyncStatus: React.FC<DataSyncStatusProps> = ({
   if (variant === 'dropdown') {
     return (
       <div className={`flex flex-col gap-0.5 text-xs ${className}`.trim()}>
-        <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-medium">
+        <div className="flex items-center gap-1.5 text-fg-label font-medium">
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${
               isSyncing
@@ -148,7 +148,7 @@ export const DataSyncStatus: React.FC<DataSyncStatusProps> = ({
               : 'Menyiapkan data...'}
           </span>
         </div>
-        <div className="text-xs text-slate-500 dark:text-slate-400 pl-3.5 flex flex-wrap items-center gap-x-1.5">
+        <div className="text-xs text-fg-muted pl-3.5 flex flex-wrap items-center gap-x-1.5">
           {lastUpdatedAt && (
             <>
               <span>{relativeText}</span>
@@ -164,12 +164,12 @@ export const DataSyncStatus: React.FC<DataSyncStatusProps> = ({
   // Default variant: 'hero' (metadata inline di kartu hero halaman)
   return (
     <div
-      className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400 ${className}`.trim()}
+      className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted ${className}`.trim()}
       aria-live="polite"
     >
       <span className="inline-flex items-center gap-1.5">
         {isError ? (
-          <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+          <AlertCircle className="w-3.5 h-3.5 text-danger shrink-0" />
         ) : (
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${
@@ -182,7 +182,7 @@ export const DataSyncStatus: React.FC<DataSyncStatusProps> = ({
             aria-hidden="true"
           />
         )}
-        <span className="font-medium text-slate-600 dark:text-slate-300">
+        <span className="font-medium text-fg-sub">
           {isSyncing
             ? 'Memperbarui data inventaris...'
             : isError
@@ -198,7 +198,7 @@ export const DataSyncStatus: React.FC<DataSyncStatusProps> = ({
           <span aria-hidden="true">·</span>
           <span>
             Terakhir refresh{' '}
-            <span className="font-mono tabular-nums text-slate-700 dark:text-slate-200 font-medium">
+            <span className="font-mono tabular-nums text-fg-label font-medium">
               {exactWibTime}
             </span>{' '}
             <span>({relativeText})</span>
@@ -223,7 +223,7 @@ export const DataSyncStatus: React.FC<DataSyncStatusProps> = ({
           onClick={() => {
             void handleManualRefresh();
           }}
-          className="!px-1 !py-0 !min-h-0 !text-rose-700 dark:!text-rose-300 underline"
+          className="!px-1 !py-0 !min-h-0 !text-danger underline"
         >
           Coba refresh lagi
         </Button>

@@ -30,6 +30,8 @@ interface MobileBottomNavProps<TId extends string> {
   activeTab: TId;
   lowOrOutCount: number;
   onSelectTab: (id: TId, e: React.MouseEvent<HTMLElement>) => void;
+  /** Sembunyikan dengan animasi slide down saat push sidebar mobile terbuka, lalu slide up saat tertutup. */
+  hidden?: boolean;
 }
 
 /**
@@ -42,6 +44,7 @@ export function MobileBottomNav<TId extends string>({
   activeTab,
   lowOrOutCount,
   onSelectTab,
+  hidden = false,
 }: MobileBottomNavProps<TId>) {
   const reduceMotion = useReducedMotion();
 
@@ -61,22 +64,36 @@ export function MobileBottomNav<TId extends string>({
   const left = useTransform(x, (v) => `${v}%`);
 
   return (
-    <nav
-      className="md:hidden fixed left-3 right-3 z-40 no-print"
+    <motion.nav
+      initial={false}
+      animate={
+        hidden
+          ? { y: 128, opacity: 0 }
+          : { y: 0, opacity: 1 }
+      }
+      transition={
+        reduceMotion
+          ? { duration: 0 }
+          : { duration: 0.28, ease: [0.16, 1, 0.3, 1] }
+      }
+      aria-hidden={hidden || undefined}
+      className={`md:hidden fixed left-3 right-3 z-40 no-print ${
+        hidden ? 'pointer-events-none' : 'pointer-events-auto'
+      }`}
       style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}
       aria-label="Navigasi Bawah Smartphone"
     >
-      <div className="relative h-16 drop-shadow-[0_4px_10px_rgba(15,23,42,0.10)] drop-shadow-[0_14px_26px_rgba(15,23,42,0.16)] dark:drop-shadow-[0_6px_14px_rgba(7,11,18,0.42)] dark:drop-shadow-[0_18px_36px_rgba(7,11,18,0.52)]">
+      <div className="relative h-16 ui-notch-shadow">
         {/* Latar bar dengan lekukan (notch) di belakang tab aktif */}
         <motion.div
-          className="ui-notch-bg absolute inset-0 rounded-3xl bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200/80 dark:border-slate-600/45"
+          className="ui-notch-bg absolute inset-0 rounded-3xl bg-card dark:bg-elevated border border-line/80 dark:border-line/45"
           data-notch={hasActive ? 'on' : 'off'}
           style={{ '--nx': left } as MotionStyle}
         />
 
         {/* Lingkaran ikon aktif yang naik ke atas notch */}
         <motion.div
-          className="absolute top-0 -mt-[22px] w-12 h-12 rounded-full flex items-center justify-center text-white bg-slate-900 dark:bg-emerald-700 ui-shadow-3"
+          className="absolute top-0 -mt-[22px] w-12 h-12 rounded-full flex items-center justify-center text-on-cta bg-cta ui-shadow-3"
           style={{ left, x: '-50%' }}
           initial={false}
           animate={{ scale: hasActive ? 1 : 0.4, opacity: hasActive ? 1 : 0 }}
@@ -95,7 +112,7 @@ export function MobileBottomNav<TId extends string>({
             </motion.span>
           )}
           {String(activeTab) === 'catalog' && lowOrOutCount > 0 && (
-            <span className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-slate-900"></span>
+            <span className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-card"></span>
           )}
         </motion.div>
 
@@ -114,7 +131,7 @@ export function MobileBottomNav<TId extends string>({
                   title={item.ariaLabel}
                   className="flex-1 flex items-center justify-center"
                 >
-                  <span className="w-11 h-11 rounded-full bg-emerald-700 text-white flex items-center justify-center ui-shadow-2 active:scale-95 transition-transform">
+                  <span className="w-11 h-11 rounded-full bg-accent-solid text-on-solid flex items-center justify-center ui-shadow-2 active:scale-95 transition-transform">
                     <Icon className="w-5 h-5" />
                   </span>
                 </button>
@@ -132,8 +149,8 @@ export function MobileBottomNav<TId extends string>({
                 title={item.mobileLabel}
                 className={`relative flex-1 flex items-center justify-center transition-colors ${
                   isActive
-                    ? 'text-slate-900 dark:text-white'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    ? 'text-fg'
+                    : 'text-fg-muted hover:text-fg-label'
                 }`}
               >
                 {/* Ikon tab tidak aktif; pada tab aktif ikon pindah ke lingkaran di atas notch */}
@@ -142,7 +159,7 @@ export function MobileBottomNav<TId extends string>({
                     isActive ? 'opacity-0 -translate-y-3 scale-75' : 'opacity-100 translate-y-0 scale-100'
                   }`}
                 >
-                  <Icon className="w-[22px] h-[22px] text-slate-500 dark:text-slate-400" />
+                  <Icon className="w-[22px] h-[22px] text-fg-muted" />
                   {String(item.id) === 'catalog' && lowOrOutCount > 0 && !isActive && (
                     <span className="absolute -top-0.5 -right-1 w-2 h-2 rounded-full bg-amber-500"></span>
                   )}
@@ -162,6 +179,6 @@ export function MobileBottomNav<TId extends string>({
           })}
         </div>
       </div>
-    </nav>
+    </motion.nav>
   );
 }

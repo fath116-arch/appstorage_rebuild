@@ -42,6 +42,7 @@ import { Button } from './common/Button';
 import { Card, CardInset } from './common/Card';
 import { EmptyState } from './common/EmptyState';
 import { useStaggerIn } from '../hooks/useStaggerIn';
+import { MobileStaggeredGrid } from './common/MobileStaggeredGrid';
 
 interface SettingCardConfig {
   id: SettingsSectionId;
@@ -68,10 +69,10 @@ const SETTING_CARDS: SettingCardConfig[] = [
   {
     id: 'database',
     featureKey: 'setup_database',
-    title: 'Database',
-    description: 'Pengaturan koneksi .env database, uji ping, dan muat ulang pool runtime.',
+    title: 'Database & Backup',
+    description: 'Pengaturan koneksi .env MariaDB, uji ping dan muat ulang pool runtime, serta unduh berkas cadangan inventaris JSON.',
     icon: Database,
-    metaLabel: 'setup:db · Koneksi',
+    metaLabel: 'setup:db · Backup',
     tone: 'dark',
     developerOnly: true
   },
@@ -382,7 +383,10 @@ export const SettingsHub: React.FC = () => {
 
       {/* Strip kesehatan sistem (hanya bila setup_check aktif) */}
       {canViewSetupDiagnostics && report && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <MobileStaggeredGrid
+          breakpoint="sm"
+          desktopClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+        >
           {report.checks
             .filter((c) => c.key !== 'admin')
             .map((chk) => (
@@ -401,17 +405,17 @@ export const SettingsHub: React.FC = () => {
                       : 'check'
                   )
                 }
-                className="text-left w-full glass p-5 flex flex-col gap-3 transition-all hover:-translate-y-0.5"
+                className="text-left w-full glass p-3.5 sm:p-5 flex flex-col gap-2.5 sm:gap-3 transition-all hover:-translate-y-0.5"
               >
                 <div className="flex items-start justify-between gap-2 w-full">
-                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug line-clamp-2">
                     {chk.label}
                   </div>
                   <StatusPill tone={statusTone(chk.status)}>{statusLabel(chk.status)}</StatusPill>
                 </div>
-                <CardInset padding="sm" className="flex items-center gap-3 w-full">
+                <CardInset padding="xs" className="sm:p-3 flex items-center gap-2 sm:gap-3 w-full">
                   <IconCircle tone={statusTone(chk.status)} size="sm">
-                    <Activity className="w-4 h-4" />
+                    <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </IconCircle>
                   <div className="min-w-0 text-xs font-semibold text-slate-900 dark:text-slate-100 truncate font-mono tabular-nums">
                     {chk.summary}
@@ -419,11 +423,14 @@ export const SettingsHub: React.FC = () => {
                 </CardInset>
               </button>
             ))}
-        </div>
+        </MobileStaggeredGrid>
       )}
 
       {/* Kartu modul Setting */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <MobileStaggeredGrid
+        breakpoint="md"
+        desktopClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+      >
         {visibleCards.map((card) => {
           const Icon = card.icon;
           const liveSummary = getCardLiveSummary(card.id);
@@ -434,18 +441,36 @@ export const SettingsHub: React.FC = () => {
               type="button"
               data-anim-item
               onClick={() => setActiveSettingsSection(card.id)}
-              className="group text-left w-full glass p-5 flex flex-col justify-between gap-4 transition-all hover:-translate-y-0.5"
+              className="group text-left w-full glass p-3.5 md:p-5 flex flex-col justify-between gap-3 md:gap-4 transition-all hover:-translate-y-0.5"
             >
-              <div className="flex items-start justify-between gap-2 w-full">
-                <div className="text-xs font-mono text-slate-500 dark:text-slate-400 leading-snug">
+              <div className="flex items-center md:items-start justify-between gap-2 w-full">
+                <div className="md:hidden">
+                  <IconCircle tone={card.tone} size="sm">
+                    <Icon className="w-4 h-4" />
+                  </IconCircle>
+                </div>
+                <div className="hidden md:block text-xs font-mono text-slate-500 dark:text-slate-400 leading-snug">
                   {card.metaLabel}
                 </div>
                 <StatusPill tone={card.developerOnly ? 'slate' : 'emerald'}>
-                  {card.developerOnly ? 'Developer' : 'Admin & Developer'}
+                  <span className="md:hidden">{card.developerOnly ? 'Dev' : 'Admin+'}</span>
+                  <span className="hidden md:inline">{card.developerOnly ? 'Developer' : 'Admin & Developer'}</span>
                 </StatusPill>
               </div>
 
-              <CardInset padding="sm" className="flex items-start gap-3 w-full">
+              <div className="md:hidden min-w-0 space-y-1">
+                <div className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                  {card.metaLabel}
+                </div>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white font-display tracking-tight leading-snug">
+                  {card.title}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-3">
+                  {card.description}
+                </p>
+              </div>
+
+              <CardInset padding="sm" className="hidden md:flex items-start gap-3 w-full">
                 <IconCircle tone={card.tone}>
                   <Icon className="w-4 h-4" />
                 </IconCircle>
@@ -459,11 +484,11 @@ export const SettingsHub: React.FC = () => {
                 </div>
               </CardInset>
 
-              <div className="flex items-center justify-between gap-2 w-full text-xs">
+              <div className="flex items-center justify-between gap-2 w-full text-xs pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-600/40">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
-                  {liveSummary || 'Belum ada ringkasan status'}
+                  {liveSummary || 'Buka modul'}
                 </span>
-                <span className="inline-flex items-center gap-1 font-semibold text-slate-900 dark:text-emerald-400 shrink-0">
+                <span className="inline-flex items-center gap-0.5 md:gap-1 font-semibold text-slate-900 dark:text-emerald-400 shrink-0">
                   <span>Buka</span>
                   <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </span>
@@ -471,7 +496,7 @@ export const SettingsHub: React.FC = () => {
             </button>
           );
         })}
-      </div>
+      </MobileStaggeredGrid>
     </div>
   );
 };

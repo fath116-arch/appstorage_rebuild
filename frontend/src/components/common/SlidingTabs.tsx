@@ -33,8 +33,8 @@ interface SlidingTabsContextValue {
 const SlidingTabsContext = createContext<SlidingTabsContextValue | null>(null);
 
 const DEFAULT_HIGHLIGHT: Record<SlidingTabsVariant, string> = {
-  pill: 'bg-slate-900 dark:bg-emerald-700 ui-shadow-1',
-  underline: 'bg-emerald-600 dark:bg-emerald-400',
+  pill: 'bg-cta ui-shadow-1',
+  underline: 'bg-accent-strong dark:bg-accent',
 };
 
 /** Spring yang sama rasanya dengan lekukan MobileBottomNav (kaku 320, redam 30). */

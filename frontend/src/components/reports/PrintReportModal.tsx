@@ -190,7 +190,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
             </div>
             <div className="p-2 border border-slate-300 rounded bg-slate-50">
               <div className="text-[10px] text-slate-500 uppercase font-bold">Stok Habis (0)</div>
-              <div className="font-mono text-sm font-bold text-red-800 tabular-nums">{outOfStockCount}</div>
+              <div className="font-mono text-sm font-bold text-rose-800 tabular-nums">{outOfStockCount}</div>
             </div>
           </div>
 
@@ -245,7 +245,7 @@ export const PrintReportModal: React.FC<PrintReportModalProps> = ({
                     <td className="py-1.5 px-2 border-r border-slate-300 text-center text-slate-600 font-mono text-[10px]">{item.unit}</td>
                     <td className="py-1.5 px-2 text-center font-bold text-[10px]">
                       {item.status === 'HABIS' ? (
-                        <span className="text-red-700">HABIS</span>
+                        <span className="text-rose-700">HABIS</span>
                       ) : item.status === 'MENIPIS' ? (
                         <span className="text-amber-700">MENIPIS</span>
                       ) : (

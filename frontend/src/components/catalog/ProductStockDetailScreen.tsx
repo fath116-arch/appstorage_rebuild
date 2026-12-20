@@ -68,7 +68,7 @@ const CONDITION_OPTIONS: Array<'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak'> = 
 function getConditionDotClass(kondisi?: string): string {
   switch (kondisi) {
     case 'Baru':
-      return 'bg-sky-500';
+      return 'bg-info-solid';
     case 'Perlu Perbaikan':
       return 'bg-amber-500';
     case 'Rusak':
@@ -359,19 +359,19 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
       id: 'all',
       label: 'All Stock',
       count: counts.total,
-      accent: 'text-slate-900 dark:text-white'
+      accent: 'text-fg'
     },
     {
       id: 'normal',
       label: 'New / Good',
       count: counts.baru_normal,
-      accent: 'text-emerald-700 dark:text-emerald-400'
+      accent: 'text-success'
     },
     {
       id: 'rusak',
       label: 'Damaged',
       count: counts.rusak,
-      accent: 'text-rose-700 dark:text-rose-400'
+      accent: 'text-danger'
     }
   ];
 
@@ -382,7 +382,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
       {/* Breadcrumb & Back Bar */}
       <Card padding="md" className="sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2 text-xs text-fg-muted">
             <Button
               variant="secondary"
               size="sm"
@@ -395,7 +395,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
             <span aria-hidden="true">/</span>
             <span className="truncate">{liveProduk.jenis_nama || 'Kategori'}</span>
             <span aria-hidden="true">/</span>
-            <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+            <span className="font-semibold text-fg truncate">
               {liveProduk.nama}
             </span>
           </div>
@@ -452,58 +452,58 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
         </div>
 
         {/* Product Title & Rule Config Strip (Zero-pill clean text) */}
-        <div className="pt-3 border-t border-slate-100 dark:border-slate-600/50 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="pt-3 border-t border-line-subtle flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-1">
-            <h2 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white tracking-tight">
+            <h2 className="text-lg sm:text-xl font-semibold text-fg tracking-tight">
               {liveProduk.nama}
             </h2>
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-              <span>Kategori: <strong className="text-slate-900 dark:text-slate-100">{liveProduk.jenis_nama || '-'}</strong></span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-fg-sub">
+              <span>Kategori: <strong className="text-fg">{liveProduk.jenis_nama || '-'}</strong></span>
               <span aria-hidden="true">·</span>
-              <span>Mode: <strong className="font-mono text-slate-900 dark:text-slate-100">{modeLabel}</strong></span>
+              <span>Mode: <strong className="font-mono text-fg">{modeLabel}</strong></span>
               <span aria-hidden="true">·</span>
-              <span>Sumber ID: <strong className="font-mono text-slate-900 dark:text-slate-100">{liveProduk.sumber_id}</strong></span>
+              <span>Sumber ID: <strong className="font-mono text-fg">{liveProduk.sumber_id}</strong></span>
               {liveProduk.prefix_id && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>Prefix: <strong className="font-mono text-slate-900 dark:text-slate-100">{liveProduk.prefix_id}</strong></span>
+                  <span>Prefix: <strong className="font-mono text-fg">{liveProduk.prefix_id}</strong></span>
                 </>
               )}
               {liveProduk.pola_id && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>Pola: <code className="font-mono text-emerald-700 dark:text-emerald-400">{liveProduk.pola_id}</code></span>
+                  <span>Pola: <code className="font-mono text-accent-text">{liveProduk.pola_id}</code></span>
                 </>
               )}
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 font-medium text-slate-700 dark:text-slate-200">
+              <span className="inline-flex items-center gap-1 font-medium text-fg-label">
                 {liveProduk.id_dikunci ? (
                   <>
-                    <Lock className="w-3.5 h-3.5 text-amber-500" />
+                    <Lock className="w-3.5 h-3.5 text-warning" />
                     <span>ID Terkunci</span>
                   </>
                 ) : (
                   <>
-                    <Unlock className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                    <Unlock className="w-3.5 h-3.5 text-fg-muted" />
                     <span>ID Terbuka</span>
                   </>
                 )}
               </span>
             </div>
             {liveProduk.catatan && (
-              <p className="text-xs text-slate-500 dark:text-slate-400">{liveProduk.catatan}</p>
+              <p className="text-xs text-fg-muted">{liveProduk.catatan}</p>
             )}
           </div>
 
           {liveProduk.mode_stok === 'roll_meter' && liveProduk.cable_summary && (
-            <CardInset padding="none" className="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200 px-3.5 py-2.5 shrink-0">
-              <div className="text-xs font-sans text-slate-500 dark:text-slate-400">
+            <CardInset padding="none" className="text-xs font-mono tabular-nums text-fg-label px-3.5 py-2.5 shrink-0">
+              <div className="text-xs font-sans text-fg-muted">
                 Ringkasan Roll Kabel
               </div>
-              <div className="font-semibold text-sm text-emerald-700 dark:text-emerald-400 mt-0.5">
+              <div className="font-semibold text-sm text-success mt-0.5">
                 {liveProduk.cable_summary.roll_utuh + liveProduk.cable_summary.roll_terbuka} Roll Tersedia
               </div>
-              <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+              <div className="text-xs text-fg-sub mt-0.5">
                 {liveProduk.cable_summary.roll_utuh} Utuh · {liveProduk.cable_summary.roll_terbuka} Terbuka ·{' '}
                 {liveProduk.cable_summary.total_meter.toLocaleString('id-ID')} m sisa
               </div>
@@ -515,7 +515,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
       {/* 3 Tabs + Controls + Data List */}
       <Card padding="none" className="overflow-hidden">
         {/* 3 Condition Tabs */}
-        <div className="border-b border-slate-200 dark:border-slate-600/50 px-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="border-b border-line px-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
           <Tabs
             tone="emerald"
             ariaLabel="Kondisi stok"
@@ -526,26 +526,26 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               value: tab.id,
               label: tab.label,
               count: tab.count,
-              activeClassName: 'text-slate-900 dark:text-white',
+              activeClassName: 'text-fg',
               countClassName: `font-mono tabular-nums font-semibold ${
-                activeTab === tab.id ? tab.accent : 'text-slate-500 dark:text-slate-400'
+                activeTab === tab.id ? tab.accent : 'text-fg-muted'
               }`,
             }))}
           />
 
-          <div className="text-xs text-slate-500 dark:text-slate-400 py-2">
+          <div className="text-xs text-fg-muted py-2">
             New / Good hanya kondisi <strong>Baru</strong> ({counts.baru}) &amp; <strong>Baik</strong> ({counts.baik})
             {counts.perlu_perbaikan > 0 && ` · Perlu Perbaikan (${counts.perlu_perbaikan}) ada di All Stock`}
           </div>
         </div>
 
         {/* Search & Status Filter Toolbar */}
-        <div className="p-4 border-b border-slate-100 dark:border-slate-600/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-slate-50/70 dark:bg-[var(--color-surface-inset)]/70">
+        <div className="p-4 border-b border-line-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs bg-inset">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1">
             {liveProduk.mode_stok !== 'jumlah' && (
               <>
                 <div className="relative flex-1 max-w-sm">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />
                   <Input
                     size="sm"
                     type="text"
@@ -634,7 +634,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 text-xs"
             >
               <div className="flex-1">
-                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Kondisi untuk {editingItem.kode_id}
                 </label>
                 <Select
@@ -652,7 +652,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 </Select>
               </div>
               <div className="flex-1">
-                <label className="block font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                <label className="block font-semibold text-fg-label mb-1">
                   Catatan Kondisi (Opsional)
                 </label>
                 <Input
@@ -688,11 +688,11 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           {moveTarget && (
             <form
               onSubmit={handleSubmitMove}
-              className="p-4 rounded-[1rem] bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-3 text-xs"
+              className="p-4 rounded-[1rem] bg-inset border border-line space-y-3 text-xs"
             >
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
-                  <ArrowRightLeft className="w-4 h-4" />
+                <span className="font-semibold text-fg flex items-center gap-1.5">
+                  <ArrowRightLeft className="w-4 h-4 text-fg-muted" />
                   <span>Pindah {moveTarget.label}</span>
                 </span>
                 <Button
@@ -707,7 +707,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Pindah ke Storage Box
                   </label>
                   <Select
@@ -725,7 +725,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Pindah ke Produk Lain (Mode Sama)
                   </label>
                   <Select
@@ -746,7 +746,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {moveTarget.mode === 'jumlah' && (
                   <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-semibold text-fg-label mb-1">
                       Jumlah Dipindah (Maks bebas: {moveTarget.maxQty || 1})
                     </label>
                     <Input
@@ -763,7 +763,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 )}
 
                 <div className={moveTarget.mode === 'jumlah' ? '' : 'sm:col-span-2'}>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Catatan Mutasi (Opsional)
                   </label>
                   <Input
@@ -831,13 +831,13 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                   }
                 });
               }}
-              className="p-4 rounded-[1rem] bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-xs"
+              className="p-4 rounded-[1rem] bg-danger-soft border border-danger-line flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-xs"
             >
               <div>
-                <div className="font-semibold text-rose-900 dark:text-rose-200">
+                <div className="font-semibold text-danger">
                   Hapus Stok Jumlah dari Box {deleteSjTarget.boxKode}
                 </div>
-                <div className="text-xs text-rose-700 dark:text-rose-300 mt-0.5 tabular-nums">
+                <div className="text-xs text-danger mt-0.5 tabular-nums">
                   Tersedia bebas: {deleteSjTarget.freeQty} · Dipesan: {deleteSjTarget.reservedQty}
                 </div>
               </div>
@@ -894,8 +894,8 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
 
           {/* Loading State */}
           {loading ? (
-            <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
-              <Spinner size="lg" className="mx-auto mb-2 text-emerald-500" label="" />
+            <div className="py-12 text-center text-xs text-fg-muted">
+              <Spinner size="lg" className="mx-auto mb-2 text-fg-muted" label="" />
               <span>Memuat daftar stok produk...</span>
             </div>
           ) : liveProduk.mode_stok === 'jumlah' ? (
@@ -903,7 +903,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
             stokJumlah.length === 0 ? (
               <EmptyState
                 size="lg"
-                className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)]"
+                className="border border-dashed border-line rounded-[var(--radius-inner)]"
                 description={
                   activeTab === 'rusak'
                     ? 'Mode stok jumlah tidak melacak item rusak satuan. Cek tab Baru / Normal atau Jumlah Total.'
@@ -928,23 +928,23 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                     return (
                       <Tr key={sj.box_id}>
                         <Td>
-                          <div className="font-mono font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <BoxIcon className="w-3.5 h-3.5 text-emerald-500" />
+                          <div className="font-mono font-semibold text-fg flex items-center gap-1.5">
+                            <BoxIcon className="w-3.5 h-3.5 text-fg-muted" />
                             <span>{sj.box_kode || sj.box_id}</span>
                           </div>
                           {sj.box_keterangan && (
-                            <div className="text-xs text-slate-500 dark:text-slate-400">
+                            <div className="text-xs text-fg-muted">
                               {sj.box_keterangan}
                             </div>
                           )}
                         </Td>
-                        <Td align="right" mono className="font-semibold text-emerald-700 dark:text-emerald-400">
+                        <Td align="right" mono className="font-semibold text-success">
                           {free} <span className="font-sans font-normal">{liveProduk.tipe_stok || 'unit'}</span>
                         </Td>
-                        <Td align="right" mono className="text-amber-600 dark:text-amber-400">
+                        <Td align="right" mono className="text-warning">
                           {reserved} <span className="font-sans font-normal">{liveProduk.tipe_stok || 'unit'}</span>
                         </Td>
-                        <Td align="right" mono className="font-semibold text-slate-800 dark:text-slate-200">
+                        <Td align="right" mono className="font-semibold text-fg-label">
                           {sj.jumlah} <span className="font-sans font-normal">{liveProduk.tipe_stok || 'unit'}</span>
                         </Td>
                         {isActionAllowed && (
@@ -1006,7 +1006,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           ) : items.length === 0 ? (
             <EmptyState
               size="lg"
-              className="border border-dashed border-[var(--color-border-default)] rounded-[var(--radius-inner)]"
+              className="border border-dashed border-line rounded-[var(--radius-inner)]"
               description={
                 activeTab === 'rusak'
                   ? 'Tidak ada item berkondisi Rusak pada produk ini.'
@@ -1075,19 +1075,19 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                             />
                           </Td>
                         )}
-                        <Td className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                        <Td className="font-mono font-semibold text-fg">
                           <div>{it.kode_id}</div>
                           {it.catatan_kondisi && (
-                            <div className="font-sans text-xs font-normal text-slate-500 dark:text-slate-400">
+                            <div className="font-sans text-xs font-normal text-fg-muted">
                               {it.catatan_kondisi}
                             </div>
                           )}
                         </Td>
-                        <Td mono nowrap className="text-slate-700 dark:text-slate-300">
+                        <Td mono nowrap className="text-fg-label">
                           {it.box_kode || it.box_id}
                         </Td>
                         <Td nowrap>
-                          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
+                          <span className="inline-flex items-center gap-1.5 font-semibold text-fg-label">
                             <span className={`w-2 h-2 rounded-full ${getConditionDotClass(kondisi)}`} />
                             <span>{kondisi}</span>
                           </span>
@@ -1096,24 +1096,24 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                           <span
                             className={
                               it.status === 'dipesan'
-                                ? 'font-semibold text-amber-600 dark:text-amber-400'
-                                : 'font-semibold text-emerald-700 dark:text-emerald-400'
+                                ? 'font-semibold text-warning'
+                                : 'font-semibold text-success'
                             }
                           >
                             {it.status}
                           </span>
                           {liveProduk.mode_stok === 'roll_meter' && it.roll_status && (
-                            <span className="text-slate-500 dark:text-slate-400 ml-1.5">
+                            <span className="text-fg-muted ml-1.5">
                               · {it.roll_status}
                             </span>
                           )}
                         </Td>
                         {liveProduk.mode_stok === 'roll_meter' && (
                           <Td align="right" mono nowrap>
-                            <span className="font-semibold text-slate-900 dark:text-slate-100">
+                            <span className="font-semibold text-fg">
                               {Number(it.length_remaining ?? 0).toLocaleString('id-ID')} m
                             </span>
-                            <span className="text-slate-500 dark:text-slate-400 ml-1">
+                            <span className="text-fg-muted ml-1">
                               / {Number(it.length_initial ?? 0).toLocaleString('id-ID')} m
                             </span>
                           </Td>
@@ -1151,7 +1151,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                                   }}
                                   title={`Pindah ${it.kode_id}`}
                                   aria-label={`Pindah ${it.kode_id}`}
-                                  className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
+                                  className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-accent-text"
                                 >
                                   <ArrowRightLeft className="w-3.5 h-3.5" />
                                 </IconButton>
@@ -1164,7 +1164,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                                 onClick={() => handleRequestDeleteSingleItem(it)}
                                 title={`Hapus ${it.kode_id}`}
                                 aria-label={`Hapus ${it.kode_id}`}
-                                className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                                className="!text-danger [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-danger-soft"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </IconButton>

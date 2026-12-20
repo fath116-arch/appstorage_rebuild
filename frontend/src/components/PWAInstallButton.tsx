@@ -53,7 +53,7 @@ export const PWAInstallButton: React.FC = () => {
             variant="outline"
             size="xs"
             onClick={() => setShowIOSGuide(true)}
-            leftIcon={<Smartphone className="w-3.5 h-3.5 text-blue-500" />}
+            leftIcon={<Smartphone className="w-3.5 h-3.5 text-accent-text" />}
             className="text-xs ui-shadow-1"
           >
             <span className="hidden sm:inline">Install iOS</span>
@@ -72,8 +72,8 @@ export const PWAInstallButton: React.FC = () => {
         className="!max-w-sm p-5 space-y-4 overflow-y-auto"
       >
         <div className="flex items-center justify-between">
-          <h3 id="ios-pwa-guide-title" className="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-            <Smartphone className="w-4 h-4 text-blue-500" />
+          <h3 id="ios-pwa-guide-title" className="font-semibold text-sm text-fg flex items-center gap-2">
+            <Smartphone className="w-4 h-4 text-accent-text" />
             <span>Pasang di iPhone / iPad</span>
           </h3>
           <IconButton
@@ -85,9 +85,9 @@ export const PWAInstallButton: React.FC = () => {
           </IconButton>
         </div>
 
-        <ol className="text-xs text-slate-600 dark:text-slate-300 space-y-2.5 list-decimal list-inside">
+        <ol className="text-xs text-fg-sub space-y-2.5 list-decimal list-inside">
           <li>Buka website ini menggunakan browser <strong>Safari</strong>.</li>
-          <li>Ketuk tombol <Share className="w-3.5 h-3.5 inline text-blue-500 mx-1" /> <strong>Bagikan (Share)</strong> di bagian bawah Safari.</li>
+          <li>Ketuk tombol <Share className="w-3.5 h-3.5 inline text-accent-text mx-1" /> <strong>Bagikan (Share)</strong> di bagian bawah Safari.</li>
           <li>Pilih menu <strong>"Tambah ke Layar Utama"</strong> (Add to Home Screen).</li>
           <li>Ketuk <strong>Tambah</strong> di sudut kanan atas.</li>
         </ol>

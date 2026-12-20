@@ -4,19 +4,28 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
-## 🛠️ [v1.4.2-remove-source-backup-download] - Penghapusan Fitur Unduh Kode Sumber & Cadangan Data dari Aplikasi - 2026-12-18
-- **Penghapusan UI & Utilitas Unduh Kode Sumber / Cadangan (`frontend/src/App.tsx`, `Navbar.tsx`, `DatabaseSetupPanel.tsx`, `SettingsHub.tsx`, `CatalogManageTab.tsx`, `CatalogV2Manager.tsx`, `InventoryCatalog.tsx`, `SecurityReportModal.tsx`, `permissions.ts`)**:
-  - Menghapus `DownloadModal.tsx`, `projectDownloader.ts`, dan `DataRestoreModal.tsx` beserta tautan unduh `.ZIP` di footer, item menu `Download Source Code` di dropdown utama, tombol `Pulihkan Data Cadangan` di tab Kelola Katalog, serta panel unduh cadangan JSON di **Settings → Database**.
-  - Memperbarui label & deskripsi `setup_database` pada `SettingsHub.tsx` dan `permissions.ts` serta menyinkronkan dokumentasi (`docs/DEPLOY.md`, `docs/UI_ANIMASI.md`, `docs/PERAN_DAN_AKSES.md`, `docs/SKRIP_CLI.md`, `docs/TEMA_DAN_DESAIN.md`).
-- **Penghapusan Endpoint API Unduh Cadangan (`backend/src/server.ts`)**:
-  - Menghapus rute `GET /api/backup/inventory/download` agar aplikasi tidak menyediakan unduhan cadangan data lewat HTTP.
+## 🛠️ [v1.4.2-catalog-table-only] - Mode Tampilan Tabel Tunggal & 3 Kolom Mobile di Seluruh Sub-Tab Catalog - 2026-12-18
+- **Toolbar & Penghapusan Pengalih Mode (`components/catalog/CatalogDisplayControls.tsx`)**:
+  - Menghapus mode tampilan **Kartu** (`card`) dan **Daftar Ringkas** (`list`) beserta tombol pengalih mode dari toolbar Katalog; menyisakan indikator rentang data dan pemilih **Batch Tampil** (`10 / 25 / 50 / 100`) per halaman.
+- **Tabel Responsif Tunggal 3 Kolom Mobile (`CatalogV2Manager.tsx`, `CatalogBrowseCategoriesTab.tsx`, `CatalogBoxesTab.tsx`, `CatalogManageTab.tsx`, `docs/UI_ANIMASI.md`)**:
+  - Menjadikan **Tabel** sebagai mode tampilan satu-satunya di seluruh sub-tab **Catalog** (**Products**, **Categories**, **Storage Boxes**, dan **Manage & Settings** Kartu 01/02/03).
+  - Menyusun ulang tabel **Categories**, **Storage Boxes**, dan **Manage & Settings** memakai grid CSS responsif yang pas **3 kolom di layar mobile (`< 768px`) tanpa gulir horizontal** (kotak centang aksi massal menyatu di kolom pertama pada tab Manage). Kartu ringkasan KPI atas (`CatalogSummaryCards`) dan dropdown 3 kartu kondisi pada baris Products tetap dipertahankan.
 
-## 🛠️ [v1.4.2-pg-demo-self-healing] - Pemulihan Otomatis Mode Demo PostgreSQL, Translasi Migrasi Lanjutan, & Konsistensi Stok Standar - 2026-12-18
-- **Self-Healing Mode Demo & Sinkronisasi Sequence PostgreSQL (`backend/src/routes/setup.ts`, `backend/src/services/demoDataService.ts`, `backend/src/db/database.ts`)**:
-  - Menambahkan `DemoDataService.hasCompleteDemoCatalog()` agar aktivasi `POST /api/setup/demo-mode` memulihkan dataset demo yang tidak lengkap secara idempoten (meski sebagian baris `is_demo = 1` sudah ada di PostgreSQL), memulihkan atribut `produk`, `item`, dan status aktif `api_keys` sandbox, serta menyinkronkan ulang *PostgreSQL sequence* (`syncPostgresSequences()`) termasuk `audit_logs` dan `transactions`.
-- **Translasi Dialek SQL Migrasi & Normalisasi Katalog/Integrasi (`backend/src/db/postgresCompat.ts`, `backend/src/db/migrations/22_v142_pg_catalog_demo_repair.sql`, `backend/src/db/migrator.ts`, `backend/src/services/catalogService.ts`, `backend/src/routes/ticketIntegration.ts`, `backend/src/db/memoryHandlers/`)**:
-  - Memperluas translasi SQL MariaDB → PostgreSQL pada `postgresCompat.ts` untuk `UPDATE ... JOIN ... SET`, `SUBSTRING_INDEX(GROUP_CONCAT(... SEPARATOR ...))` → `SPLIT_PART(STRING_AGG(...))`, `IF()`, `JSON_ARRAY()`, `JSON_QUOTE()`, `JSON_VALID()`, `BOOL_OR(wt.is_watchlist)`, dan `TABLE_CONFLICT_KEYS`.
-  - Menambahkan migrasi idempoten lintas provider `22_v142_pg_catalog_demo_repair.sql`, menormalisasi kueri ringkasan stok (`LOWER(TRIM(...))` / `UPPER(TRIM(...))`), melengkapi kolom `GROUP BY` pada `listJenis()`, memastikan `COALESCE(j.aktif, 1) = 1` pada `listProduk()`, dan menyelaraskan `catalogMemory.ts` serta `stockMemory.ts`.
+## 🛠️ [v1.4.2-mobile-staggered-cards] - Tata Letak Kartu Staggered 2 Kolom & Urutan Animasi Mobile - 2026-12-18
+- **Komponen `MobileStaggeredGrid` & Responsivitas KPI (`common/MobileStaggeredGrid.tsx`, `common/CardKit.tsx`, `common/Skeleton.tsx`, `hooks/useStaggerIn.ts`)**:
+  - Menambahkan `MobileStaggeredGrid` untuk menyusun kartu secara **staggered 2 kolom** pada layar mobile (`< 640px` / `< 768px`) dengan urutan baca kiri-ke-kanan dan tinggi kartu mandiri (`items-start`) tanpa ruang kosong canggung maupun pemotongan bayangan.
+  - Memperbarui `BentoKpiTile` agar beradaptasi secara vertikal ringkas pada layar mobile sambil mempertahankan tata letak horizontal desktop (`sm+`), serta menambahkan `orderStaggerTargets` di `useStaggerIn` dan `Dashboard` agar animasi muncul bertahap (`motion`) tetap bergelombang kiri-ke-kanan.
+- **Penerapan Lintas Layar Mobile (`DashboardKpiCards.tsx`, `CatalogSummaryCards.tsx`, `CatalogV2Manager.tsx`, `CatalogBrowseCategoriesTab.tsx`, `CatalogBoxesTab.tsx`, `ChecklistView.tsx`, `WeeklyReport.tsx`, `TransactionHistory.tsx`, `SettingsHub.tsx`, `docs/UI_ANIMASI.md`)**:
+  - Menerapkan tata letak kartu staggered 2 kolom di mobile untuk kartu KPI pada **Home**, **Catalog**, **Bag Check**, dan **Reports** (plus bento `1 + 2` pada **Activity Logs**), kartu mode **Kartu** di **Products**, **Categories**, dan **Storage Boxes** (dilengkapi `useStaggerIn`), kartu **5 Produk Teratas**, serta strip kesehatan & 8 kartu modul **Settings**.
+
+## 🛠️ [v1.4.2-expanding-push-sidebar] - Expanding Sidebar Desktop/Tablet + Hover Tooltip & Push Sidebar Mobile dengan Slide Down/Up Bottom Nav - 2026-12-18
+- **Navigasi Sidebar Terpadu (`components/AppSidebar.tsx`, `components/Navbar.tsx`, `App.tsx`, `index.css`)**:
+  - Mengganti *floating Master Dropdown* dan tab navigasi atas Desktop dengan **Expanding Sidebar permanen** di Desktop/Tablet (`>= 768px`, `72px` ikon-only ↔ `260px` melebar, preferensi tersimpan di `localStorage`) yang membagi menu secara rapi ke dua grup datar (**Navigasi Utama** dan **Alat Operasional**) tanpa sub-dropdown.
+  - Menambahkan **tooltip kustom Desktop** (`role="tooltip"`, animasi `motion` 120 ms terkoordinat di layer atas agar tidak terpotong area gulir) saat kursor mouse diarahkan atau fokus keyboard ke menu sidebar maupun kontrol footer.
+  - Merampingkan bar atas (*header*) agar fokus pada judul halaman aktif / pemicu menu mobile, pencarian global, status terakhir refresh WIB (`DataSyncStatus`), tombol PWA, dan profil akun.
+- **Push Sidebar Mobile & Koordinasi Bottom Nav (`components/AppSidebar.tsx`, `components/MobileBottomNav.tsx`, `App.tsx`, `docs/UI_ANIMASI.md`)**:
+  - Menggunakan **model Push Sidebar (`276px`)** pada layar Mobile (`< 768px`) yang mendorong seluruh kanvas utama ke kanan disertai scrim klik-tutup dan pembersihan `transform` otomatis saat tertutup agar modal `fixed` tetap aman.
+  - Menyinkronkan `MobileBottomNav` dengan animasi **slide down** saat Push Sidebar dibuka dan **slide up** saat ditutup (menghormati `prefers-reduced-motion`) sehingga menu mobile tidak lagi bertabrakan dengan bar navigasi bawah.
 
 ## 🛠️ [v1.4.2-integration-stock-parity] - Paritas Pembacaan Stok Standar (`serial`/`quantity`) & `roll_meter` di API Integrasi (PostgreSQL, MariaDB, & MemoryStore) - 2026-12-18
 - **Layanan Pembacaan Stok Terpadu & Filter Integrasi (`backend/src/services/ticketInventoryService.ts`, `backend/src/routes/ticketIntegration.ts`, `backend/src/routes/cableTicketIntegration.ts`)**:

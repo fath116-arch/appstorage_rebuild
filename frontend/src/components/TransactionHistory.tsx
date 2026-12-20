@@ -203,9 +203,10 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
 
   return (
     <div ref={rootRef} className="space-y-5">
-      {/* 3 Bento KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* 3 Bento KPI Cards (1+2 staggered bento di mobile, 3 kolom sejajar di sm+) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 items-start sm:items-stretch">
         <BentoKpiTile
+          className="col-span-2 sm:col-span-1"
           label="Total Catatan Transaksi"
           value={transactions.length}
           iconTone="blue"

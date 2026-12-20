@@ -225,14 +225,14 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
               <h2 id="security-report-modal-title" className="text-base sm:text-lg font-semibold font-display tracking-tight text-white">
                 Laporan Audit Keamanan &amp; Performa Sistem
               </h2>
-              <span className="text-xs font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-mono font-semibold bg-white/10 text-slate-200 border border-white/20 dark:bg-elevated dark:text-fg-sub dark:border-line px-2 py-0.5 rounded-full">
                 v{APP_VERSION}
               </span>
             </div>
             <p className="text-xs text-slate-300 mt-0.5 flex items-center gap-2">
               <span>Evaluasi Hasil Audit AUDIT_REPORT.md</span>
               <span>•</span>
-              <span className="text-emerald-400 font-mono text-xs">Akses Khusus Admin</span>
+              <span className="text-slate-300 font-mono text-xs">Akses Khusus Admin</span>
             </p>
           </div>
         </div>
@@ -242,7 +242,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
             variant="secondary"
             size="sm"
             onClick={handleCopyReportSummary}
-            leftIcon={copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+            leftIcon={copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
             className="hidden sm:inline-flex ui-shadow-1"
             title="Salin Ringkasan Audit"
           >
@@ -262,56 +262,56 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
       </div>
 
         {/* Top KPI Summary Banner */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-4 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] shrink-0 text-xs">
-          <div className="p-3 bg-white dark:bg-[var(--color-surface-elevated)] border border-rose-200 dark:border-rose-700/50 rounded-[1rem] ui-shadow-1">
-            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 font-medium">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-4 bg-inset border-b border-[var(--color-border-subtle)] shrink-0 text-xs">
+          <div className="p-3 bg-card dark:bg-elevated border border-[var(--color-danger-border)] rounded-[1rem] ui-shadow-1">
+            <div className="flex items-center justify-between text-danger font-medium">
               <span>Critical Risk</span>
               <AlertTriangle className="w-4 h-4" />
             </div>
-            <div className="text-2xl font-semibold font-mono text-rose-600 dark:text-rose-400 mt-1">
+            <div className="text-2xl font-semibold font-mono text-danger mt-1">
               {criticalCount}
             </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Aturan DB & Client RBAC</div>
+            <div className="text-xs text-fg-muted mt-0.5">Aturan DB & Client RBAC</div>
           </div>
 
-          <div className="p-3 bg-white dark:bg-[var(--color-surface-elevated)] border border-amber-200 dark:border-amber-700/50 rounded-[1rem] ui-shadow-1">
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 font-medium">
+          <div className="p-3 bg-card dark:bg-elevated border border-[var(--color-warning-border)] rounded-[1rem] ui-shadow-1">
+            <div className="flex items-center justify-between text-warning font-medium">
               <span>High Risk</span>
               <ShieldAlert className="w-4 h-4" />
             </div>
-            <div className="text-2xl font-semibold font-mono text-amber-600 dark:text-amber-400 mt-1">
+            <div className="text-2xl font-semibold font-mono text-warning mt-1">
               {highCount}
             </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">WA Gateway & Npm Audit</div>
+            <div className="text-xs text-fg-muted mt-0.5">WA Gateway & Npm Audit</div>
           </div>
 
-          <div className="p-3 bg-white dark:bg-[var(--color-surface-elevated)] border border-blue-200 dark:border-blue-700/50 rounded-[1rem] ui-shadow-1">
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 font-medium">
+          <div className="p-3 bg-card dark:bg-elevated border border-[var(--color-info-border)] rounded-[1rem] ui-shadow-1">
+            <div className="flex items-center justify-between text-info font-medium">
               <span>Bundle Size</span>
               <Cpu className="w-4 h-4" />
             </div>
-            <div className="text-2xl font-semibold font-mono text-blue-600 dark:text-blue-400 mt-1">
+            <div className="text-2xl font-semibold font-mono text-info mt-1">
               1.67 MB
             </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Gzip: 463.98 kB</div>
+            <div className="text-xs text-fg-muted mt-0.5">Gzip: 463.98 kB</div>
           </div>
 
-          <div className="p-3 bg-white dark:bg-[var(--color-surface-elevated)] border border-emerald-200 dark:border-emerald-700/50 rounded-[1rem] ui-shadow-1">
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 font-medium">
+          <div className="p-3 bg-card dark:bg-elevated border border-[var(--color-success-border)] rounded-[1rem] ui-shadow-1">
+            <div className="flex items-center justify-between text-success font-medium">
               <span>Remidiasi</span>
               <CheckCircle2 className="w-4 h-4" />
             </div>
-            <div className="text-2xl font-semibold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+            <div className="text-2xl font-semibold font-mono text-success mt-1">
               {remediationPercent}%
             </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{resolvedCount} dari {totalRemediationTasks} Tuntas</div>
+            <div className="text-xs text-fg-muted mt-0.5">{resolvedCount} dari {totalRemediationTasks} Tuntas</div>
           </div>
         </div>
 
         {/* Tab Navigation Controls */}
-        <div className="px-4 pt-3 border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-inset)] shrink-0 text-xs font-medium">
+        <div className="px-4 pt-3 border-b border-[var(--color-border-subtle)] bg-inset shrink-0 text-xs font-medium">
           <Tabs<'findings' | 'performance' | 'checklist'>
-            tone="blue"
+            tone="emerald"
             size="sm"
             ariaLabel="Security report tabs"
             value={activeTab}
@@ -356,7 +356,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                   className="p-1"
                   itemClassName="!font-medium"
                   leadingSlot={
-                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1 shrink-0">
+                    <span className="text-xs font-semibold text-fg-muted px-2 flex items-center gap-1 shrink-0">
                       <Filter className="w-3 h-3" /> Filter:
                     </span>
                   }
@@ -369,7 +369,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                   ]}
                 />
 
-                <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                <div className="text-xs text-fg-muted font-mono">
                   Menampilkan {filteredFindings.length} temuan
                 </div>
               </div>
@@ -384,15 +384,15 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                       key={finding.id}
                       className={`p-3.5 rounded-[var(--radius-inner)] border transition-all ${
                         finding.severity === 'CRITICAL'
-                          ? 'bg-rose-50/40 dark:bg-rose-950/30 border-rose-200 dark:border-rose-700/50'
+                          ? 'bg-danger-soft border-[var(--color-danger-border)]'
                           : finding.severity === 'HIGH'
-                          ? 'bg-amber-50/40 dark:bg-amber-950/30 border-amber-200 dark:border-amber-700/50'
+                          ? 'bg-warning-soft border-[var(--color-warning-border)]'
                           : finding.severity === 'MEDIUM'
-                          ? 'bg-blue-50/40 dark:bg-blue-950/30 border-blue-200 dark:border-blue-700/50'
-                          : 'bg-emerald-50/40 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-700/50'
+                          ? 'bg-info-soft border-[var(--color-info-border)]'
+                          : 'bg-success-soft border-[var(--color-success-border)]'
                       }`}
                     >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-600/50">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-line/70">
                         <div className="flex items-center gap-2">
                           <StatusPill tone="dark" size="md" mono>
                             {finding.id}
@@ -404,7 +404,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                                 : finding.severity === 'HIGH'
                                 ? 'warning'
                                 : finding.severity === 'MEDIUM'
-                                ? 'blue'
+                                ? 'info'
                                 : 'success'
                             }
                             size="xs"
@@ -413,7 +413,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                           >
                             {finding.severity}
                           </StatusPill>
-                          <span className="text-xs font-semibold text-slate-900 dark:text-white">
+                          <span className="text-xs font-semibold text-fg">
                             {finding.title}
                           </span>
                         </div>
@@ -432,41 +432,41 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
 
                       <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                         <div>
-                          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono tracking-wider">
+                          <p className="text-xs font-semibold text-fg-muted font-mono tracking-wider">
                             Lokasi Berkas & Line:
                           </p>
-                          <p className="font-mono text-slate-800 dark:text-slate-200 mt-0.5 font-medium bg-white/60 dark:bg-[var(--color-surface-inset)] p-1.5 rounded-[0.25rem] border border-slate-200 dark:border-slate-600/60">
+                          <p className="font-mono text-fg mt-0.5 font-medium bg-card/70 dark:bg-inset p-1.5 rounded-[0.25rem] border border-line">
                             {finding.location}
                           </p>
 
-                          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono tracking-wider mt-2">
+                          <p className="text-xs font-semibold text-fg-muted font-mono tracking-wider mt-2">
                             Uraian Temuan:
                           </p>
-                          <p className="text-slate-700 dark:text-slate-300 mt-0.5">
+                          <p className="text-fg-label mt-0.5">
                             {finding.description}
                           </p>
                         </div>
 
                         <div>
-                          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono tracking-wider">
+                          <p className="text-xs font-semibold text-fg-muted font-mono tracking-wider">
                             Dampak / Risiko Nyata:
                           </p>
-                          <p className="text-rose-700 dark:text-rose-300 font-medium mt-0.5">
+                          <p className="text-danger font-medium mt-0.5">
                             {finding.impact}
                           </p>
 
-                          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono tracking-wider mt-2">
+                          <p className="text-xs font-semibold text-fg-muted font-mono tracking-wider mt-2">
                             Rekomendasi Perbaikan:
                           </p>
-                          <p className="text-slate-700 dark:text-slate-300 mt-0.5">
+                          <p className="text-fg-label mt-0.5">
                             {finding.remediation}
                           </p>
                         </div>
                       </div>
 
                       {finding.codeSnippet && (
-                        <div className="mt-3 pt-2 border-t border-slate-200 dark:border-slate-600/50">
-                          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">Potongan Solusi Kode:</span>
+                        <div className="mt-3 pt-2 border-t border-line/70">
+                          <span className="text-xs font-mono text-fg-muted">Potongan Solusi Kode:</span>
                           <pre className="mt-1 p-2 bg-slate-900 dark:bg-[var(--color-surface-code)] text-emerald-400 font-mono text-xs rounded-[0.25rem] overflow-x-auto">
                             <code>{finding.codeSnippet}</code>
                           </pre>
@@ -483,13 +483,13 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
           {activeTab === 'performance' && (
             <div className="space-y-4 text-xs">
               
-              <div className="p-4 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white rounded-[var(--radius-inner)] border border-slate-800 dark:border-[var(--color-border-subtle)] space-y-3 ui-shadow-1">
+              <div className="p-4 bg-slate-900 dark:bg-inset text-white rounded-[var(--radius-inner)] border border-slate-800 dark:border-line space-y-3 ui-shadow-1">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 font-semibold font-display text-sm">
-                    <Cpu className="w-4 h-4 text-blue-400" />
+                    <Cpu className="w-4 h-4 text-slate-300" />
                     <span>Analisis Ukuran Hasil Build Produksi (`npm run build`)</span>
                   </div>
-                  <span className="text-xs font-mono bg-blue-500/20 text-blue-300 px-2.5 py-0.5 rounded-full border border-blue-400/30">
+                  <span className="text-xs font-mono bg-white/10 text-slate-200 px-2.5 py-0.5 rounded-full border border-white/20 dark:bg-elevated dark:text-fg-sub dark:border-line">
                     Target: &lt; 500 kB
                   </span>
                 </div>
@@ -513,43 +513,43 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="p-3.5 bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/60 rounded-[var(--radius-inner)] ui-shadow-1 space-y-2">
-                  <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+                <div className="p-3.5 bg-card dark:bg-elevated border border-line rounded-[var(--radius-inner)] ui-shadow-1 space-y-2">
+                  <h3 className="font-semibold text-fg flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-fg-muted" />
                     <span>Penanggung Jawab Ukuran Bundle</span>
                   </h3>
-                  <ul className="space-y-1.5 text-slate-700 dark:text-slate-300">
-                    <li className="flex justify-between p-1.5 bg-slate-50 dark:bg-[var(--color-surface-inset)] rounded-[0.25rem] font-mono text-xs">
+                  <ul className="space-y-1.5 text-fg-label">
+                    <li className="flex justify-between p-1.5 bg-inset rounded-[0.25rem] font-mono text-xs">
                       <span>Recharts (Chart Engine)</span>
-                      <span className="font-semibold text-rose-500 dark:text-rose-400">~420 kB</span>
+                      <span className="font-semibold text-danger">~420 kB</span>
                     </li>
-                    <li className="flex justify-between p-1.5 bg-slate-50 dark:bg-[var(--color-surface-inset)] rounded-[0.25rem] font-mono text-xs">
+                    <li className="flex justify-between p-1.5 bg-inset rounded-[0.25rem] font-mono text-xs">
                       <span>Lucide React Icons</span>
-                      <span className="font-semibold text-amber-500 dark:text-amber-400">~280 kB</span>
+                      <span className="font-semibold text-warning">~280 kB</span>
                     </li>
-                    <li className="flex justify-between p-1.5 bg-slate-50 dark:bg-[var(--color-surface-inset)] rounded-[0.25rem] font-mono text-xs">
+                    <li className="flex justify-between p-1.5 bg-inset rounded-[0.25rem] font-mono text-xs">
                       <span>Firebase SDK (Firestore/Auth)</span>
-                      <span className="font-semibold text-amber-500 dark:text-amber-400">~360 kB</span>
+                      <span className="font-semibold text-warning">~360 kB</span>
                     </li>
-                    <li className="flex justify-between p-1.5 bg-slate-50 dark:bg-[var(--color-surface-inset)] rounded-[0.25rem] font-mono text-xs">
+                    <li className="flex justify-between p-1.5 bg-inset rounded-[0.25rem] font-mono text-xs">
                       <span>Motion / Framer Motion</span>
-                      <span className="font-semibold text-blue-500 dark:text-blue-400">~210 kB</span>
+                      <span className="font-semibold text-info">~210 kB</span>
                     </li>
                   </ul>
                 </div>
 
-                <div className="p-3.5 bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/60 rounded-[var(--radius-inner)] ui-shadow-1 space-y-2">
-                  <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <div className="p-3.5 bg-card dark:bg-elevated border border-line rounded-[var(--radius-inner)] ui-shadow-1 space-y-2">
+                  <h3 className="font-semibold text-fg flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-fg-muted" />
                     <span>Langkah Optimasi yang Diimplementasi</span>
                   </h3>
-                  <ul className="space-y-2 text-slate-700 dark:text-slate-300">
+                  <ul className="space-y-2 text-fg-label">
                     <li className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <span><strong>Lazy Loading Modal Infrequent</strong>: Modals seperti GoLiveModal, BatchLabelPrintModal, dan MobileAccessModal telah dipisah menggunakan `React.lazy()`.</span>
+                      <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
+                      <span><strong>Lazy Loading Modal Infrequent</strong>: Modals seperti DownloadModal, GoLiveModal, dan MobileAccessModal telah dipisah menggunakan `React.lazy()`.</span>
                     </li>
                     <li className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
                       <span><strong>Service Worker Precache</strong>: PWAWorkbox melayani aset statis hingga limit 5 MB secara offline.</span>
                     </li>
                   </ul>
@@ -563,16 +563,16 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
           {activeTab === 'checklist' && (
             <div className="space-y-4 text-xs">
               
-              <div className="p-4 bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-700/50 rounded-[var(--radius-inner)] flex items-center justify-between">
+              <div className="p-4 bg-success-soft border border-[var(--color-success-border)] rounded-[var(--radius-inner)] flex items-center justify-between">
                 <div>
-                  <h3 className="font-semibold text-emerald-900 dark:text-emerald-200 text-sm">
+                  <h3 className="font-semibold text-fg text-sm">
                     Status Progres Remidiasi Keamanan
                   </h3>
-                  <p className="text-slate-600 dark:text-slate-300 mt-0.5">
+                  <p className="text-fg-sub mt-0.5">
                     {resolvedCount} dari {totalRemediationTasks} tugas perbaikan telah ditandai tuntas oleh Admin.
                   </p>
                 </div>
-                <div className="text-right font-mono font-semibold text-2xl text-emerald-600 dark:text-emerald-400">
+                <div className="text-right font-mono font-semibold text-2xl text-success">
                   {remediationPercent}%
                 </div>
               </div>
@@ -584,22 +584,22 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                   return (
                     <Checkbox
                       key={item.id}
-                      tone="blue"
+                      tone="emerald"
                       checked={isChecked}
                       onChange={() => toggleTask(item.id)}
                       labelClassName="flex-1"
                       wrapperClassName={`w-full p-3.5 rounded-[var(--radius-inner)] border gap-3 transition-all ${
                         isChecked
-                          ? 'bg-slate-50 dark:bg-[var(--color-surface-inset)] border-slate-200 dark:border-slate-600/50 opacity-80'
-                          : 'bg-white dark:bg-[var(--color-surface-elevated)] border-slate-300 dark:border-slate-600/60 hover:border-blue-500 ui-shadow-1'
+                          ? 'bg-inset border-line opacity-80'
+                          : 'bg-card dark:bg-elevated border-line hover:border-accent ui-shadow-1'
                       }`}
                       label={
                         <span className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white">
+                          <span className="font-mono text-xs font-semibold text-fg">
                             [{item.id}] {item.title}
                           </span>
                           <span className={`text-xs font-mono font-semibold px-2 py-0.5 rounded-full ${
-                            item.severity === 'CRITICAL' ? 'bg-rose-700 text-white' : 'bg-amber-700 text-white'
+                            item.severity === 'CRITICAL' ? 'bg-danger-solid text-on-solid' : 'bg-warning-solid text-on-solid'
                           }`}>
                             {item.severity}
                           </span>
@@ -607,10 +607,10 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                       }
                       description={
                         <>
-                          <span className="block text-slate-600 dark:text-slate-300 mt-1">
+                          <span className="block text-fg-sub mt-1">
                             {item.remediation}
                           </span>
-                          <span className="block text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                          <span className="block text-xs text-fg-muted font-mono mt-0.5">
                             File: {item.location}
                           </span>
                         </>
@@ -627,8 +627,8 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
 
         {/* Modal Footer */}
         <ModalFooter className="!p-4 flex-col sm:flex-row !justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-mono text-xs">
-            <Lock className="w-3.5 h-3.5 text-emerald-500" />
+          <div className="flex items-center gap-2 text-fg-muted font-mono text-xs">
+            <Lock className="w-3.5 h-3.5 text-fg-muted" />
             <span>Dokumen Rahasia Internal • AUDIT_REPORT.md (v{APP_VERSION})</span>
           </div>
 
@@ -648,7 +648,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
 
   if (embedded) {
     return (
-      <Card padding="none" className="w-full flex flex-col overflow-hidden text-slate-900 dark:text-slate-100 transition-colors">
+      <Card padding="none" className="w-full flex flex-col overflow-hidden text-fg transition-colors">
         {innerContent}
       </Card>
     );

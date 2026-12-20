@@ -34,10 +34,10 @@ const BASE_CONTROL_CLASSES =
   'w-full bg-[var(--color-surface-input)] text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] border transition-colors focus:outline-none disabled:opacity-60 disabled:cursor-not-allowed';
 
 const NORMAL_BORDER_FOCUS_CLASSES =
-  'border-[var(--color-border-default)] focus:border-emerald-600 dark:focus:border-emerald-400';
+  'border-[var(--color-border-default)] focus:border-accent-strong dark:focus:border-accent';
 
 const INVALID_BORDER_FOCUS_CLASSES =
-  'border-rose-600 dark:border-[var(--color-danger-fg)] focus:border-rose-700 dark:focus:border-rose-300';
+  'border-danger focus:border-rose-700 dark:focus:border-rose-300';
 
 const PILL_SIZE_CLASSES: Record<FormControlSize, string> = {
   sm: 'px-4 py-2 sm:py-1.5 text-base sm:text-xs min-h-[44px] sm:min-h-[32px]',

@@ -121,14 +121,14 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
     >
       <div className="flex items-start justify-between border-b border-[var(--color-border-subtle)] pb-3">
         <div className="flex items-center gap-2.5">
-          <div className={`p-2 rounded-[0.75rem] ${target.blockerMessage ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400' : 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'}`}>
+          <div className={`p-2 rounded-[0.75rem] ${target.blockerMessage ? 'bg-warning-soft text-warning' : 'bg-danger-soft text-danger'}`}>
             {target.blockerMessage ? <AlertTriangle className="w-5 h-5" /> : <Trash2 className="w-5 h-5" />}
           </div>
           <div>
-            <h3 id="confirm-delete-modal-title" className="font-semibold text-slate-900 dark:text-slate-100 text-base">
+            <h3 id="confirm-delete-modal-title" className="font-semibold text-fg text-base">
               {target.blockerMessage ? `Tidak Dapat Menghapus ${target.entityLabel}` : `Hapus ${target.entityLabel}`}
             </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+              <p className="text-xs text-fg-muted font-mono">
                 {target.itemCount && target.itemCount > 1
                   ? `${target.itemCount} item terpilih`
                   : target.targetName}
@@ -149,7 +149,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
             <AlertBanner variant="warning" icon={false} className="p-3.5">
               {target.blockerMessage}
             </AlertBanner>
-            <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
+            <p className="text-fg-muted leading-relaxed">
               Kosongkan stok / selesaikan atau pindahkan data terkait terlebih dahulu sebelum menghapus {target.entityLabel.toLowerCase()} ini.
             </p>
             <div className="flex justify-end pt-2 border-t border-[var(--color-border-subtle)]">
@@ -166,14 +166,14 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
 
             {target.itemLabels && target.itemLabels.length > 0 && (
               <div className="p-2.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-[var(--color-border-subtle)] max-h-28 overflow-y-auto space-y-1">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">Daftar target penghapusan:</div>
+                <div className="text-xs font-semibold text-fg-muted">Daftar target penghapusan:</div>
                 {target.itemLabels.slice(0, 8).map((lbl, idx) => (
-                  <div key={idx} className="text-xs font-mono text-slate-700 dark:text-slate-300 truncate">
+                  <div key={idx} className="text-xs font-mono text-fg-label truncate">
                     • {lbl}
                   </div>
                 ))}
                 {target.itemLabels.length > 8 && (
-                  <div className="text-xs text-slate-500 dark:text-slate-400 italic">
+                  <div className="text-xs text-fg-muted italic">
                     +{target.itemLabels.length - 8} item lainnya
                   </div>
                 )}
@@ -181,8 +181,8 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
             )}
 
             <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Ketik <code className="font-mono font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 rounded">delete</code> untuk konfirmasi:
+              <label className="block font-semibold text-fg-label mb-1">
+                Ketik <code className="font-mono font-semibold text-danger bg-danger-soft px-1.5 py-0.5 rounded">delete</code> untuk konfirmasi:
               </label>
               <Input
                 ref={typedInputRef}
@@ -199,8 +199,8 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
 
             {needsReauth && (
               <div>
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                <label className="block font-semibold text-fg-label mb-1 flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-warning" />
                   <span>Verifikasi Ulang Kata Sandi Akun Anda *</span>
                 </label>
                 <Input

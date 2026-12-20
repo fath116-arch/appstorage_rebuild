@@ -419,7 +419,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Nama Perangkat / Pola <span className="text-red-500">*</span>
+                    Nama Perangkat / Pola <span className="text-rose-500">*</span>
                   </label>
                   <Input
                     size="sm"
@@ -434,7 +434,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
 
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Contoh SN Valid <span className="text-red-500">*</span>
+                    Contoh SN Valid <span className="text-rose-500">*</span>
                   </label>
                   <div className="flex gap-1.5">
                     <Input

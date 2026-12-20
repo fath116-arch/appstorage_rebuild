@@ -523,7 +523,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                       className={`py-2 text-center font-bold rounded-xl border transition-all ${
                         perSheet === num
                           ? 'bg-emerald-600 border-emerald-500 text-white shadow-sm'
-                          : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-750'
+                          : 'bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700'
                       }`}
                     >
                       {num} Label

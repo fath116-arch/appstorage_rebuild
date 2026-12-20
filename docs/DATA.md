@@ -6,7 +6,7 @@ Dokumen ini menjelaskan model data relasional **tunggal (kanonik) Produk-Only (`
 
 ## 🗄️ 1. Skema Database Relasional MariaDB 11.4 LTS
 
-Penyimpanan sistem menggunakan database relasional **MariaDB 11.4 LTS** (maupun **PostgreSQL** via lapisan kompatibilitas SQL) dalam UTC yang mencakup skema migrasi **`01` s/d `22`** (termasuk `21_v142_integration_pg_parity.sql` dan `22_v142_pg_catalog_demo_repair.sql` untuk paritas & pemulihan katalog/demo lintas provider):
+Penyimpanan sistem menggunakan database relasional **MariaDB 11.4 LTS** on-premises (UTC) yang terbagi ke dalam beberapa kelompok skema migrasi (`01` s/d `19`):
 
 ### A. Skema Akun Pengguna (`01_auth_schema.sql` & `14_v128_rbac_wa2_and_features.sql`)
 

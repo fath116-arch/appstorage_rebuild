@@ -555,9 +555,9 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
       labelledBy="stock-inout-modal-title"
     >
       {/* Header */}
-      <div className="px-5 sm:px-6 py-4 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white border-b border-slate-800 dark:border-[var(--color-border-subtle)] flex items-center justify-between shrink-0">
+      <div className="px-5 sm:px-6 py-4 bg-slate-900 dark:bg-inset text-white border-b border-slate-800 dark:border-line-subtle flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-[0.75rem] bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <div className="w-8 h-8 rounded-[0.75rem] bg-white/10 border border-white/15 flex items-center justify-center text-slate-200 dark:bg-elevated dark:border-line dark:text-fg-muted">
             <ArrowUpRight className="w-5 h-5" />
           </div>
           <div>
@@ -581,14 +581,14 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
       <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 text-xs">
         <ModalBody className="space-y-4">
           {/* Primary Search + Scan Module */}
-          <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] space-y-3">
+          <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-line-subtle space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <QrCode className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span className="font-semibold text-fg-label flex items-center gap-1.5">
+                <QrCode className="w-4 h-4 text-fg-muted" />
                 <span>Cari Item Tersedia atau Scan SN</span>
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
-                <label className="px-2.5 py-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-full flex items-center gap-1.5 cursor-pointer">
+                <label className="px-2.5 py-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold text-on-solid bg-accent-solid hover:bg-accent-solid-hover rounded-full flex items-center gap-1.5 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
                   <span>{isPhotoScanning ? 'Membaca Foto...' : 'Scan Foto'}</span>
                   <input
@@ -626,13 +626,13 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             </div>
 
             {isCameraActive && (
-              <div className="relative aspect-video bg-black rounded-[0.25rem] overflow-hidden border border-slate-700">
+              <div className="relative aspect-video bg-black rounded-[0.25rem] overflow-hidden border border-line-strong">
                 <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
               </div>
             )}
 
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 type="text"
                 placeholder="Ketik SN (contoh: ZTEGD...), nama produk, atau kode box..."
@@ -668,9 +668,9 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             )}
 
             {/* Search results table */}
-            <div className="border border-[var(--color-border-default)] rounded-[var(--radius-inner)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)] max-h-44 overflow-y-auto divide-y divide-[var(--color-border-subtle)]">
+            <div className="border border-line rounded-[var(--radius-inner)] bg-card dark:bg-inset max-h-44 overflow-y-auto divide-y divide-line-subtle">
               {searching ? (
-                <div className="p-4 text-center text-slate-500 dark:text-slate-400">Mencari item di katalog...</div>
+                <div className="p-4 text-center text-fg-muted">Mencari item di katalog...</div>
               ) : searchResults.length === 0 ? (
                 <EmptyState
                   size="sm"
@@ -699,30 +699,30 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                     <div
                       key={item.id}
                       className={`p-2.5 flex items-center justify-between gap-2 transition-colors ${
-                        !item.selectable ? 'opacity-70 bg-[var(--color-surface-inset)]' : 'hover:bg-[var(--color-surface-hover)]'
+                        !item.selectable ? 'opacity-70 bg-inset' : 'hover:bg-hover'
                       }`}
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-semibold text-slate-900 dark:text-white">{item.kode_id}</span>
-                          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                          <span className="font-mono font-semibold text-fg">{item.kode_id}</span>
+                          <span className="text-xs font-mono text-fg-muted">
                             · Box {item.box_kode}
                           </span>
                           <span
                             className={`text-xs font-mono font-semibold ${
                               item.selectable
-                                ? 'text-emerald-600 dark:text-emerald-400'
-                                : 'text-rose-600 dark:text-rose-400'
+                                ? 'text-success'
+                                : 'text-danger'
                             }`}
                           >
                             · {statusLabel}
                           </span>
                         </div>
-                        <div className="text-xs text-slate-600 dark:text-slate-300 truncate">
+                        <div className="text-xs text-fg-sub truncate">
                           {item.nama_produk} · Kondisi: {item.kondisi}
                         </div>
                         {!item.selectable && item.unselectableReason && (
-                          <div className="text-xs text-rose-600 dark:text-rose-400">
+                          <div className="text-xs text-danger">
                             {item.unselectableReason}
                           </div>
                         )}
@@ -748,14 +748,14 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
           {/* Non-SN / TANPA_ID Alternative Selector */}
           {quantityProducts.length > 0 && (
-            <div className="p-3 rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] ui-surface-modal-sub space-y-2.5">
-              <div className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                <Package className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+            <div className="p-3 rounded-[var(--radius-inner)] border border-line-subtle ui-surface-modal-sub space-y-2.5">
+              <div className="font-semibold text-fg-label flex items-center gap-1.5">
+                <Package className="w-4 h-4 text-fg-muted" />
                 <span>Tambah Item Tanpa SN (Mode Stok Jumlah)</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <div>
-                  <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Produk</label>
+                  <label className="block text-xs text-fg-muted mb-1">Produk</label>
                   <Select
                     size="sm"
                     value={nonSnProductId}
@@ -770,7 +770,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Box</label>
+                  <label className="block text-xs text-fg-muted mb-1">Box</label>
                   <Select
                     size="sm"
                     mono
@@ -791,7 +791,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
                 <div className="flex items-center gap-1.5">
                   <div className="flex-1">
-                    <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
+                    <label className="block text-xs text-fg-muted mb-1">
                       Qty (Maks {maxAvailNonSnBox})
                     </label>
                     <Input
@@ -821,16 +821,16 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
           {/* Cable Roll-Meter Selector (Roll Utuh vs Meter FIFO) */}
           {cableProducts.length > 0 && (
-            <div className="p-3 rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] ui-surface-modal-sub space-y-2.5">
+            <div className="p-3 rounded-[var(--radius-inner)] border border-line-subtle ui-surface-modal-sub space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                  <Ruler className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span className="font-semibold text-fg-label flex items-center gap-1.5">
+                  <Ruler className="w-4 h-4 text-fg-muted" />
                   <span>Pengeluaran Kabel (Roll Utuh atau Meter FIFO)</span>
                 </span>
                 {selectedCableProduct?.cable_summary && (
-                  <span className="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                  <span className="text-xs font-mono tabular-nums text-fg-sub">
                     {selectedCableProduct.cable_summary.roll_utuh} roll utuh · {selectedCableProduct.cable_summary.roll_terbuka} terbuka ·{' '}
-                    <strong className="text-emerald-700 dark:text-emerald-400">
+                    <strong className="text-fg">
                       {selectedCableProduct.cable_summary.total_meter.toLocaleString('id-ID')} m
                     </strong>
                   </span>
@@ -839,7 +839,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <div>
-                  <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Produk Kabel</label>
+                  <label className="block text-xs text-fg-muted mb-1">Produk Kabel</label>
                   <Select
                     size="sm"
                     value={cableProdId}
@@ -857,7 +857,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">Cara Pengeluaran</label>
+                  <label className="block text-xs text-fg-muted mb-1">Cara Pengeluaran</label>
                   <Segmented<'meter_fifo' | 'roll_utuh'>
                     surface="dark"
                     size="xs"
@@ -865,7 +865,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                     ariaLabel="Cara pengeluaran kabel"
                     value={cableOutMode}
                     onChange={setCableOutMode}
-                    className="!bg-[var(--color-surface-inset)]"
+                    className="!bg-inset"
                     items={[
                       { value: 'meter_fifo', label: 'Meter FIFO' },
                       { value: 'roll_utuh', label: 'Full Roll' },
@@ -876,7 +876,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 <div className="flex items-center gap-1.5">
                   {cableOutMode === 'meter_fifo' ? (
                     <div className="flex-1">
-                      <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
+                      <label className="block text-xs text-fg-muted mb-1">
                         Panjang Keluar (m)
                       </label>
                       <Input
@@ -892,7 +892,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                     </div>
                   ) : (
                     <div className="flex-1">
-                      <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1">
+                      <label className="block text-xs text-fg-muted mb-1">
                         Roll Utuh (Tersedia: {availFullRolls})
                       </label>
                       <Input
@@ -908,7 +908,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                   )}
                   <Button
                     type="button"
-                    variant="emerald"
+                    variant="primary"
                     size="sm"
                     onClick={handleAddCableToCart}
                     disabled={cableOutMode === 'roll_utuh' && availFullRolls <= 0}
@@ -921,7 +921,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
               {selectedCableProduct && (
                 <div className="text-xs space-y-1">
-                  <p className="text-slate-500 dark:text-slate-400">
+                  <p className="text-fg-muted">
                     {cableOutMode === 'roll_utuh'
                       ? 'Mengeluarkan roll kabel utuh secara penuh (status berubah menjadi keluar).'
                       : 'Sistem memotong otomatis dari roll terbuka terkecil terlebih dahulu, lalu roll utuh terlama (FIFO).'}
@@ -939,10 +939,10 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
           )}
 
           {/* Keranjang Keluar */}
-          <div className="p-3 rounded-[var(--radius-inner)] border border-[var(--color-border-subtle)] ui-surface-modal-sub space-y-2">
+          <div className="p-3 rounded-[var(--radius-inner)] border border-line-subtle ui-surface-modal-sub space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5 tabular-nums">
-                <ShoppingCart className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span className="font-semibold text-fg flex items-center gap-1.5 tabular-nums">
+                <ShoppingCart className="w-4 h-4 text-fg-muted" />
                 <span>Keranjang Keluar ({cart.length} baris)</span>
               </span>
               {cart.length > 0 && (
@@ -951,7 +951,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                   variant="link"
                   size="xs"
                   onClick={() => setCart([])}
-                  className="!text-rose-600 dark:!text-rose-400 font-normal"
+                  className="!text-danger font-normal"
                 >
                   Kosongkan Keranjang
                 </Button>
@@ -965,14 +965,14 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 description="Belum ada item di Keranjang Keluar. Pilih item dari pencarian di atas."
               />
             ) : (
-              <div className="divide-y divide-[var(--color-border-subtle)] border border-[var(--color-border-default)] rounded-[var(--radius-inner)] bg-[var(--color-surface-card)] dark:bg-[var(--color-surface-inset)]">
+              <div className="divide-y divide-line-subtle border border-line rounded-[var(--radius-inner)] bg-card dark:bg-inset">
                 {cart.map((entry) => (
                   <div key={entry.key} className="p-2.5 flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                      <div className="font-semibold text-fg truncate">
                         {entry.namaProduk}
                       </div>
-                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                      <div className="text-xs font-mono text-fg-muted">
                         {entry.kind === 'cable_meter'
                           ? `Kabel Roll (FIFO Otomatis) · ${entry.jumlah} meter`
                           : entry.kind === 'cable_roll'
@@ -984,7 +984,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                       variant="ghost"
                       size="xs"
                       onClick={() => setCart((prev) => prev.filter((c) => c.key !== entry.key))}
-                      className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-400"
+                      className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-danger"
                       title="Hapus dari keranjang"
                       aria-label="Hapus dari keranjang"
                     >
@@ -1011,7 +1011,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
           {/* Reference & Destination */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block font-semibold text-fg-label mb-1">
                 Nomor Tiket / Referensi *
               </label>
               <Input
@@ -1025,7 +1025,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label className="block font-semibold text-fg-label mb-1">
                 Tujuan Pemasangan / Teknisi Penerima
               </label>
               <Input
@@ -1038,7 +1038,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label className="block font-semibold text-fg-label mb-1">
               Keterangan / Catatan Lapangan
             </label>
             <Textarea

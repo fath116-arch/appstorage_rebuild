@@ -44,6 +44,7 @@ import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
 import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
 import { useStaggerIn } from '../hooks/useStaggerIn';
+import { MobileStaggeredGrid } from './common/MobileStaggeredGrid';
 
 interface WeeklyRow {
   rowKey: string;
@@ -362,15 +363,15 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
     return (
       <div className="space-y-5" role="status" aria-live="polite" aria-busy="true">
         <span className="sr-only">Memuat laporan mingguan...</span>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="glass p-5 flex flex-col justify-between gap-4">
-              <Skeleton className="h-3 w-24 !rounded-full" />
-              <div className="ui-inset p-3.5 flex items-center gap-3">
-                <Skeleton className="w-10 h-10 !rounded-full shrink-0" />
-                <Skeleton className="h-7 w-20 ui-skeleton-nested" />
+            <div key={i} className="glass p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
+              <Skeleton className="h-3 w-20 sm:w-24 !rounded-full" />
+              <div className="ui-inset p-3 sm:p-3.5 flex items-center gap-2.5 sm:gap-3">
+                <Skeleton className="w-8 h-8 sm:w-10 sm:h-10 !rounded-full shrink-0" />
+                <Skeleton className="h-6 sm:h-7 w-16 sm:w-20 ui-skeleton-nested" />
               </div>
-              <Skeleton className="h-2.5 w-32 !rounded-full" />
+              <Skeleton className="h-2.5 w-24 sm:w-32 !rounded-full" />
             </div>
           ))}
         </div>
@@ -385,7 +386,10 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
   return (
     <div ref={rootRef} className="space-y-5">
       {/* 4 Bento KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <MobileStaggeredGrid
+        breakpoint="sm"
+        desktopClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+      >
         <BentoKpiTile
           label="Barang Keluar (Periode)"
           value={totalOutflow}
@@ -424,7 +428,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
           badge={outOfStockItems.length > 0 ? <StatusPill tone="rose">Mendesak</StatusPill> : undefined}
           caption="Prioritas restock mendesak"
         />
-      </div>
+      </MobileStaggeredGrid>
 
       {/* Server Clock Verification Panel (UTC vs WIB vs Browser) */}
       <Card data-anim-card padding="xl" className="space-y-4 text-xs">
@@ -474,7 +478,10 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
             right={<span className="text-xs text-slate-500 dark:text-slate-400 font-mono">High Demand</span>}
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <MobileStaggeredGrid
+            breakpoint="sm"
+            desktopClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"
+          >
             {topConsumedItems.map((top, idx) => (
               <CardInset
                 key={top.rowKey}
@@ -482,16 +489,16 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                 className="text-xs flex flex-col justify-between gap-2"
               >
                 <div>
-                  <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
+                  <div className="flex items-center justify-between gap-1 text-slate-500 dark:text-slate-400 mb-1">
                     <span className="font-mono text-xs font-semibold">#0{idx + 1}</span>
-                    <span className="text-xs font-mono">{top.categoryName.split(' ')[0]}</span>
+                    <span className="text-xs font-mono truncate">{top.categoryName.split(' ')[0]}</span>
                   </div>
-                  <div className="font-semibold text-slate-900 dark:text-slate-100 truncate" title={top.name}>
+                  <div className="font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 sm:truncate" title={top.name}>
                     {top.name}
                   </div>
                 </div>
                 <div>
-                  <div className="flex items-baseline justify-between pt-2 border-t border-slate-200/60 dark:border-slate-600/50">
+                  <div className="flex items-baseline justify-between gap-1 pt-2 border-t border-slate-200/60 dark:border-slate-600/50">
                     <span className="text-slate-500 dark:text-slate-400 text-xs">Keluar:</span>
                     <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                       {top.totalOut} {top.unit}
@@ -503,7 +510,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                 </div>
               </CardInset>
             ))}
-          </div>
+          </MobileStaggeredGrid>
         </Card>
       )}
 
@@ -599,7 +606,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                       <span
                         className={
                           isOutOfStock
-                            ? 'text-red-600 dark:text-red-400'
+                            ? 'text-rose-600 dark:text-rose-400'
                             : isLowStock
                             ? 'text-amber-600 dark:text-amber-400'
                             : 'text-slate-900 dark:text-slate-100'
@@ -615,7 +622,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                       <span
                         className={`text-xs font-semibold ${
                           isOutOfStock
-                            ? 'text-red-700 dark:text-red-400'
+                            ? 'text-rose-700 dark:text-rose-400'
                             : isLowStock
                             ? 'text-amber-700 dark:text-amber-400'
                             : 'text-emerald-700 dark:text-emerald-400'

@@ -66,7 +66,7 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
     return { affectedRows: 0 };
   }
 
-  if ((upper.startsWith('SELECT J.*') || upper.startsWith('SELECT J.ID,')) && upper.includes('FROM JENIS J')) {
+  if (upper.startsWith('SELECT J.*') && upper.includes('FROM JENIS J')) {
     const demoFilter = getDemoPartitionFilter(upper);
     const list = Array.from(memoryStore.jenis.values())
       .filter(j => (j.aktif === 1 || j.aktif === true) && matchesDemoPartition(j, demoFilter))
@@ -464,13 +464,11 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
 
   if (upper.startsWith('SELECT P.*') && upper.includes('FROM PRODUK P')) {
     const demoFilter = getDemoPartitionFilter(upper);
-    const requireActiveJenis = upper.includes('COALESCE(J.AKTIF, 1) = 1') || upper.includes('J.AKTIF = 1');
     let list = Array.from(memoryStore.produk.values()).filter(p => {
       if (p.aktif !== 1 && p.aktif !== true) return false;
       if (!matchesDemoPartition(p, demoFilter)) return false;
       const jenis = memoryStore.jenis.get(p.jenis_id);
       if (jenis && !matchesDemoPartition(jenis, demoFilter)) return false;
-      if (requireActiveJenis && jenis && jenis.aktif !== 1 && jenis.aktif !== true) return false;
       return true;
     });
 

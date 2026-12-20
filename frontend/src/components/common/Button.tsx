@@ -54,15 +54,15 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 }
 
 const BASE_BUTTON_CLASSES =
-  'inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg-page)] disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-bg-page)] disabled:opacity-50 disabled:cursor-not-allowed';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-slate-900 dark:bg-emerald-700 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-slate-800 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-emerald-800',
+    'bg-cta text-on-cta ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-cta-hover',
   emerald:
-    'bg-emerald-700 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-emerald-800',
+    'bg-accent-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-accent-solid-hover',
   'emerald-soft':
-    'bg-[var(--color-success-bg)] text-[var(--color-success-fg)] border border-[var(--color-success-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-success-hover)]',
+    'bg-success-soft text-success border border-[var(--color-success-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-success-hover)]',
   secondary:
     'bg-[var(--color-btn-secondary-bg)] text-[var(--color-btn-secondary-fg)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-btn-secondary-hover)]',
   outline:
@@ -70,21 +70,21 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   ghost:
     'bg-transparent text-[var(--color-text-sub)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-btn-ghost-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-[var(--color-text-main)]',
   link:
-    'bg-transparent text-emerald-700 dark:text-emerald-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:underline',
+    'bg-transparent text-accent-text [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:underline',
   danger:
-    'bg-rose-600 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-rose-700',
+    'bg-danger-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-danger-solid-hover',
   'danger-soft':
-    'bg-[var(--color-danger-bg)] text-[var(--color-danger-fg)] border border-[var(--color-danger-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-danger-hover)]',
+    'bg-danger-soft text-danger border border-[var(--color-danger-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-danger-hover)]',
   amber:
-    'bg-amber-700 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-amber-800',
+    'bg-warning-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-warning-solid-hover',
   'amber-soft':
-    'bg-[var(--color-warning-bg)] text-[var(--color-warning-fg)] border border-[var(--color-warning-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-warning-hover)]',
+    'bg-warning-soft text-warning border border-[var(--color-warning-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-warning-hover)]',
   warning:
-    'bg-amber-700 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-amber-800',
+    'bg-warning-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-warning-solid-hover',
   info:
-    'bg-cyan-700 text-white ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-cyan-800',
+    'bg-info-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-info-solid-hover',
   'info-soft':
-    'bg-[var(--color-info-bg)] text-[var(--color-info-fg)] border border-[var(--color-info-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-info-hover)]',
+    'bg-info-soft text-info border border-[var(--color-info-border)] [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-[var(--color-info-hover)]',
   contrast:
     'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:opacity-90',
 };

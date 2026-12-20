@@ -83,6 +83,30 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
 - **Permukaan Tombol Bersama (`Button.tsx`)**: `--color-btn-secondary-bg/hover/fg`, `--color-btn-outline-bg/hover`, `--color-btn-ghost-hover`, dan `--color-surface-code` (panel inspektor/kode) pada mode terang dan gelap tanpa border putih atau hex gelap hardcoded, serta token seri grafik `--chart-slot-1..6` dan `--chart-slot-other`.
 - **Validasi Input Global (`formValidation.ts`)**: Kontrol yang terisi valid ditandai `[data-field-valid="true"]` (ring emerald), sedangkan input invalid/kosong saat submit ditandai `[data-field-invalid="true"]` (ring rose) dan bergetar `420ms` (`[data-field-shake="true"]` / `@keyframes ui-field-shake`) tanpa pop-up tooltip bawaan browser; `FormField` menampilkan pesan galat inline di bawah kontrol.
 
+#### Daftar Kelas Semantik Tailwind (`@theme inline`, sumber: `frontend/src/theme/palette.ts`)
+- `bg-page` — latar belakang kanvas halaman utama (terang/gelap).
+- `bg-card` — permukaan kartu utama (`.glass`).
+- `bg-inset` — permukaan bersarang di dalam kartu.
+- `bg-elevated` — permukaan terangkat Layer 2 (track tab, tombol topbar, track switch mati di mode gelap).
+- `border-line` — garis pembatas standar (mendukung modifier opasitas seperti `/70`, `/50`, `/40`).
+- `border-line-strong` — garis pembatas penekanan kuat.
+- `text-fg` — teks utama kontras tinggi.
+- `text-fg-label` — teks label formulir, judul status kosong, dan nilai meta menonjol (`neutral-700` terang / `neutral-300` gelap).
+- `text-fg-sub` — teks sekunder untuk deskripsi dan tab nonaktif.
+- `text-fg-muted` — teks redup untuk petunjuk, metadata, dan timestamp.
+- `bg-cta` / `bg-cta-hover` / `text-on-cta` — latar, hover, dan teks tombol aksi primer (terang `slate-900`/`slate-800`, gelap `emerald-700`/`emerald-800`, teks putih).
+- `bg-accent-solid` / `bg-accent-solid-hover` / `text-on-solid` — isian solid emerald untuk `Button emerald`, `Checkbox`, `Radio`, dan `Switch` terpilih beserta teks putih.
+- `text-accent-text` — teks aksen emerald yang lulus WCAG AA (`emerald-700` terang / `emerald-400` gelap; pengganti `text-accent-strong` untuk teks gelap).
+- `bg-accent` / `bg-accent-strong` / `bg-accent-soft` / `text-on-accent` — penanda grafis, ring fokus, garis tab aktif, dan latar aksen lembut (**jangan** pakai `text-accent-strong` untuk teks mode gelap).
+- `bg-danger-solid` / `bg-danger-solid-hover` — isian solid bahaya (`rose-600` / hover `rose-700`) untuk `Button danger` dan `Radio` error.
+- `bg-warning-solid` / `bg-warning-solid-hover` — isian solid peringatan (`amber-700` / hover `amber-800`) untuk `Button amber`/`warning`.
+- `bg-info-solid` / `bg-info-solid-hover` — isian solid informasi (`cyan-700` / hover `cyan-800`) untuk `Button info` dan `SegmentBar` info.
+- `text-success` / `bg-success-soft` — teks/ikon dan latar badge status aman atau berhasil.
+- `text-warning` / `bg-warning-soft` — teks/ikon dan latar badge status peringatan atau menipis.
+- `text-danger` / `bg-danger-soft` — teks/ikon dan latar badge status bahaya, habis, atau gagal.
+- `text-info` / `bg-info-soft` — teks/ikon dan latar badge status informasi netral.
+- `ink` / `on-ink` — token lama yang dipertahankan tetapi **tidak dipakai** pada komponen.
+
 ### D. Tipografi
 - **UI & Display**: `Inter`, `Plus Jakarta Sans`, `Outfit`, `system-ui, sans-serif`.
 - **Metrik, Kode SKU/SN, & Timestamp WIB**: `Space Mono`, `JetBrains Mono`, `monospace` dengan `font-variant-numeric: tabular-nums`.
@@ -100,7 +124,7 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
    - Seluruh notifikasi aksi dan konfirmasi destruktif menggunakan `ToastContext` dan komponen modal in-app (`ConfirmDeleteModal.tsx`, `MobileInputScanSheet.tsx`, & modal koreksi roll kabel) agar kompatibel dengan runtime iframe dan tetap mengikuti tema aktif.
    - Transisi komponen dan drawer tetap menggunakan pustaka **`motion`** (`^12.23.24`) tanpa GSAP agar animasi konsisten di desktop maupun mobile.
 4. **Header & Footer Bersih dari Penanda Database/Kantor (`v1.4.1`)**:
-   - Header dan footer (desktop maupun mobile) bebas dari pill/badge status database (`MariaDB`) maupun label kantor (`Kantor Pusat ISP`/`Satu Kantor Tunggal`); seluruh detail database dipusatkan pada kartu **Settings → Database**.
+   - Header dan footer (desktop maupun mobile) bebas dari pill/badge status database (`MariaDB`) maupun label kantor (`Kantor Pusat ISP`/`Satu Kantor Tunggal`); seluruh detail database dipusatkan pada kartu **Settings → Database & Backup**.
 5. **Kartu & Tab `Activity Logs` (`UserActivityLogsTab.tsx`)**:
    - Menyajikan log login/logout, keamanan sesi, dan manajemen akun langsung di dalam kartu **User Accounts** (`UserRoleSwitcher.tsx`) tanpa kartu bersarang berlebih (*single-elevation*), memakai timestamp WIB `tabular-nums`, lencana status semantik, skeleton loading, serta status kosong/galat yang jelas di mode terang maupun gelap.
 

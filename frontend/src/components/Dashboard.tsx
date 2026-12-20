@@ -5,6 +5,7 @@
 
 import React, { useState, useMemo, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import { animate, stagger } from 'motion';
+import { orderStaggerTargets } from '../hooks/useStaggerIn';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import { stockApi, CableDeficitAlert } from '../services/stockApi';
@@ -349,7 +350,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     if (showSkeleton || !root) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-anim-card]'));
+    const cards = orderStaggerTargets(Array.from(root.querySelectorAll<HTMLElement>('[data-anim-card]')));
     const segs = Array.from(root.querySelectorAll<HTMLElement>('[data-anim-seg]'));
     // Bila halaman datang lewat lingkaran melebar, beri jeda agar kartu tidak muncul di balik lingkaran kecil.
     const base = document.documentElement.hasAttribute('data-page-reveal') ? 0.3 : 0.05;

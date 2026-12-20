@@ -94,7 +94,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
       {/* Header */}
       <div className="px-6 py-4 border-b border-slate-800 dark:border-[var(--color-border-subtle)] flex items-center justify-between gap-3 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-[var(--radius-inner)] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-[var(--radius-inner)] bg-white/10 text-slate-200 border border-white/15 dark:bg-elevated dark:text-fg-muted dark:border-line flex items-center justify-center shrink-0">
             <Rocket className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -102,7 +102,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
               <h2 id="go-live-modal-title" className="text-base font-semibold">
                 Panduan Peluncuran, Akses Jarak Jauh & Keamanan v{APP_VERSION}
               </h2>
-              <span className="font-mono text-xs font-semibold bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 px-2 py-0.5 rounded-full">
+              <span className="font-mono text-xs font-semibold bg-white/10 text-slate-200 border border-white/20 dark:bg-elevated dark:text-fg-sub dark:border-line px-2 py-0.5 rounded-full">
                 v{APP_VERSION}
               </span>
             </div>
@@ -137,21 +137,21 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
             {
               value: 'cloudflare',
               label: 'Cloudflare Tunnel',
-              activeClassName: 'text-teal-800 dark:text-teal-300 font-semibold',
+              activeClassName: 'text-accent-text font-semibold',
             },
             { value: 'deployment', label: 'Setup & .env' },
             {
               value: 'changelog',
               label: 'Changelog',
-              activeClassName: 'text-emerald-800 dark:text-emerald-300 font-semibold',
+              activeClassName: 'text-accent-text font-semibold',
             },
             { value: 'architecture', label: 'System Readiness' },
           ]}
         />
 
         <div className="flex items-center gap-2 text-xs font-mono">
-          <span className="text-slate-500 dark:text-slate-400">Kesiapan:</span>
-          <span className={`font-semibold ${readinessPercent === 100 ? 'text-emerald-700 dark:text-emerald-400' : 'text-blue-700 dark:text-blue-400'}`}>
+          <span className="text-fg-muted">Kesiapan:</span>
+          <span className={`font-semibold ${readinessPercent === 100 ? 'text-success' : 'text-info'}`}>
             {readinessPercent}%
           </span>
         </div>
@@ -162,7 +162,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
         {/* SECTION 1: CHECKLIST SKENARIO PENGUJIAN */}
         {activeTabSection === 'checklist' && (
           <div className="space-y-3">
-            <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+            <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border text-fg-sub text-xs leading-relaxed">
               Centang setiap skenario setelah tim IT Anda menguji alurnya di smartphone maupun PC.
             </div>
 
@@ -172,17 +172,17 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                   size="xs"
                   onClick={() => toggleStep('step-1')}
                   aria-label="Tandai langkah 1 selesai"
-                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-success"
                 >
                   {completedSteps['step-1'] ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="w-5 h-5 text-success" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-fg text-xs">
                       1. Uji UI Smartphone & Navigasi Menu Dropdown Compact
                     </h3>
                     <Button
@@ -190,12 +190,12 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                       size="xs"
                       onClick={() => { onClose(); onNavigateTab('catalog'); }}
                       rightIcon={<ChevronRight className="w-3 h-3" />}
-                      className="!text-blue-600 dark:!text-blue-400"
+                      className="!text-accent-text"
                     >
                       Uji Katalog HP
                     </Button>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+                  <p className="text-fg-muted text-xs mt-0.5">
                     Pastikan navigasi dropdown di header seluler & menu drawer slide-over berjalan responsif pada layar smartphone (320px–480px).
                   </p>
                 </div>
@@ -207,17 +207,17 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                   size="xs"
                   onClick={() => toggleStep('step-2')}
                   aria-label="Tandai langkah 2 selesai"
-                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-success"
                 >
                   {completedSteps['step-2'] ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="w-5 h-5 text-success" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-fg text-xs">
                       2. Uji Ekspor Data Katalog & Laporan ke Format Excel (.xlsx)
                     </h3>
                     <Button
@@ -229,7 +229,7 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                       Uji Ekspor Excel
                     </Button>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+                  <p className="text-fg-muted text-xs mt-0.5">
                     Unduh file Excel <code>.xlsx</code> untuk katalog dan laporan mingguan. Verifikasi header berwarna, autowidth, dan formula total nilai aset.
                   </p>
                 </div>
@@ -241,24 +241,24 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                   size="xs"
                   onClick={() => toggleStep('step-3')}
                   aria-label="Tandai langkah 3 selesai"
-                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-success"
                 >
                   {completedSteps['step-3'] ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="w-5 h-5 text-success" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-fg text-xs">
                       3. Uji Keamanan Akun & Hashing Kata Sandi SHA-256 (Web Crypto)
                     </h3>
-                    <StatusPill tone="emerald" size="md" mono bordered className="!font-semibold">
+                    <StatusPill tone="success" size="md" mono bordered className="!font-semibold">
                       SHA-256 Active
                     </StatusPill>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+                  <p className="text-fg-muted text-xs mt-0.5">
                     Verifikasi autentikasi berbasis Web Crypto API + Salt untuk peran akun Teknisi, Admin, dan Developer.
                   </p>
                 </div>
@@ -270,17 +270,17 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                   size="xs"
                   onClick={() => toggleStep('step-4')}
                   aria-label="Tandai langkah 4 selesai"
-                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-success"
                 >
                   {completedSteps['step-4'] ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="w-5 h-5 text-success" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-fg text-xs">
                       4. Uji Pengambilan Data Barang Lapangan via Barcode HP
                     </h3>
                     <Button
@@ -288,12 +288,12 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                       size="xs"
                       onClick={() => { onClose(); onNavigateTab('catalog'); }}
                       rightIcon={<ChevronRight className="w-3 h-3" />}
-                      className="!text-blue-600 dark:!text-blue-400"
+                      className="!text-accent-text"
                     >
                       Uji Ambil Barang
                     </Button>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+                  <p className="text-fg-muted text-xs mt-0.5">
                     Uji pemakaian barang langsung dari smartphone dengan scanning barcode 899.. untuk tiket insiden lapangan.
                   </p>
                 </div>
@@ -305,17 +305,17 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                   size="xs"
                   onClick={() => toggleStep('step-5')}
                   aria-label="Tandai langkah 5 selesai"
-                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-success"
                 >
                   {completedSteps['step-5'] ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="w-5 h-5 text-success" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-fg text-xs">
                       5. Uji Sambung Cloudflare Tunnel Remote (`cloudflared`)
                     </h3>
                     <Button
@@ -323,12 +323,12 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                       size="xs"
                       onClick={() => setActiveTabSection('cloudflare')}
                       rightIcon={<ChevronRight className="w-3 h-3" />}
-                      className="!text-teal-700 dark:!text-teal-400"
+                      className="!text-accent-text"
                     >
                       Panduan Tunnel
                     </Button>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+                  <p className="text-fg-muted text-xs mt-0.5">
                     Verifikasi rute tunnel HTTPS aman dari Cloudflare menuju <code>http://localhost:3000</code> agar aplikasi dapat diakses teknisi di luar kantor.
                   </p>
                 </div>
@@ -340,17 +340,17 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                   size="xs"
                   onClick={() => toggleStep('step-6')}
                   aria-label="Tandai langkah 6 selesai"
-                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400"
+                  className="mt-0.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-success"
                 >
                   {completedSteps['step-6'] ? (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                    <CheckCircle2 className="w-5 h-5 text-success" />
                   ) : (
                     <Circle className="w-5 h-5" />
                   )}
                 </IconButton>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-semibold text-slate-900 dark:text-white text-xs">
+                    <h3 className="font-semibold text-fg text-xs">
                       6. Uji Integrasi Tiket Jira / Webhook Auto-Deduct
                     </h3>
                     <Button
@@ -358,12 +358,12 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                       size="xs"
                       onClick={() => { onClose(); onNavigateTab('settings'); }}
                       rightIcon={<ChevronRight className="w-3 h-3" />}
-                      className="!text-blue-600 dark:!text-blue-400"
+                      className="!text-accent-text"
                     >
                       Uji Webhook
                     </Button>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+                  <p className="text-fg-muted text-xs mt-0.5">
                     Verifikasi pengurangan stok otomatis saat tiket diselesaikan melalui API Key yang terenkripsi.
                   </p>
                 </div>
@@ -374,9 +374,9 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
           {/* SECTION 2: CLOUDFLARE TUNNEL SETUP GUIDE */}
           {activeTabSection === 'cloudflare' && (
             <div className="space-y-4">
-              <div className="p-3.5 bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800/80 rounded-[0.75rem] space-y-2 text-teal-900 dark:text-teal-200">
-                <div className="font-semibold text-xs flex items-center gap-2 text-teal-800 dark:text-teal-300">
-                  <Globe className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+              <div className="p-3.5 bg-info-soft border border-[var(--color-info-border)] rounded-[0.75rem] space-y-2 text-fg-sub">
+                <div className="font-semibold text-xs flex items-center gap-2 text-info">
+                  <Globe className="w-4 h-4 text-info" />
                   <span>Panduan Menyambungkan ke Cloudflare Tunnel (Akses Dimana Saja)</span>
                 </div>
                 <p className="text-xs leading-relaxed opacity-90">
@@ -384,9 +384,9 @@ export const GoLiveModal: React.FC<GoLiveModalProps> = ({
                 </p>
               </div>
 
-              <div className="p-3.5 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white rounded-[var(--radius-inner)] space-y-3 border border-slate-800 dark:border-[var(--color-border-subtle)]">
-                <div className="flex items-center justify-between border-b border-slate-800 dark:border-[var(--color-border-subtle)] pb-2">
-                  <span className="font-semibold text-xs text-teal-400 font-mono flex items-center gap-2">
+              <div className="p-3.5 bg-slate-900 dark:bg-inset text-white rounded-[var(--radius-inner)] space-y-3 border border-slate-800 dark:border-line">
+                <div className="flex items-center justify-between border-b border-slate-800 dark:border-line pb-2">
+                  <span className="font-semibold text-xs text-slate-200 font-mono flex items-center gap-2">
                     <Terminal className="w-4 h-4" />
                     Perintah Terminal Cloudflare Tunnel Run
                   </span>
@@ -414,9 +414,9 @@ cloudflared tunnel run --config /path/to/config.yml
                 </div>
               </div>
 
-              <div className="p-3.5 ui-surface-modal-sub border rounded-[var(--radius-inner)] space-y-2 text-slate-700 dark:text-slate-300">
-                <h4 className="font-semibold text-xs text-slate-900 dark:text-white flex items-center gap-2">
-                  <Smartphone className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+              <div className="p-3.5 ui-surface-modal-sub border rounded-[var(--radius-inner)] space-y-2 text-fg-label">
+                <h4 className="font-semibold text-xs text-fg flex items-center gap-2">
+                  <Smartphone className="w-4 h-4 text-fg-muted" />
                   <span>Petunjuk Akses di Smartphone Teknisi Lapangan</span>
                 </h4>
                 <ol className="list-decimal list-inside space-y-1.5 text-xs leading-relaxed">
@@ -454,20 +454,20 @@ cloudflared tunnel run --config /path/to/config.yml
                 className="p-3.5"
               >
                 <div className="space-y-1.5 font-mono text-xs mt-1">
-                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-[var(--color-warning-border)] text-slate-800 dark:text-slate-200">
-                    <span className="text-slate-500 dark:text-slate-400 font-sans text-xs block font-semibold mb-0.5">1. Cara menyalin file environment:</span>
-                    <code>copy .env.example .env</code> <span className="text-slate-500 dark:text-slate-400 font-sans text-xs">(Windows CMD)</span><br />
-                    <code>cp .env.example .env</code> <span className="text-slate-500 dark:text-slate-400 font-sans text-xs">(macOS / Linux / Git Bash)</span>
+                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-[var(--color-warning-border)] text-fg">
+                    <span className="text-fg-muted font-sans text-xs block font-semibold mb-0.5">1. Cara menyalin file environment:</span>
+                    <code>copy .env.example .env</code> <span className="text-fg-muted font-sans text-xs">(Windows CMD)</span><br />
+                    <code>cp .env.example .env</code> <span className="text-fg-muted font-sans text-xs">(macOS / Linux / Git Bash)</span>
                   </div>
-                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-[var(--color-warning-border)] text-slate-800 dark:text-slate-200">
-                    <span className="text-slate-500 dark:text-slate-400 font-sans text-xs block font-semibold mb-0.5">2. Menjalankan salinan port berbeda (contoh 3001):</span>
+                  <div className="p-2 ui-surface-modal-sub rounded-[0.25rem] border border-[var(--color-warning-border)] text-fg">
+                    <span className="text-fg-muted font-sans text-xs block font-semibold mb-0.5">2. Menjalankan salinan port berbeda (contoh 3001):</span>
                     <code>npm run dev -- --port=3001</code>
                   </div>
                 </div>
               </AlertBanner>
 
-              <div className="p-3.5 bg-slate-900 dark:bg-[var(--color-surface-inset)] text-white rounded-[var(--radius-inner)] space-y-2 border border-slate-800 dark:border-[var(--color-border-subtle)]">
-                <div className="flex items-center gap-2 font-semibold text-xs text-emerald-400">
+              <div className="p-3.5 bg-slate-900 dark:bg-inset text-white rounded-[var(--radius-inner)] space-y-2 border border-slate-800 dark:border-line">
+                <div className="flex items-center gap-2 font-semibold text-xs text-slate-200">
                   <Terminal className="w-4 h-4" />
                   <span>Langkah Lengkap Eksekusi Lokal & Jaringan HP</span>
                 </div>
@@ -491,57 +491,57 @@ npm run build
           {/* SECTION 4: CHANGELOG v0.2.2 & RIWAYAT UPDATE */}
           {activeTabSection === 'changelog' && (
             <div className="space-y-4">
-              <div className="p-3.5 bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/50 rounded-[var(--radius-inner)] space-y-2.5">
+              <div className="p-3.5 bg-inset border border-line rounded-[var(--radius-inner)] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <StatusPill tone="emerald" size="md" mono className="!bg-emerald-700 !text-white">
+                    <StatusPill tone="slate" size="md" mono bordered>
                       v0.2.9
                     </StatusPill>
-                    <span className="font-semibold text-emerald-950 dark:text-emerald-200 text-xs">Penyempurnaan Tema Gelap (Dark Mode), Perbaikan Divider & Pop-up Profil</span>
+                    <span className="font-semibold text-fg text-xs">Penyempurnaan Tema Gelap (Dark Mode), Perbaikan Divider & Pop-up Profil</span>
                   </div>
-                  <StatusPill tone="emerald" size="sm" mono className="!font-normal">Rilis v0.2.9</StatusPill>
+                  <StatusPill tone="slate" size="sm" mono bordered className="!font-normal">Rilis v0.2.9</StatusPill>
                 </div>
-                <p className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">
+                <p className="text-xs text-fg-sub leading-relaxed">
                   Fitur baru dan penyempurnaan visual yang diselesaikan dalam rilis versi 0.2.9:
                 </p>
 
                 <div className="space-y-2 pt-1">
-                  <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-700/50">
-                    <span className="font-semibold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-line">
+                    <span className="font-semibold text-fg text-xs flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-fg-muted" />
                       1. Dark Mode Harmony untuk Master Dropdown & Sub-Dropdown
                     </span>
-                    <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">
+                    <p className="text-fg-sub text-xs mt-0.5">
                       Menghilangkan garis putih terang yang mencolok pada pembatas antar kelompok dan sub-menu dengan menambahkan styling <code>dark:divide-slate-700</code> dan border yang selaras.
                     </p>
                   </div>
 
-                  <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-700/50">
-                    <span className="font-semibold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
-                      <UserCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-line">
+                    <span className="font-semibold text-fg text-xs flex items-center gap-1.5">
+                      <UserCheck className="w-4 h-4 text-fg-muted" />
                       2. Dark Mode Pop-up Profil Pengguna & Header Badge
                     </span>
-                    <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">
+                    <p className="text-fg-sub text-xs mt-0.5">
                       Memperbarui pop-up profil pengguna di header (`userDropdownOpen`), tombol avatar badge, serta seluruh kartu info akun agar otomatis menyesuaikan tema gelap secara mulus tanpa bentrok visual putih.
                     </p>
                   </div>
 
-                  <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-700/50">
-                    <span className="font-semibold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
-                      <Smartphone className="w-4 h-4 text-teal-600 dark:text-teal-400" />
+                  <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-line">
+                    <span className="font-semibold text-fg text-xs flex items-center gap-1.5">
+                      <Smartphone className="w-4 h-4 text-fg-muted" />
                       3. Responsive Smartphone UI & Menu Dropdown Compact Header
                     </span>
-                    <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">
+                    <p className="text-fg-sub text-xs mt-0.5">
                       Navigasi khusus smartphone dengan selector dropdown di header dan touch drawer slide-over untuk pengoperasian dengan satu jempol di lokasi perbaikan.
                     </p>
                   </div>
 
-                  <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-emerald-200/80 dark:border-emerald-700/50">
-                    <span className="font-semibold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
-                      <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <div className="p-2.5 ui-surface-modal-sub rounded-[0.25rem] border border-line">
+                    <span className="font-semibold text-fg text-xs flex items-center gap-1.5">
+                      <FileSpreadsheet className="w-4 h-4 text-fg-muted" />
                       4. Ekspor Data ke Format Excel (.xlsx) & Enkripsi SHA-256
                     </span>
-                    <p className="text-slate-600 dark:text-slate-300 text-xs mt-0.5">
+                    <p className="text-fg-sub text-xs mt-0.5">
                       Kemampuan mengunduh katalog inventori ke Excel (.xlsx) serta enkripsi kata sandi akun berbasis Web Crypto API SHA-256.
                     </p>
                   </div>
@@ -549,12 +549,12 @@ npm run build
               </div>
 
               {/* Previous versions */}
-              <div className="p-3 ui-surface-modal-sub border rounded-[var(--radius-inner)] space-y-1.5 text-slate-600 dark:text-slate-300">
+              <div className="p-3 ui-surface-modal-sub border rounded-[var(--radius-inner)] space-y-1.5 text-fg-sub">
                 <div className="flex items-center gap-2">
                   <StatusPill tone="slate" size="md" mono className="!font-semibold">
                     v0.1.2
                   </StatusPill>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200 text-xs">Fix npm ERESOLVE, react-is & multi-instance .env</span>
+                  <span className="font-semibold text-fg text-xs">Fix npm ERESOLVE, react-is & multi-instance .env</span>
                 </div>
               </div>
             </div>
@@ -573,29 +573,29 @@ npm run build
                 </THead>
                 <TBody>
                   <Tr hoverable={false}>
-                    <Td className="font-semibold text-slate-900 dark:text-white">UI Smartphone &amp; Dropdown</Td>
-                    <Td className="text-emerald-700 dark:text-emerald-400 font-semibold">READY (PASS)</Td>
-                    <Td className="text-slate-500 dark:text-slate-400 text-xs">Compact dropdown &amp; touch drawer active</Td>
+                    <Td className="font-semibold text-fg">UI Smartphone &amp; Dropdown</Td>
+                    <Td className="text-success font-semibold">READY (PASS)</Td>
+                    <Td className="text-fg-muted text-xs">Compact dropdown &amp; touch drawer active</Td>
                   </Tr>
                   <Tr hoverable={false}>
-                    <Td className="font-semibold text-slate-900 dark:text-white">Ekspor Format Excel (.xlsx)</Td>
-                    <Td className="text-emerald-700 dark:text-emerald-400 font-semibold">READY (PASS)</Td>
-                    <Td className="text-slate-500 dark:text-slate-400 text-xs">Styled spreadsheet exporter active</Td>
+                    <Td className="font-semibold text-fg">Ekspor Format Excel (.xlsx)</Td>
+                    <Td className="text-success font-semibold">READY (PASS)</Td>
+                    <Td className="text-fg-muted text-xs">Styled spreadsheet exporter active</Td>
                   </Tr>
                   <Tr hoverable={false}>
-                    <Td className="font-semibold text-slate-900 dark:text-white">Enkripsi SHA-256 Web Crypto</Td>
-                    <Td className="text-emerald-700 dark:text-emerald-400 font-semibold">READY (PASS)</Td>
-                    <Td className="text-slate-500 dark:text-slate-400 text-xs">Salted password hashing enabled</Td>
+                    <Td className="font-semibold text-fg">Enkripsi SHA-256 Web Crypto</Td>
+                    <Td className="text-success font-semibold">READY (PASS)</Td>
+                    <Td className="text-fg-muted text-xs">Salted password hashing enabled</Td>
                   </Tr>
                   <Tr hoverable={false}>
-                    <Td className="font-semibold text-slate-900 dark:text-white">Cloudflare Tunnel Integration</Td>
-                    <Td className="text-teal-700 dark:text-teal-400 font-semibold">READY (PASS)</Td>
-                    <Td className="text-slate-500 dark:text-slate-400 text-xs">cloudflared CLI setup guide verified</Td>
+                    <Td className="font-semibold text-fg">Cloudflare Tunnel Integration</Td>
+                    <Td className="text-success font-semibold">READY (PASS)</Td>
+                    <Td className="text-fg-muted text-xs">cloudflared CLI setup guide verified</Td>
                   </Tr>
                   <Tr hoverable={false}>
-                    <Td className="font-semibold text-slate-900 dark:text-white">Auto-Deduct Webhook API</Td>
-                    <Td className="text-emerald-700 dark:text-emerald-400 font-semibold">READY (PASS)</Td>
-                    <Td className="text-slate-500 dark:text-slate-400 text-xs">Jira/Zendesk webhook simulator active</Td>
+                    <Td className="font-semibold text-fg">Auto-Deduct Webhook API</Td>
+                    <Td className="text-success font-semibold">READY (PASS)</Td>
+                    <Td className="text-fg-muted text-xs">Jira/Zendesk webhook simulator active</Td>
                   </Tr>
                 </TBody>
               </Table>
@@ -605,8 +605,8 @@ npm run build
 
       {/* Footer */}
       <ModalFooter className="!justify-between">
-        <span className="text-slate-500 dark:text-slate-400 text-xs">
-          Versi Rilis Saat Ini: <strong className="text-slate-900 dark:text-white font-mono">v{APP_VERSION} (Security Remediation & Hardening Release)</strong>
+        <span className="text-fg-muted text-xs">
+          Versi Rilis Saat Ini: <strong className="text-fg font-mono">v{APP_VERSION} (Security Remediation & Hardening Release)</strong>
         </span>
         <Button variant="secondary" onClick={onClose}>
           Tutup &amp; Lanjutkan Pengujian

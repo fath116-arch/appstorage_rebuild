@@ -1,21 +1,14 @@
 /**
  * CatalogDisplayControls
- * Kontrol bersama Mode Data Display (Kartu, Tabel Padat, Daftar Ringkas) & Batch Data (10, 25, 50, 100)
- * FieldOps IT — Katalog & Integrasi
+ * Kontrol bersama Tabel Catalog: ringkasan jumlah data & Batch Tampil (10, 25, 50, 100 per halaman)
+ * FieldOps IT — Katalog (mode tampilan Tabel tunggal)
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Card } from '../common/Card';
 import { Select } from '../common/FormControls';
 import { Pagination } from '../common/Pagination';
-import { Segmented } from '../common/Tabs';
-import {
-  LayoutGrid,
-  Table2,
-  List
-} from 'lucide-react';
 
-export type CatalogDisplayMode = 'card' | 'table' | 'list';
 export type CatalogBatchSize = 10 | 25 | 50 | 100;
 
 export const CATALOG_BATCH_OPTIONS: CatalogBatchSize[] = [10, 25, 50, 100];
@@ -54,19 +47,8 @@ export function paginateBatch<T>(
 
 export function useCatalogDisplayState(
   storageKey: string,
-  defaultMode: CatalogDisplayMode = 'card',
   defaultBatchSize: CatalogBatchSize = 25
 ) {
-  const [displayMode, setDisplayModeState] = useState<CatalogDisplayMode>(() => {
-    try {
-      const saved = window.localStorage.getItem(`fieldops_mode_${storageKey}`);
-      if (saved === 'card' || saved === 'table' || saved === 'list') return saved;
-    } catch {
-      // Abaikan error storage
-    }
-    return defaultMode;
-  });
-
   const [batchSize, setBatchSizeState] = useState<CatalogBatchSize>(() => {
     try {
       const saved = Number(window.localStorage.getItem(`fieldops_batch_${storageKey}`));
@@ -78,18 +60,6 @@ export function useCatalogDisplayState(
   });
 
   const [page, setPage] = useState<number>(1);
-
-  const setDisplayMode = useCallback(
-    (mode: CatalogDisplayMode) => {
-      setDisplayModeState(mode);
-      try {
-        window.localStorage.setItem(`fieldops_mode_${storageKey}`, mode);
-      } catch {
-        // Abaikan error storage
-      }
-    },
-    [storageKey]
-  );
 
   const setBatchSize = useCallback(
     (nextSize: CatalogBatchSize) => {
@@ -109,8 +79,6 @@ export function useCatalogDisplayState(
   }, []);
 
   return {
-    displayMode,
-    setDisplayMode,
     batchSize,
     setBatchSize,
     page,
@@ -120,63 +88,32 @@ export function useCatalogDisplayState(
 }
 
 interface CatalogDisplayToolbarProps {
-  displayMode: CatalogDisplayMode;
-  onChangeDisplayMode: (mode: CatalogDisplayMode) => void;
   batchSize: CatalogBatchSize;
   onChangeBatchSize: (size: CatalogBatchSize) => void;
   totalItems: number;
   startIndex: number;
   endIndex: number;
   itemLabel?: string;
-  hideModeSwitch?: boolean;
   compact?: boolean;
 }
 
 export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
-  displayMode,
-  onChangeDisplayMode,
   batchSize,
   onChangeBatchSize,
   totalItems,
   startIndex,
   endIndex,
   itemLabel = 'data',
-  hideModeSwitch = false,
   compact = false,
 }) => {
-  const modeOptions: Array<{ id: CatalogDisplayMode; label: string; icon: React.ReactNode }> = [
-    { id: 'card', label: 'Kartu', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
-    { id: 'table', label: 'Tabel Padat', icon: <Table2 className="w-3.5 h-3.5" /> },
-    { id: 'list', label: 'Daftar Ringkas', icon: <List className="w-3.5 h-3.5" /> },
-  ];
-
   const showingFrom = totalItems === 0 ? 0 : startIndex + 1;
 
   const content = (
     <>
-      <div className="flex flex-wrap items-center gap-2.5">
-        {!hideModeSwitch && (
-          <Segmented
-            surface="card"
-            size="sm"
-            ariaLabel="Mode Tampilan Data"
-            value={displayMode}
-            onChange={onChangeDisplayMode}
-            bordered={false}
-            items={modeOptions.map((opt) => ({
-              value: opt.id,
-              label: opt.label,
-              icon: opt.icon,
-            }))}
-            itemClassName="!font-medium"
-          />
-        )}
-
-        <span className="text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-          Menampilkan <strong className="text-slate-900 dark:text-slate-100">{showingFrom}–{endIndex}</strong> dari{' '}
-          <strong className="text-slate-900 dark:text-slate-100">{totalItems}</strong> {itemLabel}
-        </span>
-      </div>
+      <span className="text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+        Menampilkan <strong className="text-slate-900 dark:text-slate-100">{showingFrom}–{endIndex}</strong> dari{' '}
+        <strong className="text-slate-900 dark:text-slate-100">{totalItems}</strong> {itemLabel}
+      </span>
 
       <div className="flex items-center gap-2 shrink-0">
         <label
@@ -205,7 +142,7 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
 
   if (compact) {
     return (
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs py-2 px-1">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs py-2 px-1">
         {content}
       </div>
     );
@@ -214,7 +151,7 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
   return (
     <Card
       padding="none"
-      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs px-3.5 py-2.5"
+      className="flex flex-wrap items-center justify-between gap-2.5 text-xs px-3.5 py-2.5"
     >
       {content}
     </Card>

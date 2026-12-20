@@ -8,6 +8,7 @@ import React from 'react';
 import { Package, CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
 import { Produk } from '../../services/catalogApi';
 import { BentoKpiTile, StatusPill, type Tone } from '../common/CardKit';
+import { MobileStaggeredGrid } from '../common/MobileStaggeredGrid';
 
 interface CatalogSummaryCardsProps {
   products: Produk[];
@@ -87,7 +88,10 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <MobileStaggeredGrid
+      breakpoint="sm"
+      desktopClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+    >
       {cards.map((card) => {
         const Icon = card.icon;
         const isActive = selectedStatus === card.id;
@@ -107,6 +111,6 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
           />
         );
       })}
-    </div>
+    </MobileStaggeredGrid>
   );
 };

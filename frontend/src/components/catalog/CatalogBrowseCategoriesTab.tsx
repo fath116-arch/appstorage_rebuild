@@ -1,14 +1,13 @@
 /**
  * Catalog Browse Categories Tab (Jelajah Kategori & Pakai untuk Tiket)
  * FieldOps IT v1.4.0 — Sub-tab Kategori (Produk-Only Model)
- * Mendukung Mode Data Display (Kartu, Tabel Padat, Daftar Ringkas) & Batch Data (10, 25, 50, 100)
+ * Mendukung Mode Tabel Tunggal (3 kolom pas layar pada Mobile) & Batch Data (10, 25, 50, 100)
  */
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Folder,
   ChevronRight,
-  Ticket,
   CheckCircle2,
   AlertTriangle,
   XCircle,
@@ -23,13 +22,19 @@ import { useInventory } from '../../context/InventoryContext';
 import { Button, IconButton } from '../common/Button';
 import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
-import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 import {
   CatalogDisplayToolbar,
   CatalogPaginationFooter,
   paginateBatch,
   useCatalogDisplayState
 } from './CatalogDisplayControls';
+import { useStaggerIn } from '../../hooks/useStaggerIn';
+
+const CATEGORY_TABLE_GRID =
+  'grid grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_76px_96px_96px_auto] items-center gap-2.5 md:gap-4 px-3.5 sm:px-5';
+
+const CATEGORY_PRODUCT_TABLE_GRID =
+  'grid grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_auto] items-center gap-2.5 md:gap-4 px-3.5 sm:px-5';
 
 interface CatalogBrowseCategoriesTabProps {
   categories: Jenis[];
@@ -54,9 +59,10 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
 }) => {
   const { globalSearchQuery: searchQuery, setGlobalSearchQuery } = useInventory();
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  const catDisplay = useCatalogDisplayState('catalog_kategori', 'card', 25);
-  const prodDisplay = useCatalogDisplayState('catalog_kategori_produk', 'card', 25);
+  const catDisplay = useCatalogDisplayState('catalog_kategori', 25);
+  const prodDisplay = useCatalogDisplayState('catalog_kategori_produk', 25);
 
   useEffect(() => {
     catDisplay.resetPage();
@@ -150,28 +156,41 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
     );
   };
 
-  const renderStockSummary = (prod: Produk) => {
+  const renderStockCompact = (prod: Produk) => {
     if (prod.mode_stok === 'roll_meter' && prod.cable_summary) {
       const activeRolls = prod.cable_summary.roll_utuh + prod.cable_summary.roll_terbuka;
       return (
-        <span className="font-mono tabular-nums">
-          <strong className="text-slate-900 dark:text-slate-100">{activeRolls} Roll</strong>
-          <span className="text-slate-500 dark:text-slate-400">
-            {' '}({prod.cable_summary.total_meter.toLocaleString('id-ID')} m · {prod.roll_length_default || 1000}m/roll)
-          </span>
-        </span>
+        <div className="font-mono tabular-nums text-right">
+          <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+            {activeRolls} <span className="font-normal text-xs text-slate-500 dark:text-slate-400">Roll</span>
+          </div>
+          <div className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+            {prod.cable_summary.total_meter.toLocaleString('id-ID')} m
+          </div>
+        </div>
       );
     }
     const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
     return (
-      <span className="font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
-        {avail} {prod.tipe_stok || 'unit'}
-      </span>
+      <div className="font-mono tabular-nums text-right text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+        {avail}{' '}
+        <span className="font-normal text-xs text-slate-500 dark:text-slate-400">
+          {prod.tipe_stok || 'unit'}
+        </span>
+      </div>
     );
   };
 
+  useStaggerIn(rootRef, '[data-anim-item]', [
+    selectedCategoryId,
+    catPagination.currentPage,
+    prodPagination.currentPage,
+    filteredCategories.length,
+    activeCategoryProducts.length,
+  ]);
+
   return (
-    <div className="space-y-4">
+    <div ref={rootRef} className="space-y-4">
       {(selectedCategoryId !== null || searchQuery.trim() !== '') && (
         <Card padding="sm" className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="text-slate-600 dark:text-slate-300">
@@ -212,8 +231,6 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
       {selectedCategoryId === null ? (
         <div className="space-y-3">
           <CatalogDisplayToolbar
-            displayMode={catDisplay.displayMode}
-            onChangeDisplayMode={catDisplay.setDisplayMode}
             batchSize={catDisplay.batchSize}
             onChangeBatchSize={catDisplay.setBatchSize}
             totalItems={catPagination.totalItems}
@@ -229,194 +246,136 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               icon={<Folder className="w-8 h-8 opacity-40" />}
               description={<span className="text-sm">Kategori tidak ditemukan. Coba kata kunci lain.</span>}
             />
-          ) : catDisplay.displayMode === 'table' ? (
+          ) : (
             <Card padding="none" className="overflow-hidden">
-              <Table>
-                <THead>
-                  <Tr hoverable={false}>
-                    <Th>Nama Kategori</Th>
-                    <Th>Prefix ID</Th>
-                    <Th align="right">Produk</Th>
-                    <Th align="right">Total Stok</Th>
-                    <Th>Status</Th>
-                    <Th align="right">Aksi</Th>
-                  </Tr>
-                </THead>
-                <TBody>
-                  {catPagination.pagedItems.map((cat) => (
-                    <Tr
-                      key={cat.id}
-                      interactive
-                      onClick={() => setSelectedCategoryId(cat.id)}
-                    >
-                      <Td className="font-semibold text-slate-900 dark:text-white">
-                        {cat.nama}
-                      </Td>
-                      <Td mono className="text-slate-500 dark:text-slate-400">
-                        {cat.prefix_id_bawaan || '-'}
-                      </Td>
-                      <Td align="right" mono className="text-slate-800 dark:text-slate-200">
-                        {cat.productCount}
-                      </Td>
-                      <Td align="right" mono className="font-semibold text-emerald-700 dark:text-emerald-400">
-                        {cat.totalStock}
-                      </Td>
-                      <Td>{renderStatusText(cat.status)}</Td>
-                      <Td align="right" nowrap onClick={(e) => e.stopPropagation()}>
-                        <div className="inline-flex items-center gap-1.5">
-                          <Button
-                            variant="secondary"
-                            size="xs"
-                            onClick={() => setSelectedCategoryId(cat.id)}
-                            className="!font-medium"
-                          >
-                            Buka
-                          </Button>
-                          {canManageCatalog && onDeleteCategory && (
-                            <IconButton
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onDeleteCategory(cat)}
-                              title={`Hapus Kategori ${cat.nama}`}
-                              aria-label={`Hapus Kategori ${cat.nama}`}
-                              className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </IconButton>
-                          )}
-                        </div>
-                      </Td>
-                    </Tr>
-                  ))}
-                </TBody>
-              </Table>
-            </Card>
-          ) : catDisplay.displayMode === 'list' ? (
-            <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
-              {catPagination.pagedItems.map((cat) => (
-                <div
-                  key={cat.id}
-                  onClick={() => setSelectedCategoryId(cat.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedCategoryId(cat.id);
-                    }
-                  }}
-                  className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50/80 dark:hover:bg-[var(--color-surface-elevated)]/60 cursor-pointer transition-colors"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-sm text-slate-900 dark:text-white">{cat.nama}</span>
-                      {renderStatusText(cat.status)}
+              <div role="table" aria-label="Daftar Kategori">
+                <div role="rowgroup">
+                  <div
+                    role="row"
+                    className={`${CATEGORY_TABLE_GRID} py-3 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-slate-600 dark:text-slate-300 rounded-t-[calc(var(--radius-card)-1px)] select-none`}
+                  >
+                    <div role="columnheader" className="min-w-0">
+                      <span className="md:hidden">Kategori</span>
+                      <span className="hidden md:inline">Nama Kategori</span>
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 flex-wrap font-mono tabular-nums mt-0.5">
-                      <span>Prefix: {cat.prefix_id_bawaan || '-'}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{cat.productCount} produk</span>
-                      <span aria-hidden="true">·</span>
-                      <span>Stok {cat.totalStock}</span>
+                    <div role="columnheader" className="hidden md:block whitespace-nowrap">
+                      Prefix ID
                     </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                    {canManageCatalog && onDeleteCategory && (
-                      <IconButton
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onDeleteCategory(cat)}
-                        title={`Hapus Kategori ${cat.nama}`}
-                        aria-label={`Hapus Kategori ${cat.nama}`}
-                        className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </IconButton>
-                    )}
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      onClick={() => setSelectedCategoryId(cat.id)}
-                      rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
-                      className="!text-xs !font-medium"
-                    >
-                      Jelajah
-                    </Button>
+                    <div role="columnheader" className="text-right whitespace-nowrap">
+                      <span className="md:hidden">Produk / Stok</span>
+                      <span className="hidden md:inline">Produk</span>
+                    </div>
+                    <div role="columnheader" className="hidden md:block text-right whitespace-nowrap">
+                      Total Stok
+                    </div>
+                    <div role="columnheader" className="hidden md:block whitespace-nowrap">
+                      Status
+                    </div>
+                    <div role="columnheader" className="text-right whitespace-nowrap">
+                      <span className="md:hidden">Status / Aksi</span>
+                      <span className="hidden md:inline">Aksi</span>
+                    </div>
                   </div>
                 </div>
-              ))}
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {catPagination.pagedItems.map((cat) => (
-                <Card
-                  key={cat.id}
-                  padding="md"
-                  interactive
-                  onClick={() => setSelectedCategoryId(cat.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedCategoryId(cat.id);
-                    }
-                  }}
-                  className="text-left hover:border-slate-400 dark:hover:border-slate-500 flex flex-col justify-between group cursor-pointer"
-                >
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-[1rem] bg-slate-100 dark:bg-[var(--color-surface-dropdown)] text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0 group-hover:bg-slate-200 dark:group-hover:bg-[var(--color-surface-modal-elevated)] transition-colors">
-                        <Folder className="w-4 h-4 text-emerald-500" />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="font-semibold text-sm text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
-                          {cat.nama}
-                        </h4>
-                        <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                          Prefix: {cat.prefix_id_bawaan || '-'}
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
-                      {canManageCatalog && onDeleteCategory && (
-                        <IconButton
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDeleteCategory(cat);
-                          }}
-                          title={`Hapus Kategori ${cat.nama}`}
-                          aria-label={`Hapus Kategori ${cat.nama}`}
-                          className="!text-rose-500 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-700 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                <div role="rowgroup" className="divide-y divide-[var(--color-border-subtle)]">
+                  {catPagination.pagedItems.map((cat, idx) => {
+                    const isLast = idx === catPagination.pagedItems.length - 1;
+                    return (
+                      <div
+                        key={cat.id}
+                        data-anim-item
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedCategoryId(cat.id)}
+                        onKeyDown={(e) => {
+                          if (e.target !== e.currentTarget) return;
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedCategoryId(cat.id);
+                          }
+                        }}
+                        className={`${CATEGORY_TABLE_GRID} py-3 cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400 ${
+                          isLast ? 'rounded-b-[calc(var(--radius-card)-1px)]' : ''
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate">
+                            {cat.nama}
+                          </div>
+                          <div className="md:hidden text-xs font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                            Prefix: {cat.prefix_id_bawaan || '-'}
+                          </div>
+                        </div>
+
+                        <div className="hidden md:block font-mono text-xs text-slate-500 dark:text-slate-400 truncate">
+                          {cat.prefix_id_bawaan || '-'}
+                        </div>
+
+                        <div className="text-right font-mono tabular-nums shrink-0">
+                          <div className="hidden md:block text-sm text-slate-800 dark:text-slate-200">
+                            {cat.productCount}
+                          </div>
+                          <div className="md:hidden text-xs leading-snug">
+                            <div className="font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
+                              {cat.productCount} produk
+                            </div>
+                            <div className="font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                              {cat.totalStock} stok
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="hidden md:block text-right font-mono tabular-nums text-sm font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                          {cat.totalStock}
+                        </div>
+
+                        <div className="hidden md:block">
+                          {renderStatusText(cat.status)}
+                        </div>
+
+                        <div
+                          className="flex flex-col md:flex-row items-end md:items-center justify-end gap-1 md:gap-1.5 shrink-0"
+                          onClick={(e) => e.stopPropagation()}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </IconButton>
-                      )}
-                      <ChevronRight className="w-4 h-4 text-slate-500 dark:text-slate-400 group-hover:translate-x-0.5 transition-transform" />
-                    </div>
-                  </div>
-
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-600/50 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
-                      <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
-                        {cat.productCount}
-                      </span>
-                      <span>produk</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-slate-100">
-                        {cat.totalStock}
-                      </span>
-                      <span>stok</span>
-                    </div>
-
-                    <div>{renderStatusText(cat.status)}</div>
-                  </div>
-                </Card>
-              ))}
-            </div>
+                          <div className="md:hidden">{renderStatusText(cat.status)}</div>
+                          <div className="inline-flex items-center gap-1">
+                            <Button
+                              variant="secondary"
+                              size="xs"
+                              onClick={() => setSelectedCategoryId(cat.id)}
+                              className="hidden md:inline-flex !font-medium"
+                            >
+                              Buka
+                            </Button>
+                            {canManageCatalog && onDeleteCategory && (
+                              <IconButton
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => onDeleteCategory(cat)}
+                                title={`Hapus Kategori ${cat.nama}`}
+                                aria-label={`Hapus Kategori ${cat.nama}`}
+                                className="!text-rose-600 dark:!text-rose-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-50 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-rose-950/60"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </IconButton>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCategoryId(cat.id)}
+                              aria-label={`Buka kategori ${cat.nama}`}
+                              className="md:hidden p-1.5 rounded-full text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 dark:focus-visible:ring-emerald-400"
+                            >
+                              <ChevronRight className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </Card>
           )}
 
           <CatalogPaginationFooter
@@ -482,8 +441,6 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
           </Card>
 
           <CatalogDisplayToolbar
-            displayMode={prodDisplay.displayMode}
-            onChangeDisplayMode={prodDisplay.setDisplayMode}
             batchSize={prodDisplay.batchSize}
             onChangeBatchSize={prodDisplay.setBatchSize}
             totalItems={prodPagination.totalItems}
@@ -499,234 +456,110 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
               title="Belum ada produk di kategori ini."
               description={<>Pindahkan produk ke kategori ini atau tambahkan produk baru melalui tab Manage &amp; Settings.</>}
             />
-          ) : prodDisplay.displayMode === 'table' ? (
+          ) : (
             <Card padding="none" className="overflow-hidden">
-              <Table>
-                <THead>
-                  <Tr hoverable={false}>
-                    <Th>Produk</Th>
-                    <Th>Mode &amp; Kondisi</Th>
-                    <Th align="right">Stok Tersedia</Th>
-                    <Th align="right">Aksi</Th>
-                  </Tr>
-                </THead>
-                <TBody>
+              <div role="table" aria-label={`Produk dalam kategori ${activeCategory?.nama ?? ''}`}>
+                <div role="rowgroup">
+                  <div
+                    role="row"
+                    className={`${CATEGORY_PRODUCT_TABLE_GRID} py-3 bg-[var(--color-surface-inset)] border-b border-[var(--color-border-subtle)] text-xs font-semibold text-slate-600 dark:text-slate-300 rounded-t-[calc(var(--radius-card)-1px)] select-none`}
+                  >
+                    <div role="columnheader" className="min-w-0">
+                      Produk
+                    </div>
+                    <div role="columnheader" className="hidden md:block whitespace-nowrap">
+                      Mode &amp; Kondisi
+                    </div>
+                    <div role="columnheader" className="text-right whitespace-nowrap">
+                      <span className="md:hidden">Stok</span>
+                      <span className="hidden md:inline">Stok Tersedia</span>
+                    </div>
+                    <div role="columnheader" className="text-right whitespace-nowrap">
+                      Aksi
+                    </div>
+                  </div>
+                </div>
+
+                <div role="rowgroup" className="divide-y divide-[var(--color-border-subtle)]">
                   {prodPagination.pagedItems.map((prod) => {
                     const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
                     const isOut = avail <= 0;
+                    const isLow = prod.status_stok === 'menipis';
                     return (
-                      <Tr key={prod.id} className="align-top">
-                        <Td>
-                          <div className="font-semibold text-slate-900 dark:text-white">{prod.nama}</div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                      <div
+                        key={prod.id}
+                        data-anim-item
+                        role="row"
+                        className={`${CATEGORY_PRODUCT_TABLE_GRID} py-3 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)]`}
+                      >
+                        <div role="cell" className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate">
+                              {prod.nama}
+                            </span>
+                            {isOut ? (
+                              <span className="text-xs font-medium text-rose-600 dark:text-rose-400">· Habis</span>
+                            ) : isLow ? (
+                              <span className="text-xs font-medium text-amber-600 dark:text-amber-400">· Menipis</span>
+                            ) : null}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                             {prod.kategori_barang || 'Barang Habis Pakai'}
                             {prod.prefix_id ? ` · Prefix ${prod.prefix_id}` : ''}
                           </div>
-                        </Td>
-                        <Td mono className="text-xs text-slate-600 dark:text-slate-300">
-                          <div>
-                            Total {prod.stok_total ?? avail} · Normal {prod.stok_baru_normal ?? avail} · Rusak {prod.stok_rusak ?? 0}
+                          <div className="md:hidden text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                            N {prod.stok_baru_normal ?? avail} · R {prod.stok_rusak ?? 0}
                           </div>
-                        </Td>
-                        <Td align="right" nowrap>
-                          {renderStockSummary(prod)}
-                        </Td>
-                        <Td align="right" nowrap>
-                          <div className="inline-flex items-center gap-1.5">
+                        </div>
+
+                        <div role="cell" className="hidden md:block font-mono tabular-nums text-xs text-slate-600 dark:text-slate-300">
+                          Total {prod.stok_total ?? avail} · Normal {prod.stok_baru_normal ?? avail} · Rusak {prod.stok_rusak ?? 0}
+                        </div>
+
+                        <div role="cell" className="shrink-0">
+                          {renderStockCompact(prod)}
+                        </div>
+
+                        <div role="cell" className="flex flex-col sm:flex-row items-end sm:items-center justify-end gap-1 sm:gap-1.5 shrink-0">
+                          <div className="inline-flex items-center gap-1">
                             <Button
                               variant="secondary"
                               size="xs"
                               onClick={() => onOpenProductDetail(prod, 'all')}
-                              className="!font-medium"
+                              className="!font-medium !px-2.5"
                             >
                               Rincian
                             </Button>
-                            {onOpenStockOut && (
-                              <Button
-                                variant="emerald"
-                                size="xs"
-                                disabled={isOut}
-                                onClick={() => onOpenStockOut(prod)}
-                              >
-                                Pakai
-                              </Button>
-                            )}
                             {canManageCatalog && onMoveProduct && (
                               <IconButton
                                 variant="secondary"
                                 size="xs"
                                 onClick={() => onMoveProduct(prod)}
                                 title="Pindah Kategori"
-                                aria-label="Pindah Kategori"
+                                aria-label={`Pindah kategori ${prod.nama}`}
                               >
                                 <ArrowRightLeft className="w-3.5 h-3.5" />
                               </IconButton>
                             )}
                           </div>
-                        </Td>
-                      </Tr>
+                          {onOpenStockOut && (
+                            <Button
+                              variant="emerald"
+                              size="xs"
+                              disabled={isOut}
+                              onClick={() => onOpenStockOut(prod)}
+                              className="!px-2.5"
+                            >
+                              Pakai
+                            </Button>
+                          )}
+                        </div>
+                      </div>
                     );
                   })}
-                </TBody>
-              </Table>
+                </div>
+              </div>
             </Card>
-          ) : prodDisplay.displayMode === 'list' ? (
-            <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
-              {prodPagination.pagedItems.map((prod) => {
-                const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
-                const isOut = avail <= 0;
-                return (
-                  <div key={prod.id} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-sm text-slate-900 dark:text-white">{prod.nama}</span>
-                        <span className="text-slate-500 dark:text-slate-400">· {prod.kategori_barang || 'Barang Habis Pakai'}</span>
-                        <span>· {renderStockSummary(prod)}</span>
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                        Total: {prod.stok_total ?? avail} · Baru/Normal: {prod.stok_baru_normal ?? avail} · Rusak: {prod.stok_rusak ?? 0}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <Button
-                        variant="secondary"
-                        size="xs"
-                        onClick={() => onOpenProductDetail(prod, 'all')}
-                        className="!font-medium"
-                      >
-                        Rincian
-                      </Button>
-                      {onOpenStockOut && (
-                        <Button
-                          variant="emerald"
-                          size="xs"
-                          disabled={isOut}
-                          onClick={() => onOpenStockOut(prod)}
-                        >
-                          Pakai
-                        </Button>
-                      )}
-                      {canManageCatalog && onMoveProduct && (
-                        <Button
-                          variant="secondary"
-                          size="xs"
-                          onClick={() => onMoveProduct(prod)}
-                          leftIcon={<ArrowRightLeft className="w-3 h-3" />}
-                          className="!font-medium"
-                        >
-                          Pindah
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {prodPagination.pagedItems.map((prod) => {
-                const avail = Number(prod.stok_tersedia ?? prod.total_stok ?? 0);
-                const isOut = avail <= 0;
-                const isLow = prod.status_stok === 'menipis';
-
-                return (
-                  <Card
-                    key={prod.id}
-                    padding="md"
-                    interactive
-                    className="space-y-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-sm font-semibold text-slate-900 dark:text-white truncate">{prod.nama}</h4>
-                          {isOut ? (
-                            <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">· Habis</span>
-                          ) : isLow ? (
-                            <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">· Menipis</span>
-                          ) : null}
-                        </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                          {prod.kategori_barang || 'Barang Habis Pakai'} · {prod.sumber_id}
-                          {prod.prefix_id ? ` · ${prod.prefix_id}` : ''}
-                        </div>
-                      </div>
-                      <div className="text-right text-xs shrink-0">
-                        {renderStockSummary(prod)}
-                      </div>
-                    </div>
-
-                    {/* 3 Quick Condition Buttons */}
-                    <div className="grid grid-cols-3 gap-2 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => onOpenProductDetail(prod, 'all')}
-                        className="p-2 rounded-[1rem] ui-inset ui-card-interactive hover:border-slate-400 dark:hover:border-slate-500 text-left"
-                      >
-                        <div className="text-xs text-slate-500 dark:text-slate-400">Total</div>
-                        <div className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
-                          {prod.stok_total ?? avail}
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onOpenProductDetail(prod, 'normal')}
-                        className="p-2 rounded-[1rem] ui-inset ui-card-interactive hover:border-emerald-500 text-left"
-                      >
-                        <div className="text-xs text-slate-500 dark:text-slate-400">Baru / Normal</div>
-                        <div className="font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400">
-                          {prod.stok_baru_normal ?? avail}
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onOpenProductDetail(prod, 'rusak')}
-                        className="p-2 rounded-[1rem] ui-inset ui-card-interactive hover:border-rose-500 text-left"
-                      >
-                        <div className="text-xs text-slate-500 dark:text-slate-400">Rusak</div>
-                        <div className="font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-400">
-                          {prod.stok_rusak ?? 0}
-                        </div>
-                      </button>
-                    </div>
-
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-600/50 flex items-center justify-between gap-2 text-xs">
-                      <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                        {prod.sebaran_box && prod.sebaran_box.length > 0
-                          ? `Box: ${prod.sebaran_box.map((b) => `${b.box_kode} (${b.jumlah})`).join(', ')}`
-                          : 'Belum ditempatkan di box'}
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {canManageCatalog && onMoveProduct && (
-                          <Button
-                            variant="secondary"
-                            size="xs"
-                            onClick={() => onMoveProduct(prod)}
-                            title="Pindah Kategori"
-                            className="!px-2 !font-medium"
-                          >
-                            Pindah
-                          </Button>
-                        )}
-                        {onOpenStockOut && (
-                          <Button
-                            variant="emerald"
-                            size="xs"
-                            onClick={() => onOpenStockOut(prod)}
-                            disabled={isOut}
-                            leftIcon={<Ticket className="w-3 h-3" />}
-                            className="!font-semibold"
-                          >
-                            Pakai
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
           )}
 
           <CatalogPaginationFooter

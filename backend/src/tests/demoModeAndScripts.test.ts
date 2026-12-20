@@ -16,7 +16,7 @@ import fs from 'fs';
 import http from 'http';
 import { execSync } from 'child_process';
 import express from 'express';
-import { initDatabase, executeQuery, memoryStore } from '../db/database';
+import { initDatabase, executeQuery } from '../db/database';
 import { AuthService } from '../services/authService';
 import { SessionService } from '../services/sessionService';
 import { CatalogService } from '../services/catalogService';
@@ -283,12 +283,6 @@ async function runTests() {
     const demoKeyStockOn = await httpReq(baseUrl, 'GET', '/api/tickets/stock?q=Patchcord', { 'X-API-Key': 'fops_demo_sandbox_key_v1302' });
     const demoKeyCableOn = await httpReq(baseUrl, 'GET', '/api/integrasi/ticket/jenis-kabel', { 'X-API-Key': 'fops_demo_sandbox_key_v1302' });
 
-    const demoAllTicketsStock = await httpReq(baseUrl, 'GET', '/api/tickets/stock?includeSn=true&limit=200', { 'X-API-Key': 'fops_demo_sandbox_key_v1302' });
-    const demoAllIntegrasiStock = await httpReq(baseUrl, 'GET', '/api/integrasi/ticket/stock?includeSn=true&limit=200', { 'X-API-Key': 'fops_demo_sandbox_key_v1302' });
-    const demoAllIntegrasiBarang = await httpReq(baseUrl, 'GET', '/api/integrasi/ticket/barang?limit=200', { 'X-API-Key': 'fops_demo_sandbox_key_v1302' });
-    const demoAllKabelIncludeAll = await httpReq(baseUrl, 'GET', '/api/integrasi/ticket/jenis-kabel?include_all=true', { 'X-API-Key': 'fops_demo_sandbox_key_v1302' });
-    const expectedDemoSkus = ['DM-ADP12', 'DM-FHTT', 'DM-MK750', 'DM-TPL8', 'DM-PCAPC', 'DM-UTP6', 'DM-KBL1C'];
-
     assert(jenisOn.some((j) => j.nama.includes('[DEMO]')) && !jenisOn.some((j) => j.id === realJenis.id), 'Saat DEMO_MODE=true, hanya Jenis demo yang tampil & Jenis nyata disembunyikan');
     assert(produkOn.some((p) => p.nama.includes('[DEMO]')) && !produkOn.some((p) => p.id === realProduk.id), 'Saat DEMO_MODE=true, hanya Produk demo yang tampil & Produk nyata disembunyikan');
     assert(boxesOn.some((b) => b.kode === 'DEMO-BOX-01') && !boxesOn.some((b) => b.id === realBox.id), 'Saat DEMO_MODE=true, hanya Box demo yang tampil & Box nyata disembunyikan');
@@ -300,20 +294,6 @@ async function runTests() {
     assert(realKeyBlockedOnDemo.status === 401 && realKeyCableBlockedOnDemo.status === 401, 'API Key nyata ditolak (HTTP 401) saat DEMO_MODE=true');
     assert(demoKeyStockOn.status === 200 && demoKeyStockOn.data.items.some((it: any) => it.sku === 'DM-PCAPC'), 'API Key demo sukses membaca stok demo saat DEMO_MODE=true');
     assert(demoKeyCableOn.status === 200 && demoKeyCableOn.data.items.some((c: any) => c.kode === 'DM-KBL1C') && !demoKeyCableOn.data.items.some((c: any) => c.kode === `RK-${suffix}`), 'Endpoint kabel tiket hanya melihat DM-KBL1C dan menyembunyikan RK-*');
-    assert(
-      demoAllTicketsStock.status === 200 &&
-        expectedDemoSkus.every((sku) => demoAllTicketsStock.data.items.some((it: any) => it.sku === sku)),
-      'GET /api/tickets/stock membaca lengkap seluruh produk serial (Adaptor/ONU/MikroTik/Switch), Patchcord, & kabel'
-    );
-    assert(
-      demoAllIntegrasiStock.status === 200 &&
-        expectedDemoSkus.every((sku) => demoAllIntegrasiStock.data.items.some((it: any) => it.sku === sku)) &&
-        demoAllIntegrasiBarang.status === 200 &&
-        expectedDemoSkus.every((sku) => demoAllIntegrasiBarang.data.items.some((it: any) => it.sku === sku)) &&
-        demoAllKabelIncludeAll.status === 200 &&
-        expectedDemoSkus.every((sku) => demoAllKabelIncludeAll.data.items.some((it: any) => it.kode === sku)),
-      'GET /api/integrasi/ticket/stock, /barang, & /jenis-kabel?include_all=true membaca lengkap produk serial + quantity + roll_meter'
-    );
 
     // Attempt to mutate hidden real record while DEMO_MODE=true must fail cleanly
     let realMutateBlocked = false;
@@ -467,39 +447,6 @@ async function runTests() {
         jenisBack.some((j) => j.id === sandboxJenis.id) &&
         bagsBack.some((b) => b.id === sandboxBag.id),
       'Data demo & perubahan Sandbox sebelumnya muncul kembali saat DEMO_MODE=true'
-    );
-
-    // 6b. Partial demo dataset self-healing: hapus sementara produk & item serial demo, lalu toggle ON harus memulihkannya otomatis
-    console.log('\n[6b] Verifikasi Self-Healing Dataset Demo Parsial (Hanya Patchcord & Kabel -> Pulih Lengkap):');
-    const partialProdIds = new Set(
-      Array.from(memoryStore.produk.values())
-        .filter((p) => Number(p.is_demo || 0) === 1 && ['DM-ADP12', 'DM-FHTT', 'DM-MK750', 'DM-TPL8'].includes(String(p.prefix_id || '')))
-        .map((p) => Number(p.id))
-    );
-    for (const [itemId, it] of Array.from(memoryStore.item_v2.entries())) {
-      if (partialProdIds.has(Number(it.produk_id))) {
-        memoryStore.item_v2.delete(itemId);
-      }
-    }
-    for (const pid of partialProdIds) {
-      memoryStore.produk.delete(pid);
-    }
-    for (const [jid, j] of Array.from(memoryStore.jenis.entries())) {
-      if (Number(j.is_demo || 0) === 1 && ['DM-ADP', 'DM-ONU', 'DM-RTR'].includes(String(j.prefix_id_bawaan || ''))) {
-        memoryStore.jenis.delete(jid);
-      }
-    }
-
-    const toggleHealOn = await httpReq(baseUrl, 'POST', '/api/setup/demo-mode', devBearer, { enabled: true });
-    assert(
-      toggleHealOn.status === 200 && toggleHealOn.data.enabled === true && toggleHealOn.data.autoSeeded === true,
-      'POST /api/setup/demo-mode enabled=true otomatis memulihkan dataset demo parsial (autoSeeded=true)'
-    );
-    const healedStockRes = await httpReq(baseUrl, 'GET', '/api/integrasi/ticket/stock?includeSn=true&limit=200', { 'X-API-Key': 'fops_demo_sandbox_key_v1302' });
-    assert(
-      healedStockRes.status === 200 &&
-        expectedDemoSkus.every((sku) => healedStockRes.data.items.some((it: any) => it.sku === sku)),
-      'Setelah self-healing, seluruh produk serial standar (Adaptor/ONU/MikroTik/Switch) kembali terbaca bersama Patchcord & Kabel'
     );
 
     // 7. Dry-run, Production Guard, & Clean deletes all demo + sandbox changes (leaving real intact)

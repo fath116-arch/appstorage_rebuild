@@ -242,7 +242,7 @@ docker compose exec backend npm run sampah -- --list
 
 Seluruh konfigurasi CLI di atas juga tersedia melalui tab **Settings** (`SettingsHub.tsx`) di antarmuka web FieldOps IT tanpa perlu membuka terminal server:
 
-- **Peran `developer`** dapat mengakses seluruh **8 kartu modul** di tab **Settings** (`System Check`, `Database`, `Cloudflare Tunnel`, `WhatsApp Alerts`, `Ticket Integration`, `User Accounts`, `SN Patterns`, dan `Security & Trash`).
+- **Peran `developer`** dapat mengakses seluruh **8 kartu modul** di tab **Settings** (`System Check`, `Database & Backup`, `Cloudflare Tunnel`, `WhatsApp Alerts`, `Ticket Integration`, `User Accounts`, `SN Patterns`, dan `Security & Trash`).
 - **Peran `admin`** dapat mengakses kartu operasional di tab **Settings**:
   1. **`User Accounts` & `Activity Logs`** (kelola akun `admin` & `technician`, serta lihat log login/logout/sesi/manajemen akun di `GET /api/auth/user-logs`).
   2. **`WhatsApp Alerts`** (4 slot penerima ON/OFF, ambang stok berjenjang, pantauan produk, uji kirim & log pengiriman; *Gateway URL/Token dikunci khusus `developer`*).

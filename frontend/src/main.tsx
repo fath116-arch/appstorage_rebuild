@@ -2,10 +2,26 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { initAppAutoUpdater } from './utils/appUpdater';
+import { applyPalette } from './theme/themeService';
+
+import { lazy, Suspense } from 'react';
 
 initAppAutoUpdater();
+applyPalette(); // harus sebelum render
 
-createRoot(document.getElementById('root')!).render(<App />);
+const rootEl = document.getElementById('root')!;
+
+if (import.meta.env.DEV && window.location.pathname === '/dev/palette') {
+  document.getElementById('app-splash')?.remove();
+  const PalettePreview = lazy(() => import('./dev/PalettePreview'));
+  createRoot(rootEl).render(
+    <Suspense fallback={<div className="p-6 text-sm text-fg-muted">Memuat pratinjau palet...</div>}>
+      <PalettePreview />
+    </Suspense>
+  );
+} else {
+  createRoot(rootEl).render(<App />);
+}
 
 // Tutup splash pembuka setelah aplikasi siap & minimal 1,3 detik supaya animasi shimmer tuntas
 // sebelum masuk ke layar login; jika sesi aktif (data-skip-splash), langsung lewati.

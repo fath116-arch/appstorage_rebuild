@@ -69,6 +69,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
       width: 240,
       margin: 1,
       color: {
+        // Pengecualian lint:colors — kontras hitam-putih QR wajib untuk keterbacaan scanner kamera
         dark: '#0f172a',
         light: '#ffffff'
       }
@@ -110,21 +111,21 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
   const innerContent = (
     <>
       {/* Modal Header */}
-      <div className="bg-gradient-to-r from-emerald-700 to-teal-700 dark:from-emerald-800 dark:to-teal-900 px-6 py-4 text-white flex items-center justify-between shrink-0">
+      <div className="bg-slate-900 dark:bg-inset border-b border-slate-800 dark:border-line px-6 py-4 text-white flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[0.75rem] bg-white/15 flex items-center justify-center text-white backdrop-blur-xs">
-            <Smartphone className="w-5 h-5 text-emerald-100" />
+          <div className="w-10 h-10 rounded-[0.75rem] bg-white/10 border border-white/15 dark:bg-elevated dark:border-line flex items-center justify-center text-slate-200 dark:text-fg-muted">
+            <Smartphone className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h2 id="mobile-modal-title" className="text-lg font-semibold">
                 Buka &amp; Uji di HP Pengguna
               </h2>
-              <span className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-emerald-900/40 text-emerald-100 border border-emerald-400/30">
+              <span className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200 border border-white/20 dark:bg-elevated dark:text-fg-sub dark:border-line">
                 PWA Ready
               </span>
             </div>
-            <p className="text-xs text-emerald-100/90 mt-0.5">
+            <p className="text-xs text-slate-300 mt-0.5">
               Pindai kode QR atau bagikan tautan ke teknisi untuk pengujian langsung lewat browser ponsel
             </p>
           </div>
@@ -147,7 +148,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           {/* Left: QR Code Box */}
           <div className="md:col-span-5 flex flex-col items-center">
-            <div className="p-3 bg-white rounded-[var(--radius-inner)] border-2 border-slate-200 dark:border-slate-600/60 ui-shadow-2 relative group">
+            <div className="p-3 bg-white rounded-[var(--radius-inner)] border-2 border-line ui-shadow-2 relative group">
                 {qrDataUrl ? (
                   <img 
                     src={qrDataUrl} 
@@ -155,18 +156,18 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                     className="w-48 h-48 rounded-[0.25rem] object-contain"
                   />
                 ) : (
-                  <div className="w-48 h-48 flex items-center justify-center bg-slate-50 dark:bg-[var(--color-surface-elevated)] text-slate-500 dark:text-slate-400 text-xs font-mono">
+                  <div className="w-48 h-48 flex items-center justify-center bg-inset dark:bg-elevated text-fg-muted text-xs font-mono">
                     Memuat QR...
                   </div>
                 )}
-                <div className="absolute inset-0 bg-emerald-600/10 opacity-0 group-hover:opacity-100 transition rounded-[0.75rem] pointer-events-none flex items-center justify-center">
+                <div className="absolute inset-0 bg-slate-950/10 opacity-0 group-hover:opacity-100 transition rounded-[0.75rem] pointer-events-none flex items-center justify-center">
                   <span className="bg-slate-900/80 text-white text-xs px-2.5 py-1 rounded-full ui-shadow-1">
                     Scan via Kamera HP
                   </span>
                 </div>
               </div>
-              <span className="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <QrCode className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span className="mt-2 text-xs font-medium text-fg-muted flex items-center gap-1.5">
+                <QrCode className="w-3.5 h-3.5 text-fg-muted" />
                 Arahkan kamera HP ke QR Code
               </span>
             </div>
@@ -174,7 +175,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
             {/* Right: URL Options & Actions */}
             <div className="md:col-span-7 space-y-3">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                <label className="text-xs font-semibold text-fg-label block mb-1">
                   Pilih Sumber Tautan Pengujian:
                 </label>
                 <div className="grid grid-cols-2 gap-2 text-xs">
@@ -183,14 +184,14 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                     onClick={() => setSelectedUrlType('cloud')}
                     className={`px-3 py-2 rounded-[0.75rem] border text-left flex items-start gap-2 transition ${
                       selectedUrlType === 'cloud'
-                        ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300 font-semibold ring-1 ring-emerald-600 dark:ring-emerald-500'
-                        : 'border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[var(--color-surface-elevated)] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[var(--color-surface-modal-elevated)]/60'
+                        ? 'border-accent bg-accent-soft text-accent-text font-semibold ring-1 ring-accent'
+                        : 'border-line bg-card dark:bg-elevated text-fg-label hover:bg-inset dark:hover:bg-[var(--color-surface-modal-elevated)]/60'
                     }`}
                   >
-                    <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
+                    <Globe className={`w-4 h-4 mt-0.5 shrink-0 ${selectedUrlType === 'cloud' ? 'text-accent-text' : 'text-fg-muted'}`} />
                     <div>
                       <div>Cloud Shared URL</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 font-normal">Siap diakses dari jaringan manapun</div>
+                      <div className="text-xs text-fg-muted font-normal">Siap diakses dari jaringan manapun</div>
                     </div>
                   </button>
 
@@ -199,14 +200,14 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                     onClick={() => setSelectedUrlType('current')}
                     className={`px-3 py-2 rounded-[0.75rem] border text-left flex items-start gap-2 transition ${
                       selectedUrlType === 'current'
-                        ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300 font-semibold ring-1 ring-emerald-600 dark:ring-emerald-500'
-                        : 'border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[var(--color-surface-elevated)] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[var(--color-surface-modal-elevated)]/60'
+                        ? 'border-accent bg-accent-soft text-accent-text font-semibold ring-1 ring-accent'
+                        : 'border-line bg-card dark:bg-elevated text-fg-label hover:bg-inset dark:hover:bg-[var(--color-surface-modal-elevated)]/60'
                     }`}
                   >
-                    <Laptop className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
+                    <Laptop className={`w-4 h-4 mt-0.5 shrink-0 ${selectedUrlType === 'current' ? 'text-accent-text' : 'text-fg-muted'}`} />
                     <div>
                       <div>URL Sesi Saat Ini</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 font-normal">Mengikuti browser aktif</div>
+                      <div className="text-xs text-fg-muted font-normal">Mengikuti browser aktif</div>
                     </div>
                   </button>
                 </div>
@@ -214,10 +215,10 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
 
               {/* URL Display Box */}
               <div>
-                <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                <label className="text-xs font-semibold text-fg-sub block mb-1">
                   Tautan Akses Browser HP:
                 </label>
-                <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-[var(--color-surface-elevated)] border border-slate-300 dark:border-slate-600/60 rounded-[0.75rem] p-2 font-mono text-xs text-slate-800 dark:text-slate-200 break-all select-all">
+                <div className="flex items-center gap-1.5 bg-inset dark:bg-elevated border border-line rounded-[0.75rem] p-2 font-mono text-xs text-fg break-all select-all">
                   <span className="truncate">{activeTargetUrl}</span>
                 </div>
               </div>
@@ -248,7 +249,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Buka di tab baru"
-                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 rounded-full border border-slate-300 dark:border-slate-600/60 bg-white dark:bg-[var(--color-surface-modal-elevated)] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[var(--color-btn-secondary-hover)] text-xs transition"
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 rounded-full border border-line bg-card dark:bg-[var(--color-surface-modal-elevated)] text-fg-label hover:bg-inset dark:hover:bg-[var(--color-btn-secondary-hover)] text-xs transition"
                   title="Buka di tab baru"
                 >
                   <ExternalLink className="w-4 h-4" />
@@ -257,13 +258,13 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
             </div>
           </div>
 
-          <hr className="border-slate-200 dark:border-slate-600/50" />
+          <hr className="border-line" />
 
           {/* Guide Section: How to Add to Home Screen (PWA Style) */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-500" />
+              <h3 className="text-sm font-semibold text-fg flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-fg-muted" />
                 Cara Memasang di Layar Utama HP (Terasa Seperti Aplikasi Native)
               </h3>
               <Segmented<'android' | 'ios'>
@@ -281,54 +282,54 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
             </div>
 
             {mobileOsTab === 'android' ? (
-              <div className="bg-slate-50 dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 rounded-[var(--radius-inner)] p-4 text-xs space-y-2 text-slate-700 dark:text-slate-300">
+              <div className="bg-inset dark:bg-elevated border border-line rounded-[var(--radius-inner)] p-4 text-xs space-y-2 text-fg-label">
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-card dark:bg-[var(--color-surface-modal-elevated)] border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     1
                   </span>
                   <span>Buka tautan di browser <strong>Google Chrome</strong> di HP Anda.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-card dark:bg-[var(--color-surface-modal-elevated)] border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     2
                   </span>
                   <span>Tekan menu <strong>Titik Tiga (⋮)</strong> di pojok kanan atas browser.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-card dark:bg-[var(--color-surface-modal-elevated)] border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     3
                   </span>
                   <span>Pilih opsi <strong>"Tambahkan ke Layar Utama"</strong> atau <strong>"Instal Aplikasi"</strong>.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-card dark:bg-[var(--color-surface-modal-elevated)] border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     4
                   </span>
                   <span>Aplikasi kini muncul di menu HP dengan ikon resmi tanpa bilah alamat browser.</span>
                 </div>
               </div>
             ) : (
-              <div className="bg-slate-50 dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 rounded-[var(--radius-inner)] p-4 text-xs space-y-2 text-slate-700 dark:text-slate-300">
+              <div className="bg-inset dark:bg-elevated border border-line rounded-[var(--radius-inner)] p-4 text-xs space-y-2 text-fg-label">
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-card dark:bg-[var(--color-surface-modal-elevated)] border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     1
                   </span>
                   <span>Buka tautan menggunakan browser <strong>Safari</strong> di iPhone/iPad.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-card dark:bg-[var(--color-surface-modal-elevated)] border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     2
                   </span>
                   <span>Tekan tombol <strong>Bagikan / Share</strong> (ikon kotak dengan panah ke atas di bagian bawah).</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-card dark:bg-[var(--color-surface-modal-elevated)] border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     3
                   </span>
                   <span>Gulir ke bawah dan pilih <strong>"Tambahkan ke Layar Utama" (Add to Home Screen)</strong>.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-card dark:bg-[var(--color-surface-modal-elevated)] border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     4
                   </span>
                   <span>Tekan <strong>Tambah</strong> di pojok kanan atas untuk menyelesaikan.</span>
@@ -338,26 +339,26 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
           </div>
 
           {/* Test Scenarios Checklist for Mobile Field Techs */}
-          <div className="bg-emerald-50/50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/80 rounded-[var(--radius-inner)] p-4">
-            <h4 className="text-xs font-semibold text-emerald-950 dark:text-emerald-300 mb-2 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+          <div className="bg-inset border border-line rounded-[var(--radius-inner)] p-4">
+            <h4 className="text-xs font-semibold text-fg mb-2 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-fg-muted" />
               Rekomendasi Skenario Uji di HP Teknisi:
             </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-emerald-900 dark:text-emerald-200">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-fg-sub">
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-fg-muted"></span>
                 <span>Cari barang via Barcode / SKU dengan keyboard HP</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-fg-muted"></span>
                 <span>Buka menu <strong>Bag Check</strong> sebelum berangkat</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-fg-muted"></span>
                 <span>Simulasi catat barang keluar saat di lokasi tiket</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-fg-muted"></span>
                 <span>Cek ketersediaan stok cadangan di mobil operasional</span>
               </div>
             </div>
@@ -366,7 +367,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
 
       {!embedded && (
         <ModalFooter className="justify-between">
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+          <span className="text-xs text-fg-muted font-medium">
             Tidak memerlukan instalasi dari Google Play Store / App Store
           </span>
           <Button variant="secondary" onClick={onClose}>

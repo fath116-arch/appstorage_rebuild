@@ -59,12 +59,12 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
         {(label || description) && (
           <span className="min-w-0 flex-1">
             {label && (
-              <span className="block text-xs font-semibold text-slate-900 dark:text-slate-100">
+              <span className="block text-xs font-semibold text-fg">
                 {label}
               </span>
             )}
             {description && (
-              <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <span className="block text-xs text-fg-muted mt-0.5">
                 {description}
               </span>
             )}
@@ -89,9 +89,9 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
               TRACK_SIZE_CLASS[size]
             } ${
               isChecked
-                ? 'bg-emerald-600 border-emerald-600 dark:bg-emerald-600 dark:border-emerald-500'
-                : 'bg-slate-200 dark:bg-[var(--color-surface-elevated)] border-[var(--color-border-default)] dark:border-[var(--color-border-subtle)]'
-            } peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500/45`}
+                ? 'bg-accent-solid border-accent-solid'
+                : 'bg-slate-200 dark:bg-elevated border-[var(--color-border-default)] dark:border-[var(--color-border-subtle)]'
+            } peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-accent/45`}
           >
             <span
               className={`absolute rounded-full bg-white ui-shadow-1 transition-transform ${
@@ -104,7 +104,7 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
         {statusText !== undefined && (
           <span
             className={`font-mono text-xs font-semibold ${
-              statusTextClassName || 'text-slate-700 dark:text-slate-300'
+              statusTextClassName || 'text-fg-label'
             }`}
           >
             {statusText}

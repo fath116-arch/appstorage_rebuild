@@ -40,26 +40,26 @@ export interface StatusPillProps {
 
 const ICON_TONE: Record<Tone, string> = {
   dark: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
-  emerald: 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400',
-  amber: 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400',
-  blue: 'bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400',
-  rose: 'bg-rose-500/10 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400',
-  slate: 'bg-slate-900/5 text-slate-600 dark:bg-[var(--color-surface-elevated)] dark:text-slate-200',
+  emerald: 'bg-accent-soft text-accent',
+  amber: 'bg-warning-soft text-warning',
+  blue: 'bg-accent-soft text-accent',
+  rose: 'bg-danger-soft text-danger',
+  slate: 'bg-slate-900/5 text-slate-600 dark:bg-elevated dark:text-slate-200',
 };
 
 const BADGE_TONE: Record<StatusPillTone, string> = {
   dark: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
-  emerald: 'bg-[var(--color-success-bg)] text-[var(--color-success-fg)]',
-  success: 'bg-[var(--color-success-bg)] text-[var(--color-success-fg)]',
-  amber: 'bg-[var(--color-warning-bg)] text-[var(--color-warning-fg)]',
-  warning: 'bg-[var(--color-warning-bg)] text-[var(--color-warning-fg)]',
-  rose: 'bg-[var(--color-danger-bg)] text-[var(--color-danger-fg)]',
-  danger: 'bg-[var(--color-danger-bg)] text-[var(--color-danger-fg)]',
-  info: 'bg-[var(--color-info-bg)] text-[var(--color-info-fg)]',
-  cyan: 'bg-[var(--color-info-bg)] text-[var(--color-info-fg)]',
-  blue: 'bg-blue-100 text-blue-800 dark:bg-blue-950/75 dark:text-blue-300',
-  indigo: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
-  slate: 'bg-slate-100 text-slate-700 dark:bg-[var(--color-surface-elevated)] dark:text-slate-200',
+  emerald: 'bg-success-soft text-success',
+  success: 'bg-success-soft text-success',
+  amber: 'bg-warning-soft text-warning',
+  warning: 'bg-warning-soft text-warning',
+  rose: 'bg-danger-soft text-danger',
+  danger: 'bg-danger-soft text-danger',
+  info: 'bg-info-soft text-info',
+  cyan: 'bg-info-soft text-info',
+  blue: 'bg-info-soft text-info',
+  indigo: 'bg-inset text-fg-muted',
+  slate: 'bg-slate-100 dark:bg-elevated text-fg-label',
 };
 
 const BADGE_BORDER_TONE: Record<StatusPillTone, string> = {
@@ -72,8 +72,8 @@ const BADGE_BORDER_TONE: Record<StatusPillTone, string> = {
   danger: 'border border-[var(--color-danger-border)]',
   info: 'border border-[var(--color-info-border)]',
   cyan: 'border border-[var(--color-info-border)]',
-  blue: 'border border-blue-200 dark:border-blue-700/50',
-  indigo: 'border border-indigo-200 dark:border-indigo-700/50',
+  blue: 'border border-[var(--color-info-border)]',
+  indigo: 'border border-line',
   slate: 'border border-[var(--color-border-default)]',
 };
 
@@ -85,9 +85,9 @@ const PILL_SIZE: Record<StatusPillSize, string> = {
 
 const SEG_TONE: Record<Tone, string> = {
   dark: 'bg-slate-900 dark:bg-slate-100',
-  emerald: 'bg-emerald-500',
+  emerald: 'bg-accent',
   amber: 'bg-amber-500',
-  blue: 'bg-blue-500',
+  blue: 'bg-info-solid',
   rose: 'bg-rose-500',
   slate: 'bg-slate-400',
 };
@@ -96,7 +96,7 @@ const ACTIVE_KPI_RING: Record<Tone, string> = {
   dark: 'border-slate-900 dark:border-emerald-500 ring-2 ring-slate-900/10 dark:ring-emerald-500/30',
   emerald: 'border-emerald-600 dark:border-emerald-500 ring-2 ring-emerald-500/15 dark:ring-emerald-500/30',
   amber: 'border-amber-600 dark:border-amber-500 ring-2 ring-amber-500/15 dark:ring-amber-500/30',
-  blue: 'border-blue-600 dark:border-blue-500 ring-2 ring-blue-500/15 dark:ring-blue-500/30',
+  blue: 'border-emerald-600 dark:border-emerald-500 ring-2 ring-emerald-500/15 dark:ring-emerald-500/30',
   rose: 'border-rose-600 dark:border-rose-500 ring-2 ring-rose-500/15 dark:ring-rose-500/30',
   slate: 'border-slate-700 dark:border-slate-400 ring-2 ring-slate-500/15',
 };
@@ -105,12 +105,13 @@ const ACTIVE_KPI_RING: Record<Tone, string> = {
 export const IconCircle: React.FC<{
   tone?: Tone;
   size?: 'sm' | 'md';
+  className?: string;
   children: React.ReactNode;
-}> = ({ tone = 'dark', size = 'md', children }) => (
+}> = ({ tone = 'dark', size = 'md', className = '', children }) => (
   <div
     className={`rounded-full flex items-center justify-center shrink-0 ${
       size === 'sm' ? 'w-8 h-8' : 'w-10 h-10'
-    } ${ICON_TONE[tone]}`}
+    } ${ICON_TONE[tone]} ${className}`}
   >
     {children}
   </div>
@@ -144,12 +145,12 @@ export const CardHeader: React.FC<{
 }> = ({ eyebrow, title, subtitle, right }) => (
   <div className="flex items-start justify-between gap-3 flex-wrap">
     <div className="min-w-0">
-      <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{eyebrow}</div>
-      <h2 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white font-display tracking-tight leading-snug mt-0.5">
+      <div className="text-xs font-medium text-fg-muted">{eyebrow}</div>
+      <h2 className="text-lg sm:text-xl font-semibold text-fg font-display tracking-tight leading-snug mt-0.5">
         {title}
       </h2>
       {subtitle && (
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{subtitle}</p>
+        <p className="text-xs text-fg-muted mt-1 leading-relaxed">{subtitle}</p>
       )}
     </div>
     {right && <div className="shrink-0">{right}</div>}
@@ -171,7 +172,7 @@ export const HeroSegmentedTrack: React.FC<{
     <SlidingTabsTrack
       role={role}
       ariaLabel={ariaLabel}
-      className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-[var(--color-surface-elevated)] rounded-full font-semibold border border-[var(--color-border-default)] dark:border-[var(--color-border-subtle)] ${
+      className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-elevated rounded-full font-semibold border border-[var(--color-border-default)] dark:border-[var(--color-border-subtle)] ${
         compact ? 'p-0.5 text-xs' : 'p-1 text-xs'
       } ${className}`}
     >
@@ -201,7 +202,7 @@ export const HeroSegmentedButton: React.FC<{
         compact ? 'min-h-[44px] sm:min-h-[28px] px-3 py-1 text-xs' : 'min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 text-xs'
       }`}
       activeClassName="text-white"
-      inactiveClassName="text-slate-600 dark:text-slate-400 [@media(hover:hover)_and_(pointer:fine)]:hover:text-slate-900 [@media(hover:hover)_and_(pointer:fine)]:hover:dark:text-white"
+      inactiveClassName="text-fg-sub [@media(hover:hover)_and_(pointer:fine)]:hover:text-fg"
     >
       {children}
     </SlidingTab>
@@ -235,8 +236,8 @@ export const HeroTab: React.FC<{
     active={active}
     onClick={() => onClick()}
     className="min-h-[44px] px-3 sm:px-4 py-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
-    activeClassName="text-slate-900 dark:text-white"
-    inactiveClassName="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+    activeClassName="text-fg"
+    inactiveClassName="text-fg-muted hover:text-fg"
   >
     {children}
   </SlidingTab>
@@ -287,14 +288,14 @@ export const PageHeroCard: React.FC<{
       <div className={`px-5 sm:px-7 pt-5 sm:pt-7 ${hasBottomRow ? 'pb-4 sm:pb-5' : 'pb-5 sm:pb-7'}`}>
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
           <div className="min-w-0 lg:flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-fg-muted">
               {eyebrow}
             </div>
-            <h1 className="text-2xl md:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight mt-2 font-display">
+            <h1 className="text-2xl md:text-3xl font-semibold text-fg tracking-tight mt-2 font-display">
               {title}
             </h1>
             {subtitle && (
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-fg-sub mt-1 max-w-2xl leading-relaxed">
                 {subtitle}
               </p>
             )}
@@ -310,7 +311,7 @@ export const PageHeroCard: React.FC<{
       </div>
 
       {hasBottomRow && (
-        <div className="border-t border-slate-200/70 dark:border-slate-700/50 px-5 sm:px-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-4 gap-y-1">
+        <div className="border-t border-line/70 dark:border-line/50 px-5 sm:px-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-4 gap-y-1">
           {filters && (
             <HeroCompactContext.Provider value={true}>
               <div className="order-first sm:order-last pt-3 sm:pt-0 shrink-0">{filters}</div>
@@ -342,6 +343,7 @@ export const BentoKpiTile: React.FC<{
   onClick?: () => void;
   active?: boolean;
   animated?: boolean;
+  className?: string;
 }> = ({
   label,
   value,
@@ -350,38 +352,53 @@ export const BentoKpiTile: React.FC<{
   caption,
   icon,
   iconTone,
-  valueClass = 'text-slate-900 dark:text-white',
+  valueClass = 'text-fg',
   badge,
   extra,
   onClick,
   active = false,
   animated = true,
+  className = '',
 }) => {
-  const sharedClassName = `text-left w-full h-full glass px-4 py-3.5 flex flex-col justify-between gap-2 transition-all hover:-translate-y-0.5 ${
+  const sharedClassName = `text-left w-full sm:h-full glass p-3.5 sm:px-4 sm:py-3.5 flex flex-col justify-between gap-2.5 sm:gap-2 transition-all hover:-translate-y-0.5 ${
     onClick ? 'cursor-pointer ui-card-interactive' : ''
-  } ${active ? ACTIVE_KPI_RING[iconTone] : ''}`;
+  } ${active ? ACTIVE_KPI_RING[iconTone] : ''} ${className}`;
 
   const body = (
     <>
-      <div className="flex items-center gap-3 w-full">
-        <IconCircle tone={iconTone}>{icon}</IconCircle>
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full">
+        <div className="flex items-center justify-between gap-2 sm:contents">
+          <IconCircle tone={iconTone} size="sm" className="sm:w-10 sm:h-10">
+            {icon}
+          </IconCircle>
+          {badge && <div className="sm:hidden shrink-0">{badge}</div>}
+        </div>
+
         <div className="min-w-0 flex-1">
-          {/* Baris label dikunci h-5; badge diberi -my-1 agar tinggi pill tidak mendorong angka ke bawah */}
-          <div className="flex items-center justify-between gap-2 h-5">
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-none truncate">{label}</div>
-            {badge && <div className="shrink-0 -my-1">{badge}</div>}
+          {/* Baris label dikunci h-5 di sm+; di mobile boleh 2 baris rapi tanpa terpotong */}
+          <div className="flex items-center justify-between gap-2 sm:h-5">
+            <div className="text-xs font-medium text-fg-muted leading-snug sm:leading-none line-clamp-2 sm:truncate">
+              {label}
+            </div>
+            {badge && <div className="hidden sm:block shrink-0 -my-1">{badge}</div>}
           </div>
-          <div className={`h-8 flex items-center text-2xl font-semibold font-display tabular-nums tracking-tight leading-none ${valueClass}`}>
+          <div
+            className={`mt-1 sm:mt-0 sm:h-8 flex flex-wrap items-baseline sm:items-center gap-x-1.5 text-xl sm:text-2xl font-semibold font-display tabular-nums tracking-tight leading-tight sm:leading-none ${valueClass}`}
+          >
             <span>
               <CountUp value={value} prefix={prefix} />
-              {suffix && <span className="text-sm font-medium ml-1 opacity-75">{suffix}</span>}
-              {extra && <span className="text-xs font-medium tabular-nums opacity-80 ml-2 align-middle">{extra}</span>}
+              {suffix && <span className="text-xs sm:text-sm font-medium ml-1 opacity-75">{suffix}</span>}
             </span>
+            {extra && (
+              <span className="block w-full sm:w-auto sm:inline text-xs font-medium tabular-nums opacity-80 sm:ml-1 mt-0.5 sm:mt-0 leading-snug">
+                {extra}
+              </span>
+            )}
           </div>
         </div>
       </div>
 
-      <div className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-4 h-4 w-full truncate">
+      <div className="text-xs text-fg-muted font-medium leading-snug sm:leading-4 sm:h-4 w-full line-clamp-2 sm:truncate">
         {caption}
       </div>
     </>
@@ -433,7 +450,7 @@ export const SegmentBar: React.FC<{
           key={i}
           data-anim-seg={i < filled ? '' : undefined}
           className={`h-2.5 flex-1 rounded-full ${
-            i < filled ? SEG_TONE[tone] : 'ui-stripe bg-slate-100 dark:bg-[var(--color-surface-elevated)]'
+            i < filled ? SEG_TONE[tone] : 'ui-stripe bg-slate-100 dark:bg-elevated'
           }`}
         />
       ))}

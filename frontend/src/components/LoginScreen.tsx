@@ -129,7 +129,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
   const reduceMotion = useReducedMotion();
 
   return (
-    <main id="main-content" className="min-h-screen w-full flex items-center justify-center p-4 bg-transparent text-slate-900 dark:text-slate-100 transition-colors">
+    <main id="main-content" className="min-h-screen w-full flex items-center justify-center p-4 bg-transparent text-fg transition-colors">
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -138,17 +138,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       >
         {/* Header Branding */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white dark:bg-slate-100 border border-slate-200 dark:border-slate-300/60 ui-shadow-2 p-3 mb-1 overflow-hidden">
+          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white dark:bg-slate-100 border border-line ui-shadow-2 p-3 mb-1 overflow-hidden">
             <img
               src="/logo-128.webp"
               alt="FieldOps IT Icon"
               className="w-full h-full object-contain"
             />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50 font-display">
+          <h1 className="text-2xl font-semibold tracking-tight text-fg font-display">
             FieldOps IT
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+          <p className="text-xs text-fg-muted font-medium">
             Manajemen Inventaris Barang Lapangan
           </p>
         </div>
@@ -203,7 +203,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           >
             {({ id, ...a11yProps }) => (
               <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <User className="w-4 h-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <Input
                   id={id}
                   ref={usernameRef}
@@ -226,7 +226,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             <FormField label="Email Terdaftar (Opsional)">
               {({ id, ...a11yProps }) => (
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  <Mail className="w-4 h-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <Input
                     id={id}
                     type="email"
@@ -265,7 +265,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           >
             {({ id, ...a11yProps }) => (
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                <Lock className="w-4 h-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                 <Input
                   id={id}
                   ref={passwordRef}
@@ -292,7 +292,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             >
               {({ id, ...a11yProps }) => (
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
+                  <Lock className="w-4 h-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <Input
                     id={id}
                     ref={confirmPasswordRef}
@@ -329,11 +329,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
         </form>
 
         {/* Footer Security Notice */}
-        <div className="border-t border-slate-200 dark:border-slate-700/60 pt-4 text-center space-y-1.5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+        <div className="border-t border-line/60 pt-4 text-center space-y-1.5">
+          <p className="text-xs text-fg-muted">
             Akun dibuat oleh Admin. Hubungi administrator jika Anda belum memiliki akun.
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">FieldOps IT</p>
+          <p className="text-xs text-fg-muted">FieldOps IT</p>
         </div>
       </motion.div>
     </main>

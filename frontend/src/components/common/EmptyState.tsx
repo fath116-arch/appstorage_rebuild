@@ -19,21 +19,21 @@ export interface EmptyStateProps {
 const SIZE_CLASSES: Record<EmptyStateSize, { container: string; title: string; desc: string; iconWrap: string }> = {
   sm: {
     container: 'py-4 px-3 gap-1.5',
-    title: 'text-xs font-semibold text-slate-700 dark:text-slate-200',
-    desc: 'text-xs text-slate-500 dark:text-slate-400',
-    iconWrap: 'text-slate-500 dark:text-slate-400 mb-0.5',
+    title: 'text-xs font-semibold text-fg-label',
+    desc: 'text-xs text-fg-muted',
+    iconWrap: 'text-fg-muted mb-0.5',
   },
   md: {
     container: 'py-8 px-4 gap-2',
-    title: 'text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200',
-    desc: 'text-xs text-slate-500 dark:text-slate-400',
-    iconWrap: 'text-slate-500 dark:text-slate-400 mb-1',
+    title: 'text-xs sm:text-sm font-semibold text-fg-label',
+    desc: 'text-xs text-fg-muted',
+    iconWrap: 'text-fg-muted mb-1',
   },
   lg: {
     container: 'py-12 px-6 gap-2.5',
-    title: 'text-sm font-semibold text-slate-800 dark:text-slate-200',
-    desc: 'text-xs text-slate-500 dark:text-slate-400',
-    iconWrap: 'text-slate-500 dark:text-slate-400 mb-1',
+    title: 'text-sm font-semibold text-fg-label',
+    desc: 'text-xs text-fg-muted',
+    iconWrap: 'text-fg-muted mb-1',
   },
 };
 

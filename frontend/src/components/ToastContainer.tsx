@@ -32,7 +32,7 @@ export const ToastContainer: React.FC = () => {
                 ? 'bg-slate-900 dark:bg-[var(--color-surface-toast)] text-white dark:text-slate-100 border-slate-700/70 dark:border-[var(--color-border-default)]'
                 : isError
                 ? 'bg-rose-900 dark:bg-rose-950 text-white dark:text-rose-100 border-rose-800 dark:border-[var(--color-danger-border)]'
-                : 'bg-white dark:bg-[var(--color-surface-toast)] text-slate-900 dark:text-slate-100 border-slate-200 dark:border-[var(--color-border-default)]'
+                : 'bg-white dark:bg-[var(--color-surface-toast)] text-fg border-line'
             }`}
           >
             {isSuccess ? (
@@ -40,7 +40,7 @@ export const ToastContainer: React.FC = () => {
             ) : isError ? (
               <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
             ) : (
-              <Info className="w-4 h-4 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
+              <Info className="w-4 h-4 text-info shrink-0 mt-0.5" />
             )}
 
             <div className="flex-1 font-medium leading-relaxed">

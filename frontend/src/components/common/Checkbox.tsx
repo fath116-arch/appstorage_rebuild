@@ -33,9 +33,9 @@ const ICON_SIZE_CLASS: Record<CheckboxSize, string> = {
 
 const CHECKED_TONE_CLASS: Record<CheckboxTone, string> = {
   emerald:
-    'peer-checked:bg-emerald-600 peer-checked:border-emerald-600 dark:peer-checked:bg-emerald-600 dark:peer-checked:border-emerald-500 peer-focus-visible:ring-emerald-500/40',
+    'peer-checked:bg-accent-solid peer-checked:border-accent-solid peer-focus-visible:ring-accent/40',
   blue:
-    'peer-checked:bg-blue-600 peer-checked:border-blue-600 dark:peer-checked:bg-blue-500 dark:peer-checked:border-blue-400 peer-focus-visible:ring-blue-500/40',
+    'peer-checked:bg-accent-solid peer-checked:border-accent-solid peer-focus-visible:ring-accent/40',
 };
 
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
@@ -69,10 +69,8 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     const isMarked = Boolean(checked || indeterminate);
 
     const activeClasses = isMarked
-      ? tone === 'blue'
-        ? 'bg-blue-600 border-blue-600 text-white dark:bg-blue-500 dark:border-blue-400'
-        : 'bg-emerald-700 border-emerald-700 text-white dark:bg-emerald-700 dark:border-emerald-500'
-      : 'bg-[var(--color-surface-input)] border-[var(--color-border-strong)] dark:border-[var(--color-border-default)] text-transparent [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-emerald-500/70';
+      ? 'bg-accent-solid border-accent-solid text-on-solid'
+      : 'bg-[var(--color-surface-input)] border-[var(--color-border-strong)] dark:border-[var(--color-border-default)] text-transparent [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-accent/70';
 
     return (
       <label
@@ -122,7 +120,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
               <span className="block text-[inherit] leading-snug">{label}</span>
             )}
             {description && (
-              <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+              <span className="block text-xs text-fg-muted mt-0.5 leading-snug">
                 {description}
               </span>
             )}

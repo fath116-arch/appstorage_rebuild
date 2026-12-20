@@ -42,28 +42,28 @@ export interface TabsProps<T extends string> {
 }
 
 const UNDERLINE_HIGHLIGHT: Record<TabTone, string> = {
-  emerald: 'bg-emerald-600 dark:bg-emerald-400',
-  blue: 'bg-blue-600 dark:bg-blue-400',
-  cyan: 'bg-cyan-600 dark:bg-cyan-400',
-  slate: 'bg-slate-900 dark:bg-white',
+  emerald: 'bg-accent-strong dark:bg-accent',
+  blue: 'bg-accent-strong dark:bg-accent',
+  cyan: 'bg-accent-strong dark:bg-accent',
+  slate: 'bg-fg',
 };
 
 const UNDERLINE_ACTIVE_TEXT: Record<TabTone, string> = {
-  emerald: 'text-emerald-700 dark:text-emerald-400 font-semibold',
-  blue: 'text-blue-700 dark:text-blue-400 font-semibold',
-  cyan: 'text-cyan-700 dark:text-cyan-400 font-semibold',
-  slate: 'text-slate-900 dark:text-white font-semibold',
+  emerald: 'text-accent-text font-semibold',
+  blue: 'text-accent-text font-semibold',
+  cyan: 'text-accent-text font-semibold',
+  slate: 'text-fg font-semibold',
 };
 
 const PILL_SURFACE_TRACK: Record<TabSurface, string> = {
-  dark: 'bg-slate-100 dark:bg-[var(--color-surface-elevated)]',
-  card: 'bg-slate-100 dark:bg-[var(--color-surface-elevated)]',
-  inset: 'bg-slate-100 dark:bg-[var(--color-surface-inset)]',
+  dark: 'bg-slate-100 dark:bg-elevated',
+  card: 'bg-slate-100 dark:bg-elevated',
+  inset: 'bg-inset',
   bare: 'bg-transparent',
 };
 
 const PILL_SURFACE_HIGHLIGHT: Record<TabSurface, string> = {
-  dark: 'bg-slate-900 dark:bg-emerald-700 ui-shadow-1',
+  dark: 'bg-cta ui-shadow-1',
   card: 'bg-white dark:bg-[var(--color-surface-modal-elevated)] ui-shadow-1',
   inset: 'bg-white dark:bg-[var(--color-surface-modal-elevated)] ui-shadow-1',
   bare: 'bg-white dark:bg-[var(--color-surface-modal-elevated)] ui-shadow-1',
@@ -71,9 +71,9 @@ const PILL_SURFACE_HIGHLIGHT: Record<TabSurface, string> = {
 
 const PILL_SURFACE_ACTIVE_TEXT: Record<TabSurface, string> = {
   dark: 'text-white font-semibold',
-  card: 'text-slate-900 dark:text-slate-100 font-semibold',
-  inset: 'text-slate-900 dark:text-white font-semibold',
-  bare: 'text-slate-900 dark:text-white font-semibold',
+  card: 'text-fg font-semibold',
+  inset: 'text-fg font-semibold',
+  bare: 'text-fg font-semibold',
 };
 
 const UNDERLINE_SIZE_CLASS: Record<TabSize, string> = {
@@ -110,8 +110,8 @@ function TabsBase<T extends string>({
     highlightClassName ?? (isPill ? PILL_SURFACE_HIGHLIGHT[surface] : UNDERLINE_HIGHLIGHT[tone]);
   const defaultActiveText = isPill ? PILL_SURFACE_ACTIVE_TEXT[surface] : UNDERLINE_ACTIVE_TEXT[tone];
   const defaultInactiveText = isPill
-    ? 'text-slate-600 dark:text-slate-400 [@media(hover:hover)_and_(pointer:fine)]:hover:text-slate-900 [@media(hover:hover)_and_(pointer:fine)]:hover:dark:text-slate-100'
-    : 'text-slate-500 dark:text-slate-400 [@media(hover:hover)_and_(pointer:fine)]:hover:text-slate-800 [@media(hover:hover)_and_(pointer:fine)]:hover:dark:text-slate-200';
+    ? 'text-fg-sub [@media(hover:hover)_and_(pointer:fine)]:hover:text-fg'
+    : 'text-fg-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-fg';
 
   const trackLayoutClass = fullWidth
     ? 'grid grid-flow-col auto-cols-fr w-full'

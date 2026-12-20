@@ -11,84 +11,160 @@
   --radius-2xl: 1.5rem;
   --radius-3xl: 2rem;
   --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-
-  /* Warna utama aplikasi (sage-emerald dengan saturasi moderat & kalem) */
-  --color-emerald-50: #f1f7f4;
-  --color-emerald-100: #dcebe3;
-  --color-emerald-200: #bad7c8;
-  --color-emerald-300: #93c3ab;
-  --color-emerald-400: #6db092;
-  --color-emerald-500: #4c9475;
-  --color-emerald-600: #33795c;
-  --color-emerald-700: #286049;
-  --color-emerald-800: #204d3b;
-  --color-emerald-900: #193c2f;
-  --color-emerald-950: #153027;
 }
 
-/* Design Tokens for System-wide Theme Engine */
+@theme inline {
+  /* neutral -> slate (50..950) */
+  --color-slate-50: var(--neutral-50);   --color-slate-100: var(--neutral-100);
+  --color-slate-200: var(--neutral-200); --color-slate-300: var(--neutral-300);
+  --color-slate-400: var(--neutral-400); --color-slate-500: var(--neutral-500);
+  --color-slate-600: var(--neutral-600); --color-slate-700: var(--neutral-700);
+  --color-slate-800: var(--neutral-800); --color-slate-900: var(--neutral-900);
+  --color-slate-950: var(--neutral-950);
+
+  /* accent -> emerald (50..950) */
+  --color-emerald-50: var(--accent-50);   --color-emerald-100: var(--accent-100);
+  --color-emerald-200: var(--accent-200); --color-emerald-300: var(--accent-300);
+  --color-emerald-400: var(--accent-400); --color-emerald-500: var(--accent-500);
+  --color-emerald-600: var(--accent-600); --color-emerald-700: var(--accent-700);
+  --color-emerald-800: var(--accent-800); --color-emerald-900: var(--accent-900);
+  --color-emerald-950: var(--accent-950);
+
+  /* warning -> amber (50..950) */
+  --color-amber-50: var(--warning-50);   --color-amber-100: var(--warning-100);
+  --color-amber-200: var(--warning-200); --color-amber-300: var(--warning-300);
+  --color-amber-400: var(--warning-400); --color-amber-500: var(--warning-500);
+  --color-amber-600: var(--warning-600); --color-amber-700: var(--warning-700);
+  --color-amber-800: var(--warning-800); --color-amber-900: var(--warning-900);
+  --color-amber-950: var(--warning-950);
+
+  /* danger -> rose (50..950) */
+  --color-rose-50: var(--danger-50);   --color-rose-100: var(--danger-100);
+  --color-rose-200: var(--danger-200); --color-rose-300: var(--danger-300);
+  --color-rose-400: var(--danger-400); --color-rose-500: var(--danger-500);
+  --color-rose-600: var(--danger-600); --color-rose-700: var(--danger-700);
+  --color-rose-800: var(--danger-800); --color-rose-900: var(--danger-900);
+  --color-rose-950: var(--danger-950);
+
+  /* info -> blue (50..950) */
+  --color-blue-50: var(--info-50);   --color-blue-100: var(--info-100);
+  --color-blue-200: var(--info-200); --color-blue-300: var(--info-300);
+  --color-blue-400: var(--info-400); --color-blue-500: var(--info-500);
+  --color-blue-600: var(--info-600); --color-blue-700: var(--info-700);
+  --color-blue-800: var(--info-800); --color-blue-900: var(--info-900);
+  --color-blue-950: var(--info-950);
+
+  /* kelas semantik (sumber: roles di palette.ts) */
+  --color-page: var(--bg-page);
+  --color-card: var(--surface-card);
+  --color-inset: var(--surface-inset);
+  --color-elevated: var(--elevated);
+  --color-line: var(--border-default);
+  --color-line-subtle: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-hover: var(--hover);
+  --color-code: var(--code);
+  --color-modal-elevated: var(--modal-elevated);
+  --color-fg: var(--text-main);
+  --color-fg-sub: var(--text-sub);
+  --color-fg-muted: var(--text-muted);
+  --color-fg-label: var(--fg-label);
+  --color-ink: var(--ink); /* tidak dipakai */
+  --color-on-ink: var(--on-ink); /* tidak dipakai */
+  --color-cta: var(--cta);
+  --color-cta-hover: var(--cta-hover);
+  --color-on-cta: var(--on-cta);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-text: var(--accent-text);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-solid-hover: var(--accent-solid-hover);
+  --color-on-solid: var(--on-solid);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success-fg);
+  --color-success-soft: var(--success-bg);
+  --color-success-line: var(--success-border);
+  --color-warning: var(--warning-fg);
+  --color-warning-soft: var(--warning-bg);
+  --color-warning-line: var(--warning-border);
+  --color-warning-solid: var(--warning-solid);
+  --color-warning-solid-hover: var(--warning-solid-hover);
+  --color-danger: var(--danger-fg);
+  --color-danger-soft: var(--danger-bg);
+  --color-danger-line: var(--danger-border);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-solid-hover: var(--danger-solid-hover);
+  --color-info: var(--info-fg);
+  --color-info-soft: var(--info-bg);
+  --color-info-line: var(--info-border);
+  --color-info-solid: var(--info-solid);
+  --color-info-solid-hover: var(--info-solid-hover);
+}
+
+/* Design Tokens for System-wide Theme Engine (dipetakan ke var() dari palette.ts) */
 :root {
   color-scheme: light;
 
   /* Surface & Background Tokens (Layer 0 -> Layer 4) */
-  --color-bg-page: #f4f6f9;
-  --color-surface-card: #ffffff;
-  --color-surface-inset: #f6f8fb;
-  --color-surface-elevated: #ffffff;
-  --color-surface-dropdown: #ffffff;
-  --color-surface-modal: #ffffff;
-  --color-surface-modal-elevated: #f8fafc;
-  --color-surface-toast: #ffffff;
-  --color-surface-hover: #f1f5f9;
-  --color-surface-active: #e2e8f0;
-  --color-surface-input: #ffffff;
-  --color-surface-code: #0f172a;
+  --color-bg-page: var(--bg-page);
+  --color-surface-card: var(--surface-card);
+  --color-surface-inset: var(--surface-inset);
+  --color-surface-elevated: var(--elevated);
+  --color-surface-dropdown: var(--dropdown);
+  --color-surface-modal: var(--modal);
+  --color-surface-modal-elevated: var(--modal-elevated);
+  --color-surface-toast: var(--toast);
+  --color-surface-hover: var(--hover);
+  --color-surface-active: var(--active);
+  --color-surface-input: var(--input);
+  --color-surface-code: var(--code);
 
   /* Typography Tokens (WCAG AA >= 4.5:1) */
-  --color-text-main: #0f172a;
-  --color-text-sub: #425064;
-  --color-text-muted: #586577;
-  --color-text-inverse: #ffffff;
+  --color-text-main: var(--text-main);
+  --color-text-sub: var(--text-sub);
+  --color-text-muted: var(--text-muted);
+  --color-text-inverse: var(--text-inverse);
 
   /* Border Tokens */
-  --color-border-subtle: #edf1f6;
-  --color-border-default: #dde4ee;
-  --color-border-strong: #c5d0de;
+  --color-border-subtle: var(--border-subtle);
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
 
   /* Primary Brand & Accent (Moderated Saturation) */
-  --color-brand-primary: #0f172a;
-  --color-brand-fg: #ffffff;
-  --color-accent-emerald: #4c9475;
+  --color-brand-primary: var(--ink);
+  --color-brand-fg: var(--on-ink);
+  --color-accent-emerald: var(--accent);
 
   /* Semantic State Tokens */
-  --color-success-bg: #f1f7f4;
-  --color-success-fg: #286049;
-  --color-success-hover: #dcebe3;
-  --color-success-border: #bad7c8;
-  --color-warning-bg: #fffbeb;
-  --color-warning-fg: #a14d08;
-  --color-warning-hover: #fef3c7;
-  --color-warning-border: #fde68a;
-  --color-info-bg: #ecfeff;
-  --color-info-fg: #0e7490;
-  --color-info-hover: #cffafe;
-  --color-info-border: #a5f3fc;
-  --color-danger-bg: #fef2f2;
-  --color-danger-fg: #b91c1c;
-  --color-danger-hover: #fee2e2;
-  --color-danger-border: #fecaca;
+  --color-success-bg: var(--success-bg);
+  --color-success-fg: var(--success-fg);
+  --color-success-hover: var(--success-hover);
+  --color-success-border: var(--success-border);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-fg: var(--warning-fg);
+  --color-warning-hover: var(--warning-hover);
+  --color-warning-border: var(--warning-border);
+  --color-info-bg: var(--info-bg);
+  --color-info-fg: var(--info-fg);
+  --color-info-hover: var(--info-hover);
+  --color-info-border: var(--info-border);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-border: var(--danger-border);
 
   /* Button Surface Tokens */
-  --color-btn-secondary-bg: #e2e8f0;
-  --color-btn-secondary-hover: #cbd5e1;
-  --color-btn-secondary-fg: #1e293b;
-  --color-btn-outline-bg: #ffffff;
-  --color-btn-outline-hover: #f1f5f9;
-  --color-btn-ghost-hover: #f1f5f9;
+  --color-btn-secondary-bg: var(--btn-secondary-bg);
+  --color-btn-secondary-hover: var(--btn-secondary-hover);
+  --color-btn-secondary-fg: var(--btn-secondary-fg);
+  --color-btn-outline-bg: var(--btn-outline-bg);
+  --color-btn-outline-hover: var(--btn-outline-hover);
+  --color-btn-ghost-hover: var(--btn-ghost-hover);
 
   /* Scrollbar Track & Thumb */
-  --color-scrollbar-track: #f1f5f9;
-  --color-scrollbar-thumb: #cbd5e1;
+  --color-scrollbar-track: var(--scrollbar-track);
+  --color-scrollbar-thumb: var(--scrollbar-thumb);
 
   /* Concentric Card Radius & Layered Shadows */
   --radius-card: 2rem;
@@ -97,190 +173,136 @@
   --radius-inner: max(0px, calc(var(--r-outer, 2rem) - var(--r-pad, 1.25rem)));
 
   --shadow-layer-1:
-    0 1px 2px rgba(15, 23, 42, 0.05),
-    0 4px 12px -2px rgba(15, 23, 42, 0.06),
-    0 14px 32px -12px rgba(15, 23, 42, 0.11);
+    0 1px 2px color-mix(in oklch, var(--shadow-tone-1) 5%, transparent),
+    0 4px 12px -2px color-mix(in oklch, var(--shadow-tone-1) 6%, transparent),
+    0 14px 32px -12px color-mix(in oklch, var(--shadow-tone-1) 11%, transparent);
   --shadow-layer-2:
-    0 2px 4px rgba(15, 23, 42, 0.05),
-    0 10px 22px -4px rgba(15, 23, 42, 0.09),
-    0 22px 44px -14px rgba(15, 23, 42, 0.14);
+    0 2px 4px color-mix(in oklch, var(--shadow-tone-1) 5%, transparent),
+    0 10px 22px -4px color-mix(in oklch, var(--shadow-tone-1) 9%, transparent),
+    0 22px 44px -14px color-mix(in oklch, var(--shadow-tone-1) 14%, transparent);
   --shadow-layer-3:
-    0 2px 6px rgba(15, 23, 42, 0.06),
-    0 12px 28px -4px rgba(15, 23, 42, 0.12),
-    0 28px 56px -14px rgba(15, 23, 42, 0.17);
+    0 2px 6px color-mix(in oklch, var(--shadow-tone-1) 6%, transparent),
+    0 12px 28px -4px color-mix(in oklch, var(--shadow-tone-1) 12%, transparent),
+    0 28px 56px -14px color-mix(in oklch, var(--shadow-tone-1) 17%, transparent);
   --shadow-layer-4:
-    0 4px 10px rgba(15, 23, 42, 0.07),
-    0 18px 38px -6px rgba(15, 23, 42, 0.14),
-    0 36px 72px -16px rgba(15, 23, 42, 0.22);
+    0 4px 10px color-mix(in oklch, var(--shadow-tone-1) 7%, transparent),
+    0 18px 38px -6px color-mix(in oklch, var(--shadow-tone-1) 14%, transparent),
+    0 36px 72px -16px color-mix(in oklch, var(--shadow-tone-1) 22%, transparent);
   --shadow-card: var(--shadow-layer-1);
 
-  --stripe-color: rgba(100, 116, 139, 0.16);
-
-  /* Skeleton loading */
-  --skeleton-base: #e2e8f0;
-  --skeleton-shine: rgba(255, 255, 255, 0.75);
-
-  /* Chart colors (moderated saturation & compliant Bagian 13 series slots) */
-  --chart-inflow: #3e8567;
-  --chart-outflow: #4c8fb8;
-  --chart-axis: #586577;
-  --chart-slot-1: #2563eb;
-  --chart-slot-2: #0d9488;
-  --chart-slot-3: #7c3aed;
-  --chart-slot-4: #c026d3;
-  --chart-slot-5: #4d7c0f;
-  --chart-slot-6: #0891b2;
-  --chart-slot-other: #64748b;
+  --stripe-color: var(--stripe);
+  /* Catatan: --skeleton-base, --skeleton-shine, dan --chart-* disuntikkan langsung oleh themeService.ts dari palette.ts (hindari alias melingkar). */
 }
 
 .dark, [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Hierarki Permukaan Abu-Abu Slate Lembut (Tanpa Hitam Pekat; Semakin Tinggi = Semakin Terang) */
-  --color-bg-page: #181d26;              /* Layer 0: Kanvas utama */
-  --color-surface-card: #212834;         /* Layer 1: Navbar, Footer, Hero, Kartu Utama */
-  --color-surface-inset: #252e3c;        /* Layer 1.5: Tile/Area dalam kartu */
-  --color-surface-elevated: #28303f;     /* Layer 2: Kartu interaktif/hover, Track aktif, Bottom Bar */
-  --color-surface-dropdown: #2d3748;     /* Layer 3: Dropdown Menu & Quick Search */
-  --color-surface-modal: #323d50;        /* Layer 4: Modal & Bottom Sheet */
-  --color-surface-modal-elevated: #3a465c; /* Layer 4+: Panel/Kartu terangkat di dalam Modal */
-  --color-surface-toast: #384459;        /* Layer 4+: Toast & Tooltip Grafik */
-  --color-surface-hover: #323c4e;
-  --color-surface-active: #3c485d;
-  --color-surface-input: #27303f;
-  --color-surface-code: #1b222c;
+  /* Hierarki Permukaan Slate Charcoal (resolved ulang di lingkup .dark) */
+  --color-bg-page: var(--bg-page);
+  --color-surface-card: var(--surface-card);
+  --color-surface-inset: var(--surface-inset);
+  --color-surface-elevated: var(--elevated);
+  --color-surface-dropdown: var(--dropdown);
+  --color-surface-modal: var(--modal);
+  --color-surface-modal-elevated: var(--modal-elevated);
+  --color-surface-toast: var(--toast);
+  --color-surface-hover: var(--hover);
+  --color-surface-active: var(--active);
+  --color-surface-input: var(--input);
+  --color-surface-code: var(--code);
 
   /* Teks Halus & WCAG AA Compliant (>= 4.5:1 di semua layer) */
-  --color-text-main: #e4e9f0;
-  --color-text-sub: #c7d1de;
-  --color-text-muted: #a7b4c6;
-  --color-text-inverse: #181d26;
+  --color-text-main: var(--text-main);
+  --color-text-sub: var(--text-sub);
+  --color-text-muted: var(--text-muted);
+  --color-text-inverse: var(--text-inverse);
 
   /* Border Tokens Halus */
-  --color-border-subtle: rgba(148, 163, 184, 0.14);
-  --color-border-default: rgba(148, 163, 184, 0.22);
-  --color-border-strong: rgba(148, 163, 184, 0.34);
-
-  /* Kalibrasi Utilitas Slate & Semantik Khusus Mode Gelap */
-  --color-slate-950: #181d26;
-  --color-slate-900: #212834;
-  --color-slate-800: #28303f;
-  --color-slate-700: #354053;
-  --color-slate-600: #49566d;
-  --color-slate-400: #aab7c9;
-  --color-slate-300: #c7d1de;
-  --color-slate-200: #d8dfe8;
-  --color-slate-100: #e4e9f0;
-  --color-slate-50: #ecf0f5;
-
-  --color-emerald-400: #83c1a4;
-  --color-emerald-950: #1d352c;
-  --color-amber-300: #ebd08b;
-  --color-amber-400: #e3bc63;
-  --color-amber-950: #342b1d;
-  --color-rose-300: #f3aeb7;
-  --color-rose-400: #f29ca7;
-  --color-rose-950: #38242b;
-  --color-blue-400: #88b7f0;
-  --color-blue-950: #212f44;
+  --color-border-subtle: var(--border-subtle);
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
 
   /* Primary Brand & Accent (Moderated Saturation) */
-  --color-brand-primary: #4c9475;
-  --color-brand-fg: #181d26;
-  --color-accent-emerald: #83c1a4;
+  --color-brand-primary: var(--ink);
+  --color-brand-fg: var(--on-ink);
+  --color-accent-emerald: var(--accent);
 
   /* Semantic State Tokens */
-  --color-success-bg: rgba(51, 121, 92, 0.26);
-  --color-success-fg: #93c3ab;
-  --color-success-hover: rgba(51, 121, 92, 0.38);
-  --color-success-border: rgba(131, 193, 164, 0.30);
-  --color-warning-bg: rgba(161, 98, 7, 0.24);
-  --color-warning-fg: #ebd08b;
-  --color-warning-hover: rgba(161, 98, 7, 0.36);
-  --color-warning-border: rgba(235, 208, 139, 0.28);
-  --color-info-bg: rgba(14, 116, 144, 0.24);
-  --color-info-fg: #67e8f9;
-  --color-info-hover: rgba(14, 116, 144, 0.36);
-  --color-info-border: rgba(103, 232, 249, 0.28);
-  --color-danger-bg: rgba(159, 18, 57, 0.24);
-  --color-danger-fg: #f3aeb7;
-  --color-danger-hover: rgba(159, 18, 57, 0.36);
-  --color-danger-border: rgba(242, 156, 167, 0.30);
+  --color-success-bg: var(--success-bg);
+  --color-success-fg: var(--success-fg);
+  --color-success-hover: var(--success-hover);
+  --color-success-border: var(--success-border);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-fg: var(--warning-fg);
+  --color-warning-hover: var(--warning-hover);
+  --color-warning-border: var(--warning-border);
+  --color-info-bg: var(--info-bg);
+  --color-info-fg: var(--info-fg);
+  --color-info-hover: var(--info-hover);
+  --color-info-border: var(--info-border);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-border: var(--danger-border);
 
   /* Button Surface Tokens (Slate Charcoal Layer 4+, tanpa border putih) */
-  --color-btn-secondary-bg: #3a465c;
-  --color-btn-secondary-hover: #44526b;
-  --color-btn-secondary-fg: #e4e9f0;
-  --color-btn-outline-bg: rgba(40, 48, 63, 0.55);
-  --color-btn-outline-hover: #323c4e;
-  --color-btn-ghost-hover: #3a465c;
+  --color-btn-secondary-bg: var(--btn-secondary-bg);
+  --color-btn-secondary-hover: var(--btn-secondary-hover);
+  --color-btn-secondary-fg: var(--btn-secondary-fg);
+  --color-btn-outline-bg: var(--btn-outline-bg);
+  --color-btn-outline-hover: var(--btn-outline-hover);
+  --color-btn-ghost-hover: var(--btn-ghost-hover);
 
   /* Scrollbar Track & Thumb */
-  --color-scrollbar-track: #1d232e;
-  --color-scrollbar-thumb: #3b475c;
+  --color-scrollbar-track: var(--scrollbar-track);
+  --color-scrollbar-thumb: var(--scrollbar-thumb);
 
   /* Layered Shadows Mode Gelap (Ambient + Contact + Top Rim Highlight) */
   --shadow-layer-1:
-    inset 0 1px 0 0 rgba(226, 232, 240, 0.06),
-    0 1px 2px rgba(9, 13, 21, 0.30),
-    0 6px 16px -4px rgba(9, 13, 21, 0.34),
-    0 18px 36px -12px rgba(9, 13, 21, 0.42);
+    inset 0 1px 0 0 color-mix(in oklch, var(--shadow-rim) 6%, transparent),
+    0 1px 2px color-mix(in oklch, var(--shadow-tone-1) 30%, transparent),
+    0 6px 16px -4px color-mix(in oklch, var(--shadow-tone-1) 34%, transparent),
+    0 18px 36px -12px color-mix(in oklch, var(--shadow-tone-1) 42%, transparent);
   --shadow-layer-2:
-    inset 0 1px 0 0 rgba(226, 232, 240, 0.08),
-    0 2px 4px rgba(9, 13, 21, 0.34),
-    0 12px 24px -6px rgba(9, 13, 21, 0.40),
-    0 24px 48px -14px rgba(9, 13, 21, 0.48);
+    inset 0 1px 0 0 color-mix(in oklch, var(--shadow-rim) 8%, transparent),
+    0 2px 4px color-mix(in oklch, var(--shadow-tone-1) 34%, transparent),
+    0 12px 24px -6px color-mix(in oklch, var(--shadow-tone-1) 40%, transparent),
+    0 24px 48px -14px color-mix(in oklch, var(--shadow-tone-1) 48%, transparent);
   --shadow-layer-3:
-    inset 0 1px 0 0 rgba(226, 232, 240, 0.10),
-    0 3px 8px rgba(7, 11, 18, 0.38),
-    0 16px 32px -6px rgba(7, 11, 18, 0.44),
-    0 30px 60px -14px rgba(7, 11, 18, 0.54);
+    inset 0 1px 0 0 color-mix(in oklch, var(--shadow-rim) 10%, transparent),
+    0 3px 8px color-mix(in oklch, var(--shadow-tone-2) 38%, transparent),
+    0 16px 32px -6px color-mix(in oklch, var(--shadow-tone-2) 44%, transparent),
+    0 30px 60px -14px color-mix(in oklch, var(--shadow-tone-2) 54%, transparent);
   --shadow-layer-4:
-    inset 0 1px 0 0 rgba(226, 232, 240, 0.12),
-    0 4px 10px rgba(7, 11, 18, 0.42),
-    0 20px 44px -8px rgba(7, 11, 18, 0.50),
-    0 38px 76px -16px rgba(7, 11, 18, 0.58);
+    inset 0 1px 0 0 color-mix(in oklch, var(--shadow-rim) 12%, transparent),
+    0 4px 10px color-mix(in oklch, var(--shadow-tone-2) 42%, transparent),
+    0 20px 44px -8px color-mix(in oklch, var(--shadow-tone-2) 50%, transparent),
+    0 38px 76px -16px color-mix(in oklch, var(--shadow-tone-2) 58%, transparent);
   --shadow-card: var(--shadow-layer-1);
 
-  --stripe-color: rgba(170, 183, 201, 0.14);
+  --stripe-color: var(--stripe);
+}
 
-  --skeleton-base: #2c3545;
-  --skeleton-shine: rgba(203, 213, 225, 0.16);
+.ui-notch-shadow {
+  filter:
+    drop-shadow(0 4px 10px color-mix(in oklch, var(--shadow-tone-1) 10%, transparent))
+    drop-shadow(0 14px 26px color-mix(in oklch, var(--shadow-tone-1) 16%, transparent));
+}
 
-  --chart-inflow: #70b394;
-  --chart-outflow: #76b1d6;
-  --chart-axis: #aab7c9;
-  --chart-slot-1: #60a5fa;
-  --chart-slot-2: #2dd4bf;
-  --chart-slot-3: #a78bfa;
-  --chart-slot-4: #e879f9;
-  --chart-slot-5: #a3e635;
-  --chart-slot-6: #22d3ee;
-  --chart-slot-other: #94a3b8;
+:is(.dark, [data-theme="dark"]) .ui-notch-shadow {
+  filter:
+    drop-shadow(0 6px 14px color-mix(in oklch, var(--shadow-tone-2) 42%, transparent))
+    drop-shadow(0 18px 36px color-mix(in oklch, var(--shadow-tone-2) 52%, transparent));
 }
 
 @layer base {
   body {
     font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-tap-highlight-color: transparent;
-    background-color: #e6ebf1;
-    background-image:
-      radial-gradient(at 0% 0%, #dce3ec 0px, transparent 52%),
-      radial-gradient(at 100% 0%, #cbd5e1 0px, transparent 50%),
-      radial-gradient(at 100% 100%, #b8c4d4 0px, transparent 52%),
-      radial-gradient(at 0% 100%, rgba(76, 148, 117, 0.16) 0px, transparent 50%);
+    background-color: var(--bg-canvas);
+    background-image: var(--grad-ambient), var(--grad-glow);
     background-attachment: fixed;
     color: var(--color-text-main);
-  }
-
-  .dark body, [data-theme="dark"] body {
-    background-color: #181d26;
-    background-image:
-      radial-gradient(at 0% 0%, rgba(44, 54, 71, 0.58) 0px, transparent 54%),
-      radial-gradient(at 100% 0%, rgba(34, 42, 56, 0.70) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, rgba(24, 29, 38, 0.92) 0px, transparent 55%),
-      radial-gradient(at 0% 100%, rgba(76, 148, 117, 0.11) 0px, transparent 50%);
-    background-attachment: fixed;
   }
 
   h1, h2, h3, .font-display {
@@ -296,13 +318,13 @@
 
 /* Pelembutan putih murni & peningkatan keterbacaan teks redup di mode gelap (WCAG AA >= 4.5:1) */
 :is(.dark, [data-theme="dark"]) .dark\:text-white {
-  color: #e6ebf2;
+  color: var(--text-white-soft);
 }
 :is(.dark, [data-theme="dark"]) .dark\:text-slate-500 {
-  color: #a7b4c6;
+  color: var(--text-muted);
 }
 :is(.dark, [data-theme="dark"]) .dark\:placeholder-slate-500::placeholder {
-  color: #9fb0c4;
+  color: var(--placeholder-muted);
 }
 
 /* Kartu utama (Layer 1): permukaan solid, sudut luar 2rem, layered shadow */
@@ -316,7 +338,7 @@
 }
 
 .dark .glass, [data-theme="dark"] .glass {
-  border-color: rgba(148, 163, 184, 0.14);
+  border-color: var(--border-subtle);
 }
 
 /* Sistem kelas layered shadow dan elevasi hierarki permukaan */
@@ -333,7 +355,7 @@
 }
 :is(.dark, [data-theme="dark"]) .ui-card-interactive:hover {
   background: var(--color-surface-elevated);
-  border-color: rgba(148, 163, 184, 0.22);
+  border-color: var(--border-default);
 }
 
 /* Layer 3: Dropdown, Popover, Quick Search */
@@ -354,21 +376,24 @@
   border-color: var(--color-border-subtle);
 }
 .ui-modal-backdrop {
-  background: rgba(15, 23, 42, 0.48);
-}
-:is(.dark, [data-theme="dark"]) .ui-modal-backdrop {
-  background: rgba(16, 21, 30, 0.62);
+  background: var(--scrim);
 }
 
-/* Header & footer menempel di tepi viewport */
+/* Header & footer menempel di tepi viewport dengan sudut persegi */
 header.glass {
-  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  width: 100%;
+  border-radius: 0;
   border-top: 0;
+  border-left: 0;
+  border-right: 0;
 }
 
 footer.glass {
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  width: 100%;
+  border-radius: 0;
   border-bottom: 0;
+  border-left: 0;
+  border-right: 0;
 }
 
 /* Penanda wadah luar untuk menurunkan sudut konsentris ke elemen dalam */
@@ -423,7 +448,7 @@ label:has(+ div > :is(input, select).rounded-full) {
 @layer base {
   input[type='checkbox'],
   input[type='radio'] {
-    accent-color: #33795c;
+    accent-color: var(--accent-600);
   }
 }
 
@@ -473,36 +498,48 @@ form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not
 }
 
 form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true'])[data-field-valid='true'] {
-  border-color: #4c9475;
-  box-shadow: 0 0 0 3px rgba(76, 148, 117, 0.22), 0 4px 14px -2px rgba(76, 148, 117, 0.24);
+  border-color: var(--val-valid);
+  box-shadow:
+    0 0 0 3px color-mix(in oklch, var(--val-valid) 22%, transparent),
+    0 4px 14px -2px color-mix(in oklch, var(--val-valid) 24%, transparent);
 }
 
 form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true'])[data-field-valid='true']:focus {
-  border-color: #33795c;
-  box-shadow: 0 0 0 3.5px rgba(76, 148, 117, 0.28), 0 6px 16px -2px rgba(51, 121, 92, 0.30);
+  border-color: var(--val-valid-focus);
+  box-shadow:
+    0 0 0 3.5px color-mix(in oklch, var(--val-valid) 28%, transparent),
+    0 6px 16px -2px color-mix(in oklch, var(--val-valid-focus) 30%, transparent);
 }
 
 :is(.dark, [data-theme='dark']) form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true'])[data-field-valid='true'] {
-  border-color: #83c1a4;
-  box-shadow: 0 0 0 3px rgba(131, 193, 164, 0.22), 0 4px 16px -2px rgba(112, 179, 148, 0.28);
+  border-color: var(--val-valid);
+  box-shadow:
+    0 0 0 3px color-mix(in oklch, var(--val-valid) 22%, transparent),
+    0 4px 16px -2px color-mix(in oklch, var(--val-valid-glow) 28%, transparent);
 }
 
 form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):is([data-field-invalid='true'], [aria-invalid='true']),
 form[data-submitted='true'] :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):invalid {
-  border-color: #d85c6c;
-  box-shadow: 0 0 0 3px rgba(216, 92, 108, 0.24), 0 4px 14px -2px rgba(216, 92, 108, 0.28);
+  border-color: var(--val-invalid);
+  box-shadow:
+    0 0 0 3px color-mix(in oklch, var(--val-invalid) 24%, transparent),
+    0 4px 14px -2px color-mix(in oklch, var(--val-invalid) 28%, transparent);
 }
 
 form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):is([data-field-invalid='true'], [aria-invalid='true']):focus,
 form[data-submitted='true'] :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):invalid:focus {
-  border-color: #c24153;
-  box-shadow: 0 0 0 3.5px rgba(216, 92, 108, 0.32), 0 6px 18px -2px rgba(216, 92, 108, 0.34);
+  border-color: var(--val-invalid-focus);
+  box-shadow:
+    0 0 0 3.5px color-mix(in oklch, var(--val-invalid) 32%, transparent),
+    0 6px 18px -2px color-mix(in oklch, var(--val-invalid) 34%, transparent);
 }
 
 :is(.dark, [data-theme='dark']) form :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):is([data-field-invalid='true'], [aria-invalid='true']),
 :is(.dark, [data-theme='dark']) form[data-submitted='true'] :is(input, select, textarea):not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='hidden']):not(:disabled):not([readonly]):not([data-validation-skip='true']):invalid {
-  border-color: #f29ca7;
-  box-shadow: 0 0 0 3px rgba(242, 156, 167, 0.24), 0 4px 16px -2px rgba(242, 156, 167, 0.32);
+  border-color: var(--val-invalid);
+  box-shadow:
+    0 0 0 3px color-mix(in oklch, var(--val-invalid) 24%, transparent),
+    0 4px 16px -2px color-mix(in oklch, var(--val-invalid) 32%, transparent);
 }
 
 [data-field-shake='true'] {
@@ -556,7 +593,20 @@ form[data-submitted='true'] :is(input, select, textarea):not([type='checkbox']):
   display: none;
 }
 
-/* Custom scrollbars for mobile & desktop */
+/* Hilangkan gutter scrollbar 6px di tepi kanan layar agar header & footer rata penuh */
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* Custom scrollbars for inner panels, sidebar & tables */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -578,12 +628,12 @@ form[data-submitted='true'] :is(input, select, textarea):not([type='checkbox']):
 
 .dark .recharts-cartesian-grid-horizontal line,
 .dark .recharts-cartesian-grid-vertical line {
-  stroke: rgba(148, 163, 184, 0.16) !important;
+  stroke: var(--recharts-grid) !important;
 }
 
 .dark .recharts-default-tooltip {
   background-color: var(--color-surface-toast) !important;
-  border-color: rgba(148, 163, 184, 0.24) !important;
+  border-color: var(--recharts-tooltip-border) !important;
   color: var(--color-text-main) !important;
   border-radius: 0.75rem !important;
   box-shadow: var(--shadow-layer-4) !important;

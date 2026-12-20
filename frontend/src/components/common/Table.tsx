@@ -44,7 +44,7 @@ export const Table = React.forwardRef<HTMLTableElement, TableProps>(
         tabIndex={0}
         role="region"
         aria-label="Tabel data, gunakan tombol panah untuk menggulir ke samping"
-        className={`overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/60 dark:focus-visible:ring-emerald-400/60 rounded-[inherit] ${scrollClassName}`.trim()}
+        className={`overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 rounded-[inherit] ${scrollClassName}`.trim()}
       >
         <table
           ref={ref}
@@ -129,7 +129,7 @@ export const Tr = React.forwardRef<HTMLTableRowElement, TrProps>(
     ref
   ) => {
     const stateClasses = selected
-      ? 'bg-emerald-500/10 dark:bg-emerald-400/12'
+      ? 'bg-accent-soft'
       : hoverable || interactive
       ? '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-hover)]'
       : '';

@@ -82,11 +82,13 @@ import { ModalSkeleton } from '../common/Skeleton';
 import { ProductTableHeader, ProductTableRow } from './ProductSummaryTable';
 
 interface CatalogV2ManagerProps {
+  onOpenRestore?: () => void;
   onOpenStockInItem?: (item: any) => void;
   onOpenStockOutItem?: (item: any) => void;
 }
 
 export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
+  onOpenRestore,
   onOpenStockInItem,
   onOpenStockOutItem,
 }) => {
@@ -306,7 +308,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     });
   }, [products, statusFilter, selectedJenisId, selectedKategori, selectedKategoriBarang, searchQuery]);
 
-  const produkDisplay = useCatalogDisplayState('catalog_produk_v2', 'table', 25);
+  const produkDisplay = useCatalogDisplayState('catalog_produk_v2', 25);
 
   useEffect(() => {
     produkDisplay.resetPage();
@@ -315,7 +317,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
   useEffect(() => {
     setOpenProductMenuId(null);
-  }, [produkDisplay.displayMode, produkDisplay.page, produkDisplay.batchSize]);
+  }, [produkDisplay.page, produkDisplay.batchSize]);
 
   const produkPagination = useMemo(
     () => paginateBatch(filteredProducts, produkDisplay.page, produkDisplay.batchSize),
@@ -845,9 +847,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     const rusakVal = Number(prod.stok_rusak ?? 0);
 
     return (
-      <div className="bg-slate-50/80 dark:bg-[var(--color-surface-inset)] p-4 border-t border-slate-100 dark:border-slate-600/40 space-y-3">
+      <div className="bg-slate-50/80 dark:bg-[var(--color-surface-inset)] p-3 sm:p-4 border-t border-slate-100 dark:border-slate-600/40 space-y-3">
         {/* 3 Clickable Condition Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
           {/* Card 1: Jumlah Total */}
           <button
             type="button"
@@ -998,11 +1000,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     }
   }, [catalogDetailTarget, loading, products.length, activeDetailProduk, setCatalogDetailTarget]);
 
-  // Animasi masuk halaman Produk: kartu ringkasan saat tab dibuka, baris/kartu produk setiap halaman atau filter berganti.
+  // Animasi masuk halaman Produk: kartu ringkasan saat tab dibuka, baris tabel produk setiap halaman atau filter berganti.
   const produkRef = useRef<HTMLDivElement>(null);
   const pagedProductKey = produkPagination.pagedItems.map((p) => p.id).join(',');
   useStaggerIn(produkRef, '[data-anim-card]', [activeSubTab, loading], { y: 18, duration: 0.5 });
-  useStaggerIn(produkRef, '[data-anim-item]', [activeSubTab, loading, produkDisplay.displayMode, pagedProductKey]);
+  useStaggerIn(produkRef, '[data-anim-item]', [activeSubTab, loading, pagedProductKey]);
 
   return (
     <div className="space-y-5">
@@ -1207,8 +1209,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
           {!loading && (
             <CatalogDisplayToolbar
-              displayMode={produkDisplay.displayMode}
-              onChangeDisplayMode={produkDisplay.setDisplayMode}
               batchSize={produkDisplay.batchSize}
               onChangeBatchSize={produkDisplay.setBatchSize}
               totalItems={produkPagination.totalItems}
@@ -1219,55 +1219,39 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           )}
 
           {loading ? (
-            produkDisplay.displayMode === 'table' ? (
-              <Card padding="none" className="overflow-hidden" role="status" aria-live="polite" aria-busy="true">
-                <span className="sr-only">Memuat katalog...</span>
-                <ProductTableHeader />
-                <div className="divide-y divide-[var(--color-border-subtle)]">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className="grid grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_44px] items-center gap-2.5 md:gap-4 px-4 sm:px-5 py-3.5"
-                    >
-                      <div className="space-y-1.5 min-w-0">
-                        <Skeleton className="h-4 w-2/3 ui-skeleton-nested" />
-                        <Skeleton className="h-3 w-1/3 !rounded-full" />
-                      </div>
-                      <div className="flex justify-end">
-                        <Skeleton className="h-4 w-16 !rounded-full" />
-                      </div>
-                      <div className="hidden md:flex justify-end">
-                        <Skeleton className="h-4 w-12 !rounded-full" />
-                      </div>
-                      <div className="hidden md:flex justify-end">
-                        <Skeleton className="h-4 w-10 !rounded-full" />
-                      </div>
-                      <div className="flex items-center justify-end gap-2">
-                        <div className="md:hidden space-y-1">
-                          <Skeleton className="h-3 w-14 !rounded-full" />
-                          <Skeleton className="h-3 w-12 !rounded-full" />
-                        </div>
-                        <Skeleton className="w-9 h-9 !rounded-full shrink-0" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            ) : (
-              <div className="space-y-3" role="status" aria-live="polite" aria-busy="true">
-                <span className="sr-only">Memuat katalog...</span>
+            <Card padding="none" className="overflow-hidden" role="status" aria-live="polite" aria-busy="true">
+              <span className="sr-only">Memuat katalog...</span>
+              <ProductTableHeader />
+              <div className="divide-y divide-[var(--color-border-subtle)]">
                 {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="glass p-4 flex items-center gap-3">
-                    <Skeleton className="w-10 h-10 !rounded-full shrink-0" />
-                    <div className="flex-1 space-y-2">
-                      <Skeleton className="h-4 w-1/3 ui-skeleton-nested" />
-                      <Skeleton className="h-3 w-2/3 !rounded-full" />
+                  <div
+                    key={i}
+                    className="grid grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_44px] items-center gap-2.5 md:gap-4 px-4 sm:px-5 py-3.5"
+                  >
+                    <div className="space-y-1.5 min-w-0">
+                      <Skeleton className="h-4 w-2/3 ui-skeleton-nested" />
+                      <Skeleton className="h-3 w-1/3 !rounded-full" />
                     </div>
-                    <Skeleton className="h-8 w-24 !rounded-full hidden sm:block" />
+                    <div className="flex justify-end">
+                      <Skeleton className="h-4 w-16 !rounded-full" />
+                    </div>
+                    <div className="hidden md:flex justify-end">
+                      <Skeleton className="h-4 w-12 !rounded-full" />
+                    </div>
+                    <div className="hidden md:flex justify-end">
+                      <Skeleton className="h-4 w-10 !rounded-full" />
+                    </div>
+                    <div className="flex items-center justify-end gap-2">
+                      <div className="md:hidden space-y-1">
+                        <Skeleton className="h-3 w-14 !rounded-full" />
+                        <Skeleton className="h-3 w-12 !rounded-full" />
+                      </div>
+                      <Skeleton className="w-9 h-9 !rounded-full shrink-0" />
+                    </div>
                   </div>
                 ))}
               </div>
-            )
+            </Card>
           ) : filteredProducts.length === 0 ? (
             <EmptyState
               size="lg"
@@ -1276,7 +1260,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               title="Produk tidak ditemukan"
               description="Sesuaikan kata kunci pencarian atau buat produk baru untuk memulai katalog."
             />
-          ) : produkDisplay.displayMode === 'table' ? (
+          ) : (
             <Card padding="none" className="overflow-visible" role="table" aria-label="Daftar produk katalog">
               <ProductTableHeader />
               <div role="rowgroup">
@@ -1308,207 +1292,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 })}
               </div>
             </Card>
-          ) : produkDisplay.displayMode === 'list' ? (
-            <Card padding="none" className="divide-y divide-slate-100 dark:divide-slate-600/40 overflow-hidden">
-              {produkPagination.pagedItems.map((prod) => {
-                const isExpanded = !!expandedProductIds[prod.id];
-                return (
-                  <div key={prod.id} data-anim-item>
-                    <div
-                      onClick={() => toggleProductDropdown(prod.id)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleProductDropdown(prod.id);
-                        }
-                      }}
-                      className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-[var(--color-surface-elevated)]/70 transition-colors"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-sm text-slate-900 dark:text-white">{prod.nama}</span>
-                          {renderProductStockMain(prod)}
-                        </div>
-                        <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                          <span className="text-slate-700 dark:text-slate-300 font-medium">{prod.jenis_nama}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{prod.kategori === 'fast_moving' ? 'Fast Moving' : 'Recycle'}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{prod.kategori_barang || 'Barang Habis Pakai'}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono">{prod.sumber_id}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0 flex-wrap" onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          variant="secondary"
-                          size="xs"
-                          onClick={() => toggleProductDropdown(prod.id)}
-                          rightIcon={isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                          className="!text-xs !font-medium"
-                        >
-                          {isExpanded ? 'Tutup' : '3 Kartu Stok'}
-                        </Button>
-                        {canManageCatalog && (
-                          <>
-                            <IconButton
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => openEditProductAndIdRule(prod)}
-                              title={`Ubah Produk & ID ${prod.nama}`}
-                              aria-label={`Ubah Produk & ID ${prod.nama}`}
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </IconButton>
-                            <IconButton
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => openMoveSingleProduct(prod)}
-                              title={`Pindah produk ${prod.nama}`}
-                              aria-label={`Pindah produk ${prod.nama}`}
-                            >
-                              <ArrowRightLeft className="w-3.5 h-3.5" />
-                            </IconButton>
-                            <IconButton
-                              variant="danger-soft"
-                              size="sm"
-                              onClick={() => handleRequestDeleteProduct(prod)}
-                              title={`Hapus Produk ${prod.nama}`}
-                              aria-label={`Hapus Produk ${prod.nama}`}
-                              className="border-0"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </IconButton>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {isExpanded && renderThreeCardDropdown(prod)}
-                  </div>
-                );
-              })}
-            </Card>
-          ) : (
-            <div className="space-y-3">
-              {produkPagination.pagedItems.map((prod) => {
-                const isExpanded = !!expandedProductIds[prod.id];
-                const isCable = prod.mode_stok === 'roll_meter';
-                const unitLabel = isCable ? 'Roll' : prod.tipe_stok || 'Unit';
-                return (
-                  <Card
-                    key={prod.id}
-                    data-anim-item
-                    padding="none"
-                    interactive
-                    className="overflow-hidden"
-                  >
-                    <div
-                      onClick={() => toggleProductDropdown(prod.id)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleProductDropdown(prod.id);
-                        }
-                      }}
-                      className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-[var(--color-surface-elevated)]/60 transition-colors"
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className="p-2.5 bg-slate-100 dark:bg-[var(--color-surface-inset)] rounded-[1rem] text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5">
-                          {isCable ? <Ruler className="w-5 h-5" /> : <Tag className="w-5 h-5" />}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-slate-900 dark:text-white text-base">
-                              {prod.nama}
-                            </span>
-                            <span className="text-xs font-semibold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
-                              · {isCable && prod.cable_summary
-                                ? `${prod.cable_summary.roll_utuh + prod.cable_summary.roll_terbuka} Roll (${prod.cable_summary.total_meter.toLocaleString('id-ID')} m)`
-                                : `${prod.stok_tersedia ?? prod.total_stok ?? 0} ${unitLabel}`}
-                            </span>
-                            {Number(prod.stok_dipesan || 0) > 0 && (
-                              <span className="text-xs font-mono tabular-nums text-amber-600 dark:text-amber-400">
-                                · Dipesan {prod.stok_dipesan}
-                              </span>
-                            )}
-                            {Number(prod.stok_rusak || 0) > 0 && (
-                              <span className="text-xs font-mono tabular-nums text-rose-600 dark:text-rose-400">
-                                · Rusak {prod.stok_rusak}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            <span className="font-medium text-slate-700 dark:text-slate-300">{prod.jenis_nama}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{prod.kategori === 'fast_moving' ? 'Fast Moving' : 'Recycle'}</span>
-                            <span aria-hidden="true">·</span>
-                            <span>{prod.kategori_barang || 'Barang Habis Pakai'}</span>
-                            <span aria-hidden="true">·</span>
-                            <span className="font-mono">{prod.sumber_id}</span>
-                          </div>
-                          {prod.catatan && (
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{prod.catatan}</p>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 self-end md:self-center flex-wrap" onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => toggleProductDropdown(prod.id)}
-                          rightIcon={isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                          className="!px-3 !font-medium"
-                        >
-                          {isExpanded ? 'Tutup Ringkasan' : 'Lihat 3 Kartu Stok'}
-                        </Button>
-
-                        {canManageCatalog && (
-                          <>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => openEditProductAndIdRule(prod)}
-                              leftIcon={<Pencil className="w-3.5 h-3.5" />}
-                              className="!px-2.5 !font-medium shrink-0"
-                            >
-                              Produk &amp; ID
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => openMoveSingleProduct(prod)}
-                              leftIcon={<ArrowRightLeft className="w-3.5 h-3.5" />}
-                              className="!px-2.5 !font-medium shrink-0"
-                            >
-                              Pindah
-                            </Button>
-                            <IconButton
-                              variant="danger-soft"
-                              size="sm"
-                              onClick={() => handleRequestDeleteProduct(prod)}
-                              title={`Hapus Produk ${prod.nama}`}
-                              aria-label={`Hapus Produk ${prod.nama}`}
-                              className="border-0 shrink-0"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </IconButton>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {isExpanded && renderThreeCardDropdown(prod)}
-                  </Card>
-                );
-              })}
-            </div>
           )}
 
           {!loading && filteredProducts.length > 0 && (
@@ -1632,6 +1415,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           onOpenImportModal={() => setIsImportModalOpen(true)}
           onOpenSNPatterns={() => setIsSNPatternsOpen(true)}
           onOpenTrash={() => setIsTrashOpen(true)}
+          onOpenRestore={onOpenRestore}
           trashCount={trashItems?.length || 0}
         />
       )}

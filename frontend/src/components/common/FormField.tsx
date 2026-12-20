@@ -76,13 +76,13 @@ export const FormField: React.FC<FormFieldProps> = ({
           {label ? (
             <label
               htmlFor={fieldId}
-              className={`block text-xs font-medium text-slate-700 dark:text-slate-300 ${
+              className={`block text-xs font-medium text-fg-label ${
                 pillLabel ? 'pl-4' : ''
               } ${labelClassName}`.trim()}
             >
               {label}
               {required && (
-                <span className="text-rose-600 dark:text-[var(--color-danger-fg)] ml-0.5" aria-hidden="true">
+                <span className="text-danger ml-0.5" aria-hidden="true">
                   *
                 </span>
               )}
@@ -100,7 +100,7 @@ export const FormField: React.FC<FormFieldProps> = ({
         <p
           id={errorId}
           role="alert"
-          className={`text-xs font-medium text-rose-700 dark:text-[var(--color-danger-fg)] leading-snug ${
+          className={`text-xs font-medium text-danger leading-snug ${
             pillLabel ? 'pl-4' : ''
           }`}
         >
@@ -109,7 +109,7 @@ export const FormField: React.FC<FormFieldProps> = ({
       ) : hint ? (
         <p
           id={hintId}
-          className={`text-xs text-slate-500 dark:text-slate-400 leading-snug ${
+          className={`text-xs text-fg-muted leading-snug ${
             pillLabel ? 'pl-4' : ''
           }`}
         >

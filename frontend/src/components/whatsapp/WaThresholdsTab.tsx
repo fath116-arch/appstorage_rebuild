@@ -195,7 +195,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                 <Td align="center">
                   <span className={`font-semibold text-xs ${
                     item.currentStatus === 'HABIS'
-                      ? 'text-red-700 dark:text-red-400'
+                      ? 'text-rose-700 dark:text-rose-400'
                       : item.currentStatus === 'MENIPIS'
                       ? 'text-amber-700 dark:text-amber-400'
                       : item.currentStatus === 'PERINGATAN_DINI'

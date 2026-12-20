@@ -42,6 +42,7 @@ import { Checkbox } from './common/Checkbox';
 import { EmptyState } from './common/EmptyState';
 import { Input, Select } from './common/FormControls';
 import { useStaggerIn } from '../hooks/useStaggerIn';
+import { MobileStaggeredGrid } from './common/MobileStaggeredGrid';
 import { shakeFormInvalidFields, triggerFieldShake } from '../utils/formValidation';
 
 export type ItemStatus = 'LENGKAP' | 'KETINGGALAN' | 'RUSAK';
@@ -560,7 +561,10 @@ export const ChecklistView: React.FC = () => {
       />
 
       {/* 4 Bento Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <MobileStaggeredGrid
+        breakpoint="sm"
+        desktopClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+      >
         <BentoKpiTile
           label="Template Tas Kerja"
           value={bags.length}
@@ -614,7 +618,7 @@ export const ChecklistView: React.FC = () => {
           onClick={() => setActiveView('HISTORY')}
           active={activeView === 'HISTORY'}
         />
-      </div>
+      </MobileStaggeredGrid>
 
       <TabSlideView tabKey={activeView} order={['INSPECTION', 'BAGS', 'HISTORY']}>
       {/* VIEW 1: KELOLA DAFTAR TAS */}

@@ -147,65 +147,20 @@ async function runTests() {
   assert.match(ticketConsumeUpsert, /ON CONFLICT \(ticket_id\) DO UPDATE SET payload_json = EXCLUDED\.payload_json/i);
   assert.match(ticketConsumeUpsert, /RETURNING \*/i);
 
-  // 7. Translasi migrasi 16_v1211_ticket_idempotency.sql, 19_v140_remove_tipe_variant.sql, 21, & 22 ke PostgreSQL
+  // 7. Translasi migrasi 21_v142_integration_pg_parity.sql ke PostgreSQL
   const currentDir = path.dirname(fileURLToPath(import.meta.url));
-  const readMigStmts = (filename: string) => {
-    const migPath = path.resolve(currentDir, `../db/migrations/${filename}`);
-    const migSql = fs.readFileSync(migPath, 'utf8');
-    return migSql
-      .replace(/--.*$/gm, '')
-      .split(/;\s*(?:\r?\n|$)/)
-      .map(s => s.trim())
-      .filter(Boolean);
-  };
-
-  for (const filename of [
-    '16_v1211_ticket_idempotency.sql',
-    '19_v140_remove_tipe_variant.sql',
-    '21_v142_integration_pg_parity.sql',
-    '22_v142_pg_catalog_demo_repair.sql'
-  ]) {
-    const stmts = readMigStmts(filename);
-    assert.ok(stmts.length > 0, `Migrasi ${filename} harus terbaca`);
-    for (const stmt of stmts) {
-      const translated = translateMigrationStatementToPg(stmt);
-      assert.ok(translated.length > 0, `Translasi PG gagal pada ${filename}`);
-      for (const pgStmt of translated) {
-        assert.doesNotMatch(pgStmt, /\bGROUP_CONCAT\s*\(/i, `${filename}: GROUP_CONCAT harus diterjemahkan ke STRING_AGG`);
-        assert.doesNotMatch(pgStmt, /\bSUBSTRING_INDEX\s*\(/i, `${filename}: SUBSTRING_INDEX harus diterjemahkan ke SPLIT_PART`);
-        assert.doesNotMatch(pgStmt, /\bJSON_(?:ARRAY|QUOTE|VALID)\s*\(/i, `${filename}: fungsi JSON_* MySQL harus diterjemahkan`);
-      }
-    }
+  const mig21Path = path.resolve(currentDir, '../db/migrations/21_v142_integration_pg_parity.sql');
+  const mig21Sql = fs.readFileSync(mig21Path, 'utf8');
+  const mig21Stmts = mig21Sql
+    .replace(/--.*$/gm, '')
+    .split(/;\s*(?:\r?\n|$)/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  assert.ok(mig21Stmts.length >= 4, 'Migrasi 21 harus memiliki statement normalisasi dan indeks');
+  for (const stmt of mig21Stmts) {
+    const translated = translateMigrationStatementToPg(stmt);
+    assert.ok(translated.length > 0);
   }
-
-  // Verifikasi khusus UPDATE ... JOIN + STRING_AGG + SPLIT_PART + BOOL_OR pada migrasi 19
-  const mig19UpdateJoin = translateMigrationStatementToPg(`
-    UPDATE item i
-    JOIN tipe t ON i.tipe_id = t.id
-    SET i.produk_id = t.produk_id
-    WHERE i.produk_id IS NULL
-  `);
-  assert.equal(mig19UpdateJoin.length, 1);
-  assert.match(mig19UpdateJoin[0], /^UPDATE item i SET produk_id = t\.produk_id FROM tipe t WHERE \(i\.tipe_id = t\.id\) AND \(i\.produk_id IS NULL\)$/i);
-
-  const mig19GroupConcat = translateMigrationStatementToPg(`
-    UPDATE produk p
-    JOIN (
-      SELECT produk_id, SUBSTRING_INDEX(GROUP_CONCAT(sumber_id ORDER BY aktif DESC, id ASC SEPARATOR '|||'), '|||', 1) AS agg_sumber_id
-      FROM tipe GROUP BY produk_id
-    ) t_agg ON p.id = t_agg.produk_id
-    SET p.sumber_id = t_agg.agg_sumber_id
-  `);
-  assert.match(mig19GroupConcat[0], /SPLIT_PART\(STRING_AGG\(CAST\(sumber_id AS TEXT\), '\|\|\|' ORDER BY aktif DESC, id ASC\), '\|\|\|', 1\)/i);
-  assert.match(mig19GroupConcat[0], /^UPDATE produk p SET sumber_id = t_agg\.agg_sumber_id FROM \(/i);
-
-  // Verifikasi translasi IF() & JSON_* pada migrasi 16
-  const mig16Select = translateRuntimeSqlToPg(
-    `SELECT IF(l.activity_id IS NOT NULL, JSON_ARRAY(l.activity_id), '[]'), JSON_QUOTE(l.message), IF(JSON_VALID(l.items_json), l.items_json, '[]') FROM ticket_integration_logs l`
-  );
-  assert.match(mig16Select, /CASE WHEN l\.activity_id IS NOT NULL THEN json_build_array\(l\.activity_id\)::text ELSE '\[\]' END/i);
-  assert.match(mig16Select, /to_json\(CAST\(l\.message AS TEXT\)\)::text/i);
-  assert.match(mig16Select, /TRIM\(COALESCE\(CAST\(l\.items_json AS TEXT\), ''\)\) ~/i);
 
   // 8. Normalisasi canonical mode_stok lintas variasi database/legacy
   assert.equal(normalizeModeStok('per_id', 'manual'), 'per_id');

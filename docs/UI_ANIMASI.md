@@ -10,9 +10,9 @@ Dokumen ini mendata komponen UI yang ada di aplikasi dan animasi yang dipasang p
 
 | Istilah | Lebar layar | Ciri utama |
 |---|---|---|
-| **Mobile** | di bawah 768px | Bar navigasi bawah (floating notch), tombol cari di header, sheet Input & Scan dari bawah |
-| **Tablet** | 768px sampai 1279px | Kolom cari global tampil di header; tab halaman **belum** tampil di header, akses halaman lewat menu aplikasi (tombol logo) |
-| **Desktop** | 1280px ke atas | Tab halaman tampil di header (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`) |
+| **Mobile** | di bawah 768px | Push Sidebar dari kiri (`AppSidebar`, 276px mendorong layar utama ke kanan), bar navigasi bawah (*floating notch*) yang *slide down* saat sidebar dibuka & *slide up* saat ditutup, tombol cari di header, sheet Input & Scan dari bawah |
+| **Tablet** | 768px sampai 1279px | Expanding Sidebar permanen di kiri (bawaan 72px ikon-only, bisa dilebarkan ke 260px), kolom cari global di header ringkas |
+| **Desktop** | 1280px ke atas | Expanding Sidebar permanen di kiri (bawaan 260px melebar, bisa diciutkan ke 72px) lengkap dengan tooltip kustom saat hover, header ringkas tanpa duplikasi tab navigasi |
 
 Pada dokumen ini, bagian **Desktop** mencakup lebar 768px ke atas (tablet dan desktop), dan perbedaan tablet dicatat tersendiri. Bagian **Mobile** mencakup lebar di bawah 768px. Titik pisah memakai breakpoint Tailwind `md` (768px) dan `xl` (1280px).
 
@@ -79,8 +79,10 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | `IconCircle` | Ikon dalam lingkaran | - | `common/CardKit.tsx` |
 | `StatusPill` | Badge status berbentuk pill | - | `common/CardKit.tsx` |
 | `SegmentBar` | Bar progres bersegmen dengan arsiran | Segmen terisi bertahap dari kiri (M, diatur oleh halaman yang memakainya) | `common/CardKit.tsx` |
-| `useStaggerIn` | Hook muncul bertahap untuk daftar | Fade + naik, total sebaran maksimal 0,5 detik (M) | `hooks/useStaggerIn.ts` |
-| `MobileBottomNav` | Bar navigasi bawah mobile | Lihat bagian B.1 | `MobileBottomNav.tsx` |
+| `useStaggerIn` | Hook muncul bertahap untuk daftar (mendukung pengurutan visual `orderStaggerTargets` pada `MobileStaggeredGrid`) | Fade + naik, total sebaran maksimal 0,5 detik (M) | `hooks/useStaggerIn.ts` |
+| `MobileStaggeredGrid` | Tata letak kartu staggered 2 kolom khusus layar mobile (`< 640px` / `< 768px`) dengan distribusi urutan baca kiri-ke-kanan pada dua kolom tinggi mandiri (`items-start`) tanpa pemotongan bayangan | Terkoordinasi dengan `useStaggerIn` / `Dashboard` agar kartu muncul bergelombang kiri-ke-kanan, atas-ke-bawah (M) | `common/MobileStaggeredGrid.tsx` |
+| `AppSidebar` | Expanding Sidebar permanen Desktop/Tablet (`72px` ↔ `260px`, simpan di `localStorage`) dengan tooltip kustom hover & dua grup datar (`Navigasi Utama` dan `Alat Operasional`), serta Push Sidebar Mobile (`276px`) | Lebar sidebar transisi 240 ms (M), tooltip hover fade + geser 4px 120 ms (M, `AnimatePresence`), push mobile `translateX` 280 ms (M); menghormati `prefers-reduced-motion` | `AppSidebar.tsx` |
+| `MobileBottomNav` | Bar navigasi bawah mobile (*floating notch*); otomatis *slide down* saat push sidebar terbuka & *slide up* saat tertutup | Lihat bagian B.1 | `MobileBottomNav.tsx` |
 | `ThemeSelector` | Pemilih Terang / Gelap / Sistem | Highlight meluncur ke opsi yang dipilih (M); memicu lingkaran melebar (VT) | `ThemeSelector.tsx` |
 | `ToastContainer` | Notifikasi pojok layar | Naik dari bawah 20px dalam 200 ms (TW `animate-in slide-in-from-bottom-5`); tanpa animasi keluar | `ToastContainer.tsx` |
 | `ConfirmDeleteModal` | Dialog konfirmasi hapus | Tanpa animasi masuk; spinner kecil saat proses (TW) | `common/ConfirmDeleteModal.tsx` |
@@ -101,18 +103,17 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
-| **Header (sticky)** & **Skip-to-content** | Kartu solid (`z-30`), sudut bawah membulat, menempel di atas; tautan `.sr-only` *Lewati ke konten utama* langsung menuju `#main-content` | Transisi warna 200 ms (TW) |
-| **Tombol logo + dropdown utama** | Daftar datar berurutan tanpa pengelompokan: `Home`, `Catalog`, `Reports & Activity`, `Bag Check`, `Weekly Reports`, `Batch QR Labels`, `Catalog Excel Export`, `Mobile Access & PWA`, `Settings`, lalu pemilih tema dan footer status terakhir refresh WIB (`DataSyncStatus` varian `dropdown`) + tombol `Refresh` | Dropdown masuk fade + turun 8px, 200 ms (TW). `ThemeSelector` varian penuh ada di bagian bawah |
-| **Kolom cari global** (768px ke atas) | Cari produk/SN, dengan daftar hasil | Tanpa animasi; daftar hasil muncul langsung (-) |
-| **Tab halaman** (1280px ke atas) | `Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`; berbentuk pill | Satu highlight pill meluncur ke tab yang diklik (M). Warna teks berubah saat hover (TW). Klik juga memicu **lingkaran melebar** dari tab (VT 750 ms) |
+| **Expanding Sidebar kiri** (`AppSidebar`, 768px ke atas) | Permanen di kiri (`260px` melebar / `72px` ikon-only, tersimpan di `localStorage`). Dua grup datar tanpa dropdown bersarang: **Navigasi Utama** (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`) dan **Alat Operasional** (`Weekly Reports`, `Batch QR Labels`, `Catalog Excel Export`, `Mobile Access & PWA`, `Download Source Code`), ditambah footer `ThemeSelector`, `DataSyncStatus` (`dropdown`), `Refresh`, & lencana versi | Transisi lebar 240 ms (M); hover mouse / fokus keyboard memunculkan **tooltip kustom** (`role="tooltip"`, fade + geser 4px 120 ms, M `AnimatePresence`, tidak terpotong gulir); klik halaman memicu **lingkaran melebar** (VT 750 ms) |
+| **Header ringkas (sticky)** & **Skip-to-content** | Kartu solid (`z-30`) menempel rata dengan sisi kanan sidebar; menampilkan judul halaman aktif, **kolom cari global**, `DataSyncStatus` (`topbar`), tombol PWA, dan profil akun | Transisi warna 200 ms (TW) |
+| **Kolom cari global** (768px ke atas) | Cari produk/SN/box/transaksi, dengan daftar hasil cepat | Tanpa animasi; daftar hasil muncul langsung (-) |
 | **Status Sync & Refresh Cepat** (`md+`) | Tombol pill ringkas (`DataSyncStatus` varian `topbar`): ikon + jam refresh WIB (teks jam tampil mulai `lg`) yang memicu refresh tanpa meninggalkan halaman aktif | Ikon `RefreshCw` `animate-spin` (TW) saat menyinkronkan |
 | **Tombol PWA** | Pasang aplikasi / status offline | Transisi hover (TW) |
 | **Profil** | Avatar, nama, peran; dropdown profil khusus akun berisi info sesi, pemilih tema varian ringkas, kelola akun / matriks wewenang, dan keluar | Dropdown fade + turun 4px, 150 ms (TW). Memilih tema memicu **lingkaran tema** (VT 950 ms) |
-| **Konten halaman** | Pembungkus tiap halaman | **Masuk halaman** fade + naik (M 0,32 detik) |
-| **Footer** | Nama aplikasi, nomor versi, zona waktu WIB | Tanpa tautan unduhan kode sumber (-) |
+| **Konten halaman** | Pembungkus tiap halaman di sisi kanan sidebar (tanpa `transform` agar modal `fixed` aman) | **Masuk halaman** fade + naik (M 0,32 detik) |
+| **Footer** | Nama aplikasi, nomor versi, tautan Unduh Berkas Aplikasi (.ZIP), zona waktu WIB | Tautan berubah warna saat hover (TW) |
 | **Toast** | Notifikasi | Naik dari bawah 200 ms (TW) |
 
-Catatan **tablet (768 sampai 1279px)**: tab halaman belum tampil; pindah halaman lewat menu aplikasi. Animasi lingkaran melebar tetap berlaku untuk tautan di menu itu. Sheet Input & Scan dibuka dari tombol tengah bar bawah, yang hanya ada di mobile (lihat B.1).
+Catatan **tablet (768 sampai 1279px)**: Expanding Sidebar bawaannya mulai dalam mode ringkas `72px` (ikon-only) dan bisa dilebarkan kapan saja ke `260px`. Sheet Input & Scan dibuka dari tombol tengah bar bawah yang hanya tampil di mobile (lihat B.1).
 
 ### A.2 Layar Login
 
@@ -148,15 +149,13 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 | **Hero card terpadu** (`PageHeroCard`) | Eyebrow, judul display `h1`, deskripsi, pengalih 4 sub-tab (`HeroSegmentedTrack`), serta tombol aksi Impor Excel dan Input Stok Massal (sesuai izin) | Transisi hover tombol pill (TW) |
 | **Kartu ringkasan stok x4** (`BentoKpiTile`: Semua, Aman, Menipis, Habis) | Gaya bento identik dengan Dashboard (`.glass` + `.ui-inset` + `IconCircle`); bisa diklik untuk memfilter | Masuk bertahap saat tab dibuka atau selesai loading (M). Angka berhitung (`CountUp`, M). Hover naik 2px dan cincin saat aktif (TW) |
 | **Toolbar filter** | Cari (pill), filter kategori dan status | Transisi fokus (TW) |
-| **Kontrol tampilan** | Pemilih mode **Kartu / Tabel Padat / Daftar Ringkas** (bawaan **Tabel Padat**), jumlah per halaman (10/25/50/100), pagination pill | Transisi warna (TW). Mode terakhir disimpan di browser (`catalog_produk_v2`) |
-| **Tampilan Tabel Padat** (`ProductSummaryTable.tsx`) | Grid 5 kolom (`Nama Produk` + kategori, `Jumlah Total` + sub-info meter kabel, `Normal` klik-rincian, `Rusak` klik-rincian, `Aksi ⋮`); klik baris membuka dropdown 3 kartu kondisi; menu `⋮` (`Edit Produk`, `Pindahkan Produk`, `Hapus Produk` sesuai izin) | Baris muncul bertahap (M, `useStaggerIn`: naik 14px, 0,4 detik, total sebaran maksimal 0,5 detik). Menu `⋮` `rounded-3xl` fade + turun 150 ms (M, `AnimatePresence`, menghormati kurangi gerakan) |
-| **Tampilan Daftar Ringkas** | Item produk | Sama seperti tabel (M) |
-| **Tampilan Kartu** | Kartu produk | Sama seperti tabel (M); kartu `glass` dengan transisi warna (TW) |
-| **Skeleton pemuatan** | 5 baris kerangka tabel (mode Tabel Padat) atau 5 kartu kerangka (mode Kartu/Daftar Ringkas) | Shimmer (CSS) |
+| **Toolbar tampilan** | Hanya menampilkan rentang data dan pemilih **Batch Tampil** (10/25/50/100 per halaman) plus pagination pill; pengalih mode Kartu/Daftar Ringkas telah dihapus agar seluruh sub-tab Katalog konsisten memakai **Tabel** | Transisi warna (TW). Jumlah baris tersimpan di browser (`fieldops_batch_*`) |
+| **Tabel Produk** (`ProductSummaryTable.tsx`) | Mode tampilan satu-satunya pada tab **Products**. Grid 5 kolom desktop (`Nama Produk` + kategori, `Jumlah Total` + sub-info meter kabel, `Normal` klik-rincian, `Rusak` klik-rincian, `Aksi ⋮`); klik baris membuka dropdown 3 kartu kondisi; menu `⋮` (`Edit Produk`, `Pindahkan Produk`, `Hapus Produk` sesuai izin) | Baris muncul bertahap (M, `useStaggerIn`: naik 14px, 0,4 detik, total sebaran maksimal 0,5 detik). Menu `⋮` `rounded-3xl` fade + turun 150 ms (M, `AnimatePresence`, menghormati kurangi gerakan) |
+| **Skeleton pemuatan** | 5 baris kerangka tabel konsisten (5 kolom desktop / 3 kolom mobile) | Shimmer (CSS) |
 | **Layar Rincian Stok Produk** | Breadcrumb, 3 tab (Jumlah Total, Baru/Normal, Rusak), cari dan filter, daftar stok, drawer ubah kondisi / pindah unit / hapus | Transisi warna tab dan tombol (TW). Spinner saat memuat (TW). Tanpa stagger (-) |
-| **Tab Jelajah Kategori** | Kategori, produk, tombol kondisi cepat | Transisi hover/warna (TW) |
-| **Tab Storage Box** | `CardHeader` + kartu box `.glass` | Transisi hover pada kartu (TW) |
-| **Tab Kelola & Pengaturan** | Kartu pengaturan produk, kategori, Storage Box, aturan SN; impor dan pemulihan | Transisi hover/warna (TW). Spinner pada aksi impor/validasi (TW) |
+| **Tab Categories** (`CatalogBrowseCategoriesTab.tsx`) | Tabel grid responsif tunggal untuk daftar kategori (6 kolom desktop: `Nama Kategori`, `Prefix ID`, `Produk`, `Total Stok`, `Status`, `Aksi`) dan produk dalam kategori (4 kolom desktop: `Produk`, `Mode & Kondisi`, `Stok Tersedia`, `Aksi`) | Baris muncul bertahap (M, `useStaggerIn`) + transisi hover/warna (TW) |
+| **Tab Storage Boxes** (`CatalogBoxesTab.tsx`) | `CardHeader` + tabel grid responsif tunggal (4 kolom desktop: `Kode Box`, `Keterangan Lokasi`, `Item Aktif`, `Aksi`) | Baris muncul bertahap (M, `useStaggerIn`) + transisi hover (TW) |
+| **Tab Manage & Settings** (`CatalogManageTab.tsx`) | Tabel grid berbingkai tunggal pada Kartu 01 (Produk & Aturan ID), Kartu 02 (Kategori & Anggota manual, kotak centang menyatu di kolom pertama), dan Kartu 03 (Storage Box) | Transisi hover/warna (TW). Spinner pada aksi impor/validasi (TW) |
 
 ### A.5 Layar Bag Check (`ChecklistView.tsx`)
 
@@ -183,7 +182,7 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 |---|---|---|
 | **Bar navigasi atas dengan tombol kembali** | Kembali ke daftar modul | Transisi warna (TW) |
 | **Strip kesehatan sistem** | Status cek koneksi | Spinner pada tombol periksa ulang (TW) |
-| **Kartu 8 modul**: `System Check`, `Database`, `Cloudflare Tunnel`, `WhatsApp Alerts`, `Ticket Integration`, `User Accounts`, `SN Patterns`, `Security & Trash` | Grid 2 kolom (768px) dan 3 kolom (1024px ke atas) | Kartu muncul bertahap (`useStaggerIn` dengan jarak `y: 18px`) (M) + transisi hover (TW) |
+| **Kartu 8 modul**: `System Check`, `Database & Backup`, `Cloudflare Tunnel`, `WhatsApp Alerts`, `Ticket Integration`, `User Accounts`, `SN Patterns`, `Security & Trash` | Grid 2 kolom (768px) dan 3 kolom (1024px ke atas) | Kartu muncul bertahap (`useStaggerIn` dengan jarak `y: 18px`) (M) + transisi hover (TW) |
 | **Panel modul** (Database, Tunnel, Cek Sistem) | Form pengaturan | Spinner pada tombol simpan/periksa (TW) |
 | **Manajemen pengguna**: daftar, matriks peran, persetujuan, log aktivitas | Tab dan tabel | Modal edit pengguna: fade + membesar dari 95% (TW). Baris kerangka log berdenyut saat memuat (TW `animate-pulse`) |
 | **Integrasi Tiket** | Tab kunci API, simulasi, log, dokumen | Spinner pada aksi muat/simulasi (TW) |
@@ -196,9 +195,9 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 | Isi Box (`BoxContentModal`), Kelola Box (`BoxManagerModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); form inline di Kelola Box fade (TW) |
 | Roll Kabel (`CableRollsModal`), Impor Katalog (`CatalogImportModal`), Buat Produk Baru (`CatalogV2Manager`), Pola SN | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner pada aksi (TW) |
 | Konfirmasi Hapus (`ConfirmDeleteModal`, `layer="nested"`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner saat proses (TW) |
-| Go-Live (`GoLiveModal`), Detail Transaksi (`TransactionHistory`), Cetak Dokumen, Cetak Laporan, Cetak Label Massal | Kontrol layar (`.no-print`) memakai `ModalHeader`, `Segmented`, & `Checkbox` bersama dan SVG QR/ikon JSX murni; `@media print` menetralkan transform/overflow `.print-modal-panel` serta mempertahankan presisi A4 `210mm × 296mm` |
+| Pemulihan Data (`DataRestoreModal`), Go-Live (`GoLiveModal`), Detail Transaksi (`TransactionHistory`), Cetak Dokumen, Cetak Laporan, Cetak Label Massal | Kontrol layar (`.no-print`) memakai `ModalHeader`, `Segmented`, & `Checkbox` bersama dan SVG QR/ikon JSX murni; `@media print` menetralkan transform/overflow `.print-modal-panel` serta mempertahankan presisi A4 `210mm × 296mm` |
 | Pengalih Peran (`UserRoleSwitcher`), Laporan Keamanan, WhatsApp, Edit Pengguna, Ubah/Pindah/Hapus Produk & Kategori (`CatalogV2Manager`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); `ConfirmDeleteModal` bertumpuk memakai `layer="nested"` (`z-[60]`) |
-| Mobile Access (`MobileAccessModal`), Kotak Sampah (`TrashModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW) |
+| Unduh (`DownloadModal`), Mobile Access (`MobileAccessModal`), Kotak Sampah (`TrashModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW) |
 | Modal dan sheet yang dimuat lazy (`StockInputModal`, `StockInOutModal`, `MobileInputScanSheet`, `UserRoleSwitcher`, dll.) | Selama chunk diunduh pertama kali tampil `ModalSkeleton` (`z-[60]`, shimmer CSS) |
 
 ---
@@ -211,9 +210,10 @@ Komponen dan animasi yang sama dengan Desktop tetap berlaku kecuali disebutkan l
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
-| **Header** | Tombol logo + dropdown utama (menyertakan `DataSyncStatus` varian `dropdown` & tombol `Refresh`), tombol cari, PWA, profil. Indikator `topbar` disembunyikan pada `< 768px` agar bar atas tetap lega; status terakhir refresh tetap tampil pada setiap `PageHeroCard` | Dropdown sama dengan desktop (TW) |
+| **Header** | Tombol logo + ikon menu pemicu Push Sidebar (`AppSidebar`), tombol cari, PWA, profil. Indikator `topbar` disembunyikan pada `< 768px`; status terakhir refresh tampil di `PageHeroCard` dan footer Push Sidebar | Transisi warna 200 ms (TW) |
+| **Push Sidebar Mobile** (`AppSidebar`) | Panel kiri penuh tinggi (`276px`) berisi dua grup datar (`Navigasi Utama` & `Alat Operasional`), `ThemeSelector`, status terakhir refresh WIB, dan `Refresh`. Saat dibuka, mendorong bidang utama ke kanan beserta scrim klik-tutup | Panel & bidang utama bergeser serempak `translateX` 280 ms (M, `cubic-bezier(0.16, 1, 0.3, 1)`), lalu `transform` dibersihkan saat tertutup agar modal `fixed` aman; menghormati kurangi gerakan |
 | **Tombol cari + panel cari** | Menggantikan kolom cari global; panel muncul di bawah header | Tanpa animasi (-) |
-| **Bar navigasi bawah (floating notch)** (`MobileBottomNav`) | Melayang 12px dari tepi layar, kapsul besar. 4 tab halaman (`Home`, `Catalog`, `Bag Check`, `Reports`) dengan **slot tengah = tombol Input & Scan** | Lihat rincian di bawah |
+| **Bar navigasi bawah (floating notch)** (`MobileBottomNav`) | Melayang 12px dari tepi layar, kapsul besar. 4 tab halaman (`Home`, `Catalog`, `Bag Check`, `Reports`) dengan **slot tengah = tombol Input & Scan**. Otomatis disembunyikan saat Push Sidebar terbuka | **Slide down** (`y: +128`, fade 0, 280 ms, M) saat Push Sidebar dibuka, dan **slide up** (`y: 0`, fade 1, 280 ms, M) saat ditutup; ditambah animasi notch di bawah |
 | **Sheet Input & Scan** (`MobileInputScanSheet`) | Muncul dari bawah (bottom sheet) berisi pilihan input barang dan scan | Panel naik dari bawah layar dengan spring (kekakuan 380, redaman 36) dan turun lagi saat ditutup; latar buram fade 0,22 detik (M, `AnimatePresence`). Bisa ditarik ke bawah lewat handle untuk menutup (lepas lewat 100px atau cukup cepat). Pada lebar 640 sampai 767px tampil sebagai modal di tengah layar yang fade + membesar dari 95%. Kurangi gerakan: fade tanpa geser |
 | **Footer** | Padding bawah ekstra agar tidak tertutup bar | - |
 | **Toast** | Sama dengan desktop | Naik dari bawah 200 ms (TW) |
@@ -222,6 +222,7 @@ Komponen dan animasi yang sama dengan Desktop tetap berlaku kecuali disebutkan l
 
 | Bagian | Animasi |
 |---|---|
+| Visibilitas saat Push Sidebar mobile buka/tutup | **Slide down** (`y: +128`, `opacity: 0`, `pointer-events: none`, 280 ms) saat sidebar terbuka; **slide up** (`y: 0`, `opacity: 1`, 280 ms) saat sidebar ditutup (M) |
 | Lekukan (notch) di latar bar | Bergeser mengikuti tab aktif dengan spring (kekakuan 320, redaman 30) (M `useSpring`). Satu nilai yang sama menggerakkan lekukan dan lingkaran, jadi selalu sinkron |
 | Lingkaran ikon aktif (naik di atas notch) | Posisi mengikuti spring yang sama; muncul/menghilang dengan skala dan opasitas (spring) (M) |
 | Ikon di dalam lingkaran | Pop saat tab berganti: naik 6px, membesar dari 60% (spring) (M) |
@@ -230,7 +231,7 @@ Komponen dan animasi yang sama dengan Desktop tetap berlaku kecuali disebutkan l
 | Titik amber stok menipis (tab Catalog) | Tanpa animasi (-) |
 | Tombol tengah Input & Scan (lingkaran emerald) | Mengecil sedikit saat ditekan (TW `active:scale-95`) |
 | Klik tab | Memicu **lingkaran melebar** dari tab yang ditekan (VT 750 ms) |
-| Kurangi gerakan | Lekukan dan lingkaran langsung pindah tanpa spring |
+| Kurangi gerakan | Lekukan, lingkaran, dan slide down/up langsung pindah tanpa animasi |
 
 ### B.2 Layar Login
 
@@ -240,32 +241,36 @@ Sama seperti A.2. Kartu login mengisi lebar layar dengan margin 16px.
 
 Animasi sama seperti A.3. Perbedaan tata letak:
 
-- Kartu KPI bertumpuk 1 kolom (2 kolom mulai 640px).
-- Grafik tren, top-moving, donut, dan aktivitas bertumpuk satu kolom.
+- Kartu KPI x4 (`DashboardKpiCards`) memakai **`MobileStaggeredGrid` 2 kolom staggered** (`< 640px`) dengan tata letak tile vertikal ringkas (`BentoKpiTile`), sehingga tinggi kartu mengikuti konten (termasuk baris meter kabel & badge alert) tanpa ruang kosong dan animasi masuk bergelombang kiri-ke-kanan.
+- Grafik tren, top-moving, donut, dan aktivitas bertumpuk satu kolom agar grafik tetap lega dibaca.
 - Kartu hero: pemilih rentang dan tombol aksi turun ke bawah teks.
-- Semua kartu dianimasikan saat halaman dibuka dalam urutan susunan dokumen, termasuk yang masih di bawah layar.
 
 ### B.4 Layar Catalog
 
 Animasi sama seperti A.4. Perbedaan:
 
-- Kartu ringkasan stok tampil 2 kolom.
-- Mode tampilan bawaan **Tabel Padat** (`Dense Table`) dengan 3 kolom pas layar tanpa gulir horizontal (`Produk`, `Total`, `Kondisi / Aksi`), di mana label `Normal X` dan `Rusak Y` tampil ringkas non-klik di kiri tombol `⋮` (`>= 44px`).
+- Kartu ringkasan stok x4 (`CatalogSummaryCards`) tampil **2 kolom staggered** (`MobileStaggeredGrid`).
+- Seluruh 4 sub-tab (**Products**, **Categories**, **Storage Boxes**, dan **Manage & Settings**) memakai **Tabel sebagai mode tampilan satu-satunya** dengan **3 kolom pas layar tanpa gulir horizontal** (`< 768px`):
+  - **Products**: `Produk`, `Total`, `Kondisi / Aksi` (`Normal X`/`Rusak Y` non-klik + tombol `⋮` ≥ `44px`).
+  - **Categories**: daftar kategori (`Kategori` + prefix, `Produk / Stok` bertumpuk, `Status / Aksi` + panah buka) dan produk dalam kategori (`Produk` + ringkasan kondisi, `Stok`, `Aksi`).
+  - **Storage Boxes**: `Box & Lokasi`, `Item`, `Aksi` (`Buka` ringkas + hapus).
+  - **Manage & Settings** (Kartu 01/02/03): checkbox menyatu di kolom pertama (`Produk & Aturan` / `Kategori` / `Box & Lokasi`), angka stok/produk/item, dan tombol aksi ikon ringkas.
+- Toolbar di atas tabel hanya menampilkan rentang jumlah data dan **Batch Tampil** (`10 / 25 / 50 / 100`).
 - Menu `⋮` (`rounded-3xl`) menggunakan animasi fade + turun 150 ms (M, `AnimatePresence`) yang sama seperti desktop dan rata kanan agar tidak terpotong di tepi layar.
 - Tombol aksi di header dan toolbar turun baris (wrap).
 - Layar Rincian Stok Produk (`ProductStockDetailScreen.tsx`) menyesuaikan lebar layar; animasinya sama.
 
 ### B.5 Layar Bag Check
 
-Animasi sama seperti A.5. Daftar item dan bar submit tampil satu kolom. Tab halaman ini ada di bar bawah dengan nama **Bag Check**.
+Animasi sama seperti A.5. Kartu ringkasan bento x4 tampil **2 kolom staggered** (`MobileStaggeredGrid`), sedangkan daftar item checklist dan bar submit tetap satu kolom. Tab halaman ini ada di bar bawah dengan nama **Bag Check**.
 
 ### B.6 Layar Reports & Activity
 
-Animasi sama seperti A.6. Tabel pergerakan dan log bisa digeser ke samping. Tab halaman ini ada di bar bawah dengan nama **Reports**.
+Animasi sama seperti A.6. Kartu KPI x4 dan 5 kartu *High Demand* pada **Reports** memakai **2 kolom staggered** (`MobileStaggeredGrid`), sedangkan 3 kartu KPI pada **Activity Logs** memakai bento staggered `1 + 2` (kartu pertama lebar penuh, 2 kartu di bawahnya berdampingan). Tabel pergerakan dan log bisa digeser ke samping. Tab halaman ini ada di bar bawah dengan nama **Reports**.
 
 ### B.7 Layar Settings
 
-Animasi sama seperti A.7. **Settings tidak ada di bar bawah mobile**; aksesnya lewat menu aplikasi (tombol logo). Kartu 8 modul tampil satu kolom (2 kolom mulai 768px) dengan stagger `useStaggerIn`.
+Animasi sama seperti A.7. **Settings tidak ada di bar bawah mobile**; aksesnya lewat Push Sidebar mobile (tombol logo). Strip kesehatan sistem dan kartu 8 modul tampil dalam **`MobileStaggeredGrid` 2 kolom staggered** (`< 768px`) dengan tata letak ringkas serta animasi muncul bertahap `useStaggerIn` kiri-ke-kanan.
 
 ### B.8 Modal dan overlay (mobile)
 

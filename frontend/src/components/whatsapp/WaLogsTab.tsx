@@ -84,7 +84,7 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
                   ) : lg.fonnte_status === 'COOLDOWN_QUEUED' ? (
                     <span className="text-amber-700 dark:text-amber-400">DIANTREKAN</span>
                   ) : (
-                    <span className="text-red-700 dark:text-red-400">GAGAL</span>
+                    <span className="text-rose-700 dark:text-rose-400">GAGAL</span>
                   )}
                 </Td>
               </Tr>

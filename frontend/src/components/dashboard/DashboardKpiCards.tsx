@@ -6,6 +6,7 @@
 import React from 'react';
 import { ArrowDownLeft, ArrowUpRight, Activity, AlertTriangle } from 'lucide-react';
 import { BentoKpiTile, StatusPill } from '../common/CardKit';
+import { MobileStaggeredGrid } from '../common/MobileStaggeredGrid';
 
 interface DashboardKpiCardsProps {
   totalInflow: number;
@@ -29,7 +30,10 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
   timeRangeDays,
 }) => {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <MobileStaggeredGrid
+      breakpoint="sm"
+      desktopClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+    >
       <BentoKpiTile
         label="Barang Masuk"
         value={totalInflow}
@@ -66,6 +70,6 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
         badge={criticalItemsCount > 0 ? <StatusPill tone="amber">Perlu tindakan</StatusPill> : undefined}
         caption={<>Stok saat ini &le; batas minimum alert</>}
       />
-    </div>
+    </MobileStaggeredGrid>
   );
 };

@@ -51,14 +51,14 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
 
     const activeRingClass = isChecked
       ? tone === 'rose'
-        ? 'border-rose-600 bg-rose-600 dark:border-rose-400 dark:bg-rose-500'
-        : 'border-emerald-600 bg-emerald-600 dark:border-emerald-500 dark:bg-emerald-600'
-      : 'border-[var(--color-border-strong)] dark:border-[var(--color-border-default)] bg-[var(--color-surface-input)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-emerald-500/70';
+        ? 'border-danger-solid bg-danger-solid'
+        : 'border-accent-solid bg-accent-solid'
+      : 'border-[var(--color-border-strong)] dark:border-[var(--color-border-default)] bg-[var(--color-surface-input)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-accent/70';
 
     const focusRingClass =
       tone === 'rose'
-        ? 'peer-focus-visible:ring-rose-500/40'
-        : 'peer-focus-visible:ring-emerald-500/40';
+        ? 'peer-focus-visible:ring-danger-solid/40'
+        : 'peer-focus-visible:ring-accent/40';
 
     return (
       <label
@@ -103,7 +103,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
               <span className="block text-[inherit] leading-snug">{label}</span>
             )}
             {description && (
-              <span className="block text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+              <span className="block text-xs text-fg-muted mt-0.5 leading-snug">
                 {description}
               </span>
             )}

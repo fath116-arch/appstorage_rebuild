@@ -31,12 +31,12 @@ export const PageSkeleton: React.FC = () => (
         <Skeleton className="h-7 w-2/3 mt-3 ui-skeleton-nested" />
         <Skeleton className="h-3 w-1/2 mt-3 !rounded-full" />
       </SkeletonCard>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <SkeletonCard key={i} className="space-y-4">
-            <Skeleton className="h-3 w-24 !rounded-full" />
-            <Skeleton className="h-16 w-full ui-skeleton-nested" />
-            <Skeleton className="h-3 w-32 !rounded-full" />
+          <SkeletonCard key={i} className="!p-3.5 sm:!p-5 space-y-3 sm:space-y-4">
+            <Skeleton className="h-3 w-20 sm:w-24 !rounded-full" />
+            <Skeleton className="h-12 sm:h-16 w-full ui-skeleton-nested" />
+            <Skeleton className="h-3 w-24 sm:w-32 !rounded-full" />
           </SkeletonCard>
         ))}
       </div>
@@ -64,8 +64,8 @@ export const PageSkeleton: React.FC = () => (
 /** Kerangka layar penuh saat sesi login sedang diperiksa */
 export const AppShellSkeleton: React.FC = () => (
   <div className="min-h-[100dvh] w-full bg-transparent">
-    <div className="glass !rounded-t-none">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+    <div className="glass !rounded-none">
+      <div className="w-full px-4 sm:px-5 lg:px-6 h-16 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Skeleton className="w-10 h-10 !rounded-full" />
           <Skeleton className="h-4 w-28 !rounded-full hidden sm:block" />
@@ -78,7 +78,7 @@ export const AppShellSkeleton: React.FC = () => (
         <Skeleton className="h-9 w-9 !rounded-full" />
       </div>
     </div>
-    <main id="main-content" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+    <main id="main-content" className="w-full px-4 sm:px-5 lg:px-6 py-4 sm:py-6">
       <PageSkeleton />
     </main>
   </div>

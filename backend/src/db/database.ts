@@ -318,9 +318,7 @@ const PG_SERIAL_TABLES = [
   'atribut_opsi',
   'transaksi_detail',
   'transaksi_audit_trail',
-  'wa_alert_logs',
-  'audit_logs',
-  'transactions'
+  'wa_alert_logs'
 ] as const;
 
 export async function syncPostgresSequences(overridePool?: PgPool): Promise<void> {
