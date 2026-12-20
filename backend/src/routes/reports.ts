@@ -151,17 +151,57 @@ router.get('/debug-clock', requireAuth, (_req, res) => {
  */
 router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, res) => {
   try {
-    const weekMode = String(req.query.week || 'current');
+    const rawWeek = String(req.query.week || 'current');
+    const weekMode = rawWeek === 'previous' || rawWeek === 'all' ? rawWeek : 'current';
+    const rawDateFrom = typeof req.query.dateFrom === 'string' ? req.query.dateFrom.trim() : '';
+    const rawDateTo = typeof req.query.dateTo === 'string' ? req.query.dateTo.trim() : '';
+    const rawLabel = typeof req.query.label === 'string' ? req.query.label : '';
+    const hasCustomRange = rawDateFrom.length > 0 || rawDateTo.length > 0;
+
     const now = new Date();
     const weekOffset = weekMode === 'previous' ? -1 : 0;
-    const weekRange = getWibWeekRange(weekOffset, now);
+    const defaultWeekRange = getWibWeekRange(weekOffset, now);
 
+    let effectiveMode: string = weekMode;
+    let startUtcIso: string | undefined = weekMode === 'all' ? undefined : defaultWeekRange.startUtcIso;
+    let endUtcIso: string | undefined = weekMode === 'all' ? undefined : defaultWeekRange.endUtcIso;
+    let startDateWib = defaultWeekRange.startDateWib;
+    let endDateWib = defaultWeekRange.endDateWib;
+    let periodLabel = weekMode === 'all' ? 'Seluruh Riwayat Waktu (WIB)' : defaultWeekRange.label;
+
+    if (hasCustomRange) {
+      if (!rawDateFrom || !rawDateTo) {
+        return res.status(400).json({
+          success: false,
+          message: 'Rentang tanggal laporan harus menyertakan tanggal awal dan tanggal akhir.'
+        });
+      }
+      const fromMs = Date.parse(rawDateFrom);
+      const toMs = Date.parse(rawDateTo);
+      if (!Number.isFinite(fromMs) || !Number.isFinite(toMs) || fromMs > toMs) {
+        return res.status(400).json({
+          success: false,
+          message: 'Format atau urutan rentang tanggal laporan tidak valid.'
+        });
+      }
+      const fromDate = new Date(fromMs);
+      const toDate = new Date(toMs);
+      effectiveMode = 'custom';
+      startUtcIso = fromDate.toISOString();
+      endUtcIso = toDate.toISOString();
+      startDateWib = getWibDateKey(fromDate);
+      endDateWib = getWibDateKey(toDate);
+      const sanitizedLabel = rawLabel.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 80);
+      periodLabel = sanitizedLabel || `${startDateWib} – ${endDateWib}`;
+    }
+
+    const REPORT_TX_LIMIT = 1000;
     const [products, transactions] = await Promise.all([
       CatalogService.listProdukWithFullDetails(),
       ActivityLogService.getTransactionsFeed({
-        dateFrom: weekMode === 'all' ? undefined : weekRange.startUtcIso,
-        dateTo: weekMode === 'all' ? undefined : weekRange.endUtcIso,
-        limit: 1000
+        dateFrom: startUtcIso,
+        dateTo: endUtcIso,
+        limit: REPORT_TX_LIMIT
       })
     ]);
 
@@ -261,13 +301,14 @@ router.get('/weekly', requireAuth, requireFeature('reports_view'), async (req, r
     res.json({
       success: true,
       reportPeriod: {
-        mode: weekMode,
-        startDate: weekRange.startUtcIso,
-        endDate: weekRange.endUtcIso,
-        startDateWib: weekRange.startDateWib,
-        endDateWib: weekRange.endDateWib,
-        label: weekMode === 'all' ? 'Seluruh Riwayat Waktu (WIB)' : weekRange.label,
-        timezone: APP_TIMEZONE
+        mode: effectiveMode,
+        startDate: startUtcIso ?? '',
+        endDate: endUtcIso ?? '',
+        startDateWib: effectiveMode === 'all' ? '' : startDateWib,
+        endDateWib: effectiveMode === 'all' ? '' : endDateWib,
+        label: periodLabel,
+        timezone: APP_TIMEZONE,
+        isCapped: transactions.length >= REPORT_TX_LIMIT
       },
       summary: {
         totalInQty,

@@ -35,10 +35,11 @@ Sebelum mengubah kode, baca dokumen otoritas yang relevan. Bila terdapat perbeda
    - Setiap nilai string yang diekspor ke CSV, Excel (`.xlsx`), atau PDF wajib melewati `sanitizeFormulaInput()` (`frontend/src/utils/security.ts` & `backend/src/utils/security.ts`).
    - Karakter pemicu formula di awal string (`=`, `+`, `-`, `@`, `\t`, `\r`) wajib diprefiks tanda petik tunggal (`'`).
 
-3. **Disiplin Tema *Slate Charcoal* & *Zero-Pill Border***:
-   - Seluruh tampilan wajib mematuhi `docs/TEMA_DAN_DESAIN.md` dan `frontend/src/index.css`.
-   - **Zero-Pill Border**: dilarang menambahkan border atau pill putih mencolok pada elemen navigasi, item menu, dan avatar profil di tema gelap; gunakan token halus `--color-border-subtle` / `--color-border-default`. Aturan ini **tidak** melarang bentuk kapsul (`rounded-full`) pada tab, tombol aksi, badge status, dan kolom input satu baris.
-   - Mode gelap menggunakan hierarki **Slate Charcoal** tanpa hitam pekat (`#181d26` Layer 0 hingga `#3a465c` Layer 4+), teks kontras WCAG AA (`>= 4.5:1`), dan aksen utama *sage-emerald* (`#4c9475` / `#33795c`). Status semantik: Aman = emerald, Menipis = amber, Habis/Rusak = rose.
+3. **Disiplin Tema *Slate Charcoal*, Token Semantik, & *Zero-Pill Border***:
+   - Seluruh warna bersumber dari satu sumber kebenaran di `frontend/src/theme/palette.ts` (di-inject ke CSS variables & dipetakan lewat `@theme inline` di `frontend/src/index.css`) dan wajib mematuhi `docs/TEMA_DAN_DESAIN.md`.
+   - **Token Semantik Wajib**: komponen wajib memakai token semantik (`bg-page`, `bg-card`, `bg-inset`, `bg-elevated`, `border-line`, `text-fg`, `text-fg-sub`, `text-fg-muted`, `text-accent-text`, `bg-cta`, `bg-accent-soft`, `success-*`, `warning-*`, `danger-*`, `info-*`, dsb.). Kelas literal lama `bg-slate-900`/`bg-slate-950` bukan lagi aturan warna wajib, dan `npm run lint:colors` dijalankan ketat di seluruh `frontend/src` dengan `scripts/lint-colors.allowlist.json` kosong (kecuali pengecualian cetak/QR terdokumentasi).
+   - **Zero-Pill Border**: dilarang menambahkan border atau pill putih mencolok pada elemen navigasi, item menu, dan avatar profil di tema gelap; gunakan token halus `border-line` / `border-line-subtle`. Aturan ini **tidak** melarang bentuk kapsul (`rounded-full`) pada tab, tombol aksi, badge status, dan kolom input satu baris.
+   - Mode gelap menggunakan hierarki **Slate Charcoal** tanpa hitam pekat, teks kontras WCAG AA (`>= 4.5:1`), dan aksen utama *sage-emerald* (dibatasi pada aksi utama, state aktif/terpilih, dan status sukses sesuai rasio 60-30-10). Status semantik: Aman = `success-*`, Menipis = `warning-*`, Habis/Rusak = `danger-*`, Info = `info-*`.
 
 4. **Isolasi Rahasia & *Zero Account Leakage***:
    - Dilarang melakukan *hardcode* API Key, Token WhatsApp Gateway (Fonnte), kredensial MariaDB, atau secret key pada `frontend/*` maupun `backend/*`.

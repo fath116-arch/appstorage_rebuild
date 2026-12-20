@@ -142,10 +142,10 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
+          <h4 className="font-semibold text-sm text-fg">
             Daftar Seluruh Akun Pengguna Terdaftar
           </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-fg-muted">
             {isDeveloper
               ? 'Kelola akun pengguna serta aktif/nonaktifkan fitur per akun menggunakan slider ON/OFF.'
               : 'Admin hanya dapat mengelola akun Admin & Teknisi. Akun Developer dilindungi.'}
@@ -161,9 +161,9 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
         </Button>
       </div>
 
-      <div className="divide-y divide-slate-100 dark:divide-slate-700/60 border border-slate-200 dark:border-slate-700 rounded-[0.75rem] overflow-hidden">
+      <div className="divide-y divide-line-subtle border border-line rounded-[0.75rem] overflow-hidden">
         {isLoadingUsers ? (
-          <div className="p-8 text-center text-xs text-slate-500">
+          <div className="p-8 text-center text-xs text-fg-muted">
             Memuat data pengguna...
           </div>
         ) : usersList.length === 0 ? (
@@ -179,10 +179,10 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
             const customOverridesCount = Object.keys(parseFeaturePermissions(u.feature_permissions)).length;
 
             return (
-              <div key={u.id} className="p-3.5 bg-white dark:bg-[var(--color-surface-inset)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div key={u.id} className="p-3.5 bg-card dark:bg-inset flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <strong className="text-slate-900 dark:text-white font-semibold">{u.name}</strong>
+                    <strong className="text-fg font-semibold">{u.name}</strong>
                     <StatusPill tone="slate" size="md" mono className="!font-normal">
                       @{u.username}
                     </StatusPill>
@@ -192,18 +192,18 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       </StatusPill>
                     )}
                     <StatusPill
-                      tone={normRole === 'developer' ? 'cyan' : normRole === 'admin' ? 'emerald' : 'blue'}
+                      tone={normRole === 'developer' ? 'info' : normRole === 'admin' ? 'emerald' : 'blue'}
                       bordered={normRole !== 'technician'}
                     >
                       {getRoleDisplayLabel(u.role)}
                     </StatusPill>
                     {normRole !== 'developer' && customOverridesCount > 0 && (
-                      <StatusPill tone="indigo" size="xs" mono bordered className="!font-semibold">
+                      <StatusPill tone="slate" size="xs" mono bordered className="!font-semibold">
                         Fitur Kustom
                       </StatusPill>
                     )}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2">
+                  <div className="text-xs text-fg-muted mt-0.5 flex items-center gap-2">
                     <span>{u.email}</span>
                     <span>&bull;</span>
                     <span>{u.department}</span>
@@ -308,14 +308,14 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
           {/* Modal Header */}
           <ModalHeader onClose={closeFeatureModal} className="!px-5">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-[0.75rem] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-[0.75rem] bg-inset border border-line text-fg-muted flex items-center justify-center shrink-0">
                 <Sliders className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 id="user-features-modal-title" className="text-sm font-semibold text-slate-900 dark:text-white">
+                <h3 id="user-features-modal-title" className="text-sm font-semibold text-fg">
                   Atur Fitur Akun: {editingUser.name} (@{editingUser.username})
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-fg-muted">
                   Peran Dasar: <strong>{getRoleDisplayLabel(editingUser.role)}</strong> &bull; Gunakan slider ON/OFF untuk mengizinkan atau membatasi fitur secara spesifik.
                 </p>
               </div>
@@ -332,22 +332,22 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
 
             {groupedCatalog.map((group) => (
               <div key={group.category} className="space-y-2">
-                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 px-1">
+                <div className="text-xs font-semibold text-fg-muted px-1">
                   {group.category}
                 </div>
-                <div className="divide-y divide-[var(--color-border-subtle)] border border-[var(--color-border-subtle)] rounded-[var(--radius-inner)] overflow-hidden ui-surface-modal-sub">
+                <div className="divide-y divide-line-subtle border border-line-subtle rounded-[var(--radius-inner)] overflow-hidden ui-surface-modal-sub">
                   {group.items.map((item) => {
                     const isChecked = Boolean(draftState[item.key]);
                     return (
                       <div
                         key={item.key}
-                        className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                        className="px-4 py-3 flex items-center justify-between gap-4 hover:bg-hover transition-colors"
                       >
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                          <div className="text-xs font-semibold text-fg">
                             {item.label}
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          <div className="text-xs text-fg-muted mt-0.5">
                             {item.description}
                           </div>
                         </div>
@@ -357,7 +357,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                           onChange={(e) => handleToggleFeature(item.key, e.target.checked)}
                           statusText={isChecked ? 'ON' : 'OFF'}
                           statusTextClassName={`w-8 ${
-                            isChecked ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'
+                            isChecked ? 'text-accent-text' : 'text-fg-muted'
                           }`}
                           wrapperClassName="shrink-0"
                         />

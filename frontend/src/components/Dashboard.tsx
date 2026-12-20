@@ -9,24 +9,31 @@ import { orderStaggerTargets } from '../hooks/useStaggerIn';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import { stockApi, CableDeficitAlert } from '../services/stockApi';
-import { ArrowUpRight, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { activityApi, type CanonicalTransactionView } from '../services/activityApi';
+import { isFeatureEnabled } from '../utils/permissions';
+import { ArrowDownLeft, ArrowUpRight, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { DashboardKpiCards } from './dashboard/DashboardKpiCards';
 import { TrendAreaChart } from './dashboard/TrendAreaChart';
 import { TopMovingBarChart } from './dashboard/TopMovingBarChart';
 import { CategoryDonutChart } from './dashboard/CategoryDonutChart';
 import {
+  DashboardPeriodFilter,
+  DashboardPeriodSelection,
+  formatDayBucketLabel,
+  formatMonthBucketLabel,
+  getDefaultDashboardPeriod,
+  resolveDashboardPeriod,
+} from './dashboard/DashboardPeriodFilter';
+import {
   formatWibDateTime,
   formatWibShortDate,
   getWibDateKey,
-  getWibDaysRange,
   parseDateSafe
 } from '../utils/timezone';
 import { getErrorMessage } from '../utils/errorUtils';
 import { PageSkeleton } from './common/Skeleton';
 import {
   CardHeader,
-  HeroSegmentedButton,
-  HeroSegmentedTrack,
   PageHeroCard
 } from './common/CardKit';
 import { Button } from './common/Button';
@@ -39,16 +46,22 @@ interface DashboardProps {
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
+  onOpenStockIn,
   onOpenStockOut,
 }) => {
   const { user } = useAuth();
   const { products, jenisList, transactions, setActiveTab, openReportsActivity, refreshData, showToast, isLoading, syncRevision } = useInventory();
 
-  const [timeRangeDays, setTimeRangeDays] = useState<30 | 14 | 7>(30);
+  const [periodSelection, setPeriodSelection] = useState<DashboardPeriodSelection>(() =>
+    getDefaultDashboardPeriod()
+  );
+  const [fetchedPeriodTx, setFetchedPeriodTx] = useState<CanonicalTransactionView[] | null>(null);
+  const [isLoadingPeriod, setIsLoadingPeriod] = useState(false);
   const [deficitAlerts, setDeficitAlerts] = useState<CableDeficitAlert[]>([]);
   const [resolvingTxId, setResolvingTxId] = useState<string | null>(null);
 
   const canResolveDeficit = user?.role === 'admin' || user?.role === 'developer';
+  const canInputStock = isFeatureEnabled(user, 'stock_in_out');
 
   const loadDeficitAlerts = useCallback(async () => {
     if (!canResolveDeficit) {
@@ -80,21 +93,57 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
-  const daysRange = useMemo(() => getWibDaysRange(timeRangeDays), [timeRangeDays]);
+  const resolvedPeriod = useMemo(
+    () => resolveDashboardPeriod(periodSelection),
+    [periodSelection]
+  );
+
+  // Tarik transaksi sesuai rentang WIB dari server agar periode lama/tahunan tidak terpotong batas 300 baris awal.
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoadingPeriod(true);
+    activityApi
+      .getTransactions({
+        dateFrom: resolvedPeriod.startUtcIso,
+        dateTo: resolvedPeriod.endUtcIso,
+        limit: 500,
+      })
+      .then((list) => {
+        if (!cancelled) {
+          setFetchedPeriodTx(list);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFetchedPeriodTx(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingPeriod(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedPeriod.startUtcIso, resolvedPeriod.endUtcIso, syncRevision, transactions.length]);
 
   const rangeTransactions = useMemo(() => {
-    const startMs = new Date(daysRange.startUtcIso).getTime();
-    const endMs = new Date(daysRange.endUtcIso).getTime();
-    return transactions.filter((tx) => {
+    const startMs = new Date(resolvedPeriod.startUtcIso).getTime();
+    const endMs = new Date(resolvedPeriod.endUtcIso).getTime();
+    const source = fetchedPeriodTx ?? transactions;
+    return source.filter((tx) => {
       const txMs = parseDateSafe(tx.occurred_at || tx.waktu).getTime();
       return txMs >= startMs && txMs <= endMs;
     });
-  }, [transactions, daysRange]);
+  }, [fetchedPeriodTx, transactions, resolvedPeriod]);
 
-  // Daily WIB inflow & outflow trends over selected range (unit/roll counts separated from raw meters)
+  const isPeriodCapped = (fetchedPeriodTx?.length ?? 0) >= 500;
+
+  // Agregasi tren WIB: per bulan untuk mode Tahun, per hari untuk mode Bulan dan Mingguan.
   const trendData = useMemo(() => {
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    const daysMap: Record<
+    const bucketsMap: Record<
       string,
       {
         dateLabel: string;
@@ -107,12 +156,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
       }
     > = {};
 
-    for (const dateKey of daysRange.dayKeys) {
-      const [, mm, dd] = dateKey.split('-');
-      const monthIdx = Math.max(0, Math.min(11, Number(mm) - 1));
-      daysMap[dateKey] = {
-        dateLabel: `${dd} ${monthNames[monthIdx]}`,
-        fullDate: dateKey,
+    for (const key of resolvedPeriod.bucketKeys) {
+      bucketsMap[key] = {
+        dateLabel:
+          resolvedPeriod.granularity === 'month'
+            ? formatMonthBucketLabel(key)
+            : formatDayBucketLabel(key),
+        fullDate: key,
         inflow: 0,
         outflow: 0,
         inMeters: 0,
@@ -122,8 +172,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
 
     for (const tx of rangeTransactions) {
-      const key = getWibDateKey(tx.occurred_at || tx.waktu);
-      const bucket = daysMap[key];
+      const dayKey = getWibDateKey(tx.occurred_at || tx.waktu);
+      const bucketKey = resolvedPeriod.granularity === 'month' ? dayKey.slice(0, 7) : dayKey;
+      const bucket = bucketsMap[bucketKey];
       if (!bucket) continue;
       const isMeterTx = tx.item_unit === 'meter';
       if (tx.type === 'IN') {
@@ -140,8 +191,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
       bucket.net = bucket.inflow - bucket.outflow;
     }
 
-    return Object.values(daysMap);
-  }, [rangeTransactions, daysRange]);
+    return Object.values(bucketsMap);
+  }, [rangeTransactions, resolvedPeriod]);
 
   // Top moving items from canonical OUT transactions + live product stock
   const topMovingItems = useMemo(() => {
@@ -415,37 +466,45 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* Hero Banner */}
       <PageHeroCard
         animated
+        className="relative z-20"
         eyebrow={
           <>
             <span>Home</span>
             <span aria-hidden="true">·</span>
-            <span>{timeRangeDays} hari terakhir (WIB)</span>
+            <span>{resolvedPeriod.label} (WIB)</span>
           </>
         }
         title="Ringkasan Inventaris Lapangan"
         subtitle="Pantau arus barang masuk dan keluar, pemakaian tiket lapangan, serta barang yang paling sering dipakai."
         filters={
-          <HeroSegmentedTrack ariaLabel="Rentang waktu ringkasan">
-            {([7, 14, 30] as const).map((days) => (
-              <HeroSegmentedButton
-                key={days}
-                active={timeRangeDays === days}
-                onClick={() => setTimeRangeDays(days)}
-              >
-                {days} Hari
-              </HeroSegmentedButton>
-            ))}
-          </HeroSegmentedTrack>
+          <DashboardPeriodFilter
+            value={periodSelection}
+            resolved={resolvedPeriod}
+            isLoading={isLoadingPeriod}
+            onChange={setPeriodSelection}
+          />
         }
         actions={
-          <Button
-            variant="primary"
-            onClick={onOpenStockOut}
-            leftIcon={<ArrowUpRight className="w-4 h-4" />}
-            className="min-h-[40px] pl-3.5 pr-4.5 active:scale-95"
-          >
-            Keluarkan Barang
-          </Button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {canInputStock && (
+              <Button
+                variant="emerald-soft"
+                onClick={onOpenStockIn}
+                leftIcon={<ArrowDownLeft className="w-4 h-4" />}
+                className="min-h-[40px] pl-3.5 pr-4.5 active:scale-95"
+              >
+                Barang Masuk
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              onClick={onOpenStockOut}
+              leftIcon={<ArrowUpRight className="w-4 h-4" />}
+              className="min-h-[40px] pl-3.5 pr-4.5 active:scale-95"
+            >
+              Keluarkan Barang
+            </Button>
+          </div>
         }
       />
 
@@ -524,20 +583,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
         ticketTransactionsCount={ticketTransactionsCount}
         mutationCount={rangeTransactions.length}
         criticalItemsCount={criticalItemsCount}
-        timeRangeDays={timeRangeDays}
+        periodLabel={resolvedPeriod.label}
       />
 
       {/* Main Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <TrendAreaChart
           trendData={trendData}
-          timeRangeDays={timeRangeDays}
+          periodLabel={resolvedPeriod.label}
+          granularity={resolvedPeriod.granularity}
+          isCapped={isPeriodCapped}
           onViewDetails={() => openReportsActivity('activity')}
         />
 
         <TopMovingBarChart
           topMovingItems={topMovingItems}
-          timeRangeDays={timeRangeDays}
+          periodLabel={resolvedPeriod.label}
           onViewReport={() => openReportsActivity('report')}
         />
       </div>
@@ -571,7 +632,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <EmptyState
                     size="sm"
                     className="ui-inset !border-dashed !border-slate-200 dark:!border-slate-600/40 p-6"
-                    description={`Belum ada aktivitas barang keluar dalam ${timeRangeDays} hari terakhir.`}
+                    description={`Belum ada aktivitas barang keluar pada ${resolvedPeriod.label}.`}
                   />
                 ) : (
                   rangeTransactions

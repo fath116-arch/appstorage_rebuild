@@ -46,62 +46,62 @@ interface ActionMeta {
 const ACTION_META_MAP: Record<string, ActionMeta> = {
   login: {
     label: 'Login Masuk',
-    toneClass: 'text-emerald-700 dark:text-emerald-400',
+    toneClass: 'text-success',
     icon: LogIn
   },
   logout: {
     label: 'Logout Keluar',
-    toneClass: 'text-slate-600 dark:text-slate-300',
+    toneClass: 'text-fg-sub',
     icon: LogOut
   },
   cabut_sesi_otomatis: {
     label: 'Cabut Sesi Otomatis',
-    toneClass: 'text-amber-700 dark:text-amber-400',
+    toneClass: 'text-warning',
     icon: ShieldAlert
   },
   deteksi_token_reuse: {
     label: 'Anomali Token Reuse',
-    toneClass: 'text-rose-700 dark:text-rose-400',
+    toneClass: 'text-danger',
     icon: AlertTriangle
   },
   cabut_seluruh_sesi_admin: {
     label: 'Cabut Sesi Admin',
-    toneClass: 'text-amber-700 dark:text-amber-400',
+    toneClass: 'text-warning',
     icon: ShieldAlert
   },
   buat_akun: {
     label: 'Buat Akun Baru',
-    toneClass: 'text-emerald-700 dark:text-emerald-400',
+    toneClass: 'text-success',
     icon: UserPlus
   },
   setujui_akun: {
     label: 'Setujui Akun',
-    toneClass: 'text-emerald-700 dark:text-emerald-400',
+    toneClass: 'text-success',
     icon: UserCheck
   },
   tolak_akun: {
     label: 'Tolak Akun',
-    toneClass: 'text-rose-700 dark:text-rose-400',
+    toneClass: 'text-danger',
     icon: UserX
   },
   ubah_status_akun: {
     label: 'Ubah Status Akun',
-    toneClass: 'text-amber-700 dark:text-amber-400',
+    toneClass: 'text-warning',
     icon: Activity
   },
   ubah_akses_fitur: {
     label: 'Atur Akses Fitur',
-    toneClass: 'text-blue-700 dark:text-blue-400',
+    toneClass: 'text-info',
     icon: Sliders
   },
   reset_sandi: {
     label: 'Reset Kata Sandi',
-    toneClass: 'text-amber-700 dark:text-amber-400',
+    toneClass: 'text-warning',
     icon: KeyRound
   },
   hapus_akun: {
     label: 'Hapus Akun',
-    toneClass: 'text-rose-700 dark:text-rose-400',
+    toneClass: 'text-danger',
     icon: UserMinus
   }
 };
@@ -177,31 +177,31 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
   return (
     <div className="space-y-4">
       {/* Header & Summary Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-700/80">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-line">
         <div>
-          <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
+          <h4 className="font-semibold text-sm text-fg">
             Log Aktivitas User, Sesi &amp; Manajemen Akun
           </h4>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-fg-muted mt-0.5">
             Terpisah dari Riwayat Barang Masuk dan Keluar · Zona Waktu WIB (Asia/Jakarta)
           </p>
         </div>
 
-        <div className="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums flex-wrap">
+        <div className="flex items-center gap-4 text-xs text-fg-muted font-mono tabular-nums flex-wrap">
           <span>
-            Total: <strong className="text-slate-900 dark:text-white">{summaryCounts.total}</strong>
+            Total: <strong className="text-fg">{summaryCounts.total}</strong>
           </span>
-          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+          <span aria-hidden="true" className="text-line-strong">·</span>
           <span>
-            Auth: <strong className="text-emerald-700 dark:text-emerald-400">{summaryCounts.authCount}</strong>
+            Auth: <strong className="text-success">{summaryCounts.authCount}</strong>
           </span>
-          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+          <span aria-hidden="true" className="text-line-strong">·</span>
           <span>
-            Sesi: <strong className="text-amber-700 dark:text-amber-400">{summaryCounts.sessionCount}</strong>
+            Sesi: <strong className="text-warning">{summaryCounts.sessionCount}</strong>
           </span>
-          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+          <span aria-hidden="true" className="text-line-strong">·</span>
           <span>
-            Akun: <strong className="text-blue-700 dark:text-blue-400">{summaryCounts.accountCount}</strong>
+            Akun: <strong className="text-info">{summaryCounts.accountCount}</strong>
           </span>
         </div>
       </div>
@@ -209,7 +209,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
       {/* Filter & Search Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-fg-muted" />
           <Input
             type="text"
             value={searchQuery}
@@ -277,17 +277,17 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
       )}
 
       {/* Table / List */}
-      <div className="border border-slate-200 dark:border-slate-600/50 rounded-[0.75rem] overflow-hidden bg-white dark:bg-[var(--color-surface-inset)]">
+      <div className="border border-line rounded-[0.75rem] overflow-hidden bg-card dark:bg-inset">
         {isLoading && logs.length === 0 ? (
-          <div className="divide-y divide-slate-100 dark:divide-slate-700/60">
+          <div className="divide-y divide-line-subtle">
             {[1, 2, 3, 4, 5].map((n) => (
               <div key={n} className="px-4 py-3 flex items-center justify-between gap-4 animate-pulse">
                 <div className="space-y-1.5 w-36">
-                  <div className="h-3 bg-slate-200 dark:bg-[var(--color-surface-elevated)] rounded-[0.25rem] w-28" />
-                  <div className="h-2.5 bg-slate-100 dark:bg-[var(--color-surface-hover)] rounded-[0.25rem] w-20" />
+                  <div className="h-3 bg-hover dark:bg-elevated rounded-[0.25rem] w-28" />
+                  <div className="h-2.5 bg-inset dark:bg-hover rounded-[0.25rem] w-20" />
                 </div>
-                <div className="h-3 bg-slate-200 dark:bg-[var(--color-surface-elevated)] rounded-[0.25rem] w-28" />
-                <div className="h-3 bg-slate-200 dark:bg-[var(--color-surface-elevated)] rounded-[0.25rem] flex-1" />
+                <div className="h-3 bg-hover dark:bg-elevated rounded-[0.25rem] w-28" />
+                <div className="h-3 bg-hover dark:bg-elevated rounded-[0.25rem] flex-1" />
               </div>
             ))}
           </div>
@@ -328,7 +328,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
               {filteredLogs.map((log) => {
                 const meta = ACTION_META_MAP[log.aksi] || {
                   label: log.aksi.replace(/_/g, ' '),
-                  toneClass: 'text-slate-700 dark:text-slate-300',
+                  toneClass: 'text-fg-sub',
                   icon: Activity
                 };
                 const Icon = meta.icon;
@@ -339,9 +339,9 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
                     key={log.id_aktivitas || log.id}
                     className="align-top"
                   >
-                    <Td mono nowrap className="text-xs text-slate-700 dark:text-slate-300">
+                    <Td mono nowrap className="text-xs text-fg-sub">
                       <div>{formatWibDateTime(log.occurred_at || log.waktu)}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-fg-muted">
                         {log.id_aktivitas}
                       </div>
                     </Td>
@@ -354,10 +354,10 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
                     </Td>
 
                     <Td nowrap>
-                      <div className="font-semibold text-slate-900 dark:text-white">
+                      <div className="font-semibold text-fg">
                         {actorName}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                      <div className="text-xs text-fg-muted flex items-center gap-1.5">
                         {log.username_pelaku && (
                           <span className="font-mono">@{log.username_pelaku}</span>
                         )}
@@ -368,7 +368,7 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
                       </div>
                     </Td>
 
-                    <Td className="text-slate-700 dark:text-slate-300 leading-relaxed min-w-[240px]">
+                    <Td className="text-fg-sub leading-relaxed min-w-[240px]">
                       {log.catatan || '-'}
                     </Td>
                   </Tr>

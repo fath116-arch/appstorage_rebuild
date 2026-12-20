@@ -69,10 +69,10 @@ const SETTING_CARDS: SettingCardConfig[] = [
   {
     id: 'database',
     featureKey: 'setup_database',
-    title: 'Database & Backup',
-    description: 'Pengaturan koneksi .env MariaDB, uji ping dan muat ulang pool runtime, serta unduh berkas cadangan inventaris JSON.',
+    title: 'Database',
+    description: 'Pantau status koneksi, latensi, jumlah tabel, dan kelengkapan skema database secara baca-saja (dikelola melalui server).',
     icon: Database,
-    metaLabel: 'setup:db · Backup',
+    metaLabel: 'Status · Read-Only',
     tone: 'dark',
     developerOnly: true
   },
@@ -80,9 +80,9 @@ const SETTING_CARDS: SettingCardConfig[] = [
     id: 'tunnel',
     featureKey: 'setup_tunnel',
     title: 'Cloudflare Tunnel',
-    description: 'Kelola token Cloudflare Tunnel di .env, validasi struktur token, uji URL publik, dan bagikan QR Code PWA ponsel.',
+    description: 'Pantau status token, URL publik HTTPS, dan bagikan QR Code PWA ponsel secara baca-saja (dikelola melalui server).',
     icon: Cloud,
-    metaLabel: 'setup:tunnel · QR',
+    metaLabel: 'Status · Read-Only',
     tone: 'blue',
     developerOnly: true
   },
@@ -287,11 +287,23 @@ export const SettingsHub: React.FC = () => {
           )}
 
           {activeSettingsSection === 'database' && isFeatureEnabled(user, 'setup_database') && (
-            <DatabaseSetupPanel settings={settings} onUpdated={loadSetupStatus} />
+            <DatabaseSetupPanel
+              settings={settings}
+              report={report}
+              isChecking={isLoadingStatus}
+              onRunCheck={() => handleRunCheck()}
+              canRefresh={canViewSetupDiagnostics}
+            />
           )}
 
           {activeSettingsSection === 'tunnel' && isFeatureEnabled(user, 'setup_tunnel') && (
-            <TunnelSetupPanel settings={settings} onUpdated={loadSetupStatus} />
+            <TunnelSetupPanel
+              settings={settings}
+              report={report}
+              isChecking={isLoadingStatus}
+              onRunCheck={handleRunCheck}
+              canRefresh={canViewSetupDiagnostics}
+            />
           )}
 
           {activeSettingsSection === 'whatsapp' && isFeatureEnabled(user, 'wa_alert_recipients') && (

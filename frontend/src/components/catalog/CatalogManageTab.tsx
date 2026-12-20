@@ -9,7 +9,6 @@ import React, { useState, useMemo, useEffect } from 'react';
 import {
   Plus,
   Trash2,
-  RotateCcw,
   Sliders,
   Settings,
   Pencil,
@@ -91,7 +90,6 @@ interface CatalogManageTabProps {
   onOpenImportModal?: () => void;
   onOpenSNPatterns?: () => void;
   onOpenTrash?: () => void;
-  onOpenRestore?: () => void;
   trashCount?: number;
 }
 
@@ -127,7 +125,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
   onOpenImportModal,
   onOpenSNPatterns,
   onOpenTrash,
-  onOpenRestore,
   trashCount = 0,
 }) => {
   const { globalSearchQuery, setGlobalSearchQuery } = useInventory();
@@ -1200,10 +1197,10 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
           </div>
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              04. Aturan ID, Impor Massal &amp; Pemulihan Data
+              04. Aturan ID, Impor Massal &amp; Kotak Sampah
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Konfigurasi standar pola Nomor Seri (SN) global, impor massal katalog produk dan stok awal via Excel/Sheets, cadangan data, dan kotak sampah.
+              Konfigurasi standar pola Nomor Seri (SN) global, impor massal katalog produk dan stok awal via Excel/Sheets, serta kotak sampah.
             </p>
           </div>
         </div>
@@ -1230,18 +1227,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               className="gap-2"
             >
               Aturan Pola Nomor Seri (SN)
-            </Button>
-          )}
-
-          {onOpenRestore && (
-            <Button
-              variant="emerald-soft"
-              size="md"
-              onClick={onOpenRestore}
-              leftIcon={<RotateCcw className="w-4 h-4" />}
-              className="gap-2"
-            >
-              Pulihkan Data Cadangan
             </Button>
           )}
 

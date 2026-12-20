@@ -12,12 +12,10 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeftRight,
   ClipboardCheck,
-  Download,
   FileSpreadsheet,
   FileText,
   Home,
   LucideIcon,
-  Monitor,
   Moon,
   Package,
   PanelLeftClose,
@@ -50,7 +48,6 @@ export interface AppSidebarProps {
   onToggleDesktopExpanded: () => void;
   isMobileOpen: boolean;
   onCloseMobile: () => void;
-  onOpenDownload: () => void;
   onOpenGoLive: () => void;
   onOpenMobileAccess: () => void;
   onOpenLabelPrint?: () => void;
@@ -78,11 +75,9 @@ interface SidebarTooltipState {
   left: number;
 }
 
-const THEME_CYCLE_ORDER: Array<'light' | 'dark' | 'system'> = ['light', 'dark', 'system'];
-const THEME_DISPLAY_LABEL: Record<'light' | 'dark' | 'system', string> = {
+const THEME_DISPLAY_LABEL: Record<'light' | 'dark', string> = {
   light: 'Terang (Light)',
   dark: 'Gelap (Dark)',
-  system: 'Ikuti Sistem',
 };
 
 export const AppSidebar: React.FC<AppSidebarProps> = ({
@@ -90,7 +85,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   onToggleDesktopExpanded,
   isMobileOpen,
   onCloseMobile,
-  onOpenDownload,
   onOpenGoLive,
   onOpenMobileAccess,
   onOpenLabelPrint,
@@ -312,14 +306,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       iconColorClass: 'text-fg-muted',
       onAction: onOpenMobileAccess,
     },
-    {
-      id: 'download',
-      label: 'Download Source Code',
-      description: 'Unduh arsip kode sumber aplikasi (.ZIP)',
-      icon: Download,
-      iconColorClass: 'text-fg-muted',
-      onAction: onOpenDownload,
-    },
   ];
   const operationalToolItems: SidebarMenuItem[] = allOperationalToolItems.filter(
     (item) => item.visible !== false
@@ -366,14 +352,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   };
 
   const handleCycleTheme = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const idx = THEME_CYCLE_ORDER.indexOf(themeMode);
-    const nextMode = THEME_CYCLE_ORDER[(idx + 1) % THEME_CYCLE_ORDER.length];
+    const nextMode = themeMode === 'dark' ? 'light' : 'dark';
     const rect = e.currentTarget.getBoundingClientRect();
     setThemeMode(nextMode, { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
     clearDesktopTooltip();
   };
 
-  const CurrentThemeIcon = themeMode === 'dark' ? Moon : themeMode === 'light' ? Sun : Monitor;
+  const CurrentThemeIcon = themeMode === 'dark' ? Moon : Sun;
   const isSyncing = syncStatus === 'syncing';
   const lastRefreshText = lastUpdatedAt
     ? `Terakhir refresh ${formatWibTimeWithSeconds(lastUpdatedAt)}`

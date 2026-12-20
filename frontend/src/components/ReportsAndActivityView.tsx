@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { TabSlideView } from './common/TabSlideView';
 import {
   FileText,
@@ -18,12 +18,15 @@ import {
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import { isFeatureEnabled } from '../utils/permissions';
-import { getWibWeekRange } from '../utils/timezone';
 import { WeeklyReport, type WeeklyReportHandle } from './WeeklyReport';
 import { TransactionHistory, type TransactionHistoryHandle } from './TransactionHistory';
 import {
-  HeroSegmentedButton,
-  HeroSegmentedTrack,
+  DashboardPeriodFilter,
+  getDefaultDashboardPeriod,
+  resolveDashboardPeriod,
+  type DashboardPeriodSelection
+} from './dashboard/DashboardPeriodFilter';
+import {
   HeroTab,
   HeroTabsTrack,
   PageHeroCard
@@ -52,11 +55,19 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
   const canStockInOut =
     isFeatureEnabled(user, 'stock_in_out') || isFeatureEnabled(user, 'catalog_manage');
 
-  const [selectedWeek, setSelectedWeek] = useState<'current' | 'previous' | 'all'>('current');
+  const [periodSelection, setPeriodSelection] = useState<DashboardPeriodSelection>(() =>
+    getDefaultDashboardPeriod()
+  );
+  const resolvedPeriod = useMemo(
+    () => resolveDashboardPeriod(periodSelection),
+    [periodSelection]
+  );
+
   const [reportMeta, setReportMeta] = useState(() => ({
-    periodLabel: getWibWeekRange(0).label,
+    periodLabel: resolvedPeriod.label,
     loadingReport: false
   }));
+  const [loadingActivity, setLoadingActivity] = useState(false);
 
   const reportRef = useRef<WeeklyReportHandle>(null);
   const historyRef = useRef<TransactionHistoryHandle>(null);
@@ -67,6 +78,10 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
     },
     []
   );
+
+  const handleActivityLoadingChange = useCallback((loading: boolean) => {
+    setLoadingActivity(loading);
+  }, []);
 
   useEffect(() => {
     if (reportsSubTab === 'report' && !canViewReports && canViewActivity) {
@@ -88,19 +103,36 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
   }
 
   const isReportTab = reportsSubTab === 'report' && canViewReports;
+  const periodScopeText =
+    periodSelection.mode === 'week'
+      ? 'Pekan Senin–Minggu (WIB)'
+      : periodSelection.mode === 'month'
+      ? 'Rekap Bulanan (WIB)'
+      : periodSelection.mode === 'year'
+      ? 'Rekap Tahunan (WIB)'
+      : 'Semua Waktu (WIB)';
+  const reportTitleText =
+    periodSelection.mode === 'week'
+      ? 'Laporan Stok Mingguan Teknisi IT'
+      : periodSelection.mode === 'month'
+      ? 'Laporan Stok Bulanan Teknisi IT'
+      : periodSelection.mode === 'year'
+      ? 'Laporan Stok Tahunan Teknisi IT'
+      : 'Laporan Stok Menyeluruh Teknisi IT';
 
   return (
     <div className="space-y-5">
-      {/* Single Unified Hero Banner (Judul + Sub-Tab + Aksi Kontekstual) */}
+      {/* Single Unified Hero Banner (Judul + Sub-Tab + Filter Periode + Aksi Kontekstual) */}
       <PageHeroCard
+        className="relative z-20"
         eyebrow={
           isReportTab ? (
             <>
               <span>Laporan Berkala</span>
               <span aria-hidden="true">·</span>
-              <span>Batas Pekan Senin–Minggu (WIB)</span>
+              <span>{periodScopeText}</span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono text-slate-600 dark:text-slate-300">{reportMeta.periodLabel}</span>
+              <span className="font-mono text-fg-sub">{reportMeta.periodLabel}</span>
             </>
           ) : (
             <>
@@ -108,11 +140,11 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
               <span aria-hidden="true">·</span>
               <span>Log Permanen</span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono text-slate-600 dark:text-slate-300">Waktu WIB (Asia/Jakarta)</span>
+              <span className="font-mono text-fg-sub">{resolvedPeriod.label}</span>
             </>
           )
         }
-        title={isReportTab ? 'Laporan Stok Mingguan Teknisi IT' : 'Log Aktivitas Barang Masuk & Keluar'}
+        title={isReportTab ? reportTitleText : 'Log Aktivitas Barang Masuk & Keluar'}
         subtitle={
           isReportTab
             ? 'Ringkasan pergerakan stok awal, barang masuk, barang keluar lapangan, dan status produk dari satu sumber katalog.'
@@ -142,28 +174,14 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
           </HeroTabsTrack>
         }
         filters={
-          isReportTab ? (
-              <HeroSegmentedTrack ariaLabel="Pilih periode laporan">
-                <HeroSegmentedButton
-                  active={selectedWeek === 'current'}
-                  onClick={() => setSelectedWeek('current')}
-                >
-                  Pekan Ini
-                </HeroSegmentedButton>
-                <HeroSegmentedButton
-                  active={selectedWeek === 'previous'}
-                  onClick={() => setSelectedWeek('previous')}
-                >
-                  Pekan Lalu
-                </HeroSegmentedButton>
-                <HeroSegmentedButton
-                  active={selectedWeek === 'all'}
-                  onClick={() => setSelectedWeek('all')}
-                >
-                  Semua
-                </HeroSegmentedButton>
-              </HeroSegmentedTrack>
-          ) : undefined
+          <DashboardPeriodFilter
+            value={periodSelection}
+            resolved={resolvedPeriod}
+            isLoading={isReportTab ? reportMeta.loadingReport : loadingActivity}
+            allowAll
+            dialogLabel="Filter periode Reports & Activity"
+            onChange={setPeriodSelection}
+          />
         }
         actions={
           isReportTab ? (
@@ -256,7 +274,8 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
       {reportsSubTab === 'report' && canViewReports && (
         <WeeklyReport
           ref={reportRef}
-          selectedWeek={selectedWeek}
+          periodSelection={periodSelection}
+          resolvedPeriod={resolvedPeriod}
           onMetaChange={handleReportMetaChange}
         />
       )}
@@ -264,6 +283,9 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
       {reportsSubTab === 'activity' && canViewActivity && (
         <TransactionHistory
           ref={historyRef}
+          periodSelection={periodSelection}
+          resolvedPeriod={resolvedPeriod}
+          onLoadingChange={handleActivityLoadingChange}
           onOpenStockIn={onOpenStockIn}
           onOpenStockOut={onOpenStockOut}
           onPrintTransaction={onPrintTransaction}

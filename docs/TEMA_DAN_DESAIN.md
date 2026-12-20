@@ -105,7 +105,17 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
 - `text-warning` / `bg-warning-soft` — teks/ikon dan latar badge status peringatan atau menipis.
 - `text-danger` / `bg-danger-soft` — teks/ikon dan latar badge status bahaya, habis, atau gagal.
 - `text-info` / `bg-info-soft` — teks/ikon dan latar badge status informasi netral.
+- `bg-modal-elevated` — sub-panel di dalam modal (`--modal-elevated`).
+- `bg-hover` — latar hover netral daftar, baris tabel, dan kontrol (`--hover`).
+- `bg-code` — latar panel kode/inspektor perintah (`--code`).
+- `bg-toast` — latar tooltip grafik dan elemen mengambang (`--toast`).
+- `border-line-subtle` — garis pembatas halus antar baris atau bagian (`--border-subtle`).
+- `bg-chart-inflow` / `text-chart-inflow` — warna seri grafik dan legenda **Barang Masuk** (`--chart-inflow`).
+- `bg-chart-outflow` / `text-chart-outflow` — warna seri grafik dan legenda **Barang Keluar** (`--chart-outflow`).
+- `border-success-line` / `border-warning-line` / `border-danger-line` / `border-info-line` — garis tepi status semantik lembut (`--{status}-border`).
 - `ink` / `on-ink` — token lama yang dipertahankan tetapi **tidak dipakai** pada komponen.
+
+> **Penutup Fase 2D (`scripts/lint-colors.allowlist.json` kosong)**: seluruh berkas di `frontend/src` wajib lulus `npm run lint:colors` (bebas literal warna hex/fungsi, keluarga di luar palet, dan `text-accent-strong`), kecuali sumber palet `frontend/src/theme/palette.ts`, pratinjau `/dev/palette`, aturan `@media print` / `mask-image` di `index.css`, serta pengecualian cetak/QR terarah pada `MobileAccessModal.tsx` dan `BatchLabelPrintModal.tsx`.
 
 ### D. Tipografi
 - **UI & Display**: `Inter`, `Plus Jakarta Sans`, `Outfit`, `system-ui, sans-serif`.

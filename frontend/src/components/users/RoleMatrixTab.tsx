@@ -25,7 +25,7 @@ const ROLE_MATRICES = [
     role: 'developer',
     title: 'Developer',
     icon: Code2,
-    badgeTone: 'cyan' as StatusPillTone,
+    badgeTone: 'info' as StatusPillTone,
     description: 'Akses penuh seluruh sistem: infrastruktur DB/Tunnel, Gateway WA Ganda, Audit Keamanan, serta kontrol fitur ON/OFF per akun.',
     permissions: [
       { label: 'Katalog Data Barang, Box, Impor Excel & Mutasi Gudang', allowed: true },
@@ -82,30 +82,30 @@ export const RoleMatrixTab: React.FC<RoleMatrixTabProps> = ({ currentUserRole })
               key={matrix.role}
               className={`p-4 rounded-[0.75rem] border transition-all ui-shadow-1 ${
                 isCurrentRole
-                  ? 'border-emerald-500 bg-emerald-50/20 dark:bg-emerald-950/25 ring-1 ring-emerald-500'
-                  : 'border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[var(--color-surface-elevated)]'
+                  ? 'border-accent bg-accent-soft ring-1 ring-accent'
+                  : 'border-line bg-card dark:bg-elevated'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
                 <StatusPill tone={matrix.badgeTone} size="md" bordered>
                   {matrix.title}
                 </StatusPill>
-                <Icon className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                <Icon className="w-4 h-4 text-fg-muted" />
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-3 min-h-[42px]">
+              <p className="text-xs text-fg-muted mb-3 min-h-[42px]">
                 {matrix.description}
               </p>
 
-              <div className="space-y-1.5 border-t border-slate-100 dark:border-slate-600/50 pt-3">
+              <div className="space-y-1.5 border-t border-line-subtle pt-3">
                 {matrix.permissions.map((p, idx) => (
                   <div key={idx} className="flex items-start justify-between gap-2 text-xs">
-                    <span className={p.allowed ? 'text-slate-700 dark:text-slate-300' : 'text-slate-500 dark:text-slate-400 line-through opacity-75'}>
+                    <span className={p.allowed ? 'text-fg-sub' : 'text-fg-muted line-through opacity-75'}>
                       {p.label}
                     </span>
                     {p.allowed ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0 mt-0.5" />
                     ) : (
-                      <X className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
+                      <X className="w-3.5 h-3.5 text-fg-muted shrink-0 mt-0.5" />
                     )}
                   </div>
                 ))}
@@ -119,18 +119,18 @@ export const RoleMatrixTab: React.FC<RoleMatrixTabProps> = ({ currentUserRole })
       <AlertBanner
         variant="info"
         role="none"
-        icon={<Terminal className="w-5 h-5 text-cyan-400 shrink-0" />}
+        icon={<Terminal className="w-5 h-5 text-slate-300 dark:text-fg-muted shrink-0" />}
         title={
-          <span className="text-slate-100">
+          <span className="text-slate-100 dark:text-fg">
             Pembuatan Akun dari Halaman Login Dinonaktifkan (Khusus Server &amp; Web Internal)
           </span>
         }
-        className="!bg-[var(--color-surface-code)] dark:!bg-[var(--color-surface-inset)] !text-slate-200 !border-slate-700/60 ui-shadow-1"
+        className="!bg-code dark:!bg-inset !text-slate-200 dark:!text-fg-sub !border-slate-700/60 dark:!border-line ui-shadow-1"
       >
-        <p className="text-slate-300 leading-relaxed mb-2">
+        <p className="text-slate-300 dark:text-fg-sub leading-relaxed mb-2">
           Pendaftaran publik dari halaman Login telah dinonaktifkan. Akun baru hanya dapat dibuat oleh <strong>Admin</strong> (khusus peran Admin/Teknisi), oleh <strong>Developer</strong>, atau melalui terminal server CLI (termasuk inisialisasi akun Developer/Master):
         </p>
-        <code className="inline-block bg-slate-800 dark:bg-[var(--color-surface-elevated)] text-cyan-300 px-3 py-1.5 rounded-[0.25rem] font-mono text-xs border border-slate-600/60">
+        <code className="inline-block bg-slate-800 dark:bg-elevated text-slate-100 dark:text-fg px-3 py-1.5 rounded-[0.25rem] font-mono text-xs border border-slate-600/60 dark:border-line">
           npm run setup:admin
         </code>
       </AlertBanner>

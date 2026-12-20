@@ -151,15 +151,15 @@ export const FEATURE_CATALOG: FeatureDefinition[] = [
   },
   {
     key: 'setup_database',
-    label: 'Konfigurasi Database & Cadangan',
-    description: 'Mengatur koneksi MariaDB (.env), menguji koneksi, dan mengunduh cadangan JSON.',
+    label: 'Status Koneksi Database (Read-Only)',
+    description: 'Melihat status koneksi, latensi, dan ringkasan skema database tanpa akses ubah atau unduh cadangan.',
     category: 'Pengaturan & Sistem',
     defaultRoles: ['developer']
   },
   {
     key: 'setup_tunnel',
-    label: 'Cloudflare Tunnel & Akses Publik',
-    description: 'Mengatur token Cloudflare Tunnel dan domain publik HTTPS.',
+    label: 'Status Cloudflare Tunnel (Read-Only)',
+    description: 'Melihat status token, URL publik HTTPS, dan panduan QR akses ponsel tanpa akses ubah konfigurasi.',
     category: 'Pengaturan & Sistem',
     defaultRoles: ['developer']
   },

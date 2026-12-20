@@ -3,7 +3,7 @@
  * Connects to /api/setup/* endpoints (Developer & Admin only)
  */
 
-import { apiFetch, requestJson } from './httpClient';
+import { apiFetch } from './httpClient';
 
 export interface MaskedSecretInfo {
   hasValue: boolean;
@@ -193,54 +193,6 @@ export const setupApi = {
         body: JSON.stringify({ publicUrl })
       },
       'Gagal menjalankan pemeriksaan koneksi sistem.'
-    ),
-
-  saveAndTestDatabase: (payload: {
-    host: string;
-    port: number | string;
-    name: string;
-    user: string;
-    password?: string;
-    rootPassword?: string;
-    reloadPool?: boolean;
-  }) =>
-    requestJson<{
-      success: boolean;
-      message: string;
-      result?: {
-        saved: boolean;
-        testResult: DbConnectionTestResult;
-        runtimeActiveMariaDb: boolean;
-      };
-      settings?: SystemMaskedSettings;
-    }>('/api/setup/database', {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    }),
-
-  saveAndTestTunnel: (payload: {
-    token?: string;
-    publicUrl?: string;
-    clearToken?: boolean;
-    testPublicUrl?: boolean;
-  }) =>
-    apiFetch<{
-      success: boolean;
-      message: string;
-      result: {
-        saved: boolean;
-        inspection: TunnelTokenInspection;
-        publicUrlProbe?: PublicUrlProbe;
-        dockerHint: string;
-      };
-      settings: SystemMaskedSettings;
-    }>(
-      '/api/setup/tunnel',
-      {
-        method: 'POST',
-        body: JSON.stringify(payload)
-      },
-      'Konfigurasi Cloudflare Tunnel belum bisa diperbarui. Coba lagi.'
     ),
 
   saveAndTestWhatsapp: (payload: {

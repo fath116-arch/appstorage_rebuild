@@ -82,13 +82,11 @@ import { ModalSkeleton } from '../common/Skeleton';
 import { ProductTableHeader, ProductTableRow } from './ProductSummaryTable';
 
 interface CatalogV2ManagerProps {
-  onOpenRestore?: () => void;
   onOpenStockInItem?: (item: any) => void;
   onOpenStockOutItem?: (item: any) => void;
 }
 
 export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
-  onOpenRestore,
   onOpenStockInItem,
   onOpenStockOutItem,
 }) => {
@@ -1415,7 +1413,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           onOpenImportModal={() => setIsImportModalOpen(true)}
           onOpenSNPatterns={() => setIsSNPatternsOpen(true)}
           onOpenTrash={() => setIsTrashOpen(true)}
-          onOpenRestore={onOpenRestore}
           trashCount={trashItems?.length || 0}
         />
       )}

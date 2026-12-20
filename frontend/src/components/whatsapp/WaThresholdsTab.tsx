@@ -78,10 +78,10 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
+          <h3 className="font-semibold text-fg text-sm">
             Matriks Ambang Berjenjang: Produk &gt; Global
           </h3>
-          <p className="text-slate-500 dark:text-slate-400 text-xs">
+          <p className="text-fg-muted text-xs">
             Sistem otomatis memilih ambang yang paling spesifik. Item berkondisi Rusak tidak dihitung sebagai stok tersedia.
           </p>
         </div>
@@ -134,14 +134,14 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
             filteredThresholdItems.map(item => (
               <Tr key={item.produkId}>
                 <Td>
-                  <span className="font-semibold text-slate-900 dark:text-white block">
+                  <span className="font-semibold text-fg block">
                     {item.produkNama}
                   </span>
-                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-mono text-fg-muted">
                     {item.jenisNama ? `${item.jenisNama} · ` : ''}{item.kodeProduk}
                   </span>
                 </Td>
-                <Td className="text-slate-600 dark:text-slate-400">
+                <Td className="text-fg-sub">
                   {item.kategoriBarang}
                 </Td>
                 <Td align="right" mono className="font-semibold">
@@ -149,9 +149,9 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                     {item.availableStock.toLocaleString('id-ID')} {item.isCable ? (item.unit || 'roll') : 'unit'}
                   </div>
                   {item.isCable && (
-                    <div className="text-xs font-normal text-slate-500 dark:text-slate-400">
+                    <div className="text-xs font-normal text-fg-muted">
                       {item.totalMeter !== undefined && (
-                        <div className="text-slate-600 dark:text-slate-300 font-medium">
+                        <div className="text-fg-sub font-medium">
                           {item.totalMeter.toLocaleString('id-ID')} m
                           {item.rollLengthDefault ? ` · ${item.rollLengthDefault.toLocaleString('id-ID')} m/roll` : ''}
                         </div>
@@ -168,39 +168,39 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
                   )}
                 </Td>
                 <Td>
-                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+                  <span className="font-mono font-semibold text-fg-label tabular-nums">
                     &le; {item.lowStockThreshold}
                   </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 block italic">
+                  <span className="text-xs text-fg-muted block italic">
                     {item.lowStockSource}
                   </span>
                 </Td>
                 <Td>
-                  <span className="font-mono font-semibold text-slate-800 dark:text-slate-200 tabular-nums">
+                  <span className="font-mono font-semibold text-fg-label tabular-nums">
                     &le; {item.earlyWarningThreshold}
                   </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400 block italic">
+                  <span className="text-xs text-fg-muted block italic">
                     {item.earlyWarningSource}
                   </span>
                 </Td>
                 <Td align="center">
                   {item.isWatchlist ? (
-                    <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    <span className="font-semibold text-accent-text">
                       Pantau Aktif
                     </span>
                   ) : (
-                    <span className="text-slate-500 dark:text-slate-400">-</span>
+                    <span className="text-fg-muted">-</span>
                   )}
                 </Td>
                 <Td align="center">
                   <span className={`font-semibold text-xs ${
                     item.currentStatus === 'HABIS'
-                      ? 'text-rose-700 dark:text-rose-400'
+                      ? 'text-danger'
                       : item.currentStatus === 'MENIPIS'
-                      ? 'text-amber-700 dark:text-amber-400'
+                      ? 'text-warning'
                       : item.currentStatus === 'PERINGATAN_DINI'
-                      ? 'text-blue-700 dark:text-blue-400'
-                      : 'text-emerald-700 dark:text-emerald-400'
+                      ? 'text-info'
+                      : 'text-success'
                   }`}>
                     {item.currentStatus}
                   </span>
@@ -234,8 +234,8 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
           labelledBy="wa-threshold-modal-title"
           className="p-5 space-y-4 overflow-y-auto"
         >
-          <div className="flex items-center justify-between border-b border-[var(--color-border-subtle)] pb-2">
-            <h4 id="wa-threshold-modal-title" className="font-semibold text-slate-900 dark:text-white text-sm">
+          <div className="flex items-center justify-between border-b border-line-subtle pb-2">
+            <h4 id="wa-threshold-modal-title" className="font-semibold text-fg text-sm">
               Atur Ambang Khusus: {editingItem.produkNama}
             </h4>
             <IconButton
@@ -249,10 +249,10 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
           </div>
 
           <div className="space-y-3">
-            <div className="p-2.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-[var(--color-border-subtle)] text-xs">
-              <span className="text-slate-500 dark:text-slate-400">Target Ambang Produk:</span>{' '}
-              <strong className="text-slate-900 dark:text-white">{editingItem.produkNama}</strong>{' '}
-              <span className="font-mono text-slate-500 dark:text-slate-400">[{editingItem.kodeProduk}]</span>
+            <div className="p-2.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-line-subtle text-xs">
+              <span className="text-fg-muted">Target Ambang Produk:</span>{' '}
+              <strong className="text-fg">{editingItem.produkNama}</strong>{' '}
+              <span className="font-mono text-fg-muted">[{editingItem.kodeProduk}]</span>
             </div>
 
             <div>
@@ -288,12 +288,12 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
               checked={customWatchlist}
               onChange={e => setCustomWatchlist(e.target.checked)}
               label="Masukkan ke Daftar Pantauan (Watchlist Peringatan Dini)"
-              labelClassName="font-semibold text-slate-800 dark:text-slate-200"
+              labelClassName="font-semibold text-fg-label"
               wrapperClassName="pt-1"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border-subtle)]">
+          <div className="flex justify-end gap-2 pt-3 border-t border-line-subtle">
             <Button
               variant="secondary"
               size="sm"

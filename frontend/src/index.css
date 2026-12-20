@@ -100,6 +100,9 @@
   --color-info-line: var(--info-border);
   --color-info-solid: var(--info-solid);
   --color-info-solid-hover: var(--info-solid-hover);
+  --color-toast: var(--toast);
+  --color-chart-inflow: var(--chart-inflow);
+  --color-chart-outflow: var(--chart-outflow);
 }
 
 /* Design Tokens for System-wide Theme Engine (dipetakan ke var() dari palette.ts) */

@@ -1,14 +1,1 @@
-[
-  "frontend/src/components/BatchLabelPrintModal.tsx",
-  "frontend/src/components/ChecklistView.tsx",
-  "frontend/src/components/dashboard/TrendAreaChart.tsx",
-  "frontend/src/components/settings/SystemCheckPanel.tsx",
-  "frontend/src/components/TransactionHistory.tsx",
-  "frontend/src/components/users/RoleMatrixTab.tsx",
-  "frontend/src/components/users/UserActivityLogsTab.tsx",
-  "frontend/src/components/users/UserManagementTab.tsx",
-  "frontend/src/components/WeeklyReport.tsx",
-  "frontend/src/components/whatsapp/WaConfigTab.tsx",
-  "frontend/src/components/whatsapp/WaLogsTab.tsx",
-  "frontend/src/components/whatsapp/WaThresholdsTab.tsx"
-]
+[]

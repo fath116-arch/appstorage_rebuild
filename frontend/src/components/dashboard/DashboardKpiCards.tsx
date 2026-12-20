@@ -16,7 +16,7 @@ interface DashboardKpiCardsProps {
   ticketTransactionsCount: number;
   mutationCount: number;
   criticalItemsCount: number;
-  timeRangeDays: number;
+  periodLabel: string;
 }
 
 export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
@@ -27,7 +27,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
   ticketTransactionsCount,
   mutationCount,
   criticalItemsCount,
-  timeRangeDays,
+  periodLabel,
 }) => {
   return (
     <MobileStaggeredGrid
@@ -41,7 +41,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
         iconTone="emerald"
         icon={<ArrowDownLeft className="w-4 h-4" />}
         extra={totalInMeters > 0 ? <>+{totalInMeters.toLocaleString('id-ID')} m kabel</> : undefined}
-        caption={<>Pengadaan &amp; restock PO ({timeRangeDays} hari)</>}
+        caption={<>Pengadaan &amp; restock PO ({periodLabel})</>}
       />
 
       <BentoKpiTile
@@ -59,7 +59,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
         value={mutationCount}
         iconTone="blue"
         icon={<Activity className="w-4 h-4" />}
-        caption={<>Total transaksi mutasi fisik ({timeRangeDays} hari)</>}
+        caption={<>Total transaksi mutasi fisik ({periodLabel})</>}
       />
 
       <BentoKpiTile

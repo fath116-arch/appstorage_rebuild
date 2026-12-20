@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { Sun, Moon, Monitor } from 'lucide-react';
+import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { SlidingTab, SlidingTabsTrack } from './common/SlidingTabs';
 
@@ -28,14 +28,6 @@ const THEME_OPTIONS = [
     label: 'Dark',
     title: 'Mode Gelap',
     icon: Moon
-  },
-  {
-    id: 'system' as const,
-    highlightClass: 'bg-white shadow-xs',
-    activeTextClass: 'text-slate-900 font-semibold',
-    label: 'System',
-    title: 'Ikuti Sistem Perangkat',
-    icon: Monitor
   }
 ];
 
@@ -69,7 +61,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
       <SlidingTabsTrack
         role="radiogroup"
         ariaLabel="Mode tampilan"
-        className="grid grid-cols-3 gap-1 p-1 font-medium rounded-[1.25rem] bg-slate-200/80 dark:bg-[var(--color-surface-input)] text-xs"
+        className="grid grid-cols-2 gap-1 p-1 font-medium rounded-[1.25rem] bg-slate-200/80 dark:bg-[var(--color-surface-input)] text-xs"
       >
         {THEME_OPTIONS.map((opt) => {
           const Icon = opt.icon;

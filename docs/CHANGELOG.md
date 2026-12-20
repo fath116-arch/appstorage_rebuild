@@ -6,6 +6,38 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ---
 
+## 🛠️ [v1.4.2-reports-pagination] - Batch Tampil & Pagination Bergaya Catalog pada Reports & Activity - 2026-12-19
+- **Batch Tampil & Pagination (`WeeklyReport.tsx`, `TransactionHistory.tsx`)**:
+  - Menambahkan bilah **Batch Tampil** (`10/25/50/100`, default **25**) dan navigasi **Pagination** bergaya Catalog pada kedua tab dengan penyimpanan terpisah di `localStorage` (`reports_weekly` & `reports_activity`), reset halaman otomatis saat filter berubah, `no-print` untuk cetak, serta ekspor Excel/CSV tetap mencakup seluruh data terfilter pada periode aktif.
+
+## 🛠️ [v1.4.2-reports-period-filter] - Filter Periode Tersinkron pada Reports & Activity - 2026-12-19
+- **Filter Popover Tersinkron (`DashboardPeriodFilter.tsx`, `ReportsAndActivityView.tsx`, `WeeklyReport.tsx`, `TransactionHistory.tsx`, `backend/src/routes/reports.ts`)**:
+  - Menerapkan tombol **Filter** popover (**Mingguan**, **Bulanan**, **Tahunan**, **Semua Waktu**; default **Bulan berjalan** WIB) yang tersinkron antara **Weekly Report** dan **Activity Log**.
+  - Memperluas `GET /api/reports/weekly` agar menerima rentang `dateFrom`/`dateTo`/`label` tervalidasi (selain `?week=` lama), memperbarui KPI dan nama berkas ekspor sesuai periode aktif, serta menampilkan peringatan `AlertBanner` saat batas tampilan tercapai (500 / 1.000 transaksi).
+
+## 🛠️ [v1.4.2-home-stock-in-and-period-filter] - Tombol Barang Masuk & Filter Periode Fleksibel di Home - 2026-12-19
+- **Tombol `Barang Masuk` & Filter Popover (`DashboardPeriodFilter.tsx`, `Dashboard.tsx`, `DashboardKpiCards.tsx`, `TrendAreaChart.tsx`, `TopMovingBarChart.tsx`)**:
+  - Menambahkan tombol **Barang Masuk** di samping **Keluarkan Barang** di Home (terjaga izin `stock_in_out`) serta mengganti segmen `7 / 14 / 30 Hari` menjadi tombol **Filter** dengan popover pilihan **Mingguan**, **Bulanan** (default bulan berjalan WIB), dan **Tahunan**.
+  - Grafik tren arus barang otomatis diagregasi **per bulan** saat filter **Tahun** dipilih dan **per hari** untuk **Bulan** / **Minggu**, dengan pengambilan data sesuai rentang tanggal dari API (batas 500 transaksi).
+
+## 🛠️ [v1.4.2-theme-two-modes] - Penyederhanaan Pemilih Tema (Light/Dark) & Otomatis Ikuti Sistem - 2026-12-19
+- **Penghapusan Opsi `System` (`ThemeContext.tsx`, `ThemeSelector.tsx`, `AppSidebar.tsx`)**:
+  - Pemilih tema kini hanya menampilkan **Light** dan **Dark** (2 kolom) dan toggle cepat sidebar terlipat beralih langsung **Light ↔ Dark**. Sebelum pengguna memilih manual (termasuk bila `localStorage` masih menyimpan nilai lama `'system'`), aplikasi terus mengikuti perubahan tema sistem perangkat secara langsung.
+
+## 🛠️ [v1.4.2-server-only-infra-cleanup] - Penghapusan Download Source Code, Cadangan Data, & Pengaturan Web Database/Tunnel - 2026-12-19
+- **Penghapusan Download Source Code & Cadangan Data**:
+  - Menghapus `DownloadModal.tsx`, `DataRestoreModal.tsx`, `projectDownloader.ts`, menu sidebar & tautan footer unduh `.ZIP`, tombol **Pulihkan Data Cadangan** di katalog, paket `jszip`/`@types/jszip`, rute `GET /api/backup/inventory/download`, serta cron backup harian di `backend/src/server.ts`.
+- **Database & Cloudflare Tunnel Read-Only**:
+  - Menghapus formulir konfigurasi `.env`, tombol simpan/hapus, dan endpoint `POST /api/setup/database` serta `POST /api/setup/tunnel`; menyisakan tampilan status koneksi read-only (+ panduan QR ponsel untuk Tunnel) dan memperbarui label izin `setup_database` / `setup_tunnel`.
+
+## 🛠️ [v1.4.2-theme-phase-2d-complete] - Migrasi Token Semantik Batch 3+4 & Penutup Fase 2D (`lint:colors` Ketat) - 2026-12-19
+- **Migrasi 12 Komponen `reports-dashboard` & `users-wa-settings`**:
+  - Memigrasikan `TransactionHistory.tsx`, `BatchLabelPrintModal.tsx` (chrome layar saja; area cetak A4 tetap utuh), `ChecklistView.tsx`, `WeeklyReport.tsx`, `TrendAreaChart.tsx`, `UserActivityLogsTab.tsx`, `UserManagementTab.tsx`, `RoleMatrixTab.tsx`, `WaConfigTab.tsx`, `WaLogsTab.tsx`, `WaThresholdsTab.tsx`, dan `SystemCheckPanel.tsx` ke token semantik lengkap beserta penurunan aksen emerald dekoratif (60-30-10).
+- **Alias Baru (`index.css`, `PalettePreview.tsx`)**:
+  - Menambahkan `--color-toast`, `--color-chart-inflow`, dan `--color-chart-outflow` pada `@theme inline` dan memperbarui `/dev/palette`.
+- **Penutup Fase 2D (`scripts/lint-colors.allowlist.json`, `scripts/lint-colors.mjs`, `AGENTS.md`, `docs/TEMA_DAN_DESAIN.md`)**:
+  - Mengosongkan allowlist (`[]`), menyederhanakan `MIGRATED_FILES`, menambah pengecualian cetak/QR terarah `BatchLabelPrintModal.tsx`, serta menyinkronkan aturan token semantik di `AGENTS.md` dan `docs/TEMA_DAN_DESAIN.md`.
+
 ## 🛠️ [v1.4.2-catalog-table-only] - Mode Tampilan Tabel Tunggal & 3 Kolom Mobile di Seluruh Sub-Tab Catalog - 2026-12-18
 - **Penghapusan Mode Kartu & Daftar Ringkas (`CatalogDisplayControls.tsx`)**:
   - Menghapus pengalih mode tampilan **Kartu / Tabel Padat / Daftar Ringkas** di seluruh layar **Catalog**, menyisakan indikator jumlah data dan pemilih **Batch Tampil** (`10 / 25 / 50 / 100`).

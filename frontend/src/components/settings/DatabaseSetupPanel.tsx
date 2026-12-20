@@ -1,260 +1,222 @@
 /**
- * Database Configuration (.env + Live Ping + Pool Reload) & Backup Panel
- * Rendered full-width inside the Setting tab (Developer & Admin only)
+ * Read-only Database Connection Status Panel
+ * Configuration is managed strictly on the server (.env / CLI: npm run setup:db).
  */
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
+  CheckCircle2,
   Database,
-  Save,
-  Terminal
+  RefreshCw,
+  Server,
+  Terminal,
+  AlertTriangle,
+  XCircle
 } from 'lucide-react';
-import {
-  DbConnectionTestResult,
-  SystemMaskedSettings,
-  setupApi
+import type {
+  SystemCheckReport,
+  SystemMaskedSettings
 } from '../../services/setupApi';
-import { DataRestoreModal } from '../DataRestoreModal';
-import { useToast } from '../../context/ToastContext';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
-import { Card } from '../common/Card';
-import { Checkbox } from '../common/Checkbox';
-import { Input } from '../common/FormControls';
+import { Card, CardInset } from '../common/Card';
+import { StatusPill } from '../common/CardKit';
 
 interface DatabaseSetupPanelProps {
   settings: SystemMaskedSettings | null;
-  onUpdated: () => Promise<void>;
+  report: SystemCheckReport | null;
+  isChecking: boolean;
+  onRunCheck: () => Promise<void>;
+  canRefresh: boolean;
 }
 
 export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
   settings,
-  onUpdated
+  report,
+  isChecking,
+  onRunCheck,
+  canRefresh
 }) => {
-  const { showToast } = useToast();
+  const probe = report?.databaseProbe;
+  const dbCheck = report?.checks.find((c) => c.key === 'database');
+  const isConnected = Boolean(probe?.connected);
+  const isActiveRuntime = Boolean(settings?.database.runtimeActiveMariaDb);
 
-  const [host, setHost] = useState(settings?.database.host || 'localhost');
-  const [port, setPort] = useState(String(settings?.database.port || 3306));
-  const [dbName, setDbName] = useState(settings?.database.name || 'fieldops_inventory');
-  const [dbUser, setDbUser] = useState(settings?.database.user || 'fieldops_user');
-  const [password, setPassword] = useState('');
-  const [rootPassword, setRootPassword] = useState('');
-  const [reloadPool, setReloadPool] = useState(true);
+  const statusTone = isConnected ? 'emerald' : isActiveRuntime ? 'amber' : 'rose';
+  const statusLabel = isConnected
+    ? 'Terhubung'
+    : probe
+    ? 'Tidak Terjangkau'
+    : isActiveRuntime
+    ? 'Pool Aktif'
+    : 'Mode Memori Lokal';
 
-  const [isSaving, setIsSaving] = useState(false);
-  const [testResult, setTestResult] = useState<DbConnectionTestResult | null>(null);
-  const [statusMessage, setStatusMessage] = useState<{ ok: boolean; text: string } | null>(null);
-
-  useEffect(() => {
-    if (settings) {
-      setHost(settings.database.host);
-      setPort(String(settings.database.port));
-      setDbName(settings.database.name);
-      setDbUser(settings.database.user);
+  const infoItems: Array<{ label: string; value: string; mono?: boolean }> = [
+    { label: 'Host Database', value: settings?.database.host || probe?.host || '-', mono: true },
+    { label: 'Port', value: String(settings?.database.port ?? probe?.port ?? '-'), mono: true },
+    { label: 'Nama Database', value: settings?.database.name || probe?.database || '-', mono: true },
+    { label: 'Username', value: settings?.database.user || probe?.user || '-', mono: true },
+    {
+      label: 'Kata Sandi User',
+      value: settings?.database.password.hasValue ? 'Tersimpan di server' : 'Belum diatur'
+    },
+    {
+      label: 'Mode Runtime Aktif',
+      value: isActiveRuntime ? 'Database Server Aktif' : 'Memori Lokal (Fallback)'
     }
-  }, [settings]);
-
-  const handleSaveAndTest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSaving(true);
-    setStatusMessage(null);
-    try {
-      const res = await setupApi.saveAndTestDatabase({
-        host: host.trim(),
-        port,
-        name: dbName.trim(),
-        user: dbUser.trim(),
-        password: password || undefined,
-        rootPassword: rootPassword || undefined,
-        reloadPool
-      });
-
-      const payload = res.data;
-      if (payload?.result?.testResult) {
-        setTestResult(payload.result.testResult);
-      }
-
-      if (payload?.success) {
-        setStatusMessage({ ok: true, text: payload.message });
-        setPassword('');
-        setRootPassword('');
-        showToast(payload.message, 'success');
-      } else {
-        setStatusMessage({ ok: false, text: payload?.message || 'Tidak bisa terhubung ke database. Periksa host, port, dan kata sandi.' });
-        showToast(payload?.message || 'Tidak bisa terhubung ke database. Periksa host, port, dan kata sandi.', 'warning');
-      }
-      await onUpdated();
-    } catch {
-      setStatusMessage({ ok: false, text: 'Koneksi database belum tersimpan. Periksa pengaturan, lalu coba lagi.' });
-      showToast('Koneksi database belum tersimpan. Periksa pengaturan, lalu coba lagi.', 'error');
-    } finally {
-      setIsSaving(false);
-    }
-  };
+  ];
 
   return (
     <div className="space-y-6">
-      <Card
-        as="form"
-        padding="xl"
-        onSubmit={handleSaveAndTest}
-        className="space-y-5"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-600/50 pb-4">
+      <Card padding="xl" className="space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[0.75rem] bg-slate-100 dark:bg-[var(--color-surface-elevated)] flex items-center justify-center text-slate-700 dark:text-slate-200">
+            <div className="w-10 h-10 rounded-[0.75rem] bg-inset border border-line flex items-center justify-center text-fg-muted shrink-0">
               <Database className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                Konfigurasi Koneksi MariaDB (.env)
+              <h2 className="text-base font-semibold text-fg">
+                Status Koneksi Database
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Simpan parameter database ke berkas .env lokal, uji koneksi langsung, dan muat ulang pool aktif server.
+              <p className="text-xs text-fg-muted">
+                Tampilan baca-saja (read-only). Pengaturan database dan cadangan data tidak lagi dikelola dari aplikasi web.
               </p>
             </div>
           </div>
 
-          <div className="text-xs font-mono tabular-nums text-right">
-            <div className={settings?.database.runtimeActiveMariaDb ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-amber-600 dark:text-amber-400 font-semibold'}>
-              {settings?.database.runtimeActiveMariaDb ? '● Pool MariaDB Aktif' : '● Mode Memori Lokal (Fallback)'}
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">
-              CLI: npm run setup:db
-            </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <StatusPill tone={statusTone} size="xs" bordered>
+              {statusLabel}
+            </StatusPill>
+            {canRefresh && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                loading={isChecking}
+                leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                onClick={() => void onRunCheck()}
+              >
+                <span>{isChecking ? 'Memeriksa...' : 'Periksa Ulang Status'}</span>
+              </Button>
+            )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-          <div className="sm:col-span-2">
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Host MariaDB (<code className="font-mono">DB_HOST</code>)
-            </label>
-            <Input
-              type="text"
-              mono
-              value={host}
-              onChange={(e) => setHost(e.target.value)}
-              placeholder="localhost atau mariadb"
-              required
-            />
-          </div>
+        {/* Ringkasan diagnostik koneksi */}
+        {probe && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <CardInset className="p-3 space-y-1">
+              <div className="text-fg-muted flex items-center gap-1.5">
+                {probe.connected ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" />
+                ) : (
+                  <XCircle className="w-3.5 h-3.5 text-danger shrink-0" />
+                )}
+                <span>Status Koneksi</span>
+              </div>
+              <div className={`font-semibold ${probe.connected ? 'text-success' : 'text-danger'}`}>
+                {probe.connected ? 'Terhubung' : 'Gagal Terhubung'}
+              </div>
+            </CardInset>
 
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Port (<code className="font-mono">DB_PORT</code>)
-            </label>
-            <Input
-              type="number"
-              mono
-              value={port}
-              onChange={(e) => setPort(e.target.value)}
-              placeholder="3306"
-              required
-              className="tabular-nums"
-            />
-          </div>
+            <CardInset className="p-3 space-y-1">
+              <div className="text-fg-muted">Latensi</div>
+              <div className="font-semibold font-mono tabular-nums text-fg">
+                {probe.connected ? `${probe.latencyMs} ms` : '-'}
+              </div>
+            </CardInset>
 
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Nama Database (<code className="font-mono">DB_NAME</code>)
-            </label>
-            <Input
-              type="text"
-              mono
-              value={dbName}
-              onChange={(e) => setDbName(e.target.value)}
-              placeholder="fieldops_inventory"
-              required
-            />
-          </div>
+            <CardInset className="p-3 space-y-1">
+              <div className="text-fg-muted">Jumlah Tabel</div>
+              <div className="font-semibold font-mono tabular-nums text-fg">
+                {probe.connected ? probe.tableCount : '-'}
+              </div>
+            </CardInset>
 
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Username (<code className="font-mono">DB_USER</code>)
-            </label>
-            <Input
-              type="text"
-              mono
-              value={dbUser}
-              onChange={(e) => setDbUser(e.target.value)}
-              placeholder="fieldops_user"
-              required
-            />
+            <CardInset className="p-3 space-y-1">
+              <div className="text-fg-muted">Skema Inti</div>
+              <div className={`font-semibold ${probe.hasCoreTables ? 'text-success' : 'text-warning'}`}>
+                {probe.connected
+                  ? probe.hasCoreTables
+                    ? 'Lengkap'
+                    : `Kurang ${probe.missingCoreTables.length} tabel`
+                  : '-'}
+              </div>
+            </CardInset>
           </div>
+        )}
 
-          <div>
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Kata Sandi User (<code className="font-mono">DB_PASSWORD</code>)
-            </label>
-            <Input
-              type="password"
-              mono
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={settings?.database.password.hasValue ? `Tersimpan (${settings.database.password.masked})` : 'Masukkan kata sandi baru...'}
-            />
-            <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 block">
-              Kosongkan untuk mempertahankan kata sandi tersimpan.
+        {/* Parameter aktif (read-only, tanpa rahasia) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          {infoItems.map((item) => (
+            <div
+              key={item.label}
+              className="p-3 rounded-[var(--radius-inner)] bg-card dark:bg-elevated border border-line space-y-1"
+            >
+              <div className="text-fg-muted">{item.label}</div>
+              <div className={`font-semibold text-fg break-all ${item.mono ? 'font-mono tabular-nums' : ''}`}>
+                {item.value}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {probe?.serverVersion && (
+          <div className="flex items-center gap-2 text-xs text-fg-sub">
+            <Server className="w-3.5 h-3.5 text-fg-muted shrink-0" />
+            <span>
+              Versi server: <span className="font-mono text-fg">{probe.serverVersion}</span>
             </span>
           </div>
+        )}
 
-          <div className="sm:col-span-2">
-            <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Kata Sandi Root Docker (<code className="font-mono">DB_ROOT_PASSWORD</code>, Opsional)
-            </label>
-            <Input
-              type="password"
-              mono
-              value={rootPassword}
-              onChange={(e) => setRootPassword(e.target.value)}
-              placeholder={settings?.database.rootPassword.hasValue ? `Tersimpan (${settings.database.rootPassword.masked})` : 'Opsional untuk container MariaDB'}
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-600/50">
-          <Checkbox
-            size="sm"
-            checked={reloadPool}
-            onChange={(e) => setReloadPool(e.target.checked)}
-            label="Muat ulang pool koneksi runtime & jalankan migrasi jika terhubung"
-            labelClassName="text-xs text-slate-700 dark:text-slate-300"
-          />
-
-          <Button
-            type="submit"
-            variant="primary"
-            size="md"
-            loading={isSaving}
-            leftIcon={<Save className="w-3.5 h-3.5" />}
-          >
-            <span>{isSaving ? 'Menyimpan & Menguji...' : 'Simpan ke .env & Uji Koneksi'}</span>
-          </Button>
-        </div>
-
-        {statusMessage && (
+        {probe && !probe.connected && probe.error && (
           <AlertBanner
-            variant={statusMessage.ok ? 'success' : 'warning'}
-            title={<span className="font-semibold">{statusMessage.text}</span>}
+            variant="warning"
+            title={<span className="font-semibold">Koneksi database belum terjangkau</span>}
           >
-            {testResult && testResult.connected && (
-              <div className="font-mono text-xs opacity-90 tabular-nums">
-                Server: {testResult.serverVersion || 'MariaDB'} · Latency: {testResult.latencyMs} ms · Tabel: {testResult.tableCount} · Skema Inti: {testResult.hasCoreTables ? 'Lengkap' : `Belum lengkap (${testResult.missingCoreTables.join(', ')})`}
-              </div>
-            )}
-            {!statusMessage.ok && (
-              <div className="text-xs flex items-center gap-1.5 opacity-90">
-                <Terminal className="w-3.5 h-3.5" />
-                <span>Alternatif terminal: <code className="font-mono">npm run setup:db</code></span>
-              </div>
-            )}
+            <div className="text-xs font-mono break-words opacity-90">{probe.error}</div>
           </AlertBanner>
         )}
-      </Card>
 
-      {/* Embedded Inventory Backup & Restore */}
-      <DataRestoreModal embedded isOpen onClose={() => {}} />
+        {probe && probe.connected && !probe.hasCoreTables && probe.missingCoreTables.length > 0 && (
+          <AlertBanner
+            variant="warning"
+            title={
+              <span className="font-semibold flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                Skema tabel inti belum lengkap
+              </span>
+            }
+          >
+            <div className="text-xs font-mono break-words opacity-90">
+              Tabel belum ditemukan: {probe.missingCoreTables.join(', ')}
+            </div>
+          </AlertBanner>
+        )}
+
+        {!probe && dbCheck && (
+          <AlertBanner
+            variant={dbCheck.status === 'connected' ? 'success' : 'warning'}
+            title={<span className="font-semibold">{dbCheck.summary}</span>}
+          >
+            <div className="text-xs opacity-90">{dbCheck.details}</div>
+          </AlertBanner>
+        )}
+
+        <AlertBanner
+          variant="info"
+          icon={<Terminal className="w-4 h-4 shrink-0" />}
+          title={<span className="font-semibold">Dikelola langsung melalui server</span>}
+        >
+          <p className="text-xs opacity-90">
+            Untuk mengubah host, port, kredensial database, atau menjalankan migrasi, perbarui berkas{' '}
+            <code className="font-mono">.env</code> di server atau jalankan perintah CLI{' '}
+            <code className="font-mono">npm run setup:db</code>.
+          </p>
+        </AlertBanner>
+      </Card>
     </div>
   );
 };

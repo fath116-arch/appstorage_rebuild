@@ -474,6 +474,17 @@ const ThemeColumn: React.FC<{ mode: 'light' | 'dark' }> = ({ mode }) => {
           <div className="p-2 rounded-xl bg-danger-soft border border-danger-line text-danger">
             danger-line
           </div>
+          <div className="p-2 rounded-xl bg-toast border border-line text-fg col-span-2">
+            toast (tooltip &amp; toast permukaan)
+          </div>
+          <div className="p-2 rounded-xl bg-inset border border-line flex items-center gap-2 text-chart-inflow">
+            <span className="w-2.5 h-2.5 rounded-full bg-chart-inflow shrink-0" />
+            chart-inflow
+          </div>
+          <div className="p-2 rounded-xl bg-inset border border-line flex items-center gap-2 text-chart-outflow">
+            <span className="w-2.5 h-2.5 rounded-full bg-chart-outflow shrink-0" />
+            chart-outflow
+          </div>
         </div>
       </div>
     </section>

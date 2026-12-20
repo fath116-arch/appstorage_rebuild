@@ -10,51 +10,18 @@ const SCAN_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.css']);
 const EXCLUDED_FILES = new Set(['frontend/src/theme/palette.ts']);
 const EXCLUDED_PREFIXES = ['frontend/src/dev/'];
 
-// 32 berkas yang sudah dimigrasi (14 Fase 2B + 9 Fase 2C + 4 Batch 1 + 5 Batch 2) tidak boleh masuk allowlist.
-const MIGRATED_FILES = new Set([
-  // Fase 2B (14)
-  'frontend/src/components/common/Button.tsx',
-  'frontend/src/components/common/Checkbox.tsx',
-  'frontend/src/components/common/Radio.tsx',
-  'frontend/src/components/common/Switch.tsx',
-  'frontend/src/components/common/Tabs.tsx',
-  'frontend/src/components/common/SlidingTabs.tsx',
-  'frontend/src/components/common/CardKit.tsx',
-  'frontend/src/components/common/Table.tsx',
-  'frontend/src/components/common/FormField.tsx',
-  'frontend/src/components/common/FormControls.tsx',
-  'frontend/src/components/common/EmptyState.tsx',
-  'frontend/src/components/common/ConfirmDeleteModal.tsx',
-  'frontend/src/components/common/DataSyncStatus.tsx',
-  'frontend/src/components/ToastContainer.tsx',
-  // Fase 2C (9)
-  'frontend/src/components/Navbar.tsx',
-  'frontend/src/components/AppSidebar.tsx',
-  'frontend/src/components/MobileBottomNav.tsx',
-  'frontend/src/components/MobileInputScanSheet.tsx',
-  'frontend/src/components/ThemeSelector.tsx',
-  'frontend/src/components/PWAInstallButton.tsx',
-  'frontend/src/components/UserRoleSwitcher.tsx',
-  'frontend/src/App.tsx',
-  'frontend/src/components/LoginScreen.tsx',
-  // Fase 2D Batch 1 (4)
-  'frontend/src/components/GoLiveModal.tsx',
-  'frontend/src/components/MobileAccessModal.tsx',
-  'frontend/src/components/SecurityReportModal.tsx',
-  'frontend/src/components/DownloadModal.tsx',
-  // Fase 2D Batch 2 (5)
-  'frontend/src/components/catalog/CableRollsModal.tsx',
-  'frontend/src/components/catalog/CatalogImportModal.tsx',
-  'frontend/src/components/stock/BoxContentModal.tsx',
-  'frontend/src/components/StockInOutModal.tsx',
-  'frontend/src/components/catalog/ProductStockDetailScreen.tsx',
-]);
+// Seluruh berkas di frontend/src (kecuali pengecualian di bawah) wajib bebas pelanggaran
+// lint:colors setelah Penutup Fase 2D (scripts/lint-colors.allowlist.json kosong).
 
 // Pengecualian literal warna terarah:
 // - MobileAccessModal QR: warna hitam-putih kontras tinggi (#0f172a / #ffffff)
 //   dipertahankan wajib agar kode QR mudah dibaca oleh kamera scanner ponsel.
+// - BatchLabelPrintModal area cetak A4 (.print-sheet / QR SVG / ikon kubus / pratinjau kertas):
+//   warna cetak absolut (#000 untuk QR SVG, #fff untuk ikon kubus, #ffffff untuk @page/@media print,
+//   #111 untuk teks pratinjau kertas A4) dipertahankan agar hasil cetak A4 konsisten di semua tema.
 const FILE_HEX_EXCEPTIONS = new Map([
   ['frontend/src/components/MobileAccessModal.tsx', new Set(['#0f172a', '#ffffff'])],
+  ['frontend/src/components/BatchLabelPrintModal.tsx', new Set(['#000', '#fff', '#ffffff', '#111'])],
 ]);
 
 const HEX_RE = /(?<![&\w-])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g;
@@ -167,7 +134,6 @@ function loadAllowlist() {
 function main() {
   const allowlistArr = loadAllowlist();
   const allowlistSet = new Set(allowlistArr);
-  const forbiddenInAllowlist = allowlistArr.filter((f) => MIGRATED_FILES.has(f));
 
   const files = collectFiles(SCAN_DIR).sort((a, b) => toPosixRel(a).localeCompare(toPosixRel(b)));
   const errors = [];
@@ -194,12 +160,6 @@ function main() {
   if (writeMode) return;
 
   console.log('=== lint:colors ===');
-  if (forbiddenInAllowlist.length > 0) {
-    console.error('\nERROR: Berkas yang sudah dimigrasi tidak boleh ada di allowlist:');
-    for (const f of forbiddenInAllowlist) {
-      console.error(`  - ${f}`);
-    }
-  }
 
   if (warnings.length > 0) {
     console.log(`\nPeringatan (allowlist, ${warnings.length} berkas):`);
@@ -227,7 +187,7 @@ function main() {
     `\nRingkasan: ${errors.length} berkas gagal (${totalErrHits} temuan), ${warnings.length} berkas peringatan (${totalWarnHits} temuan), ${allowlistArr.length} berkas di allowlist.`
   );
 
-  if (errors.length > 0 || forbiddenInAllowlist.length > 0) {
+  if (errors.length > 0) {
     process.exitCode = 1;
   }
 }

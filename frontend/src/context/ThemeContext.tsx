@@ -6,11 +6,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { flushSync } from 'react-dom';
 
-export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeMode = 'light' | 'dark';
 
 interface ThemeContextType {
+  /** Tema efektif yang aktif saat ini ('light' | 'dark'). */
   themeMode: ThemeMode;
-  effectiveTheme: 'light' | 'dark';
+  effectiveTheme: ThemeMode;
   /** `origin` = titik layar (px) asal lingkaran transisi, biasanya pusat tombol yang diklik. */
   setThemeMode: (mode: ThemeMode, origin?: { x: number; y: number }) => void;
 }
@@ -19,71 +20,76 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const STORAGE_KEY = 'fieldops_theme_mode';
 
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY) as ThemeMode;
-      return (saved === 'light' || saved === 'dark' || saved === 'system') ? saved : 'system';
-    } catch {
-      return 'system';
-    }
-  });
+function getSystemTheme(): ThemeMode {
+  if (typeof window === 'undefined' || !window.matchMedia) return 'light';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
 
-  const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>('light');
+function readManualTheme(): ThemeMode | null {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') {
+      return saved;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // null = belum memilih manual (termasuk nilai lama 'system') -> ikuti tema perangkat secara langsung.
+  const [manualTheme, setManualTheme] = useState<ThemeMode | null>(() => readManualTheme());
+  const [effectiveTheme, setEffectiveTheme] = useState<ThemeMode>(() => manualTheme ?? getSystemTheme());
 
   useEffect(() => {
     const root = document.documentElement;
 
-    const applyTheme = () => {
-      let isDark = false;
-      if (themeMode === 'dark') {
-        isDark = true;
-      } else if (themeMode === 'light') {
-        isDark = false;
-      } else {
-        // System preference
-        isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      }
-
+    const applyTheme = (resolved: ThemeMode) => {
+      const isDark = resolved === 'dark';
       if (isDark) {
         root.classList.add('dark');
         root.setAttribute('data-theme', 'dark');
         root.style.colorScheme = 'dark';
-        setEffectiveTheme('dark');
       } else {
         root.classList.remove('dark');
         root.setAttribute('data-theme', 'light');
         root.style.colorScheme = 'light';
-        setEffectiveTheme('light');
       }
+      setEffectiveTheme(resolved);
 
       // Dispatch custom event for global theme listeners
-      window.dispatchEvent(new CustomEvent('themechange', { detail: { themeMode, effectiveTheme: isDark ? 'dark' : 'light' } }));
+      window.dispatchEvent(new CustomEvent('themechange', { detail: { themeMode: resolved, effectiveTheme: resolved } }));
     };
 
-    applyTheme();
+    const resolvedTheme = manualTheme ?? getSystemTheme();
+    applyTheme(resolvedTheme);
 
     try {
-      localStorage.setItem(STORAGE_KEY, themeMode);
+      if (manualTheme === 'light' || manualTheme === 'dark') {
+        localStorage.setItem(STORAGE_KEY, manualTheme);
+      } else if (localStorage.getItem(STORAGE_KEY) === 'system') {
+        // Bersihkan nilai lama 'system' tanpa mengunci pilihan terang/gelap.
+        localStorage.removeItem(STORAGE_KEY);
+      }
     } catch (e) {
       console.warn('Failed to save theme setting', e);
     }
 
-    // Listen for system theme changes if mode is 'system'
-    if (themeMode === 'system') {
+    // Ikuti perubahan tema sistem secara real-time selama pengguna belum memilih manual.
+    if (manualTheme === null && typeof window !== 'undefined' && window.matchMedia) {
       const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      const handleChange = () => applyTheme();
+      const handleChange = () => applyTheme(mediaQuery.matches ? 'dark' : 'light');
       mediaQuery.addEventListener('change', handleChange);
       return () => mediaQuery.removeEventListener('change', handleChange);
     }
-  }, [themeMode]);
+  }, [manualTheme]);
 
   const setThemeMode = (mode: ThemeMode, origin?: { x: number; y: number }) => {
-    if (mode === themeMode) return;
+    if (manualTheme === mode) return;
 
     const root = document.documentElement;
-    const nextIsDark =
-      mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const nextIsDark = mode === 'dark';
     const currentlyDark = root.classList.contains('dark');
 
     type ViewTransitionDoc = Document & {
@@ -92,9 +98,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const doc = document as ViewTransitionDoc;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Tanpa dukungan browser, dengan "kurangi gerakan", atau bila tampilan tidak berubah: ganti langsung.
+    // Tanpa dukungan browser, dengan "kurangi gerakan", atau bila tampilan tidak berubah
+    // (mis. perangkat sudah gelap dan pengguna mengunci Dark secara manual): langsung simpan.
     if (!doc.startViewTransition || reduceMotion || nextIsDark === currentlyDark) {
-      setThemeModeState(mode);
+      setManualTheme(mode);
       return;
     }
 
@@ -110,7 +117,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       root.classList.toggle('dark', nextIsDark);
       root.setAttribute('data-theme', nextIsDark ? 'dark' : 'light');
       root.style.colorScheme = nextIsDark ? 'dark' : 'light';
-      flushSync(() => setThemeModeState(mode));
+      flushSync(() => {
+        setManualTheme(mode);
+        setEffectiveTheme(mode);
+      });
     });
 
     transition.ready
@@ -126,7 +136,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   return (
-    <ThemeContext.Provider value={{ themeMode, effectiveTheme, setThemeMode }}>
+    <ThemeContext.Provider value={{ themeMode: effectiveTheme, effectiveTheme, setThemeMode }}>
       {children}
     </ThemeContext.Provider>
   );

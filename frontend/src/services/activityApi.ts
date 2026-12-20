@@ -74,6 +74,7 @@ export interface WeeklyReportResponse {
     endDateWib: string;
     label: string;
     timezone: string;
+    isCapped?: boolean;
   };
   summary: {
     totalInQty: number;
@@ -214,11 +215,31 @@ export const activityApi = {
     );
   },
 
-  async getWeeklyReport(week: 'current' | 'previous' | 'all' = 'current'): Promise<WeeklyReportResponse> {
+  async getWeeklyReport(
+    weekOrOptions:
+      | 'current'
+      | 'previous'
+      | 'all'
+      | {
+          week?: 'current' | 'previous' | 'all';
+          dateFrom?: string;
+          dateTo?: string;
+          label?: string;
+        } = 'current'
+  ): Promise<WeeklyReportResponse> {
+    const params = new URLSearchParams();
+    if (typeof weekOrOptions === 'string') {
+      params.append('week', weekOrOptions);
+    } else {
+      if (weekOrOptions.week) params.append('week', weekOrOptions.week);
+      if (weekOrOptions.dateFrom) params.append('dateFrom', weekOrOptions.dateFrom);
+      if (weekOrOptions.dateTo) params.append('dateTo', weekOrOptions.dateTo);
+      if (weekOrOptions.label) params.append('label', weekOrOptions.label);
+    }
     return apiFetch<WeeklyReportResponse>(
-      `/api/reports/weekly?week=${encodeURIComponent(week)}`,
+      `/api/reports/weekly?${params.toString()}`,
       {},
-      'Laporan mingguan belum bisa dimuat. Coba lagi.'
+      'Laporan stok belum bisa dimuat. Coba lagi.'
     );
   },
 

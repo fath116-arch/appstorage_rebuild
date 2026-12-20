@@ -25,7 +25,7 @@ interface TopMovingItem {
 
 interface TopMovingBarChartProps {
   topMovingItems: TopMovingItem[];
-  timeRangeDays: number;
+  periodLabel: string;
   onViewReport: () => void;
 }
 
@@ -36,7 +36,7 @@ interface TopMovingBarChartProps {
  */
 export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
   topMovingItems,
-  timeRangeDays,
+  periodLabel,
   onViewReport,
 }) => {
   const maxConsumed = topMovingItems.reduce((m, it) => Math.max(m, it.consumed), 0);
@@ -47,7 +47,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
         <CardHeader
           eyebrow="Top-moving"
           title="Barang Paling Banyak Terpakai"
-          subtitle={`Peringkat volume penggunaan tertinggi ${timeRangeDays} hari terakhir.`}
+          subtitle={`Peringkat volume penggunaan tertinggi (${periodLabel}).`}
           right={<StatusPill tone="slate">Paling aktif</StatusPill>}
         />
 
@@ -55,7 +55,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
           <EmptyState
             size="sm"
             className="ui-inset !border-dashed p-6"
-            description={`Belum ada barang yang terpakai dalam ${timeRangeDays} hari terakhir.`}
+            description={`Belum ada barang yang terpakai pada ${periodLabel}.`}
           />
         ) : (
           <ol className="space-y-3">

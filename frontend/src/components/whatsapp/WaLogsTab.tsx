@@ -19,10 +19,10 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+          <h3 className="font-semibold text-fg text-sm">
             Riwayat Log Pengiriman WhatsApp
           </h3>
-          <p className="text-slate-500 dark:text-slate-400 text-xs">
+          <p className="text-fg-muted text-xs">
             Catatan pengiriman riil via Fonnte Gateway beserta pemicu dan status pengiriman.
           </p>
         </div>
@@ -59,32 +59,32 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
           ) : (
             logs.map(lg => (
               <Tr key={lg.id}>
-                <Td mono nowrap className="text-slate-600 dark:text-slate-400">
+                <Td mono nowrap className="text-fg-muted">
                   {new Date(lg.sent_at).toLocaleString('id-ID')}
                 </Td>
-                <Td className="font-semibold text-slate-800 dark:text-slate-200 font-sans">
+                <Td className="font-semibold text-fg-label font-sans">
                   {lg.trigger_type}
                 </Td>
                 <Td className="max-w-xs truncate" title={lg.recipients}>
                   {lg.recipients}
                 </Td>
-                <Td className="max-w-md font-sans text-slate-700 dark:text-slate-300">
+                <Td className="max-w-md font-sans text-fg-sub">
                   <div>{lg.message_snippet}</div>
                   {lg.fonnte_response && (
-                    <div className="text-xs text-slate-500 dark:text-slate-400 font-mono italic">
+                    <div className="text-xs text-fg-muted font-mono italic">
                       Gateway: {lg.fonnte_response}
                     </div>
                   )}
                 </Td>
                 <Td align="center" className="font-semibold font-sans">
                   {lg.fonnte_status === 'SUCCESS' ? (
-                    <span className="text-emerald-700 dark:text-emerald-400">BERHASIL</span>
+                    <span className="text-success">BERHASIL</span>
                   ) : lg.fonnte_status === 'SIMULATED' ? (
-                    <span className="text-blue-700 dark:text-blue-400">SIMULASI</span>
+                    <span className="text-info">SIMULASI</span>
                   ) : lg.fonnte_status === 'COOLDOWN_QUEUED' ? (
-                    <span className="text-amber-700 dark:text-amber-400">DIANTREKAN</span>
+                    <span className="text-warning">DIANTREKAN</span>
                   ) : (
-                    <span className="text-rose-700 dark:text-rose-400">GAGAL</span>
+                    <span className="text-danger">GAGAL</span>
                   )}
                 </Td>
               </Tr>

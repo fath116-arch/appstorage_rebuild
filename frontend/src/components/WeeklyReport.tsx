@@ -31,18 +31,29 @@ import {
   APP_TIMEZONE,
   formatWibDateTime,
   getWibDateKey,
-  getWibWeekRange,
   parseDateSafe
 } from '../utils/timezone';
+import {
+  getPeriodFilenameSlug,
+  type DashboardPeriodSelection,
+  type ResolvedDashboardPeriod
+} from './dashboard/DashboardPeriodFilter';
 import { PrintReportModal } from './reports/PrintReportModal';
 import { Skeleton } from './common/Skeleton';
 import { BentoKpiTile, CardHeader, StatusPill } from './common/CardKit';
+import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
 import { Card, CardInset } from './common/Card';
 import { Checkbox } from './common/Checkbox';
 import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
 import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
+import {
+  CatalogDisplayToolbar,
+  CatalogPaginationFooter,
+  paginateBatch,
+  useCatalogDisplayState
+} from './catalog/CatalogDisplayControls';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 import { MobileStaggeredGrid } from './common/MobileStaggeredGrid';
 
@@ -70,12 +81,14 @@ export interface WeeklyReportHandle {
 }
 
 interface WeeklyReportProps {
-  selectedWeek: 'current' | 'previous' | 'all';
+  periodSelection: DashboardPeriodSelection;
+  resolvedPeriod: ResolvedDashboardPeriod;
   onMetaChange?: (meta: { periodLabel: string; loadingReport: boolean }) => void;
 }
 
 export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
-  selectedWeek,
+  periodSelection,
+  resolvedPeriod,
   onMetaChange
 }, ref) => {
   const { user } = useAuth();
@@ -85,6 +98,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
   const [reportData, setReportData] = useState<WeeklyReportResponse | null>(null);
   const [clockInfo, setClockInfo] = useState<DebugClockResponse | null>(null);
   const [loadingReport, setLoadingReport] = useState(false);
+  const reportDisplay = useCatalogDisplayState('reports_weekly', 25);
 
   const canSaveApprovalConfig = isWarehouseManager(user?.role);
   const [approvalConfig, setApprovalConfig] = useState<ReportApprovalConfig>(DEFAULT_REPORT_APPROVAL_CONFIG);
@@ -129,11 +143,18 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
     }
   };
 
-  const loadReportAndClock = async (weekMode: 'current' | 'previous' | 'all') => {
+  const loadReportAndClock = async (period: ResolvedDashboardPeriod) => {
     setLoadingReport(true);
     try {
+      const requestArg = period.isAllTime
+        ? { week: 'all' as const }
+        : {
+            dateFrom: period.startUtcIso,
+            dateTo: period.endUtcIso,
+            label: period.label
+          };
       const [rep, clk] = await Promise.all([
-        activityApi.getWeeklyReport(weekMode),
+        activityApi.getWeeklyReport(requestArg),
         activityApi.getDebugClock()
       ]);
       setReportData(rep);
@@ -145,47 +166,49 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
     }
   };
 
-  const hasLoadedOnceRef = useRef<boolean>(false);
-
   useEffect(() => {
     let active = true;
-    const silent = hasLoadedOnceRef.current;
-    if (!silent) {
-      setLoadingReport(true);
-    }
+    setLoadingReport(true);
+    const requestArg = resolvedPeriod.isAllTime
+      ? { week: 'all' as const }
+      : {
+          dateFrom: resolvedPeriod.startUtcIso,
+          dateTo: resolvedPeriod.endUtcIso,
+          label: resolvedPeriod.label
+        };
     Promise.all([
-      activityApi.getWeeklyReport(selectedWeek),
+      activityApi.getWeeklyReport(requestArg),
       activityApi.getDebugClock()
     ])
       .then(([rep, clk]) => {
         if (!active) return;
-        hasLoadedOnceRef.current = true;
         setReportData(rep);
         setClockInfo(clk);
       })
       .catch(() => {
         // Fallback client-side range tetap aktif
+        if (active) setReportData(null);
       })
       .finally(() => {
-        if (active && !silent) setLoadingReport(false);
+        if (active) setLoadingReport(false);
       });
     return () => {
       active = false;
+      onMetaChange?.({ periodLabel: resolvedPeriod.label, loadingReport: false });
     };
-  }, [selectedWeek, transactions.length, products.length, syncRevision]);
+  }, [
+    resolvedPeriod.isAllTime,
+    resolvedPeriod.startUtcIso,
+    resolvedPeriod.endUtcIso,
+    resolvedPeriod.label,
+    transactions.length,
+    products.length,
+    syncRevision,
+    onMetaChange
+  ]);
 
-  const fallbackRange = useMemo(() => {
-    if (selectedWeek === 'all') {
-      return {
-        label: 'Seluruh Riwayat Waktu (WIB)',
-        startUtcIso: '2020-01-01T00:00:00.000Z',
-        endUtcIso: new Date().toISOString()
-      };
-    }
-    return getWibWeekRange(selectedWeek === 'previous' ? -1 : 0);
-  }, [selectedWeek]);
-
-  const periodLabel = reportData?.reportPeriod?.label || fallbackRange.label;
+  const periodLabel = resolvedPeriod.label || reportData?.reportPeriod?.label || '';
+  const isReportCapped = Boolean(reportData?.reportPeriod?.isCapped);
 
   useEffect(() => {
     onMetaChange?.({ periodLabel, loadingReport });
@@ -193,14 +216,14 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
 
   const weekTransactions: CanonicalTransactionView[] = useMemo(() => {
     if (reportData?.transactions) return reportData.transactions;
-    if (selectedWeek === 'all') return transactions;
-    const startMs = new Date(fallbackRange.startUtcIso).getTime();
-    const endMs = new Date(fallbackRange.endUtcIso).getTime();
+    if (resolvedPeriod.isAllTime) return transactions;
+    const startMs = new Date(resolvedPeriod.startUtcIso).getTime();
+    const endMs = new Date(resolvedPeriod.endUtcIso).getTime();
     return transactions.filter((tx) => {
       const ms = parseDateSafe(tx.occurred_at || tx.waktu).getTime();
       return ms >= startMs && ms <= endMs;
     });
-  }, [reportData, transactions, selectedWeek, fallbackRange]);
+  }, [reportData, transactions, resolvedPeriod]);
 
   const itemWeeklyStats: WeeklyRow[] = useMemo(() => {
     const inByProduk = new Map<number, number>();
@@ -270,6 +293,15 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
     );
   }, [itemWeeklyStats, globalSearchQuery]);
 
+  const weeklyPagination = useMemo(
+    () => paginateBatch(filteredWeeklyStats, reportDisplay.page, reportDisplay.batchSize),
+    [filteredWeeklyStats, reportDisplay.page, reportDisplay.batchSize]
+  );
+
+  useEffect(() => {
+    reportDisplay.resetPage();
+  }, [globalSearchQuery, resolvedPeriod.mode, resolvedPeriod.startUtcIso, reportDisplay.resetPage]);
+
   const totalInflow = reportData?.summary?.totalInQty ?? weekTransactions.filter(t => t.type === 'IN').reduce((s, t) => s + Number(t.quantity || 0), 0);
   const totalOutflow = reportData?.summary?.totalOutQty ?? weekTransactions.filter(t => t.type === 'OUT').reduce((s, t) => s + Number(t.quantity || 0), 0);
   const criticalItems = itemWeeklyStats.filter(i => i.status === 'MENIPIS');
@@ -321,20 +353,22 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `Laporan_Stok_Mingguan_${selectedWeek}_${getWibDateKey(new Date())}.csv`);
+    const periodSlug = getPeriodFilenameSlug(periodSelection);
+    link.setAttribute('download', `Laporan_Stok_${periodSlug}_${getWibDateKey(new Date())}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    showToast('File CSV laporan mingguan berhasil diunduh.', 'success');
+    showToast('File CSV laporan stok berhasil diunduh.', 'success');
   };
 
   const handleExportExcel = async () => {
     try {
       const { exportWeeklyReportToExcel } = await import('../utils/excelExporter');
+      const periodSlug = getPeriodFilenameSlug(periodSelection);
       exportWeeklyReportToExcel(
         weekTransactions,
-        `Laporan_Mutasi_Stok_${selectedWeek}_${getWibDateKey(new Date())}.xlsx`
+        `Laporan_Mutasi_Stok_${periodSlug}_${getWibDateKey(new Date())}.xlsx`
       );
     } catch (err: unknown) {
       showToast(getErrorMessage(err, 'Ekspor Excel belum bisa dimuat. Coba lagi.'), 'error');
@@ -342,7 +376,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
   };
 
   useImperativeHandle(ref, () => ({
-    refresh: () => void loadReportAndClock(selectedWeek),
+    refresh: () => void loadReportAndClock(resolvedPeriod),
     exportExcel: () => { void handleExportExcel(); },
     exportCsv: handleExportCSV,
     openPrint: () => setIsPrintModalOpen(true),
@@ -357,7 +391,8 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
   }, []);
 
   const rootRef = useRef<HTMLDivElement>(null);
-  useStaggerIn(rootRef, '[data-anim-card]', [selectedWeek, loadingReport]);
+  const periodAnimKey = `${resolvedPeriod.mode}:${resolvedPeriod.startUtcIso}`;
+  useStaggerIn(rootRef, '[data-anim-card]', [periodAnimKey, loadingReport]);
 
   if (loadingReport) {
     return (
@@ -385,6 +420,12 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
 
   return (
     <div ref={rootRef} className="space-y-5">
+      {isReportCapped && (
+        <AlertBanner variant="warning" role="status">
+          Laporan menampilkan 1.000 transaksi terbaru pada periode <strong>{periodLabel}</strong>. Persempit filter ke Bulanan atau Mingguan agar seluruh transaksi tercakup.
+        </AlertBanner>
+      )}
+
       {/* 4 Bento KPI Cards */}
       <MobileStaggeredGrid
         breakpoint="sm"
@@ -403,7 +444,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
           label="Barang Masuk (Periode)"
           value={totalInflow}
           prefix="+"
-          valueClass="text-emerald-600 dark:text-emerald-400"
+          valueClass="text-fg"
           iconTone="emerald"
           icon={<TrendingUp className="w-4 h-4" />}
           caption={`${reportData?.summary?.totalInTxCount ?? weekTransactions.filter(t => t.type === 'IN').length} transaksi masuk`}
@@ -412,7 +453,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         <BentoKpiTile
           label="Produk Stok Menipis"
           value={criticalItems.length}
-          valueClass="text-amber-600 dark:text-amber-400"
+          valueClass="text-warning"
           iconTone="amber"
           icon={<AlertTriangle className="w-4 h-4" />}
           badge={criticalItems.length > 0 ? <StatusPill tone="amber">Restock</StatusPill> : undefined}
@@ -422,7 +463,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         <BentoKpiTile
           label="Produk Kosong / Habis"
           value={outOfStockItems.length}
-          valueClass="text-rose-600 dark:text-rose-400"
+          valueClass="text-danger"
           iconTone="rose"
           icon={<XCircle className="w-4 h-4" />}
           badge={outOfStockItems.length > 0 ? <StatusPill tone="rose">Mendesak</StatusPill> : undefined}
@@ -436,32 +477,32 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
           eyebrow="Sinkronisasi Zona Waktu"
           title={
             <span className="inline-flex items-center gap-2">
-              <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <Clock className="w-4 h-4 text-fg-muted" />
               <span>Verifikasi Jam Server &amp; Zona Waktu Laporan ({APP_TIMEZONE})</span>
             </span>
           }
           right={
-            <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            <span className="font-mono text-xs text-fg-muted tabular-nums">
               TZ Env Server: {clockInfo?.processTzEnv || '-'}
             </span>
           }
         />
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
           <CardInset padding="sm">
-            <div className="text-slate-500 dark:text-slate-400 font-sans">Waktu Server (UTC Penyimpanan):</div>
-            <div className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
+            <div className="text-fg-muted font-sans">Waktu Server (UTC Penyimpanan):</div>
+            <div className="font-semibold text-fg mt-0.5 tabular-nums">
               {clockInfo?.serverUtcIso || new Date().toISOString()}
             </div>
           </CardInset>
           <CardInset padding="sm">
-            <div className="text-slate-500 dark:text-slate-400 font-sans">Waktu Server (WIB Tampilan):</div>
-            <div className="font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5 tabular-nums">
+            <div className="text-fg-muted font-sans">Waktu Server (WIB Tampilan):</div>
+            <div className="font-semibold text-fg mt-0.5 tabular-nums">
               {clockInfo?.serverWibFormatted || formatWibDateTime(new Date())}
             </div>
           </CardInset>
           <CardInset padding="sm">
-            <div className="text-slate-500 dark:text-slate-400 font-sans">Browser Lokal ({browserTz}) -&gt; WIB:</div>
-            <div className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
+            <div className="text-fg-muted font-sans">Browser Lokal ({browserTz}) -&gt; WIB:</div>
+            <div className="font-semibold text-fg mt-0.5 tabular-nums">
               {formatWibDateTime(new Date())}
             </div>
           </CardInset>
@@ -475,7 +516,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
             eyebrow="Permintaan Tertinggi"
             title={`5 Produk Paling Banyak Keluar (${periodLabel})`}
             subtitle="Peringkat produk dengan volume keluar tertinggi oleh teknisi."
-            right={<span className="text-xs text-slate-500 dark:text-slate-400 font-mono">High Demand</span>}
+            right={<span className="text-xs text-fg-muted font-mono">High Demand</span>}
           />
 
           <MobileStaggeredGrid
@@ -489,22 +530,22 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                 className="text-xs flex flex-col justify-between gap-2"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-1 text-slate-500 dark:text-slate-400 mb-1">
+                  <div className="flex items-center justify-between gap-1 text-fg-muted mb-1">
                     <span className="font-mono text-xs font-semibold">#0{idx + 1}</span>
                     <span className="text-xs font-mono truncate">{top.categoryName.split(' ')[0]}</span>
                   </div>
-                  <div className="font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 sm:truncate" title={top.name}>
+                  <div className="font-semibold text-fg line-clamp-2 sm:truncate" title={top.name}>
                     {top.name}
                   </div>
                 </div>
                 <div>
-                  <div className="flex items-baseline justify-between gap-1 pt-2 border-t border-slate-200/60 dark:border-slate-600/50">
-                    <span className="text-slate-500 dark:text-slate-400 text-xs">Keluar:</span>
-                    <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
+                  <div className="flex items-baseline justify-between gap-1 pt-2 border-t border-line-subtle">
+                    <span className="text-fg-muted text-xs">Keluar:</span>
+                    <span className="font-mono font-semibold text-fg tabular-nums">
                       {top.totalOut} {top.unit}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 text-right font-mono tabular-nums">
+                  <div className="text-xs text-fg-muted mt-0.5 text-right font-mono tabular-nums">
                     Sisa: {top.endStock} {top.unit}
                   </div>
                 </div>
@@ -516,7 +557,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
 
       {/* Comprehensive Movement Table */}
       <Card data-anim-card padding="none" className="overflow-hidden">
-        <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-700">
+        <div className="p-5 sm:p-6 border-b border-line">
           <CardHeader
             eyebrow="Rekapitulasi Pergerakan"
             title="Matriks Pergerakan Stok Produk Mingguan"
@@ -533,13 +574,25 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                     Reset filter &ldquo;{globalSearchQuery}&rdquo;
                   </Button>
                 )}
-                <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                <span className="text-xs font-mono text-fg-muted tabular-nums">
                   {globalSearchQuery.trim() !== ''
                     ? `${filteredWeeklyStats.length} dari ${itemWeeklyStats.length} produk`
                     : `Total ${itemWeeklyStats.length} produk aktif`}
                 </span>
               </div>
             }
+          />
+        </div>
+
+        <div className="px-5 sm:px-6 py-2.5 border-b border-line-subtle bg-inset/40 no-print">
+          <CatalogDisplayToolbar
+            compact
+            batchSize={reportDisplay.batchSize}
+            onChangeBatchSize={reportDisplay.setBatchSize}
+            totalItems={weeklyPagination.totalItems}
+            startIndex={weeklyPagination.startIndex}
+            endIndex={weeklyPagination.endIndex}
+            itemLabel="produk"
           />
         </div>
 
@@ -550,8 +603,8 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
               <Th>Produk</Th>
               <Th>Jenis</Th>
               <Th align="right">Stok Awal</Th>
-              <Th align="right" className="text-emerald-700 dark:text-emerald-400">Masuk (+)</Th>
-              <Th align="right" className="text-slate-900 dark:text-slate-100">Keluar (-)</Th>
+              <Th align="right" className="text-success">Masuk (+)</Th>
+              <Th align="right" className="text-fg">Keluar (-)</Th>
               <Th align="right" className="font-semibold">Stok Akhir</Th>
               <Th align="center">Status</Th>
               <Th align="right">Rekomendasi Restock</Th>
@@ -573,48 +626,48 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                 </Td>
               </Tr>
             ) : (
-              filteredWeeklyStats.map((item) => {
+              weeklyPagination.pagedItems.map((item) => {
                 const isOutOfStock = item.status === 'HABIS';
                 const isLowStock = item.status === 'MENIPIS';
                 const suggestedOrder = isOutOfStock || isLowStock ? Math.max(item.lowThreshold * 2 - item.endStock, 5) : 0;
 
                 return (
                   <Tr key={item.rowKey}>
-                    <Td mono nowrap className="font-medium text-slate-700 dark:text-slate-300">
+                    <Td mono nowrap className="font-medium text-fg-sub">
                       {item.sku}
                     </Td>
-                    <Td className="max-w-xs font-medium text-slate-900 dark:text-slate-100">
+                    <Td className="max-w-xs font-medium text-fg">
                       <div className="truncate" title={item.name}>{item.name}</div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 font-normal truncate">
+                      <div className="text-xs text-fg-muted font-normal truncate">
                         Box: {item.location}
                         {item.reservedStock > 0 ? ` · Dipesan: ${item.reservedStock}` : ''}
                       </div>
                     </Td>
-                    <Td nowrap className="text-slate-600 dark:text-slate-400">
+                    <Td nowrap className="text-fg-sub">
                       {item.categoryName}
                     </Td>
-                    <Td align="right" mono className="text-slate-600 dark:text-slate-400">
+                    <Td align="right" mono className="text-fg-sub">
                       {item.startStock}
                     </Td>
-                    <Td align="right" mono className="text-emerald-700 dark:text-emerald-400 font-medium">
+                    <Td align="right" mono className="text-success font-medium">
                       {item.totalIn > 0 ? `+${item.totalIn}` : '-'}
                     </Td>
-                    <Td align="right" mono className="text-slate-900 dark:text-slate-100 font-medium">
+                    <Td align="right" mono className="text-fg font-medium">
                       {item.totalOut > 0 ? `-${item.totalOut}` : '-'}
                     </Td>
                     <Td align="right" mono className="font-semibold">
                       <span
                         className={
                           isOutOfStock
-                            ? 'text-rose-600 dark:text-rose-400'
+                            ? 'text-danger'
                             : isLowStock
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-slate-900 dark:text-slate-100'
+                            ? 'text-warning'
+                            : 'text-fg'
                         }
                       >
                         {item.endStock}
                       </span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400 font-sans font-normal ml-1">
+                      <span className="text-xs text-fg-muted font-sans font-normal ml-1">
                         {item.unit}
                       </span>
                     </Td>
@@ -622,10 +675,10 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                       <span
                         className={`text-xs font-semibold ${
                           isOutOfStock
-                            ? 'text-rose-700 dark:text-rose-400'
+                            ? 'text-danger'
                             : isLowStock
-                            ? 'text-amber-700 dark:text-amber-400'
-                            : 'text-emerald-700 dark:text-emerald-400'
+                            ? 'text-warning'
+                            : 'text-success'
                         }`}
                       >
                         {item.status}
@@ -633,11 +686,11 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                     </Td>
                     <Td align="right" mono nowrap>
                       {suggestedOrder > 0 ? (
-                        <span className="text-amber-800 dark:text-amber-300 font-semibold text-xs">
+                        <span className="text-warning font-semibold text-xs">
                           Pesan +{suggestedOrder} {item.unit}
                         </span>
                       ) : (
-                        <span className="text-slate-500 dark:text-slate-400 text-xs">Tercukupi</span>
+                        <span className="text-fg-muted text-xs">Tercukupi</span>
                       )}
                     </Td>
                   </Tr>
@@ -647,11 +700,26 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
           </TBody>
         </Table>
 
+        {weeklyPagination.totalItems > 0 && (
+          <div className="px-5 sm:px-6 pb-3.5 no-print">
+            <CatalogPaginationFooter
+              compact
+              currentPage={weeklyPagination.currentPage}
+              totalPages={weeklyPagination.totalPages}
+              totalItems={weeklyPagination.totalItems}
+              startIndex={weeklyPagination.startIndex}
+              endIndex={weeklyPagination.endIndex}
+              onPageChange={reportDisplay.setPage}
+              itemLabel="produk"
+            />
+          </div>
+        )}
+
         {/* Printable & On-Screen Formal Approval Block */}
-        <div className="p-5 sm:p-6 border-t border-slate-200 dark:border-slate-700/60 bg-slate-50/70 dark:bg-[var(--color-surface-inset)]/70 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-700/60 text-xs text-slate-500 dark:text-slate-400">
+        <div className="p-5 sm:p-6 border-t border-line bg-inset/70 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-line text-xs text-fg-muted">
             <div className="font-mono space-y-0.5">
-              <div className="font-semibold text-slate-700 dark:text-slate-200">
+              <div className="font-semibold text-fg-label">
                 Lembar Pengesahan Audit Inventaris IT · {approvalConfig.companyName}
               </div>
               <div className="text-xs">
@@ -674,10 +742,10 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
             <CardInset padding="md" className="space-y-4 text-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-semibold text-slate-900 dark:text-white">
+                  <h3 className="font-semibold text-fg">
                     Kustomisasi Kop Surat &amp; Penandatangan (Aktif di Pratinjau &amp; Cetak Resmi)
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-fg-muted">
                     Perubahan langsung terlihat pada pratinjau dan dokumen cetak. {canSaveApprovalConfig ? 'Klik Simpan Permanen agar tersimpan untuk seluruh sesi.' : 'Anda dapat menyesuaikan sementara sebelum mencetak laporan.'}
                   </p>
                 </div>
@@ -697,7 +765,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Nama Perusahaan (Kop Surat)
                   </label>
                   <Input
@@ -708,7 +776,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Divisi / Unit Operasional
                   </label>
                   <Input
@@ -719,7 +787,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-semibold text-fg-label mb-1">
                     Alamat &amp; Kontak Kop
                   </label>
                   <Input
@@ -731,19 +799,19 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-600/50">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-line-subtle">
                 {approvalConfig.signers.map((signer, idx) => {
                   const slotIdx = idx as 0 | 1 | 2;
                   return (
                     <div
                       key={idx}
-                      className="p-3 rounded-[0.5rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[var(--color-surface-elevated)] space-y-2"
+                      className="p-3 rounded-[0.5rem] border border-line bg-card dark:bg-elevated space-y-2"
                     >
-                      <div className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      <div className="font-mono text-xs font-semibold text-fg-sub">
                         Penandatangan {idx + 1}
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-0.5">
+                        <label className="block text-xs font-medium text-fg-muted mb-0.5">
                           Label Peran
                         </label>
                         <Input
@@ -754,7 +822,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-0.5">
+                        <label className="block text-xs font-medium text-fg-muted mb-0.5">
                           Nama Penandatangan
                         </label>
                         <Input
@@ -767,7 +835,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-0.5">
+                        <label className="block text-xs font-medium text-fg-muted mb-0.5">
                           Jabatan
                         </label>
                         <Input
@@ -782,7 +850,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                         checked={signer.useCurrentUser}
                         onChange={(e) => handleSignerChange(slotIdx, { useCurrentUser: e.target.checked })}
                         label={`Gunakan nama akun login (${user?.name || 'User'})`}
-                        labelClassName="text-xs text-slate-700 dark:text-slate-300"
+                        labelClassName="text-xs text-fg-label"
                         wrapperClassName="pt-1"
                       />
                     </div>
@@ -792,7 +860,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
             </CardInset>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center text-xs text-slate-700 dark:text-slate-300">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center text-xs text-fg-sub">
             {approvalConfig.signers.map((signer, idx) => {
               const resolvedName = signer.useCurrentUser
                 ? (user?.name || signer.name)
@@ -802,16 +870,16 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                   key={idx}
                   padding="md"
                 >
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
+                  <p className="font-semibold text-fg-label">
                     {idx + 1}. {signer.roleLabel}:
                   </p>
                   <div className="h-16 flex items-center justify-center">
-                    <span className="text-slate-500 dark:text-slate-400 font-mono text-xs font-semibold tracking-widest">
+                    <span className="text-fg-muted font-mono text-xs font-semibold tracking-widest">
                       ( Tanda Tangan )
                     </span>
                   </div>
-                  <p className="font-semibold text-slate-900 dark:text-slate-100 underline">{resolvedName}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{signer.title}</p>
+                  <p className="font-semibold text-fg underline">{resolvedName}</p>
+                  <p className="text-xs text-fg-muted">{signer.title}</p>
                 </CardInset>
               );
             })}

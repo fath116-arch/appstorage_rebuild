@@ -140,10 +140,10 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
       <CardInset padding="sm" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
+            <h3 className="font-semibold text-fg text-sm">
               Status Otomasi WhatsApp Alert
             </h3>
-            <p className="text-slate-500 dark:text-slate-400 text-xs">
+            <p className="text-fg-muted text-xs">
               Saklar utama pengiriman alert stok otomatis &amp; notifikasi pengajuan pembelian barang.
             </p>
           </div>
@@ -153,15 +153,15 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             onChange={e => setConfig(prev => ({ ...prev, isEnabled: e.target.checked }))}
             disabled={!canEdit}
             statusText={config.isEnabled ? 'Aktif' : 'Nonaktif'}
-            statusTextClassName="font-sans font-semibold text-xs text-slate-800 dark:text-slate-200"
+            statusTextClassName="font-sans font-semibold text-xs text-fg-label"
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-line">
           {/* Cooldown 15 Menit */}
           <div>
-            <label className="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
-              Jeda Minimum Antar Alert (Menit) <span className="text-rose-500">*</span>
+            <label className="block font-semibold text-fg-label mb-1">
+              Jeda Minimum Antar Alert (Menit) <span className="text-danger">*</span>
             </label>
             <div className="relative">
               <Input
@@ -175,16 +175,16 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                 required
                 className="font-semibold pr-9"
               />
-              <Clock className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+              <Clock className="w-4 h-4 text-fg-muted absolute right-3 top-1/2 -translate-y-1/2" />
             </div>
-            <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="text-xs text-fg-muted mt-1 block">
               Default 15 menit (tidak boleh 0). Seluruh alert dalam rentang ini digabung jadi 1 pesan ringkasan.
             </span>
           </div>
 
           {/* Jam Aktif Pengiriman Opsional */}
           <div>
-            <label className="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
+            <label className="block font-semibold text-fg-label mb-1">
               Jam Aktif Pengiriman (Opsional)
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -203,7 +203,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                 disabled={!canEdit}
               />
             </div>
-            <span className="text-xs text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="text-xs text-fg-muted mt-1 block">
               Kosongkan untuk mengizinkan pengiriman 24 jam penuh.
             </span>
           </div>
@@ -212,10 +212,10 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
 
       {/* Tiga Jenis Pesan Otomatis */}
       <CardInset padding="sm" className="space-y-3">
-        <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
+        <h3 className="font-semibold text-fg text-sm">
           Kejadian Alert yang Dikirim (Otomatis dari Data Stok)
         </h3>
-        <p className="text-slate-500 dark:text-slate-400 text-xs">
+        <p className="text-fg-muted text-xs">
           Pesan disusun murni dari data stok tanpa teks bebas. Item berkondisi Rusak tidak dihitung sebagai stok tersedia.
         </p>
 
@@ -227,8 +227,8 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             disabled={!canEdit}
             label="Stok Habis"
             description="Stok fisik tersedia = 0 unit"
-            labelClassName="font-semibold text-slate-900 dark:text-white"
-            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[var(--color-surface-elevated)]"
+            labelClassName="font-semibold text-fg"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-line bg-card dark:bg-elevated"
           />
 
           <Checkbox
@@ -238,8 +238,8 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             disabled={!canEdit}
             label="Stok Menipis"
             description="Stok ≤ ambang batas menipis"
-            labelClassName="font-semibold text-slate-900 dark:text-white"
-            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[var(--color-surface-elevated)]"
+            labelClassName="font-semibold text-fg"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-line bg-card dark:bg-elevated"
           />
 
           <Checkbox
@@ -249,15 +249,15 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             disabled={!canEdit}
             label="Peringatan Dini"
             description="Khusus barang di daftar pantauan"
-            labelClassName="font-semibold text-slate-900 dark:text-white"
-            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-slate-200 dark:border-slate-600/50 bg-white dark:bg-[var(--color-surface-elevated)]"
+            labelClassName="font-semibold text-fg"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-line bg-card dark:bg-elevated"
           />
         </div>
 
         {/* Nilai Ambang Global Bawaan */}
-        <div className="grid grid-cols-2 gap-4 pt-3 border-t border-slate-200 dark:border-slate-700">
+        <div className="grid grid-cols-2 gap-4 pt-3 border-t border-line">
           <div>
-            <label className="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
+            <label className="block font-semibold text-fg-label mb-1">
               Ambang Menipis Global Bawaan
             </label>
             <Input
@@ -269,13 +269,13 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               disabled={!canEdit}
               className="font-semibold"
             />
-            <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 block">
+            <span className="text-xs text-fg-muted mt-0.5 block">
               Dipakai bila produk &amp; tipe tidak memiliki ambang khusus.
             </span>
           </div>
 
           <div>
-            <label className="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
+            <label className="block font-semibold text-fg-label mb-1">
               Ambang Peringatan Dini Global Bawaan
             </label>
             <Input
@@ -287,7 +287,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               disabled={!canEdit}
               className="font-semibold"
             />
-            <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 block">
+            <span className="text-xs text-fg-muted mt-0.5 block">
               Dipakai untuk item daftar pantauan yang tidak punya ambang khusus.
             </span>
           </div>
@@ -298,14 +298,14 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
       <CardInset padding="sm" className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
+            <h3 className="font-semibold text-fg text-sm">
               Nomor Penerima WhatsApp (Maksimal {MAX_WA_RECIPIENT_SLOTS} Nomor)
             </h3>
-            <p className="text-slate-500 dark:text-slate-400 text-xs">
+            <p className="text-fg-muted text-xs">
               Mendukung nomor HP (<code>0812...</code>) maupun ID Grup WhatsApp (<code>1203630...@g.us</code>). Hanya slot bersaklar ON yang menerima notifikasi.
             </p>
           </div>
-          <span className="text-xs font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
+          <span className="text-xs font-mono tabular-nums font-semibold text-fg-label shrink-0">
             {activeSlotCount} dari {MAX_WA_RECIPIENT_SLOTS} slot aktif
           </span>
         </div>
@@ -317,14 +317,14 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             return (
               <div
                 key={slot.slot}
-                className={`p-3 rounded-[0.75rem] border transition-colors bg-white dark:bg-[var(--color-surface-elevated)] flex flex-col sm:flex-row sm:items-center gap-2.5 ${
+                className={`p-3 rounded-[0.75rem] border transition-colors bg-card dark:bg-elevated flex flex-col sm:flex-row sm:items-center gap-2.5 ${
                   isSlotOn
-                    ? 'border-emerald-200 dark:border-emerald-700/70'
-                    : 'border-slate-200 dark:border-slate-600/50 opacity-85'
+                    ? 'border-accent'
+                    : 'border-line opacity-85'
                 }`}
               >
                 <div className="flex items-center justify-between sm:w-20 shrink-0">
-                  <span className="font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <span className="font-mono text-xs font-semibold text-fg-label">
                     Slot {slot.slot}
                   </span>
                 </div>
@@ -356,7 +356,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                         onClick={() => handleClearSlot(idx)}
                         title={`Kosongkan Slot ${slot.slot}`}
                         aria-label={`Kosongkan Slot ${slot.slot}`}
-                        className="absolute right-1.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-rose-500"
+                        className="absolute right-1.5 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-danger"
                       >
                         <X className="w-3.5 h-3.5" />
                       </IconButton>
@@ -383,21 +383,21 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
         <CardInset padding="sm" className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <div className="p-1.5 rounded-[0.25rem] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5">
+              <div className="p-1.5 rounded-[0.25rem] bg-inset border border-line text-fg-muted shrink-0 mt-0.5">
                 <ServerCog className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-semibold text-slate-900 dark:text-white text-sm">
+                <h3 className="font-semibold text-fg text-sm">
                   Dual Gateway Notifikasi WhatsApp (Khusus Developer)
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-fg-muted">
                   Aktifkan Gateway 1 dan/atau Gateway 2 dengan saklar ON/OFF. Token disimpan aman di server dan tidak ditampilkan ke Admin/Teknisi.
                 </p>
               </div>
             </div>
 
             <div className="shrink-0">
-              <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-xs font-semibold text-fg-muted mb-1">
                 Mode Pengiriman
               </label>
               <Select
@@ -424,18 +424,18 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               return (
                 <div
                   key={gwId}
-                  className={`p-3 rounded-[0.75rem] border bg-white dark:bg-[var(--color-surface-elevated)] space-y-3 transition-colors ${
+                  className={`p-3 rounded-[0.75rem] border bg-card dark:bg-elevated space-y-3 transition-colors ${
                     gw.enabled
-                      ? 'border-emerald-200 dark:border-emerald-700/70'
-                      : 'border-slate-200 dark:border-slate-600/50 opacity-85'
+                      ? 'border-accent'
+                      : 'border-line opacity-85'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-600/40">
+                  <div className="flex items-center justify-between gap-2 pb-2 border-b border-line-subtle">
                     <div>
-                      <div className="font-semibold text-slate-900 dark:text-white text-xs">
+                      <div className="font-semibold text-fg text-xs">
                         Gateway {idx + 1} {idx === 0 ? '(Utama)' : '(Cadangan)'}
                       </div>
-                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                      <div className="text-xs font-mono text-fg-muted">
                         {gw.provider.toUpperCase()}
                       </div>
                     </div>
@@ -450,7 +450,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-semibold text-fg-label mb-1">
                         Nama Gateway
                       </label>
                       <Input
@@ -462,7 +462,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block font-semibold text-fg-label mb-1">
                         Provider
                       </label>
                       <Select
@@ -482,7 +482,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-semibold text-fg-label mb-1">
                       Endpoint URL Gateway {idx + 1}
                     </label>
                     <Input
@@ -496,7 +496,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-semibold text-fg-label mb-1">
                       Token / Secret Gateway {idx + 1}
                     </label>
                     <Input
@@ -559,7 +559,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
           )}
 
           {testResult && (
-            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <span className="text-xs font-semibold text-fg-sub">
               {testResult}
             </span>
           )}

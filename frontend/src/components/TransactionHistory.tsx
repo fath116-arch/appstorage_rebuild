@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo, useRef, forwardRef, useImperativeHandle } from 'react';
+import React, { useState, useMemo, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import { CanonicalTransactionView, activityApi } from '../services/activityApi';
@@ -13,8 +13,14 @@ import {
   formatWibDateTime,
   getCurrentWibDateTimeLocalInput,
   getWibDateKey,
+  parseDateSafe,
   wibLocalInputToUtcIso
 } from '../utils/timezone';
+import {
+  getPeriodFilenameSlug,
+  type DashboardPeriodSelection,
+  type ResolvedDashboardPeriod
+} from './dashboard/DashboardPeriodFilter';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -36,6 +42,12 @@ import { EmptyState } from './common/EmptyState';
 import { Input } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
+import {
+  CatalogDisplayToolbar,
+  CatalogPaginationFooter,
+  paginateBatch,
+  useCatalogDisplayState
+} from './catalog/CatalogDisplayControls';
 import { useStaggerIn } from '../hooks/useStaggerIn';
 import { triggerFieldShake } from '../utils/formValidation';
 
@@ -44,20 +56,36 @@ export interface TransactionHistoryHandle {
 }
 
 interface TransactionHistoryProps {
+  periodSelection: DashboardPeriodSelection;
+  resolvedPeriod: ResolvedDashboardPeriod;
+  onLoadingChange?: (loading: boolean) => void;
   onOpenStockIn: () => void;
   onOpenStockOut: () => void;
   onPrintTransaction: (tx: CanonicalTransactionView) => void;
 }
 
 export const TransactionHistory = forwardRef<TransactionHistoryHandle, TransactionHistoryProps>(({
+  periodSelection,
+  resolvedPeriod,
+  onLoadingChange,
   onPrintTransaction
 }, ref) => {
   const { user } = useAuth();
-  const { transactions, globalSearchQuery: searchQuery, setGlobalSearchQuery, refreshData, showToast } = useInventory();
+  const {
+    transactions,
+    globalSearchQuery: searchQuery,
+    setGlobalSearchQuery,
+    refreshData,
+    showToast,
+    syncRevision
+  } = useInventory();
   const canCorrect = isFeatureEnabled(user, 'history_correct');
 
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'IN' | 'OUT' | 'TRANSFER'>('ALL');
   const [selectedTx, setSelectedTx] = useState<CanonicalTransactionView | null>(null);
+  const [fetchedPeriodTx, setFetchedPeriodTx] = useState<CanonicalTransactionView[] | null>(null);
+  const [isLoadingPeriod, setIsLoadingPeriod] = useState(false);
+  const activityDisplay = useCatalogDisplayState('reports_activity', 25);
 
   // Correction modal state (append-only audit correction, never overwrite/delete)
   const [correctionOpen, setCorrectionOpen] = useState(false);
@@ -65,8 +93,66 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
   const [correctionOccurredLocal, setCorrectionOccurredLocal] = useState('');
   const [submittingCorrection, setSubmittingCorrection] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    setIsLoadingPeriod(true);
+    onLoadingChange?.(true);
+
+    const filters = resolvedPeriod.isAllTime
+      ? { limit: 500 }
+      : {
+          dateFrom: resolvedPeriod.startUtcIso,
+          dateTo: resolvedPeriod.endUtcIso,
+          limit: 500
+        };
+
+    activityApi
+      .getTransactions(filters)
+      .then((list) => {
+        if (active) {
+          setFetchedPeriodTx(list);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setFetchedPeriodTx(null);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoadingPeriod(false);
+          onLoadingChange?.(false);
+        }
+      });
+
+    return () => {
+      active = false;
+      onLoadingChange?.(false);
+    };
+  }, [
+    resolvedPeriod.isAllTime,
+    resolvedPeriod.startUtcIso,
+    resolvedPeriod.endUtcIso,
+    syncRevision,
+    transactions.length,
+    onLoadingChange
+  ]);
+
+  const periodTransactions = useMemo(() => {
+    const source = fetchedPeriodTx ?? transactions;
+    if (resolvedPeriod.isAllTime) return source;
+    const startMs = new Date(resolvedPeriod.startUtcIso).getTime();
+    const endMs = new Date(resolvedPeriod.endUtcIso).getTime();
+    return source.filter((tx) => {
+      const ms = parseDateSafe(tx.occurred_at || tx.waktu).getTime();
+      return ms >= startMs && ms <= endMs;
+    });
+  }, [fetchedPeriodTx, transactions, resolvedPeriod]);
+
+  const isPeriodCapped = (fetchedPeriodTx?.length ?? 0) >= 500;
+
   const filteredTransactions = useMemo(() => {
-    return transactions.filter((tx) => {
+    return periodTransactions.filter((tx) => {
       if (typeFilter !== 'ALL' && tx.type !== typeFilter) {
         return false;
       }
@@ -91,24 +177,39 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
       }
       return true;
     });
-  }, [transactions, typeFilter, searchQuery]);
+  }, [periodTransactions, typeFilter, searchQuery]);
 
-  const totalInCount = transactions.filter(t => t.type === 'IN').length;
-  const totalOutCount = transactions.filter(t => t.type === 'OUT').length;
-  const totalQtyOut = transactions
+  const txPagination = useMemo(
+    () => paginateBatch(filteredTransactions, activityDisplay.page, activityDisplay.batchSize),
+    [filteredTransactions, activityDisplay.page, activityDisplay.batchSize]
+  );
+
+  useEffect(() => {
+    activityDisplay.resetPage();
+  }, [
+    typeFilter,
+    searchQuery,
+    resolvedPeriod.mode,
+    resolvedPeriod.startUtcIso,
+    activityDisplay.resetPage
+  ]);
+
+  const totalInCount = periodTransactions.filter(t => t.type === 'IN').length;
+  const totalOutCount = periodTransactions.filter(t => t.type === 'OUT').length;
+  const totalQtyOut = periodTransactions
     .filter(t => t.type === 'OUT' && t.item_unit !== 'meter')
     .reduce((acc, c) => acc + Number(c.quantity || 0), 0);
-  const totalMeterOut = transactions
+  const totalMeterOut = periodTransactions
     .filter(t => t.type === 'OUT')
     .reduce((acc, c) => {
       if (c.item_unit === 'meter') return acc + Number(c.quantity || 0);
       if (c.meter_total) return acc + Number(c.meter_total || 0);
       return acc;
     }, 0);
-  const totalQtyIn = transactions
+  const totalQtyIn = periodTransactions
     .filter(t => t.type === 'IN' && t.item_unit !== 'meter')
     .reduce((acc, c) => acc + Number(c.quantity || 0), 0);
-  const totalMeterIn = transactions
+  const totalMeterIn = periodTransactions
     .filter(t => t.type === 'IN')
     .reduce((acc, c) => acc + Number(c.meter_total || 0), 0);
 
@@ -188,9 +289,10 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
     exportExcel: async () => {
       try {
         const { exportWeeklyReportToExcel } = await import('../utils/excelExporter');
+        const periodSlug = getPeriodFilenameSlug(periodSelection);
         exportWeeklyReportToExcel(
           filteredTransactions,
-          `fieldops-audit-mutasi-${getWibDateKey(new Date())}.xlsx`
+          `fieldops-audit-mutasi-${periodSlug}-${getWibDateKey(new Date())}.xlsx`
         );
       } catch (err: unknown) {
         showToast(getErrorMessage(err, 'Ekspor Excel belum bisa dimuat. Coba lagi.'), 'error');
@@ -208,10 +310,10 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
         <BentoKpiTile
           className="col-span-2 sm:col-span-1"
           label="Total Catatan Transaksi"
-          value={transactions.length}
+          value={periodTransactions.length}
           iconTone="blue"
           icon={<ArrowLeftRight className="w-4 h-4" />}
-          caption="Seluruh log permanen tercatat"
+          caption={`Periode ${resolvedPeriod.label}`}
         />
 
         <BentoKpiTile
@@ -226,7 +328,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
         <BentoKpiTile
           label="Barang Masuk (Restock / Retur)"
           value={totalInCount}
-          valueClass="text-emerald-600 dark:text-emerald-400"
+          valueClass="text-fg"
           iconTone="emerald"
           icon={<ArrowDownLeft className="w-4 h-4" />}
           extra={
@@ -238,13 +340,21 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
         />
       </div>
 
+      {isPeriodCapped && (
+        <AlertBanner variant="warning" role="status">
+          Menampilkan 500 transaksi terbaru pada periode <strong>{resolvedPeriod.label}</strong>. Persempit filter ke Bulanan atau Mingguan untuk melihat seluruh riwayat.
+        </AlertBanner>
+      )}
+
       {/* Filter Bar */}
       <Card data-anim-card padding="md" className="sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors">
-        <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 flex-wrap">
-          {searchQuery.trim() !== '' ? (
+        <div className="text-xs text-fg-muted flex items-center gap-2 flex-wrap">
+          {isLoadingPeriod ? (
+            <span>Memuat transaksi periode {resolvedPeriod.label}...</span>
+          ) : searchQuery.trim() !== '' ? (
             <>
               <span>
-                Filter pencarian header: <strong className="text-slate-900 dark:text-white">&ldquo;{searchQuery}&rdquo;</strong> ({filteredTransactions.length} transaksi)
+                Filter pencarian header: <strong className="text-fg">&ldquo;{searchQuery}&rdquo;</strong> ({filteredTransactions.length} transaksi · {resolvedPeriod.label})
               </span>
               <Button
                 variant="link"
@@ -255,7 +365,9 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
               </Button>
             </>
           ) : (
-            <span>Menampilkan {filteredTransactions.length} transaksi mutasi stok (gunakan Search Bar di header untuk mencari).</span>
+            <span>
+              Menampilkan {filteredTransactions.length} transaksi periode <strong className="text-fg">{resolvedPeriod.label}</strong> (gunakan Search Bar di header untuk mencari).
+            </span>
           )}
         </div>
 
@@ -264,7 +376,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
             active={typeFilter === 'ALL'}
             onClick={() => setTypeFilter('ALL')}
           >
-            <span>Semua ({transactions.length})</span>
+            <span>Semua ({periodTransactions.length})</span>
           </HeroSegmentedButton>
           <HeroSegmentedButton
             active={typeFilter === 'IN'}
@@ -292,6 +404,18 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
 
       {/* Transactions Table */}
       <Card data-anim-card padding="none" className="overflow-hidden transition-colors">
+        <div className="px-4 sm:px-5 py-2.5 border-b border-line-subtle bg-inset/40">
+          <CatalogDisplayToolbar
+            compact
+            batchSize={activityDisplay.batchSize}
+            onChangeBatchSize={activityDisplay.setBatchSize}
+            totalItems={txPagination.totalItems}
+            startIndex={txPagination.startIndex}
+            endIndex={txPagination.endIndex}
+            itemLabel="transaksi"
+          />
+        </div>
+
         <Table>
           <THead>
             <Tr hoverable={false}>
@@ -313,14 +437,14 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                     size="lg"
                     description={
                       searchQuery.trim() !== '' || typeFilter !== 'ALL'
-                        ? 'Belum ada catatan transaksi yang sesuai dengan filter. Ubah kata kunci atau pilih filter Semua.'
-                        : 'Belum ada transaksi mutasi tercatat. Catat barang masuk atau barang keluar untuk memulainya.'
+                        ? `Belum ada catatan transaksi pada periode ${resolvedPeriod.label} yang sesuai dengan filter. Ubah kata kunci, jenis mutasi, atau periode.`
+                        : `Belum ada transaksi mutasi tercatat pada periode ${resolvedPeriod.label}. Catat barang masuk atau ubah periode filter untuk melihat riwayat lain.`
                     }
                   />
                 </Td>
               </Tr>
             ) : (
-              filteredTransactions.map((tx) => {
+              txPagination.pagedItems.map((tx) => {
                 const isIn = tx.type === 'IN';
                 const isOut = tx.type === 'OUT';
 
@@ -331,10 +455,10 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                     className="group"
                     onClick={() => setSelectedTx(tx)}
                   >
-                    <Td mono nowrap className="text-slate-600 dark:text-slate-300 text-xs">
+                    <Td mono nowrap className="text-fg-sub text-xs">
                       <div>{formatWibDateTime(tx.occurred_at || tx.waktu)}</div>
                       {tx.recorded_at && tx.occurred_at && tx.recorded_at !== tx.occurred_at && (
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                        <div className="text-xs text-fg-muted">
                           Dicatat: {formatWibDateTime(tx.recorded_at)}
                         </div>
                       )}
@@ -344,10 +468,10 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                       <span
                         className={`inline-flex items-center gap-1 font-semibold ${
                           isIn
-                            ? 'text-emerald-700 dark:text-emerald-400'
+                            ? 'text-success'
                             : isOut
-                            ? 'text-slate-900 dark:text-slate-200'
-                            : 'text-blue-700 dark:text-blue-400'
+                            ? 'text-fg'
+                            : 'text-info'
                         }`}
                       >
                         {isIn ? (
@@ -368,17 +492,17 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                         )}
                       </span>
                       {tx.correction_of_id && (
-                        <div className="text-xs text-amber-600 dark:text-amber-400 font-mono mt-0.5">
+                        <div className="text-xs text-warning font-mono mt-0.5">
                           Koreksi dari {tx.correction_of_id}
                         </div>
                       )}
                     </Td>
 
                     <Td className="max-w-xs">
-                      <div className="font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-emerald-400 transition-colors truncate">
+                      <div className="font-semibold text-fg group-hover:text-accent-text transition-colors truncate">
                         {tx.item_name || '-'}
                       </div>
-                      <div className="font-mono text-xs text-slate-500 dark:text-slate-400 truncate">
+                      <div className="font-mono text-xs text-fg-muted truncate">
                         {tx.item_sku || '-'}
                       </div>
                     </Td>
@@ -388,40 +512,40 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                         <span
                           className={`font-semibold text-sm ${
                             isIn
-                              ? 'text-emerald-700 dark:text-emerald-400'
+                              ? 'text-success'
                               : isOut
-                              ? 'text-slate-900 dark:text-white'
-                              : 'text-blue-700 dark:text-blue-300'
+                              ? 'text-fg'
+                              : 'text-info'
                           }`}
                         >
                           {isIn ? `+${tx.quantity}` : isOut ? `-${tx.quantity}` : tx.quantity}
                         </span>
-                        <span className="text-slate-500 dark:text-slate-400 ml-1 font-sans text-xs">
+                        <span className="text-fg-muted ml-1 font-sans text-xs">
                           {tx.item_unit || 'unit'}
                         </span>
                       </div>
                       {tx.sub_info && (
-                        <div className="text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                        <div className="text-xs text-fg-muted tabular-nums mt-0.5">
                           {tx.sub_info}
                         </div>
                       )}
                     </Td>
 
                     <Td nowrap>
-                      <div className="font-mono font-semibold text-slate-900 dark:text-white">
+                      <div className="font-mono font-semibold text-fg">
                         {tx.reference_number || '-'}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">
+                      <div className="text-xs text-fg-muted">
                         {getReferenceLabel(tx)}
                       </div>
                     </Td>
 
-                    <Td className="text-slate-700 dark:text-slate-300">
-                      <div className="font-semibold text-slate-900 dark:text-slate-100">
+                    <Td className="text-fg-sub">
+                      <div className="font-semibold text-fg">
                         {tx.actor_nama || tx.performed_by || '-'}
                       </div>
                       {tx.is_on_behalf && (
-                        <div className="text-xs text-amber-700 dark:text-amber-300 flex items-center gap-1 mt-0.5">
+                        <div className="text-xs text-warning flex items-center gap-1 mt-0.5">
                           <UserCheck className="w-3 h-3 shrink-0" />
                           <span className="truncate max-w-[180px]" title={tx.on_behalf_reason || ''}>
                             Dibuatkan oleh {tx.recorded_by_nama}
@@ -431,7 +555,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                     </Td>
 
                     <Td
-                      className="text-slate-600 dark:text-slate-300 max-w-[180px] truncate"
+                      className="text-fg-sub max-w-[180px] truncate"
                       title={tx.recipient_destination || tx.box_tujuan || tx.box_asal || ''}
                     >
                       {tx.recipient_destination || tx.box_tujuan || tx.box_asal || '-'}
@@ -454,6 +578,21 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
             )}
           </TBody>
         </Table>
+
+        {txPagination.totalItems > 0 && (
+          <div className="px-4 sm:px-5 pb-3.5">
+            <CatalogPaginationFooter
+              compact
+              currentPage={txPagination.currentPage}
+              totalPages={txPagination.totalPages}
+              totalItems={txPagination.totalItems}
+              startIndex={txPagination.startIndex}
+              endIndex={txPagination.endIndex}
+              onPageChange={activityDisplay.setPage}
+              itemLabel="transaksi"
+            />
+          </div>
+        )}
       </Card>
 
       {/* Transaction Detail Modal */}
@@ -478,17 +617,17 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
           >
             <div className="flex items-center gap-2">
               {selectedTx.type === 'IN' ? (
-                <ArrowDownLeft className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <ArrowDownLeft className="w-5 h-5 text-success shrink-0" />
               ) : selectedTx.type === 'OUT' ? (
-                <ArrowUpRight className="w-5 h-5 text-slate-900 dark:text-white shrink-0" />
+                <ArrowUpRight className="w-5 h-5 text-fg shrink-0" />
               ) : (
-                <ArrowLeftRight className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
+                <ArrowLeftRight className="w-5 h-5 text-info shrink-0" />
               )}
               <div className="min-w-0">
-                <h3 id="tx-detail-modal-title" className="font-semibold text-slate-900 dark:text-white text-sm truncate">
+                <h3 id="tx-detail-modal-title" className="font-semibold text-fg text-sm truncate">
                   Detail Mutasi: {selectedTx.reference_number || selectedTx.id_aktivitas}
                 </h3>
-                <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                <p className="text-xs font-mono text-fg-muted">
                   ID Log: {selectedTx.id_aktivitas}
                 </p>
               </div>
@@ -497,54 +636,54 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
 
           <ModalBody className="space-y-3 text-xs">
             <div className="ui-surface-modal-sub p-3 rounded-[var(--radius-inner)] space-y-1">
-              <div className="text-slate-500 dark:text-slate-400 font-medium">Data Barang:</div>
-              <div className="font-semibold text-slate-900 dark:text-white text-sm">{selectedTx.item_name}</div>
-              <div className="font-mono text-slate-500 dark:text-slate-400">{selectedTx.item_sku}</div>
+              <div className="text-fg-muted font-medium">Data Barang:</div>
+              <div className="font-semibold text-fg text-sm">{selectedTx.item_name}</div>
+              <div className="font-mono text-fg-muted">{selectedTx.item_sku}</div>
               <div className="pt-2 flex flex-wrap items-baseline gap-2">
-                <span className="text-slate-500 dark:text-slate-400">Volume Mutasi:</span>
+                <span className="text-fg-muted">Volume Mutasi:</span>
                 <span
                   className={`text-base font-semibold font-mono tabular-nums ${
                     selectedTx.type === 'IN'
-                      ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-slate-900 dark:text-white'
+                      ? 'text-success'
+                      : 'text-fg'
                   }`}
                 >
                   {selectedTx.type === 'IN' ? '+' : selectedTx.type === 'OUT' ? '-' : ''}
                   {selectedTx.quantity} {selectedTx.item_unit || 'unit'}
                 </span>
                   {selectedTx.sub_info && (
-                    <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span className="text-xs font-mono text-fg-muted tabular-nums">
                       · {selectedTx.sub_info}
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-slate-600 dark:text-slate-300">
+              <div className="grid grid-cols-2 gap-3 text-fg-sub">
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
+                  <div className="text-fg-muted font-medium flex items-center gap-1">
                     <Clock className="w-3 h-3" />
                     <span>Waktu Kejadian (WIB):</span>
                   </div>
-                  <div className="font-mono text-slate-800 dark:text-slate-200 tabular-nums">
+                  <div className="font-mono text-fg-label tabular-nums">
                     {formatWibDateTime(selectedTx.occurred_at || selectedTx.waktu)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400 font-medium">Waktu Dicatat (WIB):</div>
-                  <div className="font-mono text-slate-800 dark:text-slate-200 tabular-nums">
+                  <div className="text-fg-muted font-medium">Waktu Dicatat (WIB):</div>
+                  <div className="font-mono text-fg-label tabular-nums">
                     {formatWibDateTime(selectedTx.recorded_at || selectedTx.waktu)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400 font-medium">Pelaku Transaksi:</div>
-                  <div className="font-semibold text-slate-900 dark:text-white">
+                  <div className="text-fg-muted font-medium">Pelaku Transaksi:</div>
+                  <div className="font-semibold text-fg">
                     {selectedTx.actor_nama || selectedTx.performed_by}
                   </div>
                 </div>
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400 font-medium">Dicatat Oleh:</div>
-                  <div className="font-medium text-slate-800 dark:text-slate-200">
+                  <div className="text-fg-muted font-medium">Dicatat Oleh:</div>
+                  <div className="font-medium text-fg-label">
                     {selectedTx.recorded_by_nama || selectedTx.performed_by}
                   </div>
                 </div>
@@ -567,7 +706,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                   variant="info"
                   role="none"
                   icon={false}
-                  className="p-2.5 !bg-[var(--color-surface-inset)] !border-[var(--color-border-subtle)] !text-slate-700 dark:!text-slate-300 font-mono text-xs"
+                  className="p-2.5 !bg-inset !border-line-subtle !text-fg-sub font-mono text-xs"
                 >
                   Entri Koreksi untuk Log Asli: <strong>{selectedTx.correction_of_id}</strong>
                 </AlertBanner>
@@ -575,21 +714,21 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
 
               {selectedTx.details && selectedTx.details.length > 0 && (
                 <div>
-                  <div className="text-slate-500 dark:text-slate-400 font-medium mb-1">
+                  <div className="text-fg-muted font-medium mb-1">
                     Rincian Item ({selectedTx.details.length}):
                   </div>
-                  <div className="max-h-36 overflow-y-auto ui-surface-modal-sub rounded-[var(--radius-inner)] divide-y divide-slate-200/60 dark:divide-slate-600/40">
+                  <div className="max-h-36 overflow-y-auto ui-surface-modal-sub rounded-[var(--radius-inner)] divide-y divide-line-subtle">
                     {selectedTx.details.map((d) => (
                       <div key={d.id} className="p-2 flex items-center justify-between gap-2 text-xs">
                         <div className="truncate">
-                          <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                          <div className="font-semibold text-fg-label truncate">
                             {d.nama_snapshot}
                           </div>
                           {d.kode_id && (
-                            <div className="font-mono text-slate-500 dark:text-slate-400">{d.kode_id}</div>
+                            <div className="font-mono text-fg-muted">{d.kode_id}</div>
                           )}
                         </div>
-                        <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white shrink-0">
+                        <span className="font-mono font-semibold tabular-nums text-fg shrink-0">
                           {d.jumlah} {selectedTx.detail_unit || 'unit'}
                         </span>
                       </div>
@@ -599,15 +738,15 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
               )}
 
               <div>
-                <div className="text-slate-500 dark:text-slate-400 font-medium">Tujuan / Lokasi:</div>
-                <div className="font-medium text-slate-800 dark:text-slate-200 ui-surface-modal-sub p-2 rounded-[var(--radius-inner)] mt-1">
+                <div className="text-fg-muted font-medium">Tujuan / Lokasi:</div>
+                <div className="font-medium text-fg-label ui-surface-modal-sub p-2 rounded-[var(--radius-inner)] mt-1">
                   {selectedTx.recipient_destination || selectedTx.box_tujuan || selectedTx.box_asal || '-'}
                 </div>
               </div>
 
               <div>
-                <div className="text-slate-500 dark:text-slate-400 font-medium">Catatan / Detail Pekerjaan:</div>
-                <div className="text-slate-700 dark:text-slate-300 ui-surface-modal-sub p-2.5 rounded-[var(--radius-inner)] mt-1 leading-relaxed">
+                <div className="text-fg-muted font-medium">Catatan / Detail Pekerjaan:</div>
+                <div className="text-fg-sub ui-surface-modal-sub p-2.5 rounded-[var(--radius-inner)] mt-1 leading-relaxed">
                   {selectedTx.notes || 'Tidak ada catatan tambahan.'}
                 </div>
               </div>
@@ -616,17 +755,17 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
               {correctionOpen && canCorrect && (
                 <form
                   onSubmit={handleSubmitCorrection}
-                  className="p-3 rounded-[var(--radius-inner)] bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-2.5"
+                  className="p-3 rounded-[var(--radius-inner)] bg-warning-soft border border-warning-line space-y-2.5"
                 >
-                  <div className="font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                  <div className="font-semibold text-warning flex items-center gap-1.5">
                     <ShieldAlert className="w-4 h-4" />
                     <span>Catat Entri Koreksi Audit</span>
                   </div>
-                  <p className="text-xs text-amber-800 dark:text-amber-300">
+                  <p className="text-xs text-warning">
                     Catatan asli tetap permanen. Sistem menambahkan entri koreksi baru yang merujuk ke {selectedTx.id_aktivitas}.
                   </p>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-fg-label mb-1">
                       Alasan Koreksi Audit (wajib min. 5 karakter)
                     </label>
                     <Input
@@ -640,7 +779,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-fg-label mb-1">
                       Waktu Kejadian Terkoreksi (WIB)
                     </label>
                     <Input
