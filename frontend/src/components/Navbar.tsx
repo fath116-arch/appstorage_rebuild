@@ -16,7 +16,6 @@ import {
   FileText,
   ChevronDown,
   RotateCcw,
-  Download,
   Home,
   Smartphone,
   ShieldCheck,
@@ -46,13 +45,11 @@ import { EmptyState } from './common/EmptyState';
 
 interface NavbarProps {
   onOpenUserModal: () => void;
-  onOpenDownload: () => void;
   onOpenGoLive: () => void;
   onOpenMobileAccess: () => void;
   onOpenMobileInputSheet?: () => void;
   onOpenWhatsApp?: () => void;
   onOpenSecurityReport?: () => void;
-  onOpenRestore?: () => void;
   onOpenLabelPrint?: () => void;
   onOpenSNPatterns?: () => void;
 }
@@ -88,7 +85,6 @@ const PRIMARY_TABS: NavTabConfig[] = [
 
 export const Navbar: React.FC<NavbarProps> = ({
   onOpenUserModal,
-  onOpenDownload,
   onOpenGoLive,
   onOpenMobileAccess,
   onOpenMobileInputSheet,
@@ -357,13 +353,6 @@ export const Navbar: React.FC<NavbarProps> = ({
       icon: Smartphone,
       iconColorClass: 'text-teal-600 dark:text-teal-400',
       onAction: onOpenMobileAccess,
-    },
-    {
-      id: 'download',
-      label: 'Download Source Code',
-      icon: Download,
-      iconColorClass: 'text-blue-600 dark:text-blue-400',
-      onAction: onOpenDownload,
     },
     {
       id: 'settings',

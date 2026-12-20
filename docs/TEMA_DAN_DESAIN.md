@@ -100,7 +100,7 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
    - Seluruh notifikasi aksi dan konfirmasi destruktif menggunakan `ToastContext` dan komponen modal in-app (`ConfirmDeleteModal.tsx`, `MobileInputScanSheet.tsx`, & modal koreksi roll kabel) agar kompatibel dengan runtime iframe dan tetap mengikuti tema aktif.
    - Transisi komponen dan drawer tetap menggunakan pustaka **`motion`** (`^12.23.24`) tanpa GSAP agar animasi konsisten di desktop maupun mobile.
 4. **Header & Footer Bersih dari Penanda Database/Kantor (`v1.4.1`)**:
-   - Header dan footer (desktop maupun mobile) bebas dari pill/badge status database (`MariaDB`) maupun label kantor (`Kantor Pusat ISP`/`Satu Kantor Tunggal`); seluruh detail database dipusatkan pada kartu **Settings → Database & Backup**.
+   - Header dan footer (desktop maupun mobile) bebas dari pill/badge status database (`MariaDB`) maupun label kantor (`Kantor Pusat ISP`/`Satu Kantor Tunggal`); seluruh detail database dipusatkan pada kartu **Settings → Database**.
 5. **Kartu & Tab `Activity Logs` (`UserActivityLogsTab.tsx`)**:
    - Menyajikan log login/logout, keamanan sesi, dan manajemen akun langsung di dalam kartu **User Accounts** (`UserRoleSwitcher.tsx`) tanpa kartu bersarang berlebih (*single-elevation*), memakai timestamp WIB `tabular-nums`, lencana status semantik, skeleton loading, serta status kosong/galat yang jelas di mode terang maupun gelap.
 

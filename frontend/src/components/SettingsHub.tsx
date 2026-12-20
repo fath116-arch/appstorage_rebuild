@@ -68,10 +68,10 @@ const SETTING_CARDS: SettingCardConfig[] = [
   {
     id: 'database',
     featureKey: 'setup_database',
-    title: 'Database & Backup',
-    description: 'Pengaturan koneksi .env MariaDB, uji ping dan muat ulang pool runtime, serta unduh berkas cadangan inventaris JSON.',
+    title: 'Database',
+    description: 'Pengaturan koneksi .env database, uji ping, dan muat ulang pool runtime.',
     icon: Database,
-    metaLabel: 'setup:db · Backup',
+    metaLabel: 'setup:db · Koneksi',
     tone: 'dark',
     developerOnly: true
   },

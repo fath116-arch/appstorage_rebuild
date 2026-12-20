@@ -14,7 +14,6 @@ import { LoginScreen } from './components/LoginScreen';
 import { ToastContainer } from './components/ToastContainer';
 import { PageSkeleton, AppShellSkeleton, ModalSkeleton } from './components/common/Skeleton';
 import { PageEnter } from './components/common/PageEnter';
-import { Button } from './components/common/Button';
 import { StatusPill } from './components/common/CardKit';
 import type { PrintDocumentData } from './components/PrintDocumentModal';
 import type { CanonicalTransactionView } from './services/activityApi';
@@ -29,7 +28,6 @@ const SettingsHub = lazy(() => import('./components/SettingsHub').then(m => ({ d
 const ChecklistView = lazy(() => import('./components/ChecklistView').then(m => ({ default: m.ChecklistView })));
 const PrintDocumentModal = lazy(() => import('./components/PrintDocumentModal').then(m => ({ default: m.PrintDocumentModal })));
 const UserRoleSwitcher = lazy(() => import('./components/UserRoleSwitcher').then(m => ({ default: m.UserRoleSwitcher })));
-const DownloadModal = lazy(() => import('./components/DownloadModal').then(m => ({ default: m.DownloadModal })));
 const GoLiveModal = lazy(() => import('./components/GoLiveModal').then(m => ({ default: m.GoLiveModal })));
 const MobileAccessModal = lazy(() => import('./components/MobileAccessModal').then(m => ({ default: m.MobileAccessModal })));
 const BatchLabelPrintModal = lazy(() => import('./components/BatchLabelPrintModal').then(m => ({ default: m.BatchLabelPrintModal })));
@@ -37,7 +35,7 @@ const BatchLabelPrintModal = lazy(() => import('./components/BatchLabelPrintModa
 const TabLoadingFallback: React.FC = () => <PageSkeleton />;
 
 const AppContent: React.FC = () => {
-  const { activeTab, setActiveTab, openSettingsSection, refreshData, isRefreshingPage, VERSION } = useInventory();
+  const { activeTab, setActiveTab, refreshData, isRefreshingPage, VERSION } = useInventory();
   const { isAuthenticated, isLoading } = useAuth();
 
   const [isStockInputOpen, setIsStockInputOpen] = useState(false);
@@ -46,7 +44,6 @@ const AppContent: React.FC = () => {
   const [selectedItemForStockOut, setSelectedItemForStockOut] = useState<{ kode_id?: string; produk_id?: number } | null>(null);
 
   const [isUserRoleOpen, setIsUserRoleOpen] = useState(false);
-  const [isDownloadOpen, setIsDownloadOpen] = useState(false);
   const [isGoLiveOpen, setIsGoLiveOpen] = useState(false);
   const [isMobileAccessOpen, setIsMobileAccessOpen] = useState(false);
   const [isLabelPrintOpen, setIsLabelPrintOpen] = useState(false);
@@ -112,7 +109,6 @@ const AppContent: React.FC = () => {
       </a>
       <Navbar
         onOpenUserModal={() => setIsUserRoleOpen(true)}
-        onOpenDownload={() => setIsDownloadOpen(true)}
         onOpenGoLive={() => setIsGoLiveOpen(true)}
         onOpenMobileAccess={() => setIsMobileAccessOpen(true)}
         onOpenMobileInputSheet={() => setIsMobileInputSheetOpen(true)}
@@ -142,7 +138,6 @@ const AppContent: React.FC = () => {
                 <InventoryCatalog
                   onOpenStockIn={() => handleOpenStockIn()}
                   onOpenStockOut={(it) => handleOpenStockOut(it)}
-                  onOpenRestore={() => openSettingsSection('database')}
                 />
               </Suspense>
             )}
@@ -185,15 +180,6 @@ const AppContent: React.FC = () => {
             </StatusPill>
           </div>
           <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400 font-mono">
-            <Button
-              variant="link"
-              size="xs"
-              onClick={() => setIsDownloadOpen(true)}
-              className="!text-slate-700 dark:!text-slate-300 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-emerald-400 underline font-sans font-medium"
-            >
-              Unduh Berkas Aplikasi (.ZIP)
-            </Button>
-            <span>·</span>
             <span>WIB (Asia/Jakarta)</span>
           </div>
         </div>
@@ -249,15 +235,6 @@ const AppContent: React.FC = () => {
             isOpen={isPrintOpen}
             onClose={() => setIsPrintOpen(false)}
             data={printData}
-          />
-        </Suspense>
-      )}
-
-      {isDownloadOpen && (
-        <Suspense fallback={<ModalSkeleton />}>
-          <DownloadModal
-            isOpen={isDownloadOpen}
-            onClose={() => setIsDownloadOpen(false)}
           />
         </Suspense>
       )}

@@ -162,8 +162,8 @@ export const FEATURE_CATALOG: FeatureDefinition[] = [
   },
   {
     key: 'setup_database',
-    label: 'Konfigurasi Database & Backup',
-    description: 'Mengatur koneksi MariaDB (.env), menguji koneksi, dan mengunduh backup JSON.',
+    label: 'Konfigurasi Database',
+    description: 'Mengatur koneksi database (.env) dan menguji koneksi runtime.',
     category: 'Pengaturan & Sistem',
     defaultRoles: ['developer']
   },

@@ -127,7 +127,7 @@ docker compose exec backend npm run setup:check
 Bila terdapat pembaruan kode aplikasi dari repositori Git, lakukan langkah pembaruan aman berikut:
 
 1. **Lakukan Cadangan Data Terlebih Dahulu**:
-   Download berkas backup JSON dari menu **Settings → Database & Backup** pada UI aplikasi, atau periksa folder `backups/`.
+   Periksa snapshot otomatis pada folder `backups/` atau jalankan dump database langsung dari server (`mariadb-dump` / `pg_dump`).
 2. **Tarik Kode Terbaru dari Git**:
    ```bash
    git pull origin main
@@ -164,10 +164,7 @@ Untuk mengamankan data dari risiko kerusakan fisik server:
   ```
 
 ### C. Pemulihan Data (Restore)
-Jika terjadi galat atau server baru dipasang, pulihkan data melalui:
-1. Buka tab **Settings → Database & Backup** (khusus `admin`/`developer`) pada antarmuka web.
-2. Unggah berkas backup JSON yang tersedia.
-3. Data inventaris dipulihkan secara atomik tanpa merusak tabel akun pengguna.
+Jika terjadi galat atau server baru dipasang, pulihkan data melalui snapshot cadangan server di folder `./backups/` atau hasil dump database (`mariadb` / `psql`).
 
 ---
 
@@ -340,4 +337,3 @@ Jika PC atau server kantor **tidak dapat menjalankan Docker** (karena keterbatas
 | `/api/whatsapp` | `GET /config`, `POST /config`, `GET /thresholds`, `POST /thresholds`, `POST /evaluate`, `POST /send`, `POST /test`, `POST /test-gateway` *(Developer)*, `GET /logs` | Konfigurasi alert **Dual Gateway** ON/OFF (khusus `developer`), 4 slot penerima bersaklar ON/OFF, ambang berjenjang (*produk > global*, evaluasi Roll aktif + sub-info Total Meter untuk kabel), cooldown 15 menit, & log pengiriman |
 | `/api/tickets` | `GET /stock` *(API Key `inventory.read`, pencarian multi-token, filter `tracking=standard\|serial\|quantity\|roll_meter`, `jenisId`, `inStockOnly`, `limit=200`/`all`, `cableSummary`, `?includeSn=true`)*, `POST /consume` *(API Key `tickets.consume`, dukung `serial`, `quantity`, & `roll_meter` FIFO langsung di `produk_id`)*, `POST /refund` *(API Key `tickets.refund`, pulihkan SN/qty & meter ke roll asal)*, `POST /simulate`, `POST /simulate-refund`, `GET/POST /keys`, `PATCH/DELETE /keys/:id`, `GET /logs` | Gateway REST API & Webhook integrasi tiket eksternal lengkap berbasis `produk_id` untuk unit ber-SN, stok jumlah, maupun kabel roll/meter (`roll_meter`), dengan idempotensi `ticketId`, rate limit (`429`), simulator terintegrasi, dan log persisten `ticket_integration_logs` |
 | `/api/integrasi/ticket` | `GET /stock` *(alias `/barang`, `/produk` — semua barang standar & kabel)*, `GET /jenis-kabel` *(API Key `inventory.read`, dukung `?include_all=true`/`?mode_stok=...`)*, `POST /pemakaian-kabel` *(API Key `tickets.consume`, idempoten & upsert saat meter berubah)*, `DELETE /pemakaian-kabel/:ticket_id` *(API Key `tickets.refund`/`tickets.consume`, kembali ke roll asal)* | Gateway integrasi tiket eksternal untuk pembacaan stok terpadu (standar + kabel) dan pemakaian kabel roll/meter *(panduan lengkap: [`docs/INTEGRASI_TIKET.md`](./INTEGRASI_TIKET.md))* |
-| `/api/backup` | `GET /inventory/download` | Unduh snapshot JSON inventaris bebas kredensial akun (`setup_database`) |

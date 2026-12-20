@@ -6,6 +6,11 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ---
 
+## 🛠️ [v1.4.2-remove-source-backup-download] - Penghapusan Fitur Unduh Kode Sumber & Cadangan Data dari Aplikasi - 2026-12-18
+- **Penghapusan UI & Endpoint Unduh (`App.tsx`, `Navbar.tsx`, `DatabaseSetupPanel.tsx`, `SettingsHub.tsx`, `CatalogManageTab.tsx`, `server.ts`)**:
+  - Menghapus `DownloadModal.tsx`, `projectDownloader.ts`, `DataRestoreModal.tsx`, tombol unduh `.ZIP`/cadangan JSON di footer, navbar, katalog, dan Settings, serta menghapus endpoint `GET /api/backup/inventory/download`.
+  - Menyelaraskan deskripsi fitur `setup_database` dan dokumentasi di `docs/`.
+
 ## 🛠️ [v1.4.2-pg-demo-self-healing] - Pemulihan Otomatis Mode Demo PostgreSQL, Translasi Migrasi Lanjutan, & Konsistensi Stok Standar - 2026-12-18
 - **Self-Healing Mode Demo & Sinkronisasi Sequence (`setup.ts`, `demoDataService.ts`, `database.ts`)**:
   - Menambahkan deteksi kelengkapan katalog demo (`hasCompleteDemoCatalog`) pada aktivasi Mode Demo agar dataset demo parsial di PostgreSQL langsung dilengkapi secara idempoten beserta `syncPostgresSequences()`.

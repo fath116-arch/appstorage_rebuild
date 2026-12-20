@@ -4,6 +4,13 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🛠️ [v1.4.2-remove-source-backup-download] - Penghapusan Fitur Unduh Kode Sumber & Cadangan Data dari Aplikasi - 2026-12-18
+- **Penghapusan UI & Utilitas Unduh Kode Sumber / Cadangan (`frontend/src/App.tsx`, `Navbar.tsx`, `DatabaseSetupPanel.tsx`, `SettingsHub.tsx`, `CatalogManageTab.tsx`, `CatalogV2Manager.tsx`, `InventoryCatalog.tsx`, `SecurityReportModal.tsx`, `permissions.ts`)**:
+  - Menghapus `DownloadModal.tsx`, `projectDownloader.ts`, dan `DataRestoreModal.tsx` beserta tautan unduh `.ZIP` di footer, item menu `Download Source Code` di dropdown utama, tombol `Pulihkan Data Cadangan` di tab Kelola Katalog, serta panel unduh cadangan JSON di **Settings → Database**.
+  - Memperbarui label & deskripsi `setup_database` pada `SettingsHub.tsx` dan `permissions.ts` serta menyinkronkan dokumentasi (`docs/DEPLOY.md`, `docs/UI_ANIMASI.md`, `docs/PERAN_DAN_AKSES.md`, `docs/SKRIP_CLI.md`, `docs/TEMA_DAN_DESAIN.md`).
+- **Penghapusan Endpoint API Unduh Cadangan (`backend/src/server.ts`)**:
+  - Menghapus rute `GET /api/backup/inventory/download` agar aplikasi tidak menyediakan unduhan cadangan data lewat HTTP.
+
 ## 🛠️ [v1.4.2-pg-demo-self-healing] - Pemulihan Otomatis Mode Demo PostgreSQL, Translasi Migrasi Lanjutan, & Konsistensi Stok Standar - 2026-12-18
 - **Self-Healing Mode Demo & Sinkronisasi Sequence PostgreSQL (`backend/src/routes/setup.ts`, `backend/src/services/demoDataService.ts`, `backend/src/db/database.ts`)**:
   - Menambahkan `DemoDataService.hasCompleteDemoCatalog()` agar aktivasi `POST /api/setup/demo-mode` memulihkan dataset demo yang tidak lengkap secara idempoten (meski sebagian baris `is_demo = 1` sudah ada di PostgreSQL), memulihkan atribut `produk`, `item`, dan status aktif `api_keys` sandbox, serta menyinkronkan ulang *PostgreSQL sequence* (`syncPostgresSequences()`) termasuk `audit_logs` dan `transactions`.

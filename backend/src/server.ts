@@ -9,7 +9,7 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { PROJECT_ROOT_DIR, initDatabase, loadLayeredEnv } from './db/database';
-import { authenticate, requireAuth, requireFeature } from './middleware/authMiddleware';
+import { authenticate } from './middleware/authMiddleware';
 import authRoutes from './routes/auth';
 import activitiesRoutes from './routes/activities';
 import ticketRoutes from './routes/ticketIntegration';
@@ -107,16 +107,6 @@ async function startServer() {
   app.use('/api/sn-patterns', snPatternsRoutes);
   app.use('/api/setup', setupRoutes);
   app.use('/api/import', importRoutes);
-
-  // Endpoint Backup Khusus Data Barang (Bebas Akun) - Khusus yang memiliki fitur setup_database
-  app.get('/api/backup/inventory/download', requireAuth, requireFeature('setup_database'), async (_req, res) => {
-    try {
-      const result = await BackupService.createInventoryBackup('user-download');
-      res.download(result.filePath, result.filename);
-    } catch (err: any) {
-      res.status(500).json({ success: false, message: err.message });
-    }
-  });
 
   // 404 handler khusus rute /api agar tidak jatuh ke HTML SPA
   app.use('/api', (_req, res) => {

@@ -9,7 +9,6 @@ import React, { useState, useMemo, useEffect } from 'react';
 import {
   Plus,
   Trash2,
-  RotateCcw,
   Sliders,
   Settings,
   Pencil,
@@ -77,7 +76,6 @@ interface CatalogManageTabProps {
   onOpenImportModal?: () => void;
   onOpenSNPatterns?: () => void;
   onOpenTrash?: () => void;
-  onOpenRestore?: () => void;
   trashCount?: number;
 }
 
@@ -113,7 +111,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
   onOpenImportModal,
   onOpenSNPatterns,
   onOpenTrash,
-  onOpenRestore,
   trashCount = 0,
 }) => {
   const { globalSearchQuery, setGlobalSearchQuery } = useInventory();
@@ -1465,18 +1462,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               className="gap-2"
             >
               Aturan Pola Nomor Seri (SN)
-            </Button>
-          )}
-
-          {onOpenRestore && (
-            <Button
-              variant="emerald-soft"
-              size="md"
-              onClick={onOpenRestore}
-              leftIcon={<RotateCcw className="w-4 h-4" />}
-              className="gap-2"
-            >
-              Pulihkan Data Cadangan
             </Button>
           )}
 

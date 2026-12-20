@@ -546,7 +546,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                   <ul className="space-y-2 text-slate-700 dark:text-slate-300">
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <span><strong>Lazy Loading Modal Infrequent</strong>: Modals seperti DownloadModal, GoLiveModal, dan MobileAccessModal telah dipisah menggunakan `React.lazy()`.</span>
+                      <span><strong>Lazy Loading Modal Infrequent</strong>: Modals seperti GoLiveModal, BatchLabelPrintModal, dan MobileAccessModal telah dipisah menggunakan `React.lazy()`.</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />

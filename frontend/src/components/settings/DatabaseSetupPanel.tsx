@@ -1,5 +1,5 @@
 /**
- * Database Configuration (.env + Live Ping + Pool Reload) & Backup Panel
+ * Database Configuration (.env + Live Ping + Pool Reload) Panel
  * Rendered full-width inside the Setting tab (Developer & Admin only)
  */
 
@@ -14,7 +14,6 @@ import {
   SystemMaskedSettings,
   setupApi
 } from '../../services/setupApi';
-import { DataRestoreModal } from '../DataRestoreModal';
 import { useToast } from '../../context/ToastContext';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
@@ -252,9 +251,6 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
           </AlertBanner>
         )}
       </Card>
-
-      {/* Embedded Inventory Backup & Restore */}
-      <DataRestoreModal embedded isOpen onClose={() => {}} />
     </div>
   );
 };

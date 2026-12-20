@@ -102,14 +102,14 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
 | **Header (sticky)** & **Skip-to-content** | Kartu solid (`z-30`), sudut bawah membulat, menempel di atas; tautan `.sr-only` *Lewati ke konten utama* langsung menuju `#main-content` | Transisi warna 200 ms (TW) |
-| **Tombol logo + dropdown utama** | Daftar datar berurutan tanpa pengelompokan: `Home`, `Catalog`, `Reports & Activity`, `Bag Check`, `Weekly Reports`, `Batch QR Labels`, `Catalog Excel Export`, `Mobile Access & PWA`, `Download Source Code`, `Settings`, lalu pemilih tema dan footer status terakhir refresh WIB (`DataSyncStatus` varian `dropdown`) + tombol `Refresh` | Dropdown masuk fade + turun 8px, 200 ms (TW). `ThemeSelector` varian penuh ada di bagian bawah |
+| **Tombol logo + dropdown utama** | Daftar datar berurutan tanpa pengelompokan: `Home`, `Catalog`, `Reports & Activity`, `Bag Check`, `Weekly Reports`, `Batch QR Labels`, `Catalog Excel Export`, `Mobile Access & PWA`, `Settings`, lalu pemilih tema dan footer status terakhir refresh WIB (`DataSyncStatus` varian `dropdown`) + tombol `Refresh` | Dropdown masuk fade + turun 8px, 200 ms (TW). `ThemeSelector` varian penuh ada di bagian bawah |
 | **Kolom cari global** (768px ke atas) | Cari produk/SN, dengan daftar hasil | Tanpa animasi; daftar hasil muncul langsung (-) |
 | **Tab halaman** (1280px ke atas) | `Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`; berbentuk pill | Satu highlight pill meluncur ke tab yang diklik (M). Warna teks berubah saat hover (TW). Klik juga memicu **lingkaran melebar** dari tab (VT 750 ms) |
 | **Status Sync & Refresh Cepat** (`md+`) | Tombol pill ringkas (`DataSyncStatus` varian `topbar`): ikon + jam refresh WIB (teks jam tampil mulai `lg`) yang memicu refresh tanpa meninggalkan halaman aktif | Ikon `RefreshCw` `animate-spin` (TW) saat menyinkronkan |
 | **Tombol PWA** | Pasang aplikasi / status offline | Transisi hover (TW) |
 | **Profil** | Avatar, nama, peran; dropdown profil khusus akun berisi info sesi, pemilih tema varian ringkas, kelola akun / matriks wewenang, dan keluar | Dropdown fade + turun 4px, 150 ms (TW). Memilih tema memicu **lingkaran tema** (VT 950 ms) |
 | **Konten halaman** | Pembungkus tiap halaman | **Masuk halaman** fade + naik (M 0,32 detik) |
-| **Footer** | Nama aplikasi, nomor versi, tautan Unduh Berkas Aplikasi (.ZIP), zona waktu WIB | Tautan berubah warna saat hover (TW) |
+| **Footer** | Nama aplikasi, nomor versi, zona waktu WIB | Tanpa tautan unduhan kode sumber (-) |
 | **Toast** | Notifikasi | Naik dari bawah 200 ms (TW) |
 
 Catatan **tablet (768 sampai 1279px)**: tab halaman belum tampil; pindah halaman lewat menu aplikasi. Animasi lingkaran melebar tetap berlaku untuk tautan di menu itu. Sheet Input & Scan dibuka dari tombol tengah bar bawah, yang hanya ada di mobile (lihat B.1).
@@ -183,7 +183,7 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 |---|---|---|
 | **Bar navigasi atas dengan tombol kembali** | Kembali ke daftar modul | Transisi warna (TW) |
 | **Strip kesehatan sistem** | Status cek koneksi | Spinner pada tombol periksa ulang (TW) |
-| **Kartu 8 modul**: `System Check`, `Database & Backup`, `Cloudflare Tunnel`, `WhatsApp Alerts`, `Ticket Integration`, `User Accounts`, `SN Patterns`, `Security & Trash` | Grid 2 kolom (768px) dan 3 kolom (1024px ke atas) | Kartu muncul bertahap (`useStaggerIn` dengan jarak `y: 18px`) (M) + transisi hover (TW) |
+| **Kartu 8 modul**: `System Check`, `Database`, `Cloudflare Tunnel`, `WhatsApp Alerts`, `Ticket Integration`, `User Accounts`, `SN Patterns`, `Security & Trash` | Grid 2 kolom (768px) dan 3 kolom (1024px ke atas) | Kartu muncul bertahap (`useStaggerIn` dengan jarak `y: 18px`) (M) + transisi hover (TW) |
 | **Panel modul** (Database, Tunnel, Cek Sistem) | Form pengaturan | Spinner pada tombol simpan/periksa (TW) |
 | **Manajemen pengguna**: daftar, matriks peran, persetujuan, log aktivitas | Tab dan tabel | Modal edit pengguna: fade + membesar dari 95% (TW). Baris kerangka log berdenyut saat memuat (TW `animate-pulse`) |
 | **Integrasi Tiket** | Tab kunci API, simulasi, log, dokumen | Spinner pada aksi muat/simulasi (TW) |
@@ -196,9 +196,9 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 | Isi Box (`BoxContentModal`), Kelola Box (`BoxManagerModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); form inline di Kelola Box fade (TW) |
 | Roll Kabel (`CableRollsModal`), Impor Katalog (`CatalogImportModal`), Buat Produk Baru (`CatalogV2Manager`), Pola SN | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner pada aksi (TW) |
 | Konfirmasi Hapus (`ConfirmDeleteModal`, `layer="nested"`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner saat proses (TW) |
-| Pemulihan Data (`DataRestoreModal`), Go-Live (`GoLiveModal`), Detail Transaksi (`TransactionHistory`), Cetak Dokumen, Cetak Laporan, Cetak Label Massal | Kontrol layar (`.no-print`) memakai `ModalHeader`, `Segmented`, & `Checkbox` bersama dan SVG QR/ikon JSX murni; `@media print` menetralkan transform/overflow `.print-modal-panel` serta mempertahankan presisi A4 `210mm × 296mm` |
+| Go-Live (`GoLiveModal`), Detail Transaksi (`TransactionHistory`), Cetak Dokumen, Cetak Laporan, Cetak Label Massal | Kontrol layar (`.no-print`) memakai `ModalHeader`, `Segmented`, & `Checkbox` bersama dan SVG QR/ikon JSX murni; `@media print` menetralkan transform/overflow `.print-modal-panel` serta mempertahankan presisi A4 `210mm × 296mm` |
 | Pengalih Peran (`UserRoleSwitcher`), Laporan Keamanan, WhatsApp, Edit Pengguna, Ubah/Pindah/Hapus Produk & Kategori (`CatalogV2Manager`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); `ConfirmDeleteModal` bertumpuk memakai `layer="nested"` (`z-[60]`) |
-| Unduh (`DownloadModal`), Mobile Access (`MobileAccessModal`), Kotak Sampah (`TrashModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW) |
+| Mobile Access (`MobileAccessModal`), Kotak Sampah (`TrashModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW) |
 | Modal dan sheet yang dimuat lazy (`StockInputModal`, `StockInOutModal`, `MobileInputScanSheet`, `UserRoleSwitcher`, dll.) | Selama chunk diunduh pertama kali tampil `ModalSkeleton` (`z-[60]`, shimmer CSS) |
 
 ---

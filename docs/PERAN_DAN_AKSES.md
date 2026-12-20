@@ -28,7 +28,7 @@ Definisi hak akses dipusatkan di `backend/src/utils/permissions.ts` dan disinkro
 | **Tab Settings — `User Accounts` (Buat, Setujui, Reset, Hapus) & Tab `Activity Logs`** (`/api/auth/users`, `GET /api/auth/user-logs`) | ❌ *(403)* | ✅ *(Kelola `admin` & `technician`; lihat seluruh log user)* | ✅ *(Termasuk `developer`)* |
 | **Tab Settings — Atur Fitur Per Akun (Slider ON/OFF)** (`PUT /api/auth/users/:id/features`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
 | **Tab Settings — Dual WhatsApp Gateway 1 & 2 (URL, Token, Uji Gateway)** (`/api/whatsapp/test-gateway`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
-| **Tab Settings — `System Check`, `Database & Backup`, `Cloudflare Tunnel`, `Ticket Integration`, & `Security & Trash`** (`/api/setup/*`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
+| **Tab Settings — `System Check`, `Database`, `Cloudflare Tunnel`, `Ticket Integration`, & `Security & Trash`** (`/api/setup/*`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
 
 ### 🎛️ Kustomisasi Fitur Per Akun (`feature_permissions`, Khusus `developer`)
 Selain wewenang bawaan per peran di atas, peran **`developer`** dapat menyalakan atau mematikan masing-masing dari **19 fitur (`FEATURE_CATALOG`)** untuk akun non-developer mana pun melalui menu **Settings → User Accounts → Atur Fitur** dengan saklar slider ON/OFF (`PUT /api/auth/users/:id/features`, menerima properti `feature_permissions` maupun `featurePermissions`).
