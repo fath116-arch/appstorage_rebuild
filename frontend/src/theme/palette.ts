@@ -125,6 +125,10 @@ export const roles = {
     // 30% — struktur, elevasi, teks, border
     'surface-inset':          'oklch(0.978 0.005 258.324)', // #f6f8fb
     'elevated':               WHITE,                        // #ffffff
+    'control':                WHITE,                        // bg-card dark:bg-elevated
+    'track':                  ln[100],                      // bg-slate-100 / bg-hover dark:bg-elevated
+    'track-strong':           ln[200],                      // bg-slate-200 dark:bg-elevated
+    'pill-active':            WHITE,                        // bg-white / bg-card dark:bg-modal-elevated
     'dropdown':               WHITE,                        // #ffffff
     'modal':                  WHITE,                        // #ffffff
     'modal-elevated':         ln[50],                       // #f8fafc
@@ -155,6 +159,8 @@ export const roles = {
     'text-muted':             'oklch(0.503 0.033 256.555)', // #586577
     'fg-label':               ln[700],                      // neutral-700 (label form, judul empty state, teks tombol topbar)
     'text-inverse':           WHITE,                        // #ffffff
+    'inverse':                ln[900],                      // slate-900 (pasangan terbalik: badge kuantitas, Button contrast)
+    'on-inverse':             WHITE,                        // #ffffff
     'text-white-soft':        WHITE,                        // netral di terang
     'placeholder-muted':      'oklch(0.503 0.033 256.555)', // #586577
 
@@ -244,6 +250,8 @@ export const roles = {
     // Chart slots (seri kategori & arus barang)
     'chart-inflow':           'oklch(0.562 0.086 163.662)', // #3e8567
     'chart-outflow':          'oklch(0.623 0.092 237.609)', // #4c8fb8
+    'text-inflow':            'oklch(0.532 0.086 163.662)', // #357c5f (WCAG AA >= 4.5:1 di semua permukaan)
+    'text-outflow':           'oklch(0.539 0.092 237.609)', // #32769d (WCAG AA >= 4.5:1 di semua permukaan)
     'chart-axis':             'oklch(0.503 0.033 256.555)', // #586577
     'chart-slot-1':           'oklch(0.546 0.215 262.881)', // #2563eb
     'chart-slot-2':           'oklch(0.6 0.104 184.704)',   // #0d9488
@@ -262,6 +270,10 @@ export const roles = {
     // 30% — struktur & elevasi bertingkat (Layer 1.5 -> Layer 4+)
     'surface-inset':          'oklch(0.299 0.028 259.112)', // #252e3c
     'elevated':               dn[800],                      // #28303f
+    'control':                dn[800],                      // bg-card dark:bg-elevated
+    'track':                  dn[800],                      // bg-slate-100 / bg-hover dark:bg-elevated
+    'track-strong':           dn[800],                      // bg-slate-200 dark:bg-elevated
+    'pill-active':            'oklch(0.393 0.041 262.345)', // bg-white / bg-card dark:bg-modal-elevated
     'dropdown':               'oklch(0.335 0.033 260.912)', // #2d3748
     'modal':                  'oklch(0.358 0.036 261.214)', // #323d50
     'modal-elevated':         'oklch(0.393 0.041 262.345)', // #3a465c
@@ -292,6 +304,8 @@ export const roles = {
     'text-muted':             'oklch(0.766 0.03 256.507)',  // #a7b4c6
     'fg-label':               dn[300],                      // neutral-300 (label form, judul empty state, teks tombol topbar)
     'text-inverse':           dn[950],                      // #181d26
+    'inverse':                dn[100],                      // slate-100 (pasangan terbalik mode gelap)
+    'on-inverse':             dn[900],                      // slate-900 (#212834)
     'text-white-soft':        'oklch(0.938 0.011 256.696)', // #e6ebf2
     'placeholder-muted':      'oklch(0.751 0.035 252.528)', // #9fb0c4
 
@@ -381,6 +395,8 @@ export const roles = {
     // Chart slots (mode gelap)
     'chart-inflow':           'oklch(0.713 0.083 163.388)', // #70b394
     'chart-outflow':          'oklch(0.734 0.081 236.941)', // #76b1d6
+    'text-inflow':            'oklch(0.758 0.083 163.388)', // #7ec1a2 (WCAG AA >= 4.5:1 di semua permukaan termasuk modal-elevated)
+    'text-outflow':           'oklch(0.765 0.081 236.941)', // #80bbe0 (WCAG AA >= 4.5:1 di semua permukaan termasuk modal-elevated)
     'chart-axis':             dn[400],                      // #aab7c9
     'chart-slot-1':           'oklch(0.714 0.143 254.624)', // #60a5fa
     'chart-slot-2':           'oklch(0.785 0.133 181.912)', // #2dd4bf

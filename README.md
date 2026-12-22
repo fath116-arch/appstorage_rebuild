@@ -1,6 +1,6 @@
 # FieldOps IT - Sistem Manajemen Inventaris & Operasional Teknisi Lapangan
 
-![Version](https://img.shields.io/badge/version-v1.4.1-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.5.0-emerald.svg)
 ![React](https://img.shields.io/badge/React-19.3.0-61DAFB?logo=react)
 ![Express](https://img.shields.io/badge/Express-5.0.0-000000?logo=express)
 ![MariaDB](https://img.shields.io/badge/MariaDB-11.4_LTS-003545?logo=mariadb)
@@ -12,9 +12,12 @@ FieldOps IT adalah aplikasi web manajemen inventaris data barang, pencatatan mut
 
 ---
 
-## 🌟 Fitur Utama (v1.4.1)
+## 🌟 Fitur Utama (v1.5.0)
 
-- **UI Restyle *Slate Charcoal*, *Sliding Tabs*, *Concentric Corners*, Navigasi `Home`, & Validasi Formulir Global *(Baru di v1.4.1)***:
+- **Sistem Warna OKLCH 60-30-10, Komponen Bersama, Penguatan Sesi, & Pemeriksa Kontras *(Baru di v1.5.0)***:
+  - **Satu Sumber Warna OKLCH & Pemeriksa Otomatis (`palette.ts`, `lint:colors`, `check:contrast`)**: Seluruh warna didefinisikan terpusat di `frontend/src/theme/palette.ts` dengan role semantik (`cta`, `inverse`, `accent`, `success`, `warning`, `danger`, `info`, `control`, `track`, `text-inflow`/`text-outflow`), halaman pratinjau dev-only `/dev/palette`, penjaga build produksi `verify:dist`, dan pemeriksa kontras WCAG 2.1 otomatis (`npm run check:contrast`).
+  - **Pustaka Komponen Bersama, Sidebar Responsif, & Penguatan Sesi**: Menyatukan `Button`/`IconButton`, `FormControls`, `Modal`, `StatusPill`/`Spinner`, `Card`/`CardInset`, `Table`/`Pagination`, `Tabs`/`Segmented`, `Checkbox`/`Radio`/`Switch`, *Expanding/Push Sidebar*, filter periode tersinkron, serta penguatan sesi (access token 15m, idle 6j, absolut 12j, kuota 2 perangkat, dan tab **Active Sessions**).
+- **UI Restyle *Slate Charcoal*, *Sliding Tabs*, *Concentric Corners*, Navigasi `Home`, & Validasi Formulir Global *(v1.4.1)***:
   - **Desain Kartu Bento, *Concentric Nested Rounded Corners*, & Sistem *Layered Shadow* (`867f63c`, `7d1ee38`, `fafcf05`)**: Kartu solid `.glass` bersudut `2rem`, pewarisan sudut dalam proporsional (`.ui-concentric`, `.ui-inset`, `.ui-skeleton-nested`), serta 4 tingkat bayangan berlapis (`.ui-shadow-1` s/d `.ui-shadow-4`) dengan kanvas gelap **Slate Charcoal** lembut bertingkat (`#181d26` s/d `#3a465c`), palet *sage-emerald* moderat, dan keterbacaan teks **WCAG AA (`>= 4.5:1`)**.
   - **Navigasi Mobile *Floating Notch*, *Sliding Tabs*, & *View Transitions* (`867f63c`, `c681ded`, `fafcf05`)**: Menu utama memakai penamaan bahasa Inggris ringkas (**`Home`**, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`) beserta sub-tab seragam, highlight tab bergeser (*spring* `SlidingTabsTrack`), geser konten antar-subtab (`TabSlideView`), transisi lingkaran melebar *View Transitions API*, serta bar navigasi bawah mobile mengambang (`MobileBottomNav`) dengan tombol aksi tengah **Input & Scan**.
   - **Isolasi Layar Pembuka `1,3 Detik`, Validasi Formulir Visual, & Settings Hub (`7d1ee38`, `a49dc66`)**: Layar pembuka `#app-splash` tampil khusus pra-login minimal `1,3 detik` (sedangkan reload/refresh pasca-login langsung menampilkan `PageSkeleton` shimmer penuh), ditambah validasi visual terpadu di seluruh formulir (`formValidation.ts` — batas/bayangan hijau saat valid dan animasi goyang merah + auto-fokus saat kosong/salah) serta penyempurnaan kartu `SettingsHub`.
@@ -117,20 +120,20 @@ FieldOps IT adalah aplikasi web manajemen inventaris data barang, pencatatan mut
 
 Seluruh dokumen teknis dan operasional sistem tersedia di root proyek dan direktori [`docs/`](./docs/):
 
-- 📖 [**Dokumentasi Teknis Lengkap (`DOCUMENTATION.md`)**](./DOCUMENTATION.md) — Panduan setup `.env`, arsitektur modul frontend/backend `v1.4.1`, anti-cache production, stok kabel `roll_meter`, panduan API, dan pemeliharaan sistem.
-- 🎨 [**Panduan UI/UX, Peta Menu, & Spesifikasi Redesign (`PANDUAN_UI.md`)**](./PANDUAN_UI.md) — Blueprint arsitektur 5 menu utama (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`), tombol tengah `Input` mobile *floating notch*, sub-tab, modal kabel roll, validasi form visual, hak akses peran, & checklist redesign `v1.4.1`.
+- 📖 [**Dokumentasi Teknis Lengkap (`DOCUMENTATION.md`)**](./DOCUMENTATION.md) — Panduan setup `.env`, arsitektur modul frontend/backend `v1.5.0`, anti-cache production, stok kabel `roll_meter`, panduan API, dan pemeliharaan sistem.
+- 🎨 [**Panduan UI/UX, Peta Menu, & Spesifikasi Redesign (`PANDUAN_UI.md`)**](./PANDUAN_UI.md) — Blueprint arsitektur 5 menu utama (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`), tombol tengah `Input` mobile *floating notch*, sub-tab, modal kabel roll, validasi form visual, hak akses peran, & checklist redesign `v1.5.0`.
 - 🎫 [**Panduan Integrasi Tiket Eksternal (`docs/INTEGRASI_TIKET.md`)**](./docs/INTEGRASI_TIKET.md) — Kontrak REST API `/api/tickets/*` & `/api/integrasi/ticket/*`, keamanan API Key SHA-256, idempotensi, refund ke roll asal, serta contoh kode integrasi.
-- 🧰 [**Panduan Skrip CLI & Setup Sistem (`docs/SKRIP_CLI.md`)**](./docs/SKRIP_CLI.md) — Daftar lengkap & penjelasan fungsi seluruh skrip NPM (`setup:db`, `setup:admin`, `setup:tunnel`, `setup:wa`, `setup:check`, `setup:help`, `sampah`, `test:backup`, `demo:seed`, `demo:clean`, `dev`, `build`, `lint`).
-- 📐 [**Arsitektur Sistem (`docs/ARCHITECTURE.md`)**](./docs/ARCHITECTURE.md) — Diagram arsitektur `v1.4.1` Produk-Only, layanan kanonik, mekanisme auto-updater PWA, zona waktu UTC/WIB, dan akses Cloudflare Tunnel.
-- 🚀 [**Panduan Deployment & API (`docs/DEPLOY.md`)**](./docs/DEPLOY.md) — Langkah deployment Docker/Native (Linux/Windows), backup, troubleshooting, dan referensi endpoint API aktif `v1.4.1`.
+- 🧰 [**Panduan Skrip CLI & Setup Sistem (`docs/SKRIP_CLI.md`)**](./docs/SKRIP_CLI.md) — Daftar lengkap & penjelasan fungsi seluruh skrip NPM (`setup:db`, `setup:admin`, `setup:tunnel`, `setup:wa`, `setup:check`, `setup:help`, `sampah`, `test:backup`, `demo:seed`, `demo:clean`, `dev`, `build`, `lint`, `lint:colors`, `check:contrast`, `verify:dist`).
+- 📐 [**Arsitektur Sistem (`docs/ARCHITECTURE.md`)**](./docs/ARCHITECTURE.md) — Diagram arsitektur `v1.5.0` Produk-Only, layanan kanonik, mekanisme auto-updater PWA, zona waktu UTC/WIB, dan akses Cloudflare Tunnel.
+- 🚀 [**Panduan Deployment & API (`docs/DEPLOY.md`)**](./docs/DEPLOY.md) — Langkah deployment Docker/Native (Linux/Windows), backup, troubleshooting, dan referensi endpoint API aktif `v1.5.0`.
 - 🗄️ [**Struktur & Kamus Data (`docs/DATA.md`)**](./docs/DATA.md) — Skema tabel MariaDB hingga migrasi `19_v140_remove_tipe_variant.sql`, startup bersih vs `is_demo`, dan aturan mutasi stok.
 - 🔐 [**Peran & Hak Akses (`docs/PERAN_DAN_AKSES.md`)**](./docs/PERAN_DAN_AKSES.md) — Matriks RBAC 3 peran kanonis (`developer`, `admin`, `technician`), izin fitur slider ON/OFF per akun, `Log Aktivitas User`, sesi cookie 30 hari, & konfirmasi `"delete"`.
 - 🎨 [**Sistem Tema & Desain (`docs/TEMA_DAN_DESAIN.md`)**](./docs/TEMA_DAN_DESAIN.md) — Token warna light & dark *Slate Charcoal*, *Layered Shadow*, *Concentric Corners*, responsivitas mobile, dan isolasi cetak A4.
 - ✨ [**Komponen UI & Animasi (`docs/UI_ANIMASI.md`)**](./docs/UI_ANIMASI.md) — Rincian komponen `CardKit`, `SlidingTabs`, `TabSlideView`, `MobileBottomNav`, validasi form, dan animasi Desktop/Mobile.
 - ✍️ [**Panduan UX Writing (`docs/UX_WRITING.md`)**](./docs/UX_WRITING.md) — Konvensi bahasa menu Inggris + antarmuka Indonesia baku, istilah standar, dan pola pesan error/empty state.
-- ✅ [**Status Sistem (`docs/STATUS.md`)**](./docs/STATUS.md) — Status rilis terkini `v1.4.1`, audit keamanan, dan hasil pengujian otomatis.
-- 📊 [**Matriks Progres (`docs/PROGRESS.md`)**](./docs/PROGRESS.md) — Pelacak status penyelesaian modul dari Tahap 0 hingga rilis `v1.4.1`.
-- 📜 [**Riwayat Versi (`CHANGELOG.md`)**](./CHANGELOG.md) — Catatan rilis lengkap proyek dari `v0.1.0` hingga `v1.4.1` (tersinkron dengan [`docs/CHANGELOG.md`](./docs/CHANGELOG.md)).
+- ✅ [**Status Sistem (`docs/STATUS.md`)**](./docs/STATUS.md) — Status rilis terkini `v1.5.0`, audit keamanan, dan hasil pengujian otomatis.
+- 📊 [**Matriks Progres (`docs/PROGRESS.md`)**](./docs/PROGRESS.md) — Pelacak status penyelesaian modul dari Tahap 0 hingga rilis `v1.5.0`.
+- 📜 [**Riwayat Versi (`CHANGELOG.md`)**](./CHANGELOG.md) — Catatan rilis lengkap proyek dari `v0.1.0` hingga `v1.5.0` (tersinkron dengan [`docs/CHANGELOG.md`](./docs/CHANGELOG.md)).
 - 🛠️ [**Aturan Developer (`AGENTS.md`)**](./AGENTS.md) — Invarian keamanan mutlak dan panduan pengkodian.
 
 ---

@@ -139,7 +139,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
             boxesList.length === 0 && canManageCatalog ? (
               <Button
                 type="button"
-                variant="emerald"
+                variant="accent"
                 size="md"
                 onClick={onOpenCreateBox}
                 leftIcon={<Plus className="w-4 h-4" />}
@@ -203,7 +203,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                   <div role="cell" className="flex items-center justify-end gap-1 sm:gap-1.5 shrink-0">
                     <Button
                       type="button"
-                      variant="emerald-soft"
+                      variant="accent-soft"
                       size="xs"
                       onClick={() => onSelectBox(box.id)}
                       rightIcon={<ArrowRightLeft className="w-3 h-3" />}

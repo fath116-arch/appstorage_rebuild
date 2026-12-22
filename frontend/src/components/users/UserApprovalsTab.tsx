@@ -7,7 +7,7 @@
 import React from 'react';
 import { CheckCircle2, Clock, RotateCcw, XCircle } from 'lucide-react';
 import { UserProfile } from '../../services/api';
-import { getRoleDisplayLabel, normalizeRole } from '../../utils/permissions';
+import { getRoleBadgeTone, getRoleDisplayLabel, normalizeRole } from '../../utils/permissions';
 import { formatWibDateTime } from '../../utils/timezone';
 import { Button } from '../common/Button';
 import { StatusPill } from '../common/CardKit';
@@ -76,10 +76,10 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
                     <strong className="text-fg font-semibold">
                       {u.name}
                     </strong>
-                    <StatusPill tone="slate" size="md" mono className="!font-normal">
+                    <StatusPill tone="neutral" size="md" mono className="!font-normal">
                       @{u.username}
                     </StatusPill>
-                    <StatusPill tone="amber" bordered>
+                    <StatusPill tone={getRoleBadgeTone(u.role)} bordered>
                       {getRoleDisplayLabel(u.role)}
                     </StatusPill>
                   </div>
@@ -99,7 +99,7 @@ export const UserApprovalsTab: React.FC<UserApprovalsTabProps> = ({
                 {canManageTarget ? (
                   <div className="flex items-center gap-2 shrink-0">
                     <Button
-                      variant="emerald"
+                      variant="accent"
                       size="xs"
                       leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
                       onClick={() => onApprove(u.id, u.username)}

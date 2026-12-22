@@ -86,7 +86,7 @@ export function MobileBottomNav<TId extends string>({
       <div className="relative h-16 ui-notch-shadow">
         {/* Latar bar dengan lekukan (notch) di belakang tab aktif */}
         <motion.div
-          className="ui-notch-bg absolute inset-0 rounded-3xl bg-card dark:bg-elevated border border-line/80 dark:border-line/45"
+          className="ui-notch-bg absolute inset-0 rounded-3xl bg-control border border-line/80 dark:border-line/45"
           data-notch={hasActive ? 'on' : 'off'}
           style={{ '--nx': left } as MotionStyle}
         />

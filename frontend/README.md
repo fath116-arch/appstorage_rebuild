@@ -1,6 +1,6 @@
 # FieldOps IT Frontend SPA
 
-Aplikasi antarmuka web modern teknisi & admin inventori IT kantor ISP (`v1.4.1`). Dibangun dengan React 19, Vite 8, Tailwind CSS v4, Motion (`motion/react`), dan PWA offline-ready.
+Aplikasi antarmuka web modern teknisi & admin inventori IT kantor ISP (`v1.5.0`). Dibangun dengan React 19, Vite 8, Tailwind CSS v4, Motion (`motion/react`), dan PWA offline-ready.
 
 ## Fitur UI
 - Single Office Architecture: Nol pemilih workspace / database, satu kantor tunggal.

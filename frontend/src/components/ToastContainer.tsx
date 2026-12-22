@@ -29,10 +29,10 @@ export const ToastContainer: React.FC = () => {
             key={toast.id}
             className={`pointer-events-auto p-3.5 rounded-2xl ui-shadow-4 border flex items-start gap-2.5 text-xs animate-in slide-in-from-bottom-5 duration-200 ${
               isSuccess
-                ? 'bg-slate-900 dark:bg-toast text-white dark:text-slate-100 border-slate-700/70 dark:border-line'
+                ? 'bg-slate-900 dark:bg-toast text-white dark:text-fg border-slate-700/70 dark:border-line'
                 : isError
                 ? 'bg-rose-900 dark:bg-rose-950 text-white dark:text-rose-100 border-rose-800 dark:border-danger-line'
-                : 'bg-white dark:bg-toast text-fg border-line'
+                : 'bg-toast text-fg border-line'
             }`}
           >
             {isSuccess ? (

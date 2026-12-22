@@ -488,7 +488,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             {canInputStock && (
               <Button
-                variant="emerald-soft"
+                variant="accent-soft"
                 onClick={onOpenStockIn}
                 leftIcon={<ArrowDownLeft className="w-4 h-4" />}
                 className="min-h-[40px] pl-3.5 pr-4.5 active:scale-95"
@@ -559,7 +559,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                 </div>
                 <Button
-                  variant="emerald"
+                  variant="accent"
                   size="sm"
                   loading={resolvingTxId === alert.id}
                   onClick={() => handleResolveDeficit(alert.id)}
@@ -646,7 +646,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         className="flex items-center justify-between text-xs hover:bg-hover/70"
                       >
                       <div className="flex items-center gap-3 truncate">
-                        <div className="min-w-10 h-10 px-2 rounded-full bg-fg text-card flex items-center justify-center font-semibold tabular-nums text-xs shrink-0">
+                        <div className="min-w-10 h-10 px-2 rounded-full bg-inverse text-on-inverse flex items-center justify-center font-semibold tabular-nums text-xs shrink-0">
                           {tx.quantity}
                           {tx.item_unit === 'meter' ? 'm' : tx.item_unit === 'roll' ? ' rl' : 'x'}
                         </div>

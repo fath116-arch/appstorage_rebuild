@@ -40,7 +40,7 @@ export class BackupService {
     const payload = {
       system: 'FieldOps IT Inventory',
       dataType: 'BUSINESS_INVENTORY_ONLY',
-      version: '1.4.1',
+      version: '1.5.0',
       createdAt: new Date().toISOString(),
       triggeredBy,
       data: {

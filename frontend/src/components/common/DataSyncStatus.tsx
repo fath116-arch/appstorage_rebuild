@@ -86,7 +86,7 @@ export const DataSyncStatus: React.FC<DataSyncStatusProps> = ({
         disabled={isSyncing}
         title={tooltipText}
         aria-label={tooltipText}
-        className={`hidden md:inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-full text-xs font-medium bg-slate-100/85 dark:bg-elevated hover:bg-slate-200/80 dark:hover:bg-hover border border-line/70 dark:border-line/40 text-fg-label transition-colors whitespace-nowrap shrink-0 ui-shadow-1 disabled:opacity-75 ${className}`.trim()}
+        className={`hidden md:inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded-full text-xs font-medium bg-track/85 hover:bg-btn-secondary-bg/80 dark:hover:bg-hover border border-line/70 dark:border-line/40 text-fg-label transition-colors whitespace-nowrap shrink-0 ui-shadow-1 disabled:opacity-75 ${className}`.trim()}
       >
         <span
           className={`w-2 h-2 rounded-full shrink-0 ${

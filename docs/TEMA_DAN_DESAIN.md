@@ -1,6 +1,6 @@
-# Sistem Tema, Desain & Responsivitas - FieldOps IT (v1.4.1)
+# Sistem Tema, Desain & Responsivitas - FieldOps IT (v1.5.0)
 
-Dokumen ini memuat spesifikasi sistem desain, token warna CSS di `frontend/src/index.css`, tema gelap **Slate Charcoal**, aturan *Concentric Nested Rounded Corners*, validasi formulir global, tipografi, responsivitas layout 5 menu + mobile `Input` tengah, serta isolasi cetak A4 pada **FieldOps IT (`v1.4.1`)**. Penanda versi seperti `v1.3.5` di dalam dokumen menunjukkan kapan sebuah aturan pertama kali berlaku, bukan versi dokumen.
+Dokumen ini memuat spesifikasi sistem desain, sumber tunggal warna OKLCH di `frontend/src/theme/palette.ts` dan pemetaan `@theme inline` di `frontend/src/index.css`, tema gelap **Slate Charcoal**, aturan *Concentric Nested Rounded Corners*, validasi formulir global, tipografi, responsivitas layout 5 menu + mobile `Input` tengah, serta isolasi cetak A4 pada **FieldOps IT (`v1.5.0`)**. Penanda versi seperti `v1.3.5` atau `v1.4.1` di dalam dokumen menunjukkan kapan sebuah aturan pertama kali berlaku, bukan versi dokumen.
 
 > **Peta dokumen.** Nama menu mengikuti `UX_WRITING.md`: Home, Catalog, Bag Check, Reports & Activity, Settings. Bagian 0 sampai 3 adalah identitas desain FieldOps yang berlaku (kartu bento `2rem`, pill, *Slate Charcoal*, *sage-emerald*, `motion`). Bagian 4 sampai 18 melengkapi aturan yang sebelumnya kurang rinci: prinsip, tata letak, aturan warna & kontras WCAG 2.2 AA, tipografi, elevasi, ikon, gerak, overlay, pola halaman, visualisasi data, aksesibilitas, performa, dan checklist PR. Bagian 4 sampai 18 **tidak mengubah** palet, bentuk, atau tata letak di bagian 0 sampai 3. Bila ada yang bertabrakan, bagian 0 sampai 3 yang menang.
 
@@ -23,7 +23,7 @@ Bagian ini menggantikan butir lama yang bertentangan (mis. `.glass` sebagai *fro
 - **Checkbox, Radio, & Switch** memakai komponen bersama (`Checkbox.tsx`, `Radio.tsx`, `Switch.tsx`) berbasis `<input>` asli dengan aksen emerald/blue/rose, target sentuh minimal 44 px di mobile, dan token permukaan *Slate Charcoal*.
 
 ### B. Komponen Bersama & Validasi Formulir
-- `components/common/Button.tsx`: `Button` (varian `primary`, `emerald`, `emerald-soft`, `secondary`, `outline`, `ghost`, `link`, `danger`, `danger-soft`, `amber`, `amber-soft`, `info`, `info-soft`, `contrast`; ukuran `xs`–`lg`; `loading` + `leftIcon`/`rightIcon`/`fullWidth`; hover khusus perangkat mouse) dan `IconButton` (`aria-label` wajib, varian `ghost`/`secondary`/`outline`/`danger`/`danger-soft`/`emerald-soft`/`amber-soft`/`info-soft`).
+- `components/common/Button.tsx`: `Button` (varian `primary`, `accent`, `accent-soft`, `secondary`, `outline`, `ghost`, `link`, `danger`, `danger-soft`, `warning`, `warning-soft`, `info`, `info-soft`, `contrast`; ukuran `xs`–`lg`; `loading` + `leftIcon`/`rightIcon`/`fullWidth`; hover khusus perangkat mouse) dan `IconButton` (`aria-label` wajib, varian `ghost`/`secondary`/`outline`/`danger`/`danger-soft`/`accent-soft`/`warning-soft`/`info-soft`).
 - `components/common/FormControls.tsx`, `FormField.tsx`, `Checkbox.tsx`, `Radio.tsx`, `Switch.tsx`: `Input`, `Select`, `Textarea`, `FormField` (pembungkus label + pesan galat inline), `Checkbox` (termasuk `indeterminate` & target sentuh mobile ≥ 44 px), `Radio`, dan `Switch` (`role="switch"`).
 - `components/common/Modal.tsx`, `ConfirmDeleteModal.tsx`, `AlertBanner.tsx`, `EmptyState.tsx`, `Spinner.tsx`, `Table.tsx`, `Pagination.tsx`: cangkang dialog konsentris (`base` `z-50` / `nested` `z-[60]`), banner peringatan, status kosong, spinner standar, serta tabel & paginasi.
 - `components/common/Card.tsx` & `CardKit.tsx`: `Card`, `CardInset`, `PageHeroCard` (hero banner terpadu 4 layar utama), `HeroTabsTrack` & `HeroTab`, `HeroSegmentedTrack` & `HeroSegmentedButton`, `BentoKpiTile` (kartu ringkasan bento konsentris), `CardHeader` (label kecil di atas judul), `IconCircle`, `StatusPill`, `SegmentBar` (bar bersegmen konsentris).
@@ -51,37 +51,43 @@ Lihat [`UX_WRITING.md`](./UX_WRITING.md) untuk nada suara, istilah baku, dan pol
 
 ---
 
-## 🎨 1. Palette Warna, *Slate Charcoal Dark Theme*, & Token Desain (`frontend/src/index.css`)
+## 🎨 1. Palette Warna, *Slate Charcoal Dark Theme*, & Token Desain (`frontend/src/theme/palette.ts`)
 
-Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@custom-variant dark (&:where(.dark, .dark *));`) dan hierarki elevasi permukaan 5 lapis + bayangan bertingkat (`--shadow-layer-1` s/d `--shadow-layer-4`):
+Seluruh warna didefinisikan dalam format **OKLCH** di satu sumber tunggal: **`frontend/src/theme/palette.ts`** (mode terang & gelap), lalu disuntikkan ke CSS variables dan dipetakan melalui `@theme inline` di `frontend/src/index.css` (`@import "tailwindcss";` dengan `@custom-variant dark (&:where(.dark, .dark *));`). **Seluruh nilai `#hex` di bawah adalah nilai turunan/perkiraan dari OKLCH di `palette.ts` untuk referensi baca cepat** — jangan pernah menyalinnya ke komponen.
 
-### A. Tema Terang (Light Mode)
-- **Background Halaman**: `--color-bg-page: #f4f6f9` dan latar belakang tubuh `#e6ebf1` dengan gradasi radial halus.
-- **Card / Surface**: `--color-surface-card: #ffffff` (`.glass` solid tanpa blur, bayangan `.ui-shadow-1`), area dalam `--color-surface-inset: #f6f8fb` (`.ui-inset`), hover `#f1f5f9`, active `#e2e8f0`.
-- **Teks Utama & Sekunder (WCAG AA)**: `--color-text-main: #0f172a`, `--color-text-sub: #425064`, `--color-text-muted: #586577`.
-- **Border**: `--color-border-subtle: #edf1f6`, `--color-border-default: #dde4ee`, `--color-border-strong: #c5d0de`.
-- **Primary Brand & Aksen *Sage-Emerald***: `--color-brand-primary: #0f172a` & aksen utama **`--color-emerald-500: #4c9475`** / **`--color-emerald-600: #33795c`** (saturasi moderat agar nyaman di mata).
+### A. Tema Terang (Light Mode — turunan dari `roles.light` & `ramps.light`)
+- **Background Halaman**: `--bg-page` (`#f4f6f9`) dan latar belakang tubuh `--bg-canvas` (`#e6ebf1`) dengan gradasi radial halus (`grad-ambient`, `grad-glow`).
+- **Card / Surface**: `--surface-card` (`#ffffff`, `.glass` solid tanpa blur, bayangan `.ui-shadow-1`), area dalam `--surface-inset` (`#f6f8fb`, `.ui-inset`), kontrol `--control` (`#ffffff`), track `--track` (`#f1f5f9`), hover `--hover` (`#f1f5f9`), active `--active` (`#e2e8f0`).
+- **Teks Utama & Sekunder (WCAG AA)**: `--text-main` (`#0f172a`), `--fg-label` (`neutral-700`), `--text-sub` (`#425064`), `--text-muted` (`#586577`).
+- **Border**: `--border-subtle` (`#edf1f6`), `--border-default` (`#dde4ee`), `--border-strong` (`#c5d0de`).
+- **Primary Brand & Aksen *Sage-Emerald***: CTA `--cta` (`neutral-900` / `#0f172a`) & aksen utama **`--accent`** (`#4c9475`) / **`--accent-strong`** (`#33795c`, khusus penanda/border) / **`--accent-text`** (`#286049`, khusus teks WCAG AA).
 
-### B. Tema Gelap (*Slate Charcoal Layered Elevation* — Tanpa Hitam Pekat)
+### B. Tema Gelap (*Slate Charcoal Layered Elevation* — turunan dari `roles.dark` & `ramps.dark`, tanpa hitam pekat)
 - **Hierarki Lapisan Permukaan (semakin tinggi = semakin terang)**:
-  - **Layer 0 (Kanvas)**: `--color-bg-page: #181d26` (`--color-slate-950: #181d26`)
-  - **Layer 1 (Navbar, Footer, Hero, Kartu Utama)**: `--color-surface-card: #212834` (`--color-slate-900: #212834`)
-  - **Layer 1.5 (Inset / Tile dalam Kartu)**: `--color-surface-inset: #252e3c`
-  - **Layer 2 (Kartu Interaktif, Track Aktif, Bottom Bar)**: `--color-surface-elevated: #28303f` (`--color-slate-800: #28303f`)
-  - **Layer 3 (Dropdown & Quick Search)**: `--color-surface-dropdown: #2d3748` (`.ui-surface-dropdown`, `--shadow-layer-3`)
-  - **Layer 4 (Modal & Bottom Sheet)**: `--color-surface-modal: #323d50` (`.ui-surface-modal`, `--shadow-layer-4`)
-  - **Layer 4+ (Sub-panel Modal & Toast/Tooltip)**: `--color-surface-modal-elevated: #3a465c` (`.ui-surface-modal-sub`), `--color-surface-toast: #384459`
-- **Teks Utama & Sekunder (WCAG AA >= 4.5:1 di semua layer)**: `--color-text-main: #e4e9f0`, `--color-text-sub: #c7d1de`, `--color-text-muted: #a7b4c6`. Aturan global melunakkan `.dark\:text-white` menjadi `#e6ebf2` dan mengangkat `.dark\:text-slate-500` ke `#a7b4c6`.
-- **Border & Bayangan Bertingkat**: `--color-border-subtle: rgba(148, 163, 184, 0.14)`, `--color-border-default: rgba(148, 163, 184, 0.22)`, `--color-border-strong: rgba(148, 163, 184, 0.34)`, dipadukan bayangan `.ui-shadow-1..4` dengan *top rim highlight* (`inset 0 1px 0 0 rgba(226, 232, 240, 0.06..0.12)`).
-- **Primary Brand & Aksen**: `--color-brand-primary: #4c9475`, `--color-accent-emerald: #83c1a4`.
+  - **Layer 0 (Kanvas)**: `--bg-page` / `--bg-canvas` (`#181d26`, `dark.neutral[950]`)
+  - **Layer 1 (Navbar, Footer, Hero, Kartu Utama)**: `--surface-card` (`#212834`, `dark.neutral[900]`)
+  - **Layer 1.5 (Inset / Tile dalam Kartu)**: `--surface-inset` (`#252e3c`)
+  - **Layer 2 (Kartu Interaktif, Control, Track Aktif, Bottom Bar)**: `--elevated` / `--control` / `--track` (`#28303f`, `dark.neutral[800]`)
+  - **Layer 3 (Dropdown & Quick Search)**: `--dropdown` (`#2d3748`, `.ui-surface-dropdown`, `--shadow-layer-3`)
+  - **Layer 4 (Modal & Bottom Sheet)**: `--modal` (`#323d50`, `.ui-surface-modal`, `--shadow-layer-4`)
+  - **Layer 4+ (Sub-panel Modal, Pill Aktif, & Toast/Tooltip)**: `--modal-elevated` / `--pill-active` (`#3a465c`), `--toast` (`#384459`)
+- **Teks Utama & Sekunder (WCAG AA >= 4.5:1 di semua layer)**: `--text-main` (`#e4e9f0`), `--text-sub` / `--fg-label` (`#c7d1de`), `--text-muted` (`#a7b4c6`).
+- **Border & Bayangan Bertingkat**: `--border-subtle` (alpha 14%), `--border-default` (alpha 22%), `--border-strong` (alpha 34%) berbasis `DARK_BORDER_BASE`, dipadukan bayangan `.ui-shadow-1..4` dengan *top rim highlight*.
+- **Primary CTA & Aksen**: `--cta` (`#286049` / `light.accent[700]`, teks putih), `--accent` / `--accent-text` (`#83c1a4`), `--accent-strong` (`#4c9475`, hanya penanda/border — dilarang untuk teks gelap).
 
-### C. Token Status Semantik, Tombol, & Validasi Formulir
-- **Success / Aman**: `--color-success-bg: #f1f7f4` / `--color-success-fg: #286049` / `--color-success-hover` / `--color-success-border` (terang) & `rgba(51, 121, 92, 0.26)` / `#93c3ab` (gelap).
-- **Warning / Menipis**: `--color-warning-bg: #fffbeb` / `--color-warning-fg: #a14d08` / `--color-warning-hover` / `--color-warning-border` (terang) & `rgba(161, 98, 7, 0.24)` / `#ebd08b` (gelap).
-- **Info**: `--color-info-bg: #ecfeff` / `--color-info-fg: #0e7490` / `--color-info-hover` / `--color-info-border` (terang) & `rgba(14, 116, 144, 0.24)` / `#67e8f9` (gelap).
-- **Danger / Habis / Rusak**: `--color-danger-bg: #fef2f2` / `--color-danger-fg: #b91c1c` / `--color-danger-hover` / `--color-danger-border` (terang) & `rgba(159, 18, 57, 0.24)` / `#f3aeb7` (gelap).
-- **Permukaan Tombol Bersama (`Button.tsx`)**: `--color-btn-secondary-bg/hover/fg`, `--color-btn-outline-bg/hover`, `--color-btn-ghost-hover`, dan `--color-surface-code` (panel inspektor/kode) pada mode terang dan gelap tanpa border putih atau hex gelap hardcoded, serta token seri grafik `--chart-slot-1..6` dan `--chart-slot-other`.
-- **Validasi Input Global (`formValidation.ts`)**: Kontrol yang terisi valid ditandai `[data-field-valid="true"]` (ring emerald), sedangkan input invalid/kosong saat submit ditandai `[data-field-invalid="true"]` (ring rose) dan bergetar `420ms` (`[data-field-shake="true"]` / `@keyframes ui-field-shake`) tanpa pop-up tooltip bawaan browser; `FormField` menampilkan pesan galat inline di bawah kontrol.
+### C. Token Status Semantik, Tombol, & Validasi Formulir (turunan dari `palette.ts`)
+- **Success / Aman**: `--success-bg` / `--success-fg` / `--success-hover` / `--success-border` (terang `#f1f7f4` / `#286049`; gelap `rgba(51,121,92,0.26)` / `#93c3ab`).
+- **Warning / Menipis**: `--warning-bg` / `--warning-fg` / `--warning-hover` / `--warning-border` (terang `#fffbeb` / `#a14d08`; gelap `rgba(161,98,7,0.24)` / `#ebd08b`).
+- **Info**: `--info-bg` / `--info-fg` / `--info-hover` / `--info-border` (terang `#ecfeff` / `#0e7490`; gelap `rgba(14,116,144,0.24)` / `#67e8f9`).
+- **Danger / Habis / Rusak**: `--danger-bg` / `--danger-fg` / `--danger-hover` / `--danger-border` (terang `#fef2f2` / `#b91c1c`; gelap `rgba(159,18,57,0.24)` / `#f3aeb7`).
+- **Permukaan Tombol Bersama (`Button.tsx`)**: `--btn-secondary-bg/hover/fg`, `--btn-outline-bg/hover`, `--btn-ghost-hover`, dan `--code` / `--code-bg` / `--code-fg` / `--code-border`, serta slot grafik `--chart-slot-1..6`, `--chart-slot-other`, `--chart-inflow`/`--chart-outflow`, dan teks arus WCAG AA `--text-inflow`/`--text-outflow`.
+- **Validasi Input Global (`formValidation.ts`)**: Kontrol yang terisi valid ditandai `[data-field-valid="true"]` (`--val-valid`), sedangkan input invalid/kosong saat submit ditandai `[data-field-invalid="true"]` (`--val-invalid`) dan bergetar `420ms` (`[data-field-shake="true"]` / `@keyframes ui-field-shake`) tanpa pop-up tooltip bawaan browser; `FormField` menampilkan pesan galat inline di bawah kontrol.
+
+#### Cara mengubah atau menambah warna
+1. **Ubah hanya `frontend/src/theme/palette.ts`** (ramp atau role OKLCH di `light` dan `dark`; jangan menulis `#hex`, `rgb()`, `hsl()`, atau `oklch()` di komponen).
+2. Jika menambah role baru yang perlu utilitas Tailwind, daftarkan aliasnya di blok `@theme inline` pada `frontend/src/index.css` (`--color-<nama>: var(--<nama>);`) dan tambahkan pratinjaunya di `frontend/src/dev/PalettePreview.tsx`.
+3. Jalankan **`npm run lint`** (mencakup `tsc --noEmit` dan `lint:colors`) serta **`npm run check:contrast`** (wajib lulus ambang teks normal **`≥ 4,5:1`**).
+4. Periksa tampilan terang dan gelap berdampingan di **`/dev/palette`** (khusus mode development; build produksi memverifikasi halaman tersebut tidak ikut terbundel lewat `verify:dist`).
 
 #### Daftar Kelas Semantik Tailwind (`@theme inline`, sumber: `frontend/src/theme/palette.ts`)
 - `bg-page` — latar belakang kanvas halaman utama (terang/gelap).
@@ -95,11 +101,12 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
 - `text-fg-sub` — teks sekunder untuk deskripsi dan tab nonaktif.
 - `text-fg-muted` — teks redup untuk petunjuk, metadata, dan timestamp.
 - `bg-cta` / `bg-cta-hover` / `text-on-cta` — latar, hover, dan teks tombol aksi primer (terang `slate-900`/`slate-800`, gelap `emerald-700`/`emerald-800`, teks putih).
-- `bg-accent-solid` / `bg-accent-solid-hover` / `text-on-solid` — isian solid emerald untuk `Button emerald`, `Checkbox`, `Radio`, dan `Switch` terpilih beserta teks putih.
+- `bg-inverse` / `text-on-inverse` — pasangan permukaan & teks terbalik (terang `slate-900`/putih, gelap `slate-100`/`slate-900`) untuk `Button contrast`, lencana kuantitas Dashboard, garis tab `neutral`, dan nada `inverse` di `CardKit`.
+- `bg-accent-solid` / `bg-accent-solid-hover` / `text-on-solid` — isian solid emerald untuk `Button accent`, `Checkbox`, `Radio`, dan `Switch` terpilih beserta teks putih.
 - `text-accent-text` — teks aksen emerald yang lulus WCAG AA (`emerald-700` terang / `emerald-400` gelap; pengganti `text-accent-strong` untuk teks gelap).
 - `bg-accent` / `bg-accent-strong` / `bg-accent-soft` / `text-on-accent` — penanda grafis, ring fokus, garis tab aktif, dan latar aksen lembut (**jangan** pakai `text-accent-strong` untuk teks mode gelap).
 - `bg-danger-solid` / `bg-danger-solid-hover` — isian solid bahaya (`rose-600` / hover `rose-700`) untuk `Button danger` dan `Radio` error.
-- `bg-warning-solid` / `bg-warning-solid-hover` — isian solid peringatan (`amber-700` / hover `amber-800`) untuk `Button amber`/`warning`.
+- `bg-warning-solid` / `bg-warning-solid-hover` — isian solid peringatan (`amber-700` / hover `amber-800`) untuk `Button warning`.
 - `bg-info-solid` / `bg-info-solid-hover` — isian solid informasi (`cyan-700` / hover `cyan-800`) untuk `Button info` dan `SegmentBar` info.
 - `text-success` / `bg-success-soft` — teks/ikon dan latar badge status aman atau berhasil.
 - `text-warning` / `bg-warning-soft` — teks/ikon dan latar badge status peringatan atau menipis.
@@ -110,8 +117,8 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
 - `bg-code` — latar panel kode/inspektor perintah (`--code`).
 - `bg-toast` — latar tooltip grafik dan elemen mengambang (`--toast`).
 - `border-line-subtle` — garis pembatas halus antar baris atau bagian (`--border-subtle`).
-- `bg-chart-inflow` / `text-chart-inflow` — warna seri grafik dan legenda **Barang Masuk** (`--chart-inflow`).
-- `bg-chart-outflow` / `text-chart-outflow` — warna seri grafik dan legenda **Barang Keluar** (`--chart-outflow`).
+- `bg-chart-inflow` / `bg-chart-outflow` — warna garis, bidang grafik, dan titik legenda **Barang Masuk / Keluar** (`--chart-inflow` / `--chart-outflow`).
+- `text-inflow` / `text-outflow` — role teks padanan WCAG AA (`>= 4,5:1` di semua permukaan termasuk `track`, `modal-elevated`, dan `toast`) untuk angka KPI, tabel, dan teks tooltip **Barang Masuk / Keluar** (`--text-inflow` / `--text-outflow`, Fase 2E-4).
 - `border-success-line` / `border-warning-line` / `border-danger-line` / `border-info-line` — garis tepi status semantik lembut (`--{status}-border`).
 - `bg-surface-nested` — kartu bersarang di dalam modal sub (`bg-card` terang / `oklch(0.299 0.028 259.112)` gelap, identik `bg-card dark:bg-inset`).
 - `bg-modal-header-bg` / `border-modal-header-border` / `text-on-modal-header` — permukaan header modal gelap konsisten (`slate-900`/`slate-800`/putih terang; `inset`/`line-subtle`/putih gelap).
@@ -120,19 +127,32 @@ Aplikasi menggunakan **Tailwind CSS v4** (`@import "tailwindcss";` dengan `@cust
 - `bg-code-bg` / `text-code-fg` / `border-code-border` — blok kode/terminal (`slate-950`, `emerald-400`, `slate-800` terang; `page`, `emerald-400`, `line-subtle` gelap).
 - `bg-logo-tile-bg` / `border-logo-tile-border` — kotak logo kontras (`white`, `border-line/90` terang; `slate-100`, `slate-300/50` gelap).
 - Alias pelengkap Fase 2E-1 untuk mengganti utilitas `[var(--color-...)]`: `bg-dropdown`, `bg-input`, `bg-success-hover`, `bg-warning-hover`, `bg-danger-hover`, `bg-info-hover`, `bg-btn-secondary-bg`, `bg-btn-secondary-hover`, `text-btn-secondary-fg`, `bg-btn-outline-bg`, `bg-btn-outline-hover`, `bg-btn-ghost-hover`.
+- Alias pelengkap Fase 2E-3b untuk pasangan `dark:` berulang:
+  - `bg-control` (`control`: putih terang / `elevated` `#28303f` gelap) — pengganti `bg-card dark:bg-elevated`.
+  - `bg-track` (`track`: `slate-100` `#f1f5f9` terang / `elevated` `#28303f` gelap) — pengganti `bg-slate-100 dark:bg-elevated` dan `bg-hover dark:bg-elevated`.
+  - `bg-track-strong` (`track-strong`: `slate-200` `#e2e8f0` terang / `elevated` `#28303f` gelap) — pengganti `bg-slate-200 dark:bg-elevated`.
+  - `bg-pill-active` (`pill-active`: putih terang / `modal-elevated` `#3a465c` gelap) — pengganti `bg-white` / `bg-card dark:bg-modal-elevated`.
 - `ink` / `on-ink` — token lama yang dipertahankan tetapi **tidak dipakai** pada komponen.
 
-#### Kelas Pola Warna Bersama (Fase 2E-1, `frontend/src/index.css`)
+#### Kelas Pola Warna Bersama (Fase 2E-1 & 2E-3b, `frontend/src/index.css`)
 - `.ui-modal-header` — latar, border bawah, dan warna teks header modal gelap (`--modal-header-bg`, `--modal-header-border`, `--on-modal-header`).
 - `.ui-header-chip` — latar, border, dan teks chip di header modal (`--header-chip-bg`, `--header-chip-border`, `--header-chip-fg`).
 - `.ui-header-icon` — latar, border, dan teks kotak ikon di header modal (`--header-chip-bg`, `--header-icon-border`, `--header-icon-fg`).
+- `.ui-icon-tile` — kotak ikon header netral (`bg-inset`, `border-line`, `text-fg-muted`) di `CatalogManageTab`, `CatalogImportModal`, `StockInputModal`, `BoxContentModal`, `UserManagementTab`, dan `WaConfigTab` (Fase 2E-3b).
+- `.ui-chart-tooltip` — permukaan tooltip grafik gelap (`bg-toast` dengan teks & border gelap kontras) pada `CategoryDonutChart` (Fase 2E-3b).
 - `.ui-code-block` — latar, teks, dan border blok kode/terminal (`--code-bg`, `--code-fg`, `--code-border`).
 - `.ui-logo-tile` — latar dan border kotak logo kontras (`--logo-tile-bg`, `--logo-tile-border`).
-- `StatusPill` (`components/common/CardKit.tsx`) kini menyediakan `tone="accent"` (`bg-accent-soft text-accent-text`, border `border-success-line`) dan `tone="neutral"` (`bg-inset text-fg-muted`, border `border-line`) di samping `emerald` dan `slate` yang tidak diubah.
+- `StatusPill`, `IconCircle`, `BentoKpiTile`, & `SegmentBar` (`components/common/CardKit.tsx`) sejak Fase 2E-3a memakai union semantik tunggal `'inverse' | 'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral'` (nama warna lama `dark`, `emerald`, `amber`, `rose`, `blue`, `cyan`, `indigo`, dan `slate` telah dihapus). `RadioTone` = `'accent' | 'danger'`, `CheckboxTone` = `'accent'`, `TabTone` = `'accent' | 'neutral'`.
 
-> **Penutup Fase 2D & Aturan Fase 2E-1 (`lint:colors`)**:
+#### Konvensi Warna Peran & Arus Barang (Fase 2E-3b)
+- **Badge Peran Kanonik (`getRoleBadgeTone()` di `frontend/src/utils/permissions.ts`)**: `developer` → `info`, `admin` → `accent`, `technician` → `neutral` (`bg-inset text-fg-muted border-line`). Seluruh `StatusPill` peran (`RoleMatrixTab`, `UserManagementTab`, `UserApprovalsTab`, `UserRoleSwitcher`, `Navbar`, dan lencana akses `SettingsHub`) wajib mengikuti pemetaan ini dengan `bordered`.
+- **Warna Arus Barang (`text-inflow` / `text-outflow` vs `chart-*`)**: Angka KPI, tabel, ringkasan modal, dan teks tooltip **Barang Masuk** memakai `text-inflow` (`oklch(0.532 0.086 163.662)` / `#357c5f` terang; `oklch(0.758 0.083 163.388)` / `#7ec1a2` gelap), sedangkan **Barang Keluar** memakai `text-outflow` (`oklch(0.539 0.092 237.609)` / `#32769d` terang; `oklch(0.765 0.081 236.941)` / `#80bbe0` gelap). Warna `chart-inflow` / `chart-outflow` tetap khusus untuk garis, area grafik, dan titik legenda.
+- **Pemeriksa Kontras Otomatis (`scripts/check-contrast.ts`, Fase 2E-4)**: Jalankan manual dengan **`npm run check:contrast`** (atau `npm run check:contrast -- --all --hex` untuk tabel lengkap + nilai hex). Skrip ini **tidak** dimasukkan ke `npm run lint`, memeriksa seluruh pasangan teks vs latar (`page`, `card`, `inset`, `elevated`, `track`, `control`, `modal-elevated`, `toast`, `*-soft`, `cta`, `*-solid`, `inverse`, `modal-header-bg`, `header-chip-bg`, `code-bg`, `btn-secondary-bg`), memisahkan baris `3,0–4,49:1` sebagai *"hanya teks besar (≥ 24 px, atau ≥ 18,66 px tebal)"*, dan keluar `1` bila ada pasangan teks wajib `< 4,5:1`. Tabel kontras `/dev/palette` ikut diperluas untuk mencerminkan pasangan utama tersebut.
+
+> **Penutup Fase 2D & Aturan Fase 2E-1/2E-3b (`lint:colors`)**:
 > - `scripts/lint-colors.allowlist.json` tetap kosong (`[]`); seluruh berkas di `frontend/src` wajib bebas literal warna hex/fungsi, keluarga di luar palet, dan `text-accent-strong`, kecuali sumber palet `frontend/src/theme/palette.ts`, pratinjau `/dev/palette`, aturan `@media print` / `mask-image` di `index.css`, serta pengecualian cetak/QR terarah pada `MobileAccessModal.tsx` dan `BatchLabelPrintModal.tsx`.
-> - Aturan tambahan `[var(--color-` pada `scripts/lint-colors.mjs` melarang utilitas arbitrer CSS variable warna di luar allowlist sementara `scripts/lint-colors-arbitrary.allowlist.json` (3 berkas tersisa setelah Fase 2E-2b).
+> - Aturan tambahan `[var(--color-` pada `scripts/lint-colors.mjs` melarang utilitas arbitrer CSS variable warna di seluruh `frontend/src` (allowlist `scripts/lint-colors-arbitrary.allowlist.json` resmi kosong `[]` sejak penutupan Fase 2E-2c; 0 temuan).
+> - **Ringkasan Daftar Pengecualian Sah (pasca Fase 2E-3b — 323 `fam`, 125 `dark:` di luar `palette.ts` & `PalettePreview.tsx`)**: rincian per baris tercatat di `laporan_fase2E3b.md`, terbagi ke **lembar cetak** (`PrintReportModal`, `PrintDocumentModal`, `BatchLabelPrintModal`: 163 `fam`, 8 `dark:`), **titik indikator** (`AppSidebar`, `MobileBottomNav`, `DataSyncStatus`, `CableRollsModal`, `ProductStockDetailScreen`, `CategoryDonutChart`), **bar data** (`CardKit` `SegmentBar`, `SecurityReportModal` bundle bar), **blok kontras gelap** (header modal gelap, toast selalu gelap, tooltip, terminal/kode, pratinjau kamera, header drawer mobile, CTA gelap `MobileInputScanSheet`), serta **lainnya** (scrim overlay, knob putih `Radio`/`Switch`, kanvas putih QR, hover/border transparan tipis, `bg-inset dark:bg-elevated` yang berbeda nilai terang, aturan kompatibilitas CSS di `index.css`, serta 2 kunci objek/opsi JS `dark:`).
 
 ### D. Tipografi
 - **UI & Display**: `Inter`, `Plus Jakarta Sans`, `Outfit`, `system-ui, sans-serif`.
@@ -427,7 +447,8 @@ Aturan lengkap ada di [`UX_WRITING.md`](./UX_WRITING.md). Penegasan untuk desain
 - [ ] Kontras pasangan warna baru sudah diukur (bagian 6.B dan 6.C).
 - [ ] Bila menyangkut cetak: diuji di lembar A4 (bagian 3).
 - [ ] `UI_ANIMASI.md` diperbarui bila ada komponen atau animasi baru; `UX_WRITING.md` bila ada istilah baru; `CHANGELOG.md` untuk fitur baru (`AGENTS.md` bagian 6).
-- [ ] `npm run build` dan `npm run lint` lulus (`AGENTS.md` bagian 5).
+- [ ] `npm run lint` (`tsc --noEmit` + `lint:colors`), `npm run check:contrast` (bila menyentuh token warna), dan `npm run build` (termasuk `verify:dist`) lulus (`AGENTS.md` bagian 5).
+- [ ] Periksa `/dev/palette` (terang dan gelap berdampingan) bila mengubah token atau komponen bersama.
 
 ---
 
@@ -435,8 +456,11 @@ Aturan lengkap ada di [`UX_WRITING.md`](./UX_WRITING.md). Penegasan untuk desain
 
 | Apa | Di mana |
 |---|---|
-| Token warna, radius, bayangan, tema | `frontend/src/index.css` |
-| Mode tampilan Terang/Gelap/Sistem | `frontend/src/context/ThemeContext.tsx` |
+| Sumber tunggal warna OKLCH (light & dark) | `frontend/src/theme/palette.ts` |
+| Pemetaan `@theme inline`, radius, bayangan, & kelas bersama | `frontend/src/index.css` |
+| Pratinjau palet & tabel kontras (dev-only) | `frontend/src/dev/PalettePreview.tsx` (`/dev/palette`) |
+| Pemeriksa warna, kontras, & penjaga build produksi | `scripts/lint-colors.mjs`, `scripts/check-contrast.ts`, `scripts/verify-dist.mjs` |
+| Mode tampilan Terang/Gelap (otomatis ikuti sistem) | `frontend/src/context/ThemeContext.tsx` |
 | Primitif UI bersama (`Button`, `FormControls`, `FormField`, `Modal`, `Tabs`, `Checkbox`, `Radio`, `Switch`, `Table`, `Pagination`, `Card`, `CardKit`, `AlertBanner`, `EmptyState`, `Spinner`) | `frontend/src/components/common/` |
 | Skeleton, CountUp, PageEnter | `frontend/src/components/common/` |
 | Navigasi bawah mobile | `frontend/src/components/MobileBottomNav.tsx` |

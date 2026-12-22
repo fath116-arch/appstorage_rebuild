@@ -488,7 +488,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                           className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition-colors ${
                             isChecked
                               ? 'bg-accent-soft border-accent text-accent-text font-semibold'
-                              : 'bg-card dark:bg-elevated border-line text-fg-sub hover:bg-hover'
+                              : 'bg-control border-line text-fg-sub hover:bg-hover'
                           }`}
                         >
                           <div className="flex items-center gap-2">
@@ -523,7 +523,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                       className={`py-2 text-center font-bold rounded-xl border transition-all ${
                         perSheet === num
                           ? 'bg-accent-solid-hover border-accent-strong text-on-solid shadow-sm'
-                          : 'bg-card dark:bg-elevated border-line text-fg-sub hover:bg-hover'
+                          : 'bg-control border-line text-fg-sub hover:bg-hover'
                       }`}
                     >
                       {num} Label
@@ -540,7 +540,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                 <select
                   value={startSlot}
                   onChange={e => setStartSlot(Number(e.target.value))}
-                  className="w-full bg-card dark:bg-elevated border border-line text-fg rounded-xl px-3 py-2 font-medium focus:outline-none focus:border-accent"
+                  className="w-full bg-control border border-line text-fg rounded-xl px-3 py-2 font-medium focus:outline-none focus:border-accent"
                 >
                   <option value={1}>Slot 1 (Atas)</option>
                   <option value={2}>Slot 2 (Tengah)</option>
@@ -552,7 +552,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
               </div>
 
               {/* Cut lines toggle */}
-              <div className="flex items-center justify-between p-3 rounded-xl border border-line bg-card dark:bg-elevated">
+              <div className="flex items-center justify-between p-3 rounded-xl border border-line bg-control">
                 <span className="font-medium text-fg-sub">Tampilkan Titik Potong Celah</span>
                 <input
                   type="checkbox"
@@ -571,12 +571,12 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
                   type="text"
                   value={baseUrl}
                   onChange={e => setBaseUrl(e.target.value)}
-                  className="w-full bg-card dark:bg-elevated border border-line text-fg rounded-xl px-3 py-2 font-mono text-[11px] focus:outline-none focus:border-accent"
+                  className="w-full bg-control border border-line text-fg rounded-xl px-3 py-2 font-mono text-[11px] focus:outline-none focus:border-accent"
                 />
               </div>
 
               {/* Summary */}
-              <div className="p-3.5 rounded-xl border border-line bg-card dark:bg-elevated text-fg space-y-1">
+              <div className="p-3.5 rounded-xl border border-line bg-control text-fg space-y-1">
                 <div className="font-bold flex items-center justify-between">
                   <span>Total Label Dihasilkan:</span>
                   <span className="font-mono text-sm">{labelCards.length} Kartu</span>

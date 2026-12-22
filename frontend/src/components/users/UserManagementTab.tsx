@@ -20,6 +20,7 @@ import {
   FEATURE_CATALOG,
   FeatureKey,
   getEffectiveFeaturePermissions,
+  getRoleBadgeTone,
   getRoleDisplayLabel,
   normalizeRole,
   parseFeaturePermissions
@@ -155,7 +156,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
           </p>
         </div>
         <Button
-          variant="emerald"
+          variant="accent"
           size="sm"
           leftIcon={<UserPlus className="w-3.5 h-3.5" />}
           onClick={onAddUserClick}
@@ -186,22 +187,22 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <strong className="text-fg font-semibold">{u.name}</strong>
-                    <StatusPill tone="slate" size="md" mono className="!font-normal">
+                    <StatusPill tone="neutral" size="md" mono className="!font-normal">
                       @{u.username}
                     </StatusPill>
                     {isSelf && (
-                      <StatusPill tone="slate" size="sm">
+                      <StatusPill tone="neutral" size="sm">
                         Anda
                       </StatusPill>
                     )}
                     <StatusPill
-                      tone={normRole === 'developer' ? 'info' : normRole === 'admin' ? 'emerald' : 'blue'}
-                      bordered={normRole !== 'technician'}
+                      tone={getRoleBadgeTone(u.role)}
+                      bordered
                     >
                       {getRoleDisplayLabel(u.role)}
                     </StatusPill>
                     {normRole !== 'developer' && customOverridesCount > 0 && (
-                      <StatusPill tone="slate" size="xs" mono bordered className="!font-semibold">
+                      <StatusPill tone="neutral" size="xs" mono bordered className="!font-semibold">
                         Fitur Kustom
                       </StatusPill>
                     )}
@@ -217,12 +218,12 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                   <StatusPill
                     tone={
                       u.status === 'ACTIVE'
-                        ? 'emerald'
+                        ? 'success'
                         : u.status === 'PENDING_APPROVAL'
-                        ? 'amber'
+                        ? 'warning'
                         : u.status === 'REJECTED'
-                        ? 'rose'
-                        : 'slate'
+                        ? 'danger'
+                        : 'neutral'
                     }
                     bordered={
                       u.status === 'ACTIVE' ||
@@ -250,7 +251,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                     <>
                       {u.status === 'PENDING_APPROVAL' ? (
                         <Button
-                          variant="emerald"
+                          variant="accent"
                           size="xs"
                           onClick={() => onApprove(u.id, u.username)}
                         >
@@ -258,7 +259,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                         </Button>
                       ) : !isSelf && (
                         <Button
-                          variant={u.status === 'ACTIVE' ? 'secondary' : 'emerald-soft'}
+                          variant={u.status === 'ACTIVE' ? 'secondary' : 'accent-soft'}
                           size="xs"
                           onClick={() => onToggleStatus(u.id, u.status, u.username)}
                         >
@@ -277,7 +278,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       </IconButton>
 
                       <IconButton
-                        variant="amber-soft"
+                        variant="warning-soft"
                         size="xs"
                         onClick={() => onResetPassword(u.id, u.username)}
                         title="Reset Kata Sandi"
@@ -321,7 +322,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
           {/* Modal Header */}
           <ModalHeader onClose={closeFeatureModal} className="!px-5">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-[0.75rem] bg-inset border border-line text-fg-muted flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-[0.75rem] ui-icon-tile border flex items-center justify-center shrink-0">
                 <Sliders className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -404,7 +405,7 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                 Batal
               </Button>
               <Button
-                variant="emerald"
+                variant="accent"
                 size="md"
                 onClick={handleSaveFeatures}
                 loading={isSavingFeatures}

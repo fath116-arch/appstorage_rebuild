@@ -97,7 +97,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
       <EmptyState
         size="md"
         className="glass"
-        title={<h2 className="text-base font-semibold text-slate-900 dark:text-white font-display">Akses Laporan &amp; Aktivitas Terbatas</h2>}
+        title={<h2 className="text-base font-semibold text-fg font-display">Akses Laporan &amp; Aktivitas Terbatas</h2>}
         description="Akun Anda belum memiliki izin melihat Laporan maupun Log Aktivitas Barang."
       />
     );
@@ -187,7 +187,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
               </IconButton>
 
               <Button
-                variant="emerald-soft"
+                variant="accent-soft"
                 size="md"
                 leftIcon={<FileSpreadsheet className="w-4 h-4" />}
                 onClick={() => reportRef.current?.exportExcel()}
@@ -232,7 +232,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
               {canStockInOut && (
                 <>
                   <Button
-                    variant="emerald-soft"
+                    variant="accent-soft"
                     size="md"
                     leftIcon={<ArrowDownLeft className="w-4 h-4" />}
                     onClick={onOpenStockIn}

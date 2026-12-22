@@ -42,7 +42,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
   const isConnected = Boolean(probe?.connected);
   const isActiveRuntime = Boolean(settings?.database.runtimeActiveMariaDb);
 
-  const statusTone = isConnected ? 'emerald' : isActiveRuntime ? 'amber' : 'rose';
+  const statusTone = isConnected ? 'success' : isActiveRuntime ? 'warning' : 'danger';
   const statusLabel = isConnected
     ? 'Terhubung'
     : probe
@@ -152,7 +152,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
           {infoItems.map((item) => (
             <div
               key={item.label}
-              className="p-3 rounded-[var(--radius-inner)] bg-card dark:bg-elevated border border-line space-y-1"
+              className="p-3 rounded-[var(--radius-inner)] bg-control border border-line space-y-1"
             >
               <div className="text-fg-muted">{item.label}</div>
               <div className={`font-semibold text-fg break-all ${item.mono ? 'font-mono tabular-nums' : ''}`}>

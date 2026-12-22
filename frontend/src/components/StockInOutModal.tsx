@@ -730,7 +730,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
 
                       <Button
                         type="button"
-                        variant={inCart ? 'emerald-soft' : item.selectable ? 'primary' : 'secondary'}
+                        variant={inCart ? 'accent-soft' : item.selectable ? 'primary' : 'secondary'}
                         size="xs"
                         disabled={!item.selectable || inCart}
                         onClick={() => addPerIdItemToCart(item)}

@@ -263,7 +263,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
 
         {/* Top KPI Summary Banner */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-4 bg-inset border-b border-line-subtle shrink-0 text-xs">
-          <div className="p-3 bg-card dark:bg-elevated border border-danger-line rounded-[1rem] ui-shadow-1">
+          <div className="p-3 bg-control border border-danger-line rounded-[1rem] ui-shadow-1">
             <div className="flex items-center justify-between text-danger font-medium">
               <span>Critical Risk</span>
               <AlertTriangle className="w-4 h-4" />
@@ -274,7 +274,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
             <div className="text-xs text-fg-muted mt-0.5">Aturan DB & Client RBAC</div>
           </div>
 
-          <div className="p-3 bg-card dark:bg-elevated border border-warning-line rounded-[1rem] ui-shadow-1">
+          <div className="p-3 bg-control border border-warning-line rounded-[1rem] ui-shadow-1">
             <div className="flex items-center justify-between text-warning font-medium">
               <span>High Risk</span>
               <ShieldAlert className="w-4 h-4" />
@@ -285,7 +285,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
             <div className="text-xs text-fg-muted mt-0.5">WA Gateway & Npm Audit</div>
           </div>
 
-          <div className="p-3 bg-card dark:bg-elevated border border-info-line rounded-[1rem] ui-shadow-1">
+          <div className="p-3 bg-control border border-info-line rounded-[1rem] ui-shadow-1">
             <div className="flex items-center justify-between text-info font-medium">
               <span>Bundle Size</span>
               <Cpu className="w-4 h-4" />
@@ -296,7 +296,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
             <div className="text-xs text-fg-muted mt-0.5">Gzip: 463.98 kB</div>
           </div>
 
-          <div className="p-3 bg-card dark:bg-elevated border border-success-line rounded-[1rem] ui-shadow-1">
+          <div className="p-3 bg-control border border-success-line rounded-[1rem] ui-shadow-1">
             <div className="flex items-center justify-between text-success font-medium">
               <span>Remidiasi</span>
               <CheckCircle2 className="w-4 h-4" />
@@ -311,7 +311,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
         {/* Tab Navigation Controls */}
         <div className="px-4 pt-3 border-b border-line-subtle bg-inset shrink-0 text-xs font-medium">
           <Tabs<'findings' | 'performance' | 'checklist'>
-            tone="emerald"
+            tone="accent"
             size="sm"
             ariaLabel="Security report tabs"
             value={activeTab}
@@ -394,7 +394,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-line/70">
                         <div className="flex items-center gap-2">
-                          <StatusPill tone="dark" size="md" mono>
+                          <StatusPill tone="inverse" size="md" mono>
                             {finding.id}
                           </StatusPill>
                           <StatusPill
@@ -420,7 +420,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
 
                         {finding.severity !== 'POSITIVE' && (
                           <Button
-                            variant={isResolved ? 'emerald' : 'secondary'}
+                            variant={isResolved ? 'accent' : 'secondary'}
                             size="xs"
                             onClick={() => toggleTask(finding.id)}
                             leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
@@ -467,7 +467,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                       {finding.codeSnippet && (
                         <div className="mt-3 pt-2 border-t border-line/70">
                           <span className="text-xs font-mono text-fg-muted">Potongan Solusi Kode:</span>
-                          <pre className="mt-1 p-2 bg-slate-900 dark:bg-code text-emerald-400 font-mono text-xs rounded-[0.25rem] overflow-x-auto">
+                          <pre className="mt-1 p-2 bg-code text-code-fg font-mono text-xs rounded-[0.25rem] overflow-x-auto">
                             <code>{finding.codeSnippet}</code>
                           </pre>
                         </div>
@@ -513,7 +513,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="p-3.5 bg-card dark:bg-elevated border border-line rounded-[var(--radius-inner)] ui-shadow-1 space-y-2">
+                <div className="p-3.5 bg-control border border-line rounded-[var(--radius-inner)] ui-shadow-1 space-y-2">
                   <h3 className="font-semibold text-fg flex items-center gap-2">
                     <Layers className="w-4 h-4 text-fg-muted" />
                     <span>Penanggung Jawab Ukuran Bundle</span>
@@ -538,7 +538,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                   </ul>
                 </div>
 
-                <div className="p-3.5 bg-card dark:bg-elevated border border-line rounded-[var(--radius-inner)] ui-shadow-1 space-y-2">
+                <div className="p-3.5 bg-control border border-line rounded-[var(--radius-inner)] ui-shadow-1 space-y-2">
                   <h3 className="font-semibold text-fg flex items-center gap-2">
                     <Zap className="w-4 h-4 text-fg-muted" />
                     <span>Langkah Optimasi yang Diimplementasi</span>
@@ -584,14 +584,14 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
                   return (
                     <Checkbox
                       key={item.id}
-                      tone="emerald"
+                      tone="accent"
                       checked={isChecked}
                       onChange={() => toggleTask(item.id)}
                       labelClassName="flex-1"
                       wrapperClassName={`w-full p-3.5 rounded-[var(--radius-inner)] border gap-3 transition-all ${
                         isChecked
                           ? 'bg-inset border-line opacity-80'
-                          : 'bg-card dark:bg-elevated border-line hover:border-accent ui-shadow-1'
+                          : 'bg-control border-line hover:border-accent ui-shadow-1'
                       }`}
                       label={
                         <span className="flex items-center gap-2">

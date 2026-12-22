@@ -59,6 +59,10 @@
   --color-card: var(--surface-card);
   --color-inset: var(--surface-inset);
   --color-elevated: var(--elevated);
+  --color-control: var(--control);
+  --color-track: var(--track);
+  --color-track-strong: var(--track-strong);
+  --color-pill-active: var(--pill-active);
   --color-line: var(--border-default);
   --color-line-subtle: var(--border-subtle);
   --color-line-strong: var(--border-strong);
@@ -74,6 +78,8 @@
   --color-cta: var(--cta);
   --color-cta-hover: var(--cta-hover);
   --color-on-cta: var(--on-cta);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-text: var(--accent-text);
@@ -129,6 +135,8 @@
   --color-logo-tile-border: var(--logo-tile-border);
   --color-chart-inflow: var(--chart-inflow);
   --color-chart-outflow: var(--chart-outflow);
+  --color-inflow: var(--text-inflow);
+  --color-outflow: var(--text-outflow);
 }
 
 /* Design Tokens for System-wide Theme Engine (dipetakan ke var() dari palette.ts) */
@@ -432,6 +440,25 @@
 .ui-logo-tile {
   background-color: var(--logo-tile-bg);
   border-color: var(--logo-tile-border);
+}
+
+/* Pola warna bersama Fase 2E-3b */
+.ui-icon-tile {
+  background-color: var(--surface-inset);
+  border-color: var(--border-default);
+  color: var(--text-muted);
+}
+
+.ui-chart-tooltip {
+  background-color: var(--code);
+  color: var(--on-modal-header);
+  border-color: color-mix(in oklch, var(--neutral-700) 80%, transparent);
+}
+
+.dark .ui-chart-tooltip {
+  background-color: var(--toast);
+  color: var(--text-main);
+  border-color: var(--border-default);
 }
 
 /* Header & footer menempel di tepi viewport dengan sudut persegi */

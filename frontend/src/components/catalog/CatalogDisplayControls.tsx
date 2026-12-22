@@ -110,15 +110,15 @@ export const CatalogDisplayToolbar: React.FC<CatalogDisplayToolbarProps> = ({
 
   const content = (
     <>
-      <span className="text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
-        Menampilkan <strong className="text-slate-900 dark:text-slate-100">{showingFrom}–{endIndex}</strong> dari{' '}
-        <strong className="text-slate-900 dark:text-slate-100">{totalItems}</strong> {itemLabel}
+      <span className="text-fg-muted tabular-nums whitespace-nowrap">
+        Menampilkan <strong className="text-fg">{showingFrom}–{endIndex}</strong> dari{' '}
+        <strong className="text-fg">{totalItems}</strong> {itemLabel}
       </span>
 
       <div className="flex items-center gap-2 shrink-0">
         <label
           htmlFor={`batch-${itemLabel}`}
-          className="text-slate-500 dark:text-slate-400 whitespace-nowrap"
+          className="text-fg-muted whitespace-nowrap"
         >
           Batch Tampil:
         </label>
@@ -195,7 +195,7 @@ export const CatalogPaginationFooter: React.FC<CatalogPaginationFooterProps> = (
       compact={compact}
       totalLabel={
         <>
-          Halaman <strong className="text-slate-900 dark:text-slate-100">{currentPage}</strong> / {totalPages}{' '}
+          Halaman <strong className="text-fg">{currentPage}</strong> / {totalPages}{' '}
           <span aria-hidden="true">·</span> {startIndex + 1}–{endIndex} dari {totalItems} {itemLabel}
         </>
       }

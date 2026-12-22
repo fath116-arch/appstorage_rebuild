@@ -82,7 +82,7 @@ async function startServer() {
     res.json({
       status: 'healthy',
       app: 'FieldOps IT Inventory',
-      version: '1.4.1',
+      version: '1.5.0',
       buildId: buildMeta.buildId,
       builtAt: buildMeta.builtAt || null,
       database: 'MariaDB 11.x (Single Canonical Model, UTC)',

@@ -193,7 +193,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
                 onChange={(e) => setTypedConfirm(e.target.value)}
                 placeholder="delete"
                 mono
-                className="focus:!border-rose-600"
+                className="focus:!border-danger-solid"
               />
             </div>
 

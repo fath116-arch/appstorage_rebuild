@@ -38,7 +38,8 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
         label="Barang Masuk"
         value={totalInflow}
         prefix="+"
-        iconTone="emerald"
+        valueClass="text-inflow"
+        iconTone="success"
         icon={<ArrowDownLeft className="w-4 h-4" />}
         extra={totalInMeters > 0 ? <>+{totalInMeters.toLocaleString('id-ID')} m kabel</> : undefined}
         caption={<>Pengadaan &amp; restock PO ({periodLabel})</>}
@@ -48,7 +49,8 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
         label="Barang Keluar"
         value={totalOutflow}
         prefix="-"
-        iconTone="dark"
+        valueClass="text-outflow"
+        iconTone="inverse"
         icon={<ArrowUpRight className="w-4 h-4" />}
         extra={totalOutMeters > 0 ? <>-{totalOutMeters.toLocaleString('id-ID')} m kabel</> : undefined}
         caption={<>Terkonsumsi {ticketTransactionsCount} tiket pekerjaan</>}
@@ -57,7 +59,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
       <BentoKpiTile
         label="Total Mutasi Barang"
         value={mutationCount}
-        iconTone="blue"
+        iconTone="accent"
         icon={<Activity className="w-4 h-4" />}
         caption={<>Total transaksi mutasi fisik ({periodLabel})</>}
       />
@@ -65,9 +67,9 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
       <BentoKpiTile
         label="Item Perlu Restock"
         value={criticalItemsCount}
-        iconTone="amber"
+        iconTone="warning"
         icon={<AlertTriangle className="w-4 h-4" />}
-        badge={criticalItemsCount > 0 ? <StatusPill tone="amber">Perlu tindakan</StatusPill> : undefined}
+        badge={criticalItemsCount > 0 ? <StatusPill tone="warning">Perlu tindakan</StatusPill> : undefined}
         caption={<>Stok saat ini &le; batas minimum alert</>}
       />
     </MobileStaggeredGrid>

@@ -87,7 +87,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
               <h2 id="trash-modal-title" className="text-base font-semibold text-fg">
                 Kotak Sampah &amp; Retensi 14 Hari
               </h2>
-              <StatusPill tone="slate" size="md" mono>
+              <StatusPill tone="neutral" size="md" mono>
                 {trashItems.length} entri
               </StatusPill>
             </div>
@@ -140,11 +140,11 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
             {filtered.map(({ entry, label }) => (
               <div
                 key={entry.id}
-                className="p-3.5 bg-card dark:bg-elevated flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                className="p-3.5 bg-control flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <StatusPill tone="slate" size="xs" mono>
+                    <StatusPill tone="neutral" size="xs" mono>
                       {entry.jenis_objek}
                     </StatusPill>
                     <span className="font-mono text-xs text-fg-muted">
@@ -165,7 +165,7 @@ export const TrashModal: React.FC<TrashModalProps> = ({ isOpen, onClose }) => {
                 </div>
 
                 <div className="shrink-0 flex flex-col items-end gap-1">
-                  <StatusPill tone="amber" size="md" mono bordered>
+                  <StatusPill tone="warning" size="md" mono bordered>
                     <Clock className="w-3 h-3" />
                     {typeof entry.sisa_hari === 'number' ? `${entry.sisa_hari} hari tersisa` : entry.status}
                   </StatusPill>

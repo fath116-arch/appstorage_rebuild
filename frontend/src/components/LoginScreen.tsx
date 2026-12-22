@@ -324,7 +324,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
           <Button
             type="submit"
-            variant="emerald"
+            variant="accent"
             size="lg"
             fullWidth
             loading={isLoading}

@@ -27,6 +27,7 @@ import {
 import { PWAInstallButton } from './PWAInstallButton';
 import { ThemeSelector } from './ThemeSelector';
 import {
+  getRoleBadgeTone,
   getRoleDisplayLabel,
   isFeatureEnabled,
 } from '../utils/permissions';
@@ -441,7 +442,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 placeholder="Cari produk, box, nomor seri (SN), transaksi..."
                 aria-label="Pencarian Global FieldOps IT"
-                className="w-full pl-9 pr-8 py-1.5 min-h-[36px] text-base md:text-xs bg-slate-100/90 dark:bg-elevated border border-line dark:border-line/50 rounded-full text-fg placeholder:text-fg-muted focus:bg-card dark:focus:bg-hover focus:outline-hidden focus:border-accent-strong dark:focus:border-accent transition-colors ui-shadow-1"
+                className="w-full pl-9 pr-8 py-1.5 min-h-[36px] text-base md:text-xs bg-track/90 border border-line dark:border-line/50 rounded-full text-fg placeholder:text-fg-muted focus:bg-card dark:focus:bg-hover focus:outline-hidden focus:border-accent-strong dark:focus:border-accent transition-colors ui-shadow-1"
               />
               {globalSearchQuery && (
                 <IconButton
@@ -465,7 +466,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Mobile Search Toggle (< md) */}
             <IconButton
-              variant={mobileSearchOpen || globalSearchQuery ? 'emerald-soft' : 'secondary'}
+              variant={mobileSearchOpen || globalSearchQuery ? 'accent-soft' : 'secondary'}
               onClick={() => {
                 onCloseMobileSidebar();
                 const next = !mobileSearchOpen;
@@ -528,7 +529,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <p className="text-xs font-semibold text-fg">{user.name}</p>
                           <p className="text-xs text-fg-muted">{user.department}</p>
                         </div>
-                        <StatusPill tone="emerald" size="xs" mono bordered>
+                        <StatusPill tone="success" size="xs" mono bordered>
                           <ShieldCheck className="w-3 h-3" />
                           <span>PBKDF2</span>
                         </StatusPill>
@@ -537,7 +538,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="px-3 py-2 bg-inset dark:bg-hover/70 text-xs border-b border-line/60 space-y-1">
                         <div className="flex items-center justify-between">
                           <span className="text-fg-muted font-medium">Peran Server:</span>
-                          <StatusPill tone="slate" size="xs" mono>
+                          <StatusPill tone={getRoleBadgeTone(user.role)} size="xs" mono bordered>
                             {getRoleDisplayLabel(user.role)}
                           </StatusPill>
                         </div>
@@ -546,10 +547,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <StatusPill
                             tone={
                               user.status === 'ACTIVE'
-                                ? 'emerald'
+                                ? 'success'
                                 : user.status === 'PENDING_APPROVAL'
-                                ? 'amber'
-                                : 'slate'
+                                ? 'warning'
+                                : 'neutral'
                             }
                             size="xs"
                             mono
@@ -637,7 +638,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setSearchFocused(true);
                 }}
                 placeholder="Cari produk, box, nomor seri (SN), atau aktivitas..."
-                className="w-full pl-9 pr-9 py-2.5 min-h-[44px] text-base bg-card dark:bg-elevated border border-line dark:border-line/50 rounded-full text-fg placeholder:text-fg-muted focus:outline-hidden focus:border-accent-strong dark:focus:border-accent ui-shadow-1"
+                className="w-full pl-9 pr-9 py-2.5 min-h-[44px] text-base bg-control border border-line dark:border-line/50 rounded-full text-fg placeholder:text-fg-muted focus:outline-hidden focus:border-accent-strong dark:focus:border-accent ui-shadow-1"
               />
               {globalSearchQuery && (
                 <IconButton

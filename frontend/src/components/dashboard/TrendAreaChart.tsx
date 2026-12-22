@@ -72,7 +72,7 @@ const CustomTrendTooltip: React.FC<CustomTrendTooltipProps & { granularity: 'day
           {headerLabel}
         </div>
         <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="flex items-center gap-1.5 text-chart-inflow truncate">
+          <span className="flex items-center gap-1.5 text-inflow truncate">
             <span className="w-2 h-2 rounded-full bg-chart-inflow shrink-0"></span>
             Masuk:
           </span>
@@ -81,7 +81,7 @@ const CustomTrendTooltip: React.FC<CustomTrendTooltipProps & { granularity: 'day
           </span>
         </div>
         <div className="flex items-center justify-between gap-3 text-xs">
-          <span className="flex items-center gap-1.5 text-chart-outflow truncate">
+          <span className="flex items-center gap-1.5 text-outflow truncate">
             <span className="w-2 h-2 rounded-full bg-chart-outflow shrink-0"></span>
             Keluar:
           </span>
@@ -132,11 +132,11 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
           }
           right={
             <div className="flex flex-col items-end gap-1.5">
-              <StatusPill tone="emerald">
+              <StatusPill tone="success">
                 <span className="w-1.5 h-1.5 rounded-full bg-chart-inflow"></span>
                 Masuk
               </StatusPill>
-              <StatusPill tone="dark">
+              <StatusPill tone="inverse">
                 <span className="w-1.5 h-1.5 rounded-full bg-chart-outflow"></span>
                 Keluar
               </StatusPill>

@@ -1,6 +1,6 @@
 # Panduan Penulisan UI (UX Writing) - FieldOps IT
 
-> Berlaku untuk **v1.4.1**. Istilah "Varian Tipe" sudah dihapus dari aplikasi sejak v1.4.0, dan validasi formulir kini menggunakan umpan balik visual global (`formValidation.ts`) tanpa tooltip browser bawaan.
+> Berlaku untuk **v1.5.0**. Istilah "Varian Tipe" sudah dihapus dari aplikasi sejak v1.4.0, dan validasi formulir kini menggunakan umpan balik visual global (`formValidation.ts`) tanpa tooltip browser bawaan.
 
 Panduan ini menjaga agar semua teks di aplikasi terdengar satu suara. Gunakan saat menambah atau mengubah teks.
 

@@ -228,7 +228,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             label="Stok Habis"
             description="Stok fisik tersedia = 0 unit"
             labelClassName="font-semibold text-fg"
-            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-line bg-card dark:bg-elevated"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-line bg-control"
           />
 
           <Checkbox
@@ -239,7 +239,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             label="Stok Menipis"
             description="Stok ≤ ambang batas menipis"
             labelClassName="font-semibold text-fg"
-            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-line bg-card dark:bg-elevated"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-line bg-control"
           />
 
           <Checkbox
@@ -250,7 +250,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             label="Peringatan Dini"
             description="Khusus barang di daftar pantauan"
             labelClassName="font-semibold text-fg"
-            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-line bg-card dark:bg-elevated"
+            wrapperClassName="w-full p-2.5 rounded-[0.75rem] border border-line bg-control"
           />
         </div>
 
@@ -317,7 +317,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
             return (
               <div
                 key={slot.slot}
-                className={`p-3 rounded-[0.75rem] border transition-colors bg-card dark:bg-elevated flex flex-col sm:flex-row sm:items-center gap-2.5 ${
+                className={`p-3 rounded-[0.75rem] border transition-colors bg-control flex flex-col sm:flex-row sm:items-center gap-2.5 ${
                   isSlotOn
                     ? 'border-accent'
                     : 'border-line opacity-85'
@@ -383,7 +383,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
         <CardInset padding="sm" className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <div className="p-1.5 rounded-[0.25rem] bg-inset border border-line text-fg-muted shrink-0 mt-0.5">
+              <div className="p-1.5 rounded-[0.25rem] ui-icon-tile border shrink-0 mt-0.5">
                 <ServerCog className="w-4 h-4" />
               </div>
               <div>
@@ -424,7 +424,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
               return (
                 <div
                   key={gwId}
-                  className={`p-3 rounded-[0.75rem] border bg-card dark:bg-elevated space-y-3 transition-colors ${
+                  className={`p-3 rounded-[0.75rem] border bg-control space-y-3 transition-colors ${
                     gw.enabled
                       ? 'border-accent'
                       : 'border-line opacity-85'
@@ -548,7 +548,7 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
 
           {canEdit && (
             <Button
-              variant="emerald-soft"
+              variant="accent-soft"
               size="md"
               onClick={onDispatchAlert}
               disabled={loading}

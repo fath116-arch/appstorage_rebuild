@@ -329,7 +329,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
       >
         <ModalHeader onClose={onClose}>
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-inset border border-line text-fg-muted rounded-[0.75rem]">
+            <div className="p-2.5 ui-icon-tile border rounded-[0.75rem]">
               <BoxIcon className="w-6 h-6" />
             </div>
             <div>
@@ -443,7 +443,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                   <div className="flex items-center gap-2 flex-wrap">
                     <Button
                       type="button"
-                      variant="emerald"
+                      variant="accent"
                       size="xs"
                       onClick={() => {
                         const chosen = data.raw_items.filter((it) => selectedItemIds.includes(it.id));
@@ -754,7 +754,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                               {canMove && (
                                 <Button
                                   type="button"
-                                  variant="emerald-soft"
+                                  variant="accent-soft"
                                   size="xs"
                                   onClick={() => openMoveDialog({
                                     mode: 'jumlah',
@@ -900,7 +900,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                   </Button>
                   <Button
                     type="submit"
-                    variant="emerald"
+                    variant="accent"
                     size="sm"
                     loading={movingSubmitting}
                     className="font-semibold"

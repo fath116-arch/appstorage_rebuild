@@ -1,398 +1,77 @@
 # CHANGELOG.md - Riwayat Versi & Perubahan FieldOps IT
 
-![Version](https://img.shields.io/badge/version-v1.4.1-emerald.svg)
+![Version](https://img.shields.io/badge/version-v1.5.0-emerald.svg)
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
-## 🛠️ [v1.4.2-session-hardening] - Penguatan Keamanan Sesi & Panel Perangkat Aktif - 2026-12-20
-- **Batas Waktu & Kuota Sesi (`22_v142_session_hardening.sql`, `SettingService`, `memorySeed.ts`)**:
-  - Memperketat kebijakan sesi menjadi **Access Token 15 menit** (`900` detik) dengan rotasi otomatis, **Idle Timeout 6 jam** (`360` menit), **Batas Mutlak 12 jam**, dan kuota maksimal **2 perangkat aktif per akun** (login perangkat ke-3 otomatis mencabut sesi paling lama tidak aktif).
-  - Menambah kolom `access_token_hash` pada tabel `sesi` beserta indeksnya dan mencabut sesi lama tanpa hash penuh agar seluruh pengguna wajib masuk ulang sekali.
-- **Validasi Kriptografis, Cookie `HttpOnly`, & Proteksi Asal (`SessionService`, `authMiddleware.ts`, `auth.ts`, `server.ts`, `httpClient.ts`)**:
-  - Memvalidasi hash SHA-256 penuh dari token akses dan pengikatan `device_id_hash` wajib dengan perbandingan waktu konstan (`timingSafeEqual`).
-  - Menghapus penyimpanan `fieldops_token` dari `localStorage`, menghapus pengiriman token mentah di respons JSON, menghapus cookie duplikat lama `fieldops_session`, menggunakan `Max-Age` dinamis sesuai batas sesi, serta menerapkan atribut cookie aman (`HttpOnly; Secure; SameSite=None; Partitioned` pada HTTPS, `SameSite=Lax` pada HTTP lokal) dan verifikasi `Origin` pada mutasi berbasis cookie.
-  - Menambahkan rotasi refresh token otomatis *single-flight* pada `httpClient.ts` saat token akses kedaluwarsa serta menampilkan pemberitahuan ramah di layar login bila sesi berakhir.
-- **Manajemen Perangkat & Sesi Aktif (`ActiveSessionsPanel.tsx`, `UserRoleSwitcher.tsx`, `UserManagementTab.tsx`, `Navbar.tsx`, `UserActivityLogsTab.tsx`)**:
-  - Menambahkan tab **Active Sessions** bagi seluruh pengguna (termasuk pintasan di dropdown profil) untuk melihat perangkat aktif, mencabut perangkat lain, atau keluar dari semua perangkat sekaligus.
-  - Menambahkan modal **Sesi Aktif** pada daftar akun di `UserManagementTab` agar Admin/Developer dapat melihat dan mencabut sesi per perangkat sesuai hierarki peran, lengkap dengan pencatatan audit (`cabut_sesi_mandiri`, `cabut_seluruh_sesi_mandiri`, `cabut_sesi_admin`).
+## 🚀 [v1.5.0] — Penyegaran Sistem Desain & Warna OKLCH 60-30-10 - 2026-12-21
+Rilis konsolidasi **v1.5.0** menyatukan seluruh tahapan komponen bersama pasca-`v1.4.1` (2026-12-06 s/d 2026-12-21), migrasi penuh sistem warna **OKLCH 60-30-10**, penguatan keamanan sesi, penyempurnaan navigasi/filter/laporan, kompatibilitas PostgreSQL, serta pemeriksa otomatis kualitas warna dan build produksi.
 
-## 🛠️ [v1.4.2-period-report-unify] - Penyatuan Sidebar Reports & Activity serta Judul Dinamis Period Report - 2026-12-20
-- **Penghapusan Menu Duplikat `Weekly Reports` (`AppSidebar.tsx`)**:
-  - Menghapus pintasan duplikat `Weekly Reports` dari grup *Alat Operasional* pada sidebar agar indikator aktif tidak berpindah-pindah saat berganti antara sub-tab laporan dan log aktivitas.
-  - Menu utama **`Reports & Activity`** tetap aktif untuk kedua sub-tab dan mempertahankan sub-tab terakhir yang dibuka (dengan pengaman izin peran di `ReportsAndActivityView`).
-- **Penggantian Label ke `Period Report` & Judul Dinamis (`DashboardPeriodFilter.tsx`, `ReportsAndActivityView.tsx`, `WeeklyReport.tsx`, `Navbar.tsx`, `PrintReportModal.tsx`, `excelExporter.ts`, `TransactionHistory.tsx`)**:
-  - Menambahkan helper `getPeriodReportLabels(mode)` sebagai satu sumber kebenaran judul dinamis (*Mingguan* / *Bulanan* / *Tahunan* / *Menyeluruh*) untuk layar `Period Report`, matriks pergerakan, pratinjau cetak A4, dan ekspor Excel `.xlsx` (termasuk baris subjudul `Periode:` bersanitasi CWE-1236).
-  - Mengganti label sub-tab dan tajuk hasil pencarian global dari `Weekly Report` / `Laporan Mingguan` menjadi **`Period Report`**; kunci internal `'report'`, query `?sub=report`, dan endpoint `/api/reports/weekly` dipertahankan agar tetap kompatibel.
+### Ditambah
+- **Satu Sumber Warna OKLCH & `themeService` (2026-12-19 – 2026-12-21)**:
+  - `frontend/src/theme/palette.ts` sebagai satu-satunya tempat definisi ramp & role warna OKLCH (mode terang & *Slate Charcoal* gelap), dipetakan ke CSS variables dan `@theme inline` di `frontend/src/index.css`.
+  - Role semantik baru: `cta`/`on-cta`, `inverse`/`on-inverse`, `accent-text`, `accent-solid`/`danger-solid`/`warning-solid`/`info-solid`, `surface-nested`, `modal-header-*`, `header-chip-*`, `header-icon-*`, `code-*`, `logo-tile-*`, `control`, `track`, `track-strong`, `pill-active`, `chart-inflow`/`chart-outflow`, dan role teks WCAG AA **`text-inflow` / `text-outflow`** (`≥ 4,55:1` di semua permukaan dengan hue & chroma grafik tetap).
+  - Kelas pola bersama: `.ui-modal-header`, `.ui-header-chip`, `.ui-header-icon`, `.ui-icon-tile`, `.ui-chart-tooltip`, `.ui-code-block`, dan `.ui-logo-tile`.
+- **Pemeriksa Otomatis & Pratinjau Dev-Only (2026-12-19 – 2026-12-21)**:
+  - `npm run lint:colors` (`scripts/lint-colors.mjs`, tergabung ke `npm run lint`) dengan allowlist inti & arbitrer `[var(--color-` resmi kosong (`[]`).
+  - `npm run check:contrast` (`scripts/check-contrast.ts`, terpisah dari `lint`) memeriksa 248 pasangan warna terhadap ambang WCAG 2.1 `4,5:1` dan menandai `3,0–4,49:1` sebagai *hanya teks besar*.
+  - Halaman pratinjau `/dev/palette` (`PalettePreview.tsx`, aktif hanya di development) dengan swatch seluruh token, pratinjau komponen, dan tabel kontras otomatis 31 pasangan.
+  - Penjaga build produksi `scripts/verify-dist.mjs` (`npm run verify:dist`, otomatis di akhir `npm run build`) untuk memastikan `frontend/dist` bebas `PalettePreview`, `dev/palette`, dan `Pratinjau Palet`.
+- **Pustaka Komponen UI Bersama (2026-12-06 – 2026-12-09)**:
+  - Tahap 1–2 (2026-12-06 – 2026-12-08): `Button` & `IconButton` (`components/common/Button.tsx`) beserta audit & migrasi menyeluruh di seluruh layar.
+  - Tahap 3A–3B (2026-12-08): `FormControls` (`Input`, `Select`, `Textarea`) dengan migrasi seluruh formulir aktif.
+  - Tahap 4A–4D (2026-12-08): `Modal` bersama (`layer="base"` / `"nested"`, `Escape` berbasis tumpukan, focus trap, & isolasi cetak A4 untuk 3 modal cetak).
+  - Tahap 6 (2026-12-09): Perluasan `StatusPill` & komponen baru `Spinner`.
+  - Tahap 7A–7B (2026-12-09): `Card` / `CardInset`, `Table`, dan `Pagination`.
+  - Tahap 8A–8B (2026-12-09): `Tabs` / `Segmented` (navigasi panah keyboard) dan `Checkbox` / `Radio` / `Switch` (target sentuh mobile ≥ 44 px).
+  - UI Conformance WCAG 2.2 AA (2026-12-09): `FormField` untuk galat validasi inline, tautan lompat `#main-content`, `aria-live="polite"` pada toast, & donat kategori maksimal 6 irisan + "Lainnya".
+- **Navigasi, Filter Periode, Paginasi Laporan, & Persistensi (2026-12-10 – 2026-12-20)**:
+  - Persistensi navigasi saat reload (`navigationState.ts`), `DataSyncStatus` WIB, dan auto-refresh senyap penuh tiap 5 menit (2026-12-10).
+  - Tabel Produk ringkas 5/3 kolom dengan menu aksi `⋮` (`ProductSummaryTable.tsx`, 2026-12-10).
+  - Saklar ON/OFF sandbox **Mode Demo** eksklusif `developer` dengan isolasi `is_demo` di 14 tabel (`20_v142_demo_mode_sandbox_complete.sql`, 2026-12-16).
+  - **Expanding Sidebar** Desktop/Tablet + hover tooltip & **Push Sidebar** Mobile tersinkron slide down/up `MobileBottomNav` (2026-12-18).
+  - Tata letak kartu staggered 2 kolom mobile (`MobileStaggeredGrid.tsx`, 2026-12-18).
+  - Tombol **Barang Masuk** di hero Home & filter periode popover Mingguan/Bulanan/Tahunan/Semua (`DashboardPeriodFilter.tsx`, 2026-12-19) yang tersinkron di **Reports & Activity** beserta batch tampil & pagination (`10/25/50/100`, 2026-12-19).
+  - Helper `getPeriodReportLabels(mode)` untuk judul dinamis **Period Report** di layar, cetak A4, dan ekspor Excel (2026-12-20).
+- **Penguatan Keamanan Sesi & Panel Perangkat Aktif (2026-12-20)**:
+  - Migrasi `22_v142_session_hardening.sql`: **Access Token 15 menit**, **Idle Timeout 6 jam**, **Batas Mutlak 12 jam**, kuota maksimal **2 perangkat aktif per akun**, dan hash SHA-256 penuh `access_token_hash`.
+  - Validasi `device_id_hash` & token akses dengan `timingSafeEqual`, rotasi refresh token *single-flight* di `httpClient.ts`, atribut cookie `HttpOnly; Secure; SameSite=None; Partitioned` (HTTPS) / `SameSite=Lax` (HTTP lokal), dan verifikasi `Origin`.
+  - Panel & modal **Active Sessions** (`ActiveSessionsPanel.tsx`) untuk pengguna sendiri maupun Admin/Developer sesuai hierarki peran beserta log audit.
+- **Paritas PostgreSQL & API Integrasi Tiket (2026-12-17 – 2026-12-18)**:
+  - Migrasi `21_v142_integration_pg_parity.sql`, helper `normalizeModeStok`, dan penyatuan `GET /api/tickets/stock` dengan `GET /api/integrasi/ticket/stock` untuk stok standar maupun `roll_meter`.
 
-## 🛠️ [v1.4.2-theme-phase-2e2b] - Migrasi Layar Katalog ke Token Semantik - 2026-12-20
-- **Migrasi 5 Berkas Katalog (`CatalogBoxesTab.tsx`, `ProductSummaryTable.tsx`, `CatalogBrowseCategoriesTab.tsx`, `CatalogManageTab.tsx`, `CatalogV2Manager.tsx`)**:
-  - Memigrasikan seluruh utilitas warna literal, pasangan `dark:`, dan `[var(--color-...)]` ke token/alias `@theme inline` (`bg-inset/elevated/surface-nested/hover/accent-soft/accent-solid`, `border-line/line-subtle/line-strong/accent/success-line/danger-line/danger`, `text-fg/fg-sub/fg-muted/fg-label/accent-text/on-solid`, `success/warning/danger`) tanpa mengubah tata letak, radius, animasi, logika, maupun area cetak.
-  - Menurunkan aksen emerald dekoratif pada angka stok/item aktif, eyebrow pengantar, ikon folder/header modal (`Pencil`, `ArrowRightLeft`), dan kode pola ID menjadi netral (`text-fg`/`text-fg-muted`/`text-fg-label`), serta menyeragamkan kotak ikon header Kartu 01–04 di `CatalogManageTab.tsx` ke `bg-inset border border-line text-fg-muted`.
-- **Allowlist & Dokumentasi (`scripts/lint-colors-arbitrary.allowlist.json`, `docs/TEMA_DAN_DESAIN.md`)**:
-  - Memangkas allowlist sementara `[var(--color-` dari **8** menjadi **3** berkas tersisa (`SNPatternSettingsModal.tsx`, `StockInputModal.tsx`, `TicketIntegrationHub.tsx`; 28 temuan); aturan inti `lint:colors` tetap 0 temuan.
+### Diubah
+- **Migrasi Penuh Komponen ke Token Semantik (2026-12-19 – 2026-12-21)**:
+  - Seluruh komponen (fondasi, Dashboard, Katalog, modal stok/box/kabel, `TicketIntegrationHub`, `SNPatternSettingsModal`, laporan, user, WA, dan `SettingsHub`) dimigrasikan ke token semantik dan kelas bersama; kedua allowlist `lint:colors` kosong (`[]`).
+  - **Prop warna lama diganti nama ke nama semantik** (union lama dihapus): `Button`/`IconButton` (`accent`, `accent-soft`, `warning`, `warning-soft`), `StatusPill`/`SegmentBar`/`IconCircle`/`BentoKpiTile` (`inverse`, `accent`, `success`, `warning`, `danger`, `info`, `neutral`), `Radio` (`accent` | `danger`), `Checkbox` (`accent`), `Tabs` (`accent` | `neutral`).
+  - **Badge peran seragam**: `getRoleBadgeTone()` memetakan `developer → info`, `admin → accent`, `technician → neutral` (`bordered`) di seluruh layar.
+  - **Warna arus barang masuk/keluar**: angka KPI, tabel, dan tooltip memakai `text-inflow` / `text-outflow`, sedangkan garis/bidang grafik dan titik legenda memakai `chart-inflow` / `chart-outflow`.
+  - **Kontras teks WCAG AA**: seluruh pasangan teks wajib pada `palette.ts` memenuhi rasio **`≥ 4,5:1`** di kedua mode; 0 pemakaian tersisa `text-accent-strong`, `text-chart-inflow`, maupun `text-chart-outflow` untuk teks.
+- **Tampilan Katalog, Tema, & Sidebar (2026-12-18 – 2026-12-20)**:
+  - **Tabel** dijadikan mode tampilan satu-satunya di seluruh sub-tab **Catalog** (3 kolom mobile tanpa gulir horizontal, 2026-12-18).
+  - Pemilih tema disederhanakan menjadi 2 tombol (**Light / Dark**) dengan otomatis mengikuti sistem untuk preferensi default (2026-12-19).
+  - Menu **Reports & Activity** disatukan (menghapus pintasan duplikat `Weekly Reports` di sidebar) dan label diganti menjadi **Period Report** (2026-12-20).
+  - Perbaikan kompatibilitas PostgreSQL untuk aktivasi Mode Demo (`ON CONFLICT ... DO UPDATE SET`), refresh aktivitas (`GROUP BY`), parser `INT8`, dan literal SQL standar (2026-12-17).
+- **Build Produksi Aman & Sinkronisasi Versi `1.5.0` (2026-12-21)**:
+  - `build:frontend` memaksa `cross-env NODE_ENV=production` dan `npm run build` otomatis menjalankan `verify:dist`, mencegah kebocoran `PalettePreview` meski shell berjalan dengan `NODE_ENV=development`.
+  - Versi dinaikkan ke **`1.5.0`** di `package.json` (root/frontend/backend), `frontend/src/constants/version.ts`, `GET /api/health`, `BackupService`, `README.md`, `AGENTS.md`, dan dokumentasi aktif.
 
-## 🛠️ [v1.4.2-theme-phase-2e2a] - Migrasi Komponen Fondasi, Dashboard, Modal Kecil, & Penyeragaman Pola Bersama - 2026-12-20
-- **Migrasi 11 Komponen ke Token Semantik (`Modal.tsx`, `Card.tsx`, `AlertBanner.tsx`, `Pagination.tsx`, `Dashboard.tsx`, `CategoryDonutChart.tsx`, `TopMovingBarChart.tsx`, `BoxManagerModal.tsx`, `UserApprovalsTab.tsx`, `WhatsAppConfigModal.tsx`, `TrashModal.tsx`)**:
-  - Memigrasikan seluruh utilitas warna dan `[var(--color-...)]` ke alias `@theme inline` (`bg-card/inset/elevated/surface-nested/code/hover/dropdown/toast`, `border-line/line-subtle/warning-line`, `text-fg/fg-sub/fg-muted/fg-label/code-fg`, `success/warning/danger/info-*`) tanpa mengubah API prop, tata letak, radius, animasi, logika, maupun area cetak.
-  - Menurunkan aksen emerald dekoratif pada kotak ikon header `BoxManagerModal.tsx` dan `WhatsAppConfigModal.tsx` menjadi netral (`bg-inset text-fg-sub`) sesuai batas aksen 60-30-10.
-- **Penyeragaman Pola Bersama (`MobileAccessModal.tsx`, `BatchLabelPrintModal.tsx`, `UserRoleSwitcher.tsx`, `App.tsx`, `LoginScreen.tsx`, `AppSidebar.tsx`)**:
-  - Menerapkan `.ui-modal-header` (`MobileAccessModal:114`, `BatchLabelPrintModal:414`), `.ui-header-chip` (`BatchLabelPrintModal:424`), dan `.ui-logo-tile` (`UserRoleSwitcher:220`, `App.tsx:384`, `LoginScreen.tsx:141`, `AppSidebar.tsx:813`). Kotak wadah terminal 4 sisi di `GoLiveModal:387, 469` dan `SecurityReportModal:486` tetap dilewati karena membungkus prosa & `<pre>` bersarang.
-- **Allowlist & Dokumentasi (`scripts/lint-colors-arbitrary.allowlist.json`, `docs/TEMA_DAN_DESAIN.md`)**:
-  - Memangkas allowlist sementara `[var(--color-` dari **19** menjadi **8** berkas tersisa untuk Fase 2E-2b/2c; aturan inti `lint:colors` tetap 0 temuan.
+### Dihapus
+- **Keluarga Warna di Luar Palet & Literal Warna di Komponen (2026-12-19 – 2026-12-21)**:
+  - Dihapus seluruh pemakaian keluarga warna di luar palet (`blue`, `teal`, `cyan`, `indigo`, `sky`, `purple`, `red`), utilitas arbitrer `[var(--color-...)]`, dan literal warna (`#hex`, `rgb()`, `hsl()`, `oklch()`) di luar `palette.ts` serta pengecualian cetak/QR/data yang terdokumentasi di **Daftar Pengecualian Sah** (`docs/TEMA_DAN_DESAIN.md`).
+- **Nama Prop Warna Lama & Kelas Sementara (2026-12-21)**:
+  - Dihapus nama prop `emerald`, `emerald-soft`, `amber`, `amber-soft`, `rose`, `blue`, `cyan`, `indigo`, `slate`, dan `dark` dari komponen bersama, serta diganti pasangan `bg-fg` / `text-card` dengan `bg-inverse` / `text-on-inverse`.
+- **Fitur Infra Non-Server & Penyimpanan Token Browser (2026-12-19 – 2026-12-20)**:
+  - Dihapus `DownloadModal`, `DataRestoreModal`, `projectDownloader.ts`, dependensi `jszip` / `@types/jszip`, endpoint `GET /api/backup/inventory/download`, cron backup startup, serta formulir edit web `POST /api/setup/database` & `POST /api/setup/tunnel` (keduanya kini read-only di UI; konfigurasi hanya via `.env` / CLI).
+  - Dihapus opsi tombol tema `System` dan mode tampilan Katalog `Cards` / `Compact List`.
+  - Dihapus penyimpanan `fieldops_token` di `localStorage`, pengiriman token mentah di JSON login, dan cookie duplikat lama `fieldops_session`.
 
-## 🛠️ [v1.4.2-theme-phase-2e1] - Token & Kelas Pola Warna Bersama serta Aturan Lint `[var(--color-` - 2026-12-20
-- **Role Token Baru & Kelas Bersama (`frontend/src/theme/palette.ts`, `frontend/src/index.css`, `frontend/src/dev/PalettePreview.tsx`)**:
-  - Menambahkan 14 role semantik baru (`surface-nested`, `modal-header-*`, `header-chip-*`, `header-icon-*`, `code-*`, `logo-tile-*`) beserta alias `@theme inline` pelengkap (`dropdown`, `input`, `success/warning/danger/info-hover`, `btn-secondary-*`, `btn-outline-*`, `btn-ghost-hover`) dengan nilai OKLCH identik mode terang maupun gelap.
-  - Menambahkan kelas bersama `.ui-modal-header`, `.ui-header-chip`, `.ui-header-icon`, `.ui-code-block`, `.ui-logo-tile` dan kartu pratinjau "Pola Warna Bersama (Fase 2E-1)" pada `/dev/palette`.
-- **`StatusPill` & Pembersihan Utilitas Arbitrer (`CardKit.tsx`, `UserRoleSwitcher.tsx`, komponen Fase 2B/2C/2D)**:
-  - Menambahkan `tone="accent"` dan `tone="neutral"` pada `StatusPill` (mempertahankan `emerald` dan `slate`), menghapus override `!bg-*/!text-*/!border-*` di `UserRoleSwitcher.tsx`, menerapkan kelas bersama pada kecocokan persis, serta membersihkan seluruh utilitas `[var(--color-...)]` dari berkas yang sudah dimigrasikan tanpa mengubah tampilan, radius, tata letak, animasi, maupun area cetak.
-- **Penjaga Lint & Dokumentasi (`scripts/lint-colors.mjs`, `scripts/lint-colors-arbitrary.allowlist.json`, `docs/TEMA_DAN_DESAIN.md`)**:
-  - Menambahkan aturan lint gagal untuk pola `[var(--color-` dengan allowlist terpisah berisi 19 berkas yang belum dimigrasikan (`132` temuan) sambil mempertahankan `scripts/lint-colors.allowlist.json` tetap kosong dan seluruh pengecualian cetak/QR utuh.
-
-## 🛠️ [v1.4.2-reports-pagination] - Batch Tampil & Pagination Bergaya Catalog pada Reports & Activity - 2026-12-19
-- **Batch Tampil & Pagination di Kedua Tab (`WeeklyReport.tsx`, `TransactionHistory.tsx`)**:
-  - Memakai ulang `CatalogDisplayToolbar`, `CatalogPaginationFooter`, `paginateBatch`, dan `useCatalogDisplayState` (`10`, `25`, `50`, `100` per halaman; default **25**) pada matriks produk **Weekly Report** (`reports_weekly`) dan log mutasi **Activity Log** (`reports_activity`) dengan penyimpanan preferensi terpisah di `localStorage`.
-  - Halaman otomatis kembali ke `1` saat filter periode, jenis mutasi, atau kata kunci pencarian berubah; kontrol batch/pagination disembunyikan saat cetak (`no-print`), sedangkan **Ekspor Excel / CSV** tetap mengunduh seluruh data terfilter pada periode aktif.
-
-## 🛠️ [v1.4.2-reports-period-filter] - Filter Periode Tersinkron pada Reports & Activity - 2026-12-19
-- **Filter Popover Bersama di Kedua Tab (`DashboardPeriodFilter.tsx`, `ReportsAndActivityView.tsx`, `WeeklyReport.tsx`, `TransactionHistory.tsx`)**:
-  - Memperluas `DashboardPeriodFilter` dengan opsi opsional `allowAll` (tab **Semua** / **Semua Waktu**) tanpa mengubah 3 mode di halaman Home.
-  - Mengganti kontrol segmen `Pekan Ini | Pekan Lalu | Semua` menjadi tombol **Filter** popover yang tersinkron antara **Weekly Report** dan **Activity Log** dengan periode default **Bulan berjalan** (WIB).
-  - Menambahkan validasi rentang tanggal UTC opsional (`dateFrom`, `dateTo`, `label`) pada `GET /api/reports/weekly` (dengan kompatibilitas penuh `?week=current|previous|all`) serta pengambilan data periode langsung dari server di **Activity Log** (batas 500 transaksi) dan **Weekly Report** (batas 1.000 transaksi) disertai peringatan `AlertBanner` bila batas tercapai.
-
-## 🛠️ [v1.4.2-home-stock-in-and-period-filter] - Tombol Barang Masuk & Filter Periode Fleksibel di Home - 2026-12-19
-- **Tombol Aksi `Barang Masuk` di Home (`Dashboard.tsx`)**:
-  - Menambahkan tombol **Barang Masuk** (`emerald-soft`, ikon `ArrowDownLeft`) berdampingan dengan **Keluarkan Barang** (`primary`) pada hero Home sehingga pengguna dengan izin `stock_in_out` dapat mencatat input maupun output langsung dari beranda melalui `StockInputModal`.
-- **Filter Periode Popover Mingguan / Bulanan / Tahunan (`DashboardPeriodFilter.tsx`, `Dashboard.tsx`, `DashboardKpiCards.tsx`, `TrendAreaChart.tsx`, `TopMovingBarChart.tsx`)**:
-  - Mengganti kontrol segmen `7 / 14 / 30 Hari` dengan tombol **Filter** yang membuka popover pilihan periode **Mingguan** (Senin–Minggu WIB), **Bulanan** (bulan + tahun), dan **Tahunan** (tahun), dengan periode default **Bulan berjalan**.
-  - Mengambil data transaksi sesuai rentang periode langsung dari server (`activityApi.getTransactions` hingga batas 500 transaksi dengan catatan peringatan bila tercapai batas), serta menampilkan agregasi grafik tren **per bulan** untuk filter **Tahun** dan **per hari** untuk filter **Bulan** / **Minggu**.
-
-## 🛠️ [v1.4.2-theme-two-modes] - Penyederhanaan Pemilih Tema (Light/Dark) & Otomatis Ikuti Sistem - 2026-12-19
-- **Penghapusan Tombol Tema `System` (`ThemeContext.tsx`, `ThemeSelector.tsx`, `AppSidebar.tsx`)**:
-  - Menghapus opsi tombol **System** beserta ikon monitor pada pemilih tema (`grid-cols-3` → `grid-cols-2`) dan menyederhanakan tombol tema cepat di sidebar terlipat menjadi toggle dua arah **Light ↔ Dark**.
-  - Memisahkan state preferensi manual internal (`'light' | 'dark' | null`) dari tema efektif yang aktif sehingga perangkat/pengguna baru (termasuk nilai lama `'system'` di `localStorage`) otomatis mengikuti perubahan tema perangkat secara langsung hingga memilih **Light** atau **Dark** secara manual.
-
-## 🛠️ [v1.4.2-server-only-infra-cleanup] - Penghapusan Download Source Code, Cadangan Data, & Pengaturan Web Database/Tunnel - 2026-12-19
-- **Penghapusan Download Source Code & Cadangan Data (`App.tsx`, `AppSidebar.tsx`, `CatalogManageTab.tsx`, `CatalogV2Manager.tsx`, `InventoryCatalog.tsx`, `SecurityReportModal.tsx`, `package.json`, `backend/src/server.ts`)**:
-  - Menghapus `DownloadModal.tsx`, `DataRestoreModal.tsx`, `projectDownloader.ts`, menu sidebar **Download Source Code**, tautan footer **Unduh Berkas Aplikasi (.ZIP)**, tombol **Pulihkan Data Cadangan** di katalog, serta dependensi `jszip` dan `@types/jszip`.
-  - Mencabut endpoint `GET /api/backup/inventory/download` dan cron backup harian `BackupService.initDailyBackupCron()` saat startup server (layanan internal & skrip CLI `test:backup` tetap dipertahankan).
-- **Mode Read-Only Status Database & Cloudflare Tunnel (`DatabaseSetupPanel.tsx`, `TunnelSetupPanel.tsx`, `SettingsHub.tsx`, `setupApi.ts`, `backend/src/routes/setup.ts`, `permissions.ts`)**:
-  - Menghapus formulir edit `.env`, input kata sandi/token, tombol simpan/hapus token, serta endpoint `POST /api/setup/database` dan `POST /api/setup/tunnel`; keduanya kini hanya dapat dikonfigurasi langsung melalui server (`.env` / CLI `setup:db` & `setup:tunnel`).
-  - Mempertahankan panel status koneksi baca-saja (*read-only*), tombol **Periksa Ulang Status**, serta panduan QR akses ponsel pada **Cloudflare Tunnel**. Memperbarui label dan deskripsi izin `setup_database` / `setup_tunnel`.
-
-## 🛠️ [v1.4.2-theme-phase-2d-complete] - Migrasi Token Semantik Batch 3+4 & Penutup Fase 2D (`lint:colors` Ketat) - 2026-12-19
-- **Migrasi 12 Komponen `reports-dashboard` & `users-wa-settings` (`TransactionHistory.tsx`, `BatchLabelPrintModal.tsx`, `ChecklistView.tsx`, `WeeklyReport.tsx`, `TrendAreaChart.tsx`, `UserActivityLogsTab.tsx`, `UserManagementTab.tsx`, `RoleMatrixTab.tsx`, `WaConfigTab.tsx`, `WaLogsTab.tsx`, `WaThresholdsTab.tsx`, `SystemCheckPanel.tsx`)**:
-  - Memigrasikan seluruh kelas warna ke token semantik (`bg-page/card/inset/elevated/hover/toast/code`, `border-line/line-subtle`, `text-fg/fg-sub/fg-muted/fg-label/accent-text`, `success/warning/danger/info-*`), memetakan `blue/sky/cyan` informasi ke `info-*`, `indigo` dekoratif ke netral, dan menurunkan aksen emerald dekoratif sesuai prinsip 60-30-10 tanpa mengubah tata letak, radius, animasi, logika, maupun area cetak A4 (`BatchLabelPrintModal.tsx` `.print-sheet` / QR).
-- **Alias Baru & Pratinjau Palet (`frontend/src/index.css`, `frontend/src/dev/PalettePreview.tsx`)**:
-  - Menambahkan 3 alias `@theme inline` (`--color-toast`, `--color-chart-inflow`, `--color-chart-outflow`) yang merujuk langsung ke variabel `palette.ts` serta menampilkannya pada `/dev/palette`.
-- **Penutup Fase 2D (`scripts/lint-colors.allowlist.json`, `scripts/lint-colors.mjs`, `AGENTS.md`, `docs/TEMA_DAN_DESAIN.md`)**:
-  - Mengosongkan `scripts/lint-colors.allowlist.json` (`[]`), menyederhanakan `MIGRATED_FILES` agar seluruh `frontend/src` diawasi ketat `npm run lint:colors`, menambahkan pengecualian cetak/QR terarah untuk `BatchLabelPrintModal.tsx` (`#000`, `#fff`, `#ffffff`, `#111`), serta memperbarui invarian #3 di `AGENTS.md` dan daftar alias di `docs/TEMA_DAN_DESAIN.md`.
-
-## 🛠️ [v1.4.2-catalog-table-only] - Mode Tampilan Tabel Tunggal & 3 Kolom Mobile di Seluruh Sub-Tab Catalog - 2026-12-18
-- **Toolbar & Penghapusan Pengalih Mode (`components/catalog/CatalogDisplayControls.tsx`)**:
-  - Menghapus mode tampilan **Kartu** (`card`) dan **Daftar Ringkas** (`list`) beserta tombol pengalih mode dari toolbar Katalog; menyisakan indikator rentang data dan pemilih **Batch Tampil** (`10 / 25 / 50 / 100`) per halaman.
-- **Tabel Responsif Tunggal 3 Kolom Mobile (`CatalogV2Manager.tsx`, `CatalogBrowseCategoriesTab.tsx`, `CatalogBoxesTab.tsx`, `CatalogManageTab.tsx`, `docs/UI_ANIMASI.md`)**:
-  - Menjadikan **Tabel** sebagai mode tampilan satu-satunya di seluruh sub-tab **Catalog** (**Products**, **Categories**, **Storage Boxes**, dan **Manage & Settings** Kartu 01/02/03).
-  - Menyusun ulang tabel **Categories**, **Storage Boxes**, dan **Manage & Settings** memakai grid CSS responsif yang pas **3 kolom di layar mobile (`< 768px`) tanpa gulir horizontal** (kotak centang aksi massal menyatu di kolom pertama pada tab Manage). Kartu ringkasan KPI atas (`CatalogSummaryCards`) dan dropdown 3 kartu kondisi pada baris Products tetap dipertahankan.
-
-## 🛠️ [v1.4.2-mobile-staggered-cards] - Tata Letak Kartu Staggered 2 Kolom & Urutan Animasi Mobile - 2026-12-18
-- **Komponen `MobileStaggeredGrid` & Responsivitas KPI (`common/MobileStaggeredGrid.tsx`, `common/CardKit.tsx`, `common/Skeleton.tsx`, `hooks/useStaggerIn.ts`)**:
-  - Menambahkan `MobileStaggeredGrid` untuk menyusun kartu secara **staggered 2 kolom** pada layar mobile (`< 640px` / `< 768px`) dengan urutan baca kiri-ke-kanan dan tinggi kartu mandiri (`items-start`) tanpa ruang kosong canggung maupun pemotongan bayangan.
-  - Memperbarui `BentoKpiTile` agar beradaptasi secara vertikal ringkas pada layar mobile sambil mempertahankan tata letak horizontal desktop (`sm+`), serta menambahkan `orderStaggerTargets` di `useStaggerIn` dan `Dashboard` agar animasi muncul bertahap (`motion`) tetap bergelombang kiri-ke-kanan.
-- **Penerapan Lintas Layar Mobile (`DashboardKpiCards.tsx`, `CatalogSummaryCards.tsx`, `CatalogV2Manager.tsx`, `CatalogBrowseCategoriesTab.tsx`, `CatalogBoxesTab.tsx`, `ChecklistView.tsx`, `WeeklyReport.tsx`, `TransactionHistory.tsx`, `SettingsHub.tsx`, `docs/UI_ANIMASI.md`)**:
-  - Menerapkan tata letak kartu staggered 2 kolom di mobile untuk kartu KPI pada **Home**, **Catalog**, **Bag Check**, dan **Reports** (plus bento `1 + 2` pada **Activity Logs**), kartu mode **Kartu** di **Products**, **Categories**, dan **Storage Boxes** (dilengkapi `useStaggerIn`), kartu **5 Produk Teratas**, serta strip kesehatan & 8 kartu modul **Settings**.
-
-## 🛠️ [v1.4.2-expanding-push-sidebar] - Expanding Sidebar Desktop/Tablet + Hover Tooltip & Push Sidebar Mobile dengan Slide Down/Up Bottom Nav - 2026-12-18
-- **Navigasi Sidebar Terpadu (`components/AppSidebar.tsx`, `components/Navbar.tsx`, `App.tsx`, `index.css`)**:
-  - Mengganti *floating Master Dropdown* dan tab navigasi atas Desktop dengan **Expanding Sidebar permanen** di Desktop/Tablet (`>= 768px`, `72px` ikon-only ↔ `260px` melebar, preferensi tersimpan di `localStorage`) yang membagi menu secara rapi ke dua grup datar (**Navigasi Utama** dan **Alat Operasional**) tanpa sub-dropdown.
-  - Menambahkan **tooltip kustom Desktop** (`role="tooltip"`, animasi `motion` 120 ms terkoordinat di layer atas agar tidak terpotong area gulir) saat kursor mouse diarahkan atau fokus keyboard ke menu sidebar maupun kontrol footer.
-  - Merampingkan bar atas (*header*) agar fokus pada judul halaman aktif / pemicu menu mobile, pencarian global, status terakhir refresh WIB (`DataSyncStatus`), tombol PWA, dan profil akun.
-- **Push Sidebar Mobile & Koordinasi Bottom Nav (`components/AppSidebar.tsx`, `components/MobileBottomNav.tsx`, `App.tsx`, `docs/UI_ANIMASI.md`)**:
-  - Menggunakan **model Push Sidebar (`276px`)** pada layar Mobile (`< 768px`) yang mendorong seluruh kanvas utama ke kanan disertai scrim klik-tutup dan pembersihan `transform` otomatis saat tertutup agar modal `fixed` tetap aman.
-  - Menyinkronkan `MobileBottomNav` dengan animasi **slide down** saat Push Sidebar dibuka dan **slide up** saat ditutup (menghormati `prefers-reduced-motion`) sehingga menu mobile tidak lagi bertabrakan dengan bar navigasi bawah.
-
-## 🛠️ [v1.4.2-integration-stock-parity] - Paritas Pembacaan Stok Standar (`serial`/`quantity`) & `roll_meter` di API Integrasi (PostgreSQL, MariaDB, & MemoryStore) - 2026-12-18
-- **Layanan Pembacaan Stok Terpadu & Filter Integrasi (`backend/src/services/ticketInventoryService.ts`, `backend/src/routes/ticketIntegration.ts`, `backend/src/routes/cableTicketIntegration.ts`)**:
-  - Menyatukan endpoint `GET /api/tickets/stock` dengan rute baru `GET /api/integrasi/ticket/stock` (serta alias `/barang` dan `/produk`) untuk membaca seluruh produk aktif baik tipe stok standar (`per_id`/`serial`, `jumlah`/`quantity`) maupun `roll_meter`.
-  - Mempertahankan kompatibilitas `GET /api/integrasi/ticket/jenis-kabel` (bawaan `roll_meter`) sekaligus mendukung parameter opsional `?include_all=true`, `?all=true`, `?mode_stok=...`, dan `?tracking=...`.
-  - Menambahkan filter `tracking`/`modeStok` (`all`, `standard`, `serial`, `quantity`, `roll_meter`), `jenisId`, `kategori`, `kategoriBarang`, `stockStatus`, `inStockOnly`, menaikkan default `limit` dari `50` ke `200` (mendukung `limit=all` hingga `1000` + flag `hasMore`), memperbaiki blokir salah item standar saat `roll_status = ''` di `POST /api/tickets/consume`, dan menstandarkan pencarian `LOWER(...) LIKE ?` di `/api/tickets/logs` agar peka-kasus identik di PostgreSQL.
-- **Normalisasi Tipe, Paritas Provider DB, & Dokumentasi (`backend/src/services/catalogService.ts`, `backend/src/db/postgresCompat.ts`, `backend/src/db/migrations/21_v142_integration_pg_parity.sql`, `backend/src/db/memoryHandlers/catalogMemory.ts`, `backend/src/db/memoryHandlers/stockMemory.ts`, `frontend/src/components/TicketIntegrationHub.tsx`, `docs/INTEGRASI_TIKET.md`, `docs/DEPLOY.md`)**:
-  - Menambahkan helper kanonik `normalizeModeStok`, menormalkan pembacaan sebaran box & daftar SN aktif untuk menangani `roll_status` kosong (`''` vs `NULL`), case-insensitive `status`/`kondisi`, serta koersi angka `BIGINT`/`DECIMAL` PostgreSQL; melengkapi `TABLE_CONFLICT_KEYS` di `postgresCompat.ts` untuk `ticket_consumptions`, `ticket_idempotency`, dan `ticket_integration_logs`.
-  - Menambahkan migrasi idempoten lintas-provider `21_v142_integration_pg_parity.sql` dan menyinkronkan dokumentasi API serta cuplikan kode integrasi di `TicketIntegrationHub.tsx` dan `docs/INTEGRASI_TIKET.md`.
-
-## 🛠️ [v1.4.2-postgres-compat-fix] - Perbaikan Aktivasi Mode Demo, Refresh Aktivitas (`GROUP BY`), & Kompatibilitas PostgreSQL - 2026-12-17
-- **Perbaikan Aktivasi Mode Demo & Upsert (`backend/src/db/postgresCompat.ts`, `backend/src/db/database.ts`, `backend/src/db/migrator.ts`, `backend/src/services/backupService.ts`)**:
-  - Mengkualifikasi referensi kolom sisi kanan pada `ON CONFLICT ... DO UPDATE SET` dengan nama tabel target (mis. `pengaturan.keterangan`) agar penyimpanan `DEMO_MODE` lewat `SettingService.set()` tidak ditolak PostgreSQL (`column reference "keterangan" is ambiguous`), serta menentukan target konflik natural ketika penyisipan tidak menyertakan `id` (mis. `jenis_id, nama` pada pemulihan produk).
-  - Menambahkan parser `INT8` PostgreSQL menjadi angka JS aman (`COUNT`/`SUM`), sinkronisasi otomatis sequence `SERIAL` setelah migrasi & restorasi cadangan, pemetaan `MODIFY COLUMN ... NULL / NOT NULL / DEFAULT`, serta pemeliharaan indeks `idx_stok_jumlah_is_demo` setelah *rename* tabel v1.4.0.
-- **Perbaikan Refresh Riwayat Aktivitas & Standarisasi SQL (`backend/src/services/activityLogService.ts`, layanan katalog/stok/kabel/sampah/WA/konsolidasi, & `routes/ticketIntegration.ts`)**:
-  - Melengkapi `GROUP BY` di `ActivityLogService.getLogs()` (`t.id, u.name, u.username, u.role, ur.name, up.name`) agar pembaruan data (*refresh* / `/api/activities`) tidak gagal dengan `column "u.name" must appear in the GROUP BY clause`.
-  - Mengubah seluruh literal string berpetik ganda (`"..."`) ke petik tunggal standar SQL (`'...'`), mengirim nilai boolean murni (`true`/`false`) untuk kolom `BOOLEAN` (`wa_config`, `wa_thresholds`, `api_keys`), menyelaraskan label diagnostik dinamis `PostgreSQL`/`MariaDB` (`systemSetupService.ts`, `demoDataService.ts`), dan menyinkronkan ulang status pengaturan di `SystemCheckPanel.tsx`.
-
-## 🛠️ [v1.4.1-demo-sandbox] - Sandbox Eksklusif Mode Demo ON/OFF Khusus Developer - 2026-12-16
-- **Saklar ON/OFF Mode Demo Khusus Developer (`components/settings/SystemCheckPanel.tsx`, `routes/setup.ts`, `utils/demoMode.ts`)**:
-  - Mengubah bawaan `DEMO_MODE` ke `false` (Mode Operasional Nyata) dan mengganti tombol pengalih dengan saklar ON/OFF (`Switch`) eksklusif di **Settings -> System Check** yang hanya dapat diubah oleh akun berperan **`developer`** (`requireRole(['developer'])` pada `POST /api/setup/demo-mode`).
-  - Mengisi contoh data demo secara otomatis dan idempoten (`DemoDataService.seedDemoData()`) saat Developer menyalakan saklar untuk pertama kali ketika jumlah entitas `is_demo = 1` masih `0`.
-- **Isolasi Sandbox Eksklusif (`is_demo = 1` vs `is_demo = 0`) (`db/migrations/20_v142_demo_mode_sandbox_complete.sql`, seluruh layanan & adapter memori)**:
-  - Menambahkan kolom terindeks `is_demo` ke `checklists` dan `sampah_hapus` (melengkapi 14 tabel aktif) serta mempartisi seluruh kueri baca/ubah/hapus melalui `demoModeSqlPredicate` dan `getDemoPartitionFilter`.
-  - Ketika Mode Demo **ON**, hanya data demo (`is_demo = 1`) yang tampil dan dapat dimodifikasi, seluruh data nyata (`is_demo = 0`) tersembunyi & terlindungi, dan setiap penambahan atau perubahan baru (katalog, stok, roll kabel, tas checklist, sampah, transaksi, maupun API Key) otomatis tercatat sebagai `is_demo = 1`.
-  - Ketika Mode Demo **OFF**, seluruh data dan perubahan selama Mode Demo langsung disembunyikan tanpa memengaruhi data produksi, serta tetap dapat dibersihkan melalui `npm run demo:clean`.
-
-## 🛠️ [v1.4.1-catalog-product-table] - Tabel Produk Ringkas 5/3 Kolom & Menu Aksi (⋮) di Catalog - 2026-12-10
-- **Komponen Tabel Produk Responsif (`components/catalog/ProductSummaryTable.tsx`)**:
-  - Membuat `ProductTableHeader` dan `ProductTableRow` dengan satu sumber logika data untuk dua tata letak responsif:
-    - **Desktop/Tablet (`>= 768px`)**: 5 kolom (`Nama Produk` + kategori kecil, `Jumlah Total` + sub-info meter untuk kabel `roll_meter`, `Normal` klik-rincian, `Rusak` klik-rincian dengan peredaman abu-abu saat `0`, dan `Aksi ⋮`).
-    - **Mobile (`< 768px`)**: 3 kolom tanpa gulir horizontal (`Produk`, `Total`, `Kondisi / Aksi`), menampilkan label bertumpuk non-klik (`Normal X`, `Rusak Y`) di kiri tombol `⋮` berarea sentuh minimal `44px`.
-  - Menambahkan dropdown aksi `⋮` (`rounded-3xl`, fade + turun `150 ms` via `motion`, tutup pada klik luar/`Esc`, penyaringan berdasarkan izin `catalog_manage`) dengan aksi `Edit Produk`, `Pindahkan Produk`, dan `Hapus Produk` (`ConfirmDeleteModal`).
-- **Integrasi & Tampilan Bawaan (`components/catalog/CatalogV2Manager.tsx`, `docs/UI_ANIMASI.md`)**:
-  - Memasang `ProductTableHeader` dan `ProductTableRow` ke mode **Tabel Padat** (menjadi tampilan bawaan `catalog_produk_v2`, tetap mempertahankan mode **Kartu** dan **Daftar Ringkas** serta dropdown 3 kartu kondisi saat baris diklik) beserta skeleton pemuatan bertata letak tabel dan stagger `useStaggerIn`.
-
-## 🛠️ [v1.4.1-nav-refresh-sync] - Persistensi Navigasi Saat Refresh, Status Data Terupdate, & Auto-Refresh 5 Menit - 2026-12-10
-- **Persistensi Posisi Halaman Saat Refresh & Navigasi Back/Forward (`utils/navigationState.ts`, `InventoryContext.tsx`)**:
-  - Menyimpan tab utama (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings`), sub-tab (`Products`/`Categories`/`Storage Boxes`/`Manage & Settings`, `Weekly Report`/`Activity Log`, `Bag Inspection`/`Tool Bags`/`History`), `section` Settings aktif, serta detail stok produk (`?product=...&cond=...`) ke parameter URL dan `sessionStorage` dengan validasi RBAC serta dukungan tombol **Back/Forward** (`popstate`).
-  - Memastikan browser reload (`F5`) maupun tombol **Refresh** di aplikasi tetap mempertahankan layar aktif tanpa kembali ke `Home`.
-- **Informasi Status Data Terupdate & Terakhir Refresh WIB (`common/DataSyncStatus.tsx`, `CardKit.tsx`, `Navbar.tsx`, `utils/timezone.ts`)**:
-  - Menampilkan waktu tepat terakhir refresh dalam zona **WIB** (`HH:MM:SS WIB`), usia relatif (`Baru saja`, `X menit lalu`), sumber pembaruan, serta keterangan **Auto-refresh tiap 5 menit** di **Top Bar** (`md+`, klik untuk refresh cepat), **Master Dropdown Footer**, dan **Kartu Hero Halaman** (`PageHeroCard`).
-- **Auto-Refresh Penuh Tiap 5 Menit Tanpa Saklar Nonaktif (`InventoryContext.tsx` & Layar Aktif)**:
-  - Menjadwalkan pembaruan otomatis penuh setiap **5 menit** (`300.000 ms`) secara senyap (otomatis selalu aktif tanpa tombol jeda, direset saat refresh manual dijalankan) serta menyinkronkan ulang widget sekunder (`CatalogV2Manager`, `ProductStockDetailScreen`, `Dashboard`, `WeeklyReport`, `SettingsHub`) lewat `syncRevision` tanpa menutup modal atau mengedipkan skeleton.
-
-## 🛠️ [v1.4.1-ui-conformance] - Kesesuaian Sistem UI, Kontras WCAG 2.2 AA, Aksesibilitas, & Modal Cetak A4 - 2026-12-09
-- **Tahap 1 (Prioritas Tinggi — Kontras, Lapisan z-index, Mobile Input, & Fokus Tunggal)**:
-  - Menggelapkan latar tombol/badge/avatar berisi ke `emerald-700`/`800`, `amber-700`/`800`, `cyan-700`/`800`, dan `rose-700` agar teks putih memenuhi kontras WCAG 2.2 AA di mode terang dan gelap.
-  - Menyeragamkan skala `z-index` (tooltip grafik `z-[20]`, header `z-30`, bottom nav `z-40`, `Modal` `z-50`/`z-[60]`, dropdown `z-[64]`/`z-[65]`, toast `z-[70]`), menetapkan ukuran input mobile 16 px (`text-base sm:text-sm`) dan area sentuh minimal 44 px, serta menghilangkan cincin fokus ganda pada kontrol pill.
-- **Tahap 2 (Prioritas Sedang — Token *Slate Charcoal*, Tipografi, Visualisasi, & Aksesibilitas)**:
-  - Menghapus seluruh hex gelap hardcoded pada komponen antarmuka dan menggantinya dengan token CSS (`--color-surface-code`, `--chart-slot-1..6`, `--chart-slot-other`), menaikkan teks non-cetak `< 12px` ke `text-xs` (kecuali badge mikro `StatusPill`), membatasi bobot teks maksimal `font-semibold` (600), serta menghapus `uppercase` dekoratif pada header/eyebrow.
-  - Menambahkan komponen `FormField` (`components/common/FormField.tsx`) untuk pesan galat validasi inline (`LoginScreen`), *Tab/Shift+Tab focus trap* dan kunci gulir body di `Modal`, tabel dapat digulir keyboard di `Table`, `aria-live="polite"` di `ToastContainer`, tautan lompat ke `#main-content` di `App.tsx`, serta pengelompokan donat kategori `Dashboard` maksimal 6 irisan + `"Lainnya"` dengan ringkasan pembaca layar `.sr-only`.
-- **Tahap 3 (Prioritas Rendah — Keselarasan Tata Letak, Teks UI, & *Lazy Load*)**:
-  - Menyamakan padding horizontal header/main/footer (`px-4 sm:px-6 lg:px-8`), menyelaraskan urutan label menu utama `Navbar`, menghilangkan seluruh tanda pisah panjang (`—`) pada teks UI, serta memuat `StockInputModal` secara lazy (`React.lazy` + `ModalSkeleton`) di `CatalogV2Manager`.
-- **Tahap 4 (Tiga Modal Cetak A4 — `PrintDocumentModal`, `PrintReportModal`, & `BatchLabelPrintModal`)**:
-  - Merapikan bar kontrol layar `.no-print` memakai `ModalHeader`, `Segmented`, dan `Checkbox` bersama, mengganti `<h1>` kop surat ke `<h2>`/`<h3>`, serta mengonversi QR Code dan ikon kubus pada `BatchLabelPrintModal` ke elemen JSX `<svg>` murni tanpa `dangerouslySetInnerHTML`, sambil mempertahankan seluruh dimensi cetak fisik A4 `210mm × 296mm` dan label `190 × 89 mm`.
-
-## 🛠️ [v1.4.1-ui-stage8b] - Komponen `Checkbox`, `Radio`, & `Switch` Bersama (Tahap 8B) - 2026-12-09
-- **Komponen Baru `Checkbox`, `Radio`, & `Switch` (`frontend/src/components/common/`)**:
-  - `Checkbox.tsx`: merender `<input type="checkbox">` asli (`peer sr-only`) dengan dukungan `label`, `description`, `indeterminate` (sinkron via `ref`), ukuran `sm`/`md`, nada warna `emerald`/`blue`, serta perluasan area sentuh mobile ≥ 44px (`min-h-[44px] sm:min-h-0` berlabel atau overlay sentuh `-inset-3.5 sm:inset-0` tanpa memperbesar tinggi baris tabel padat).
-  - `Radio.tsx`: merender `<input type="radio">` asli dengan dukungan `label`, `description`, ukuran `sm`/`md`, dan nada warna `emerald`/`rose` berbasis token tema terang & *Slate Charcoal*.
-  - `Switch.tsx`: merender `<input type="checkbox" role="switch">` asli (`aria-checked`) dengan thumb simetris, `statusText` (`ON`/`OFF`/`Aktif`/`Nonaktif`), track gelap berbasis token `--color-surface-elevated` + `--color-border-subtle` (tanpa hex gelap hardcoded maupun border putih), serta cincin fokus emerald dan status `disabled` yang jelas.
-- **Migrasi 16 Berkas di 3 Grup Folder**:
-  - **Grup 1 (`settings/`, `whatsapp/`, `users/`)**: `settings/TunnelSetupPanel.tsx`, `settings/DatabaseSetupPanel.tsx`, `whatsapp/WaConfigTab.tsx` (saklar master, 3 kejadian alert, saklar 4 slot penerima, & saklar dual gateway), `whatsapp/WaThresholdsTab.tsx`, dan `users/UserManagementTab.tsx` (19 slider `FeatureKey`).
-  - **Grup 2 (`catalog/`, `stock/`)**: `catalog/ProductStockDetailScreen.tsx` (select-all `indeterminate` + baris), `catalog/CatalogManageTab.tsx` (10 checkbox tabel/kartu/daftar produk, kategori, assign anggota, & box dengan `stopPropagation`), `catalog/CatalogV2Manager.tsx` (4 radio), `catalog/CatalogImportModal.tsx` (2 radio), dan `stock/BoxContentModal.tsx` (2 checkbox item & non-SN).
-  - **Grup 3 (Root `components/`)**: `ChecklistView.tsx`, `BatchLabelPrintModal.tsx`, `SNPatternSettingsModal.tsx` (4 checkbox), `WeeklyReport.tsx` (3 penandatangan), `SecurityReportModal.tsx` (daftar remediasi `tone="blue"`), dan `TicketIntegrationHub.tsx` (4 checkbox).
-- **Tetap Individual**:
-  - Tombol pilih roll kabel berbasis `<button>`/`IconButton` (`catalog/CableRollsModal.tsx`), kartu pilih kategori label klik (`BatchLabelPrintModal.tsx`), serta tombol toolbar `Pilih Semua` berbasis `Button` + ikon `CheckSquare`/`Square`.
-
-## 🛠️ [v1.4.1-ui-stage8a] - Komponen `Tabs` & `Segmented` Bersama (Tahap 8A) - 2026-12-09
-- **Komponen Baru `Tabs` & `Segmented` (`frontend/src/components/common/Tabs.tsx`)**:
-  - Membungkus `SlidingTabsTrack` dan `SlidingTab` menjadi API deklaratif (`items`, `value`, `onChange`, `variant`: `'underline' | 'pill'`, `surface`, `tone`, `size`: `'xs' | 'sm' | 'md'`, `fullWidth`, `bordered`, `leadingSlot`, serta slot `icon`, `count`, `badge`, dan `disabled` per item).
-  - Menggunakan token desain `--color-surface-*` dan `--color-border-*` (tanpa hex gelap hardcoded `dark:bg-[#...]`), hover eksklusif pointer presisi, `aria-selected` untuk `role="tablist"` (`Tabs`), dan `aria-pressed` untuk `role="group"` (`Segmented`), serta mempertahankan perpindahan konten instan tanpa menambah animasi baru.
-- **Peningkatan `SlidingTabs.tsx` & `CardKit.tsx`**:
-  - Menambahkan dukungan navigasi panah keyboard (`ArrowLeft`, `ArrowRight`, `Home`, `End`) dan *roving `tabIndex`* otomatis pada `SlidingTabsTrack`/`SlidingTab`, serta menyelaraskan token `HeroSegmentedTrack` dan `aria-pressed` pada `HeroSegmentedButton`.
-- **Migrasi 13 Berkas (14 Kontrol Tab/Segmen)**:
-  - **Katalog & Stok**: `catalog/CatalogDisplayControls.tsx`, `catalog/ProductStockDetailScreen.tsx`, `catalog/CableRollsModal.tsx`, `StockInOutModal.tsx`, dan `stock/StockInputModal.tsx`.
-  - **Modal, Checklist, & Pengaturan**: `SecurityReportModal.tsx` (tab laporan & filter keparahan), `UserRoleSwitcher.tsx`, `WhatsAppConfigModal.tsx`, `GoLiveModal.tsx`, `ChecklistView.tsx` (*Inspection Phase*), `TicketIntegrationHub.tsx` (*Simulator Mode*), `users/UserActivityLogsTab.tsx`, dan `MobileAccessModal.tsx`.
-- **Tetap Individual**:
-  - Navigasi utama `Navbar.tsx` dan `MobileBottomNav.tsx` (memicu *View Transitions* & lekukan *spring*), `ThemeSelector.tsx` (`radiogroup` transisi tema 950 ms), serta grup tombol status baris alat di `ChecklistView.tsx`.
-
-## 🛠️ [v1.4.1-ui-stage7b] - Komponen `Table` & `Pagination` Bersama (Tahap 7B) - 2026-12-09
-- **Komponen Baru `Table` (`frontend/src/components/common/Table.tsx`)**:
-  - Menyediakan primitif `Table`, `THead`, `TBody`, `Tr`, `Th`, dan `Td` berbasis elemen HTML `<table>` asli di dalam pembungkus `overflow-x-auto` tanpa `transform` (mendukung `scrollClassName="print:overflow-visible"` untuk cetak browser).
-  - Menyediakan ukuran sel (`size`: `'sm' | 'md'`), pembatas sudut konsentris opsional (`framed` → `rounded-[var(--radius-inner)]`), `THead sticky`, `Td align` / `mono` (`font-mono tabular-nums`) / `nowrap`, serta penerusan penuh `ref` dan atribut `data-*` (termasuk `data-anim-item` untuk animasi stagger GSAP) langsung ke `<tr>` dengan hover terbatas pada perangkat pointer presisi (`@media(hover:hover) and (pointer:fine)`).
-- **Komponen Baru `Pagination` (`frontend/src/components/common/Pagination.tsx`)**:
-  - Komponen presentasi murni untuk navigasi halaman berbentuk pill (`Button`, `aria-label`, `aria-current="page"`, ellipsis otomatis untuk `pageCount > 7`, mode `compact`, `totalLabel`, serta pemilih jumlah per halaman `10`/`25`/`50`/`100` via `<Select>`).
-- **Migrasi Grup A & Grup B (17 Berkas)**:
-  - **Grup A (`users/`, `whatsapp/`, `settings/`, `reports/`, `stock/`)**: `users/UserActivityLogsTab.tsx` (header sticky), `whatsapp/WaLogsTab.tsx`, `whatsapp/WaThresholdsTab.tsx`, `settings/SystemCheckPanel.tsx`, dan `WeeklyReport.tsx`.
-  - **Grup B (`catalog/` & Root)**: `catalog/CatalogDisplayControls.tsx` (membungkus `<Pagination>` dengan persistensi `localStorage` tetap utuh), `catalog/ProductStockDetailScreen.tsx`, `catalog/CatalogBrowseCategoriesTab.tsx`, `catalog/CatalogImportModal.tsx`, `catalog/CableRollsModal.tsx`, `catalog/CatalogBoxesTab.tsx`, `catalog/CatalogV2Manager.tsx`, `catalog/CatalogManageTab.tsx`, `GoLiveModal.tsx`, `SNPatternSettingsModal.tsx`, `TransactionHistory.tsx`, dan `TicketIntegrationHub.tsx`.
-- **Tetap Individual (Sesuai Persetujuan)**:
-  - Lembar cetak formal A4 (`reports/PrintReportModal.tsx`, `PrintDocumentModal.tsx`), matriks perbandingan 3-kolom kartu (`users/RoleMatrixTab.tsx`), serta daftar non-tabel berbasis baris/kartu `divide-y`.
-
-## 🛠️ [v1.4.1-ui-stage7a] - Komponen `Card` & `CardInset` Bersama (Tahap 7A) - 2026-12-09
-- **Komponen Baru `Card` & `CardInset` (`frontend/src/components/common/Card.tsx`)**:
-  - Menstandarkan kartu permukaan dasar (`variant`: `'default' | 'inset' | 'flat'`) dengan satu node DOM root agar utilitas padding statis (`none`, `xs`, `sm`, `md`, `lg`, `xl`) berada di elemen yang sama dengan `.glass` / `.ui-concentric` dan penyelarasan `--r-pad` → `--radius-inner` di `index.css` bekerja konsisten.
-  - Mendukung prop polimorfik `as` (`div`, `section`, `form`, dll.), penerusan `ref` dan atribut `data-anim-*` untuk animasi GSAP/Motion tanpa `transition-all`, serta `interactive` yang hanya menerapkan angkat hover pada perangkat pointer presisi (`@media(hover:hover) and (pointer:fine)`).
-- **Migrasi Grup A (`settings/`, `whatsapp/`)**:
-  - `settings/TunnelSetupPanel.tsx`, `settings/DatabaseSetupPanel.tsx`, `settings/SystemCheckPanel.tsx` (4 `Card`, 4 `CardInset`), dan `whatsapp/WaConfigTab.tsx` (4 `CardInset`).
-- **Migrasi Grup B (`dashboard/`, `catalog/`, root `components/`, & 6 wrapper `embedded`)**:
-  - **Dashboard & Laporan**: `Dashboard.tsx`, `dashboard/TrendAreaChart.tsx`, `dashboard/CategoryDonutChart.tsx`, `dashboard/TopMovingBarChart.tsx`, dan `WeeklyReport.tsx`.
-  - **Operasional & Pengaturan**: `TransactionHistory.tsx`, `ChecklistView.tsx`, `SettingsHub.tsx`, dan `TicketIntegrationHub.tsx` (mempertahankan panel gelap *Live Response Inspector*).
-  - **Katalog**: `catalog/ProductStockDetailScreen.tsx`, `catalog/CatalogBoxesTab.tsx`, `catalog/CatalogDisplayControls.tsx`, `catalog/CatalogManageTab.tsx`, `catalog/CatalogBrowseCategoriesTab.tsx`, dan `catalog/CatalogV2Manager.tsx`.
-  - **Mode `embedded` Pengaturan**: `DataRestoreModal.tsx`, `SecurityReportModal.tsx`, `MobileAccessModal.tsx`, `SNPatternSettingsModal.tsx`, `UserRoleSwitcher.tsx`, dan `WhatsAppConfigModal.tsx`.
-  - Menghapus radius hardcoded yang tidak perlu pada `.ui-inset` (seperti `rounded-2xl`, `rounded-[1rem]`, `rounded-[0.75rem]`) sehingga seluruh sudut dalam otomatis konsentris via `--radius-inner`, dan memastikan tidak ada sisa kartu manual yang terlewat di luar daftar pengecualian yang disetujui.
-
-## 🛠️ [v1.4.1-ui-stage6] - Penyatuan `StatusPill` & `Spinner` Bersama (Tahap 6) - 2026-12-09
-- **Perluasan `StatusPill` (`components/common/CardKit.tsx`)**:
-  - Memperluas varian `StatusPillTone` (`emerald`/`success`, `amber`/`warning`, `rose`/`danger`, `info`/`cyan`, `blue`, `indigo`, `slate`, `dark`) berbasis token CSS semantik `--color-{success,warning,danger,info}-*` agar kontras mode terang & gelap memenuhi WCAG AA tanpa border putih.
-  - Menambahkan opsi `size` (`xs` | `sm` | `md`), `bordered`, `mono`, dan `uppercase` secara *backward-compatible* untuk 13 pemakaian `StatusPill` sebelumnya.
-- **Komponen Baru `Spinner` (`components/common/Spinner.tsx`)**:
-  - Menyatukan seluruh ukuran spinner (`xs`: `w-3 h-3`, `sm`: `w-3.5 h-3.5`, `md`: `w-4 h-4`, `lg`: `w-6 h-6`) berbasis `<Loader2 className="animate-spin">` dengan pewarisan `currentColor`, label `sr-only` opsional (`role="status"`), dan ketahanan terhadap `prefers-reduced-motion: reduce`.
-  - Mengganti `<Loader2>` di dalam `Button` & `IconButton` (`components/common/Button.tsx`) serta 5 spinner `<RefreshCw className="animate-spin">` di luar `Button` (`CatalogBoxesTab.tsx`, `ProductStockDetailScreen.tsx`, `BoxContentModal.tsx`, `BoxManagerModal.tsx`, `StockInputModal.tsx`) dengan `Spinner`.
-- **Migrasi Pill Status & Label Semantik**:
-  - Memigrasikan 30 pill/badge status & metadata manual ke `StatusPill` pada `users/UserManagementTab.tsx`, `users/UserApprovalsTab.tsx`, `users/RoleMatrixTab.tsx`, `UserRoleSwitcher.tsx`, `Navbar.tsx`, `PWAInstallButton.tsx`, `App.tsx`, `SNPatternSettingsModal.tsx`, `TrashModal.tsx`, `DownloadModal.tsx`, `GoLiveModal.tsx`, `SecurityReportModal.tsx`, `DataRestoreModal.tsx`, `BatchLabelPrintModal.tsx` (area `.no-print`), serta lencana metode HTTP `GET`/`POST` di `TicketIntegrationHub.tsx`.
-  - Tetap mempertahankan komponen individual untuk tombol ubah kondisi dinamis `9px` (`BoxContentModal.tsx:662`), segmen filter/tab kapsul, titik indikator tanpa teks (`MobileBottomNav`, legenda chart/kondisi), counter notifikasi navbar/tab, chip antrean SN, lembar cetak A4 (`PrintDocumentModal.tsx:124`), header/inspector gelap khusus, dan `Skeleton`.
-
-## 🛠️ [v1.4.1-ui-stage4d] - Penutup Tahap 4: Migrasi Modal Cetak, Modal Berisiko, Transaksi & 5 Modal `CatalogV2Manager` - 2026-12-08
-- **Migrasi Modal Cetak ke `Modal` Bersama (Opsi A dengan Isolasi `@media print`)**:
-  - `PrintDocumentModal.tsx` (`size="lg"`), `reports/PrintReportModal.tsx` (`size="xl"`), dan `BatchLabelPrintModal.tsx` (`size="xl"`, `!max-w-6xl`, kelas `.batch-label-modal-box.print-modal-panel`) kini memakai `components/common/Modal.tsx` dengan `closeOnBackdrop={false}` & `closeOnEsc={false}`.
-  - Menambahkan aturan `@media print` pada `frontend/src/index.css` untuk `#root:has(.print-modal-panel)` dan `:is(.fixed.inset-0):has(> .print-modal-panel)` guna menyembunyikan seluruh non-modal (baik di root `App.tsx` maupun bersarang di dalam `WeeklyReport`) serta menetralkan `position: fixed`, `transform`, `animation`, `backdrop-filter`, `max-height`, dan `overflow` tanpa mengubah dimensi A4 `.print-sheet` (`210mm × 296mm`), `.report-print-container` (`12mm 15mm`), maupun kartu label `190 × 89 mm`.
-- **Migrasi Modal Berisiko & Ledger (`layer="base"`, `z-50`)**:
-  - `DataRestoreModal.tsx` (`size="md"`, `!max-w-2xl`, mempertahankan mode `embedded` pada `DatabaseSetupPanel` serta pembersihan `err: any` → `err: unknown`), `GoLiveModal.tsx` (`size="lg"`, `!max-w-3xl`, mempertahankan header Slate gelap & `SlidingTabsTrack`), serta modal *Detail Mutasi & Koreksi Audit* pada `TransactionHistory.tsx` (`size="md"`, `!max-w-lg`, mempertahankan validasi alasan `minLength={5}` dan stempel WIB).
-- **Migrasi 5 Modal `CatalogV2Manager.tsx` yang Ditunda dari 4C (`catalog/CatalogV2Manager.tsx`)**:
-  - Memigrasikan `editingProductTarget` (`size="md"`, `!max-w-lg`, mempertahankan `editProdPolaRef`, `editProdConfirmRef`, `editProdReauthRef`), `isAddJenisOpen` (`size="md"`), `editingJenis` (`size="md"`), `movingProductTarget` (`size="md"`), dan `categoryDeleteChoice` (`size="md"` di bawah `ConfirmDeleteModal` `layer="nested"` `z-[60]`), sekaligus membersihkan sisa `dark:bg-[#...]` dan border terang di dalam shell/header/footer seluruh modal Tahap 4D.
-- **Audit Penutup Backdrop/Modal (`frontend/src`)**:
-  - Seluruh modal dialog tengah telah termigrasi ke `Modal` bersama; elemen `fixed inset-0` yang sengaja tetap individual hanya `MobileInputScanSheet.tsx` (bottom sheet ber-gesture tarik), `Navbar.tsx` (`z-40` click-outside dropdown), dan `Skeleton.tsx` (`ModalSkeleton` fallback Suspense `z-[60]`).
-
-## 🛠️ [v1.4.1-ui-stage4c] - Migrasi 7 Modal Stok & Katalog ke Komponen `Modal` Bersama - 2026-12-08
-- **Migrasi 7 Modal Tahap 4C ke `components/common/Modal.tsx`**:
-  - **Stok & Box**: `stock/StockInputModal.tsx` (`size="lg"`), `StockInOutModal.tsx` (`size="lg"`, `!max-w-3xl`, mempertahankan header Slate gelap & `SlidingTabs`), `stock/BoxContentModal.tsx` (`size="lg"`, `layer="base"` di bawah `ConfirmDeleteModal` `layer="nested"`), dan `stock/BoxManagerModal.tsx` (`size="md"`, `!max-w-lg`, sekaligus pembersihan `err: any` → `err: unknown`).
-  - **Katalog & Roll Kabel**: `catalog/CableRollsModal.tsx` (`size="xl"`, `!max-w-5xl`, mempertahankan alur koreksi multi-roll `adjust-batch` + konfirmasi `"approve"` dan pembulatan sentimeter), `catalog/CatalogImportModal.tsx` (`size="xl"`, `!max-w-5xl`, mempertahankan pratinjau validasi & impor atomik), serta modal **Buat Produk Baru** pada `catalog/CatalogV2Manager.tsx` (`isAddProductOpen`, `size="md"`, mempertahankan ref `newProdPolaRef` dan validasi pola ID).
-  - **Pelapisan Toast & Token Tema**: Memperbarui `ToastContainer.tsx` dari `z-50` menjadi `z-[70]` agar notifikasi toast selalu berada di atas modal `layer="base"` (`z-50`) maupun `layer="nested"` (`z-[60]` / `ConfirmDeleteModal` / `ModalSkeleton`). Seluruh 7 modal tetap mengunci `closeOnBackdrop={false}` dan `closeOnEsc={false}`, mempertahankan fokus & ref scan/SN, serta mengganti sisa `dark:bg-[#...]` dan border putih dengan token desain `--color-surface-inset` / `--color-border-subtle` / `--radius-inner`.
-- **Ditunda ke Tahap 4C-2 & Tetap Individual**:
-  - 5 modal lain di `catalog/CatalogV2Manager.tsx` (`editingProductTarget`, `isAddJenisOpen`, `editingJenis`, `movingProductTarget`, `categoryDeleteChoice`) ditunda ke **Tahap 4C-2** (batas maksimal 7 modal per tahap).
-  - Panel/drawer inline di dalam `ProductStockDetailScreen.tsx` (`editingItem`, `moveTarget`, `deleteSjTarget`), `BoxContentModal.tsx` (`movingTarget`, `deletingStokTarget`, `editingConditionItem`), dan `CableRollsModal.tsx` (`selectedDetailRoll`) tetap individual karena berbentuk sub-panel inline, bukan dialog tengah `fixed`.
-
-## 🛠️ [v1.4.1-ui-stage4b] - Migrasi 8 Modal Sederhana & Bertumpuk ke Komponen `Modal` Bersama - 2026-12-08
-- **Migrasi 8 Modal Tahap 4B ke `components/common/Modal.tsx`**:
-  - **Lapisan Bertumpuk (`layer="nested"`, `z-[60]`)**: `common/ConfirmDeleteModal.tsx` (`size="sm"`, mempertahankan konfirmasi ketik `"delete"`, alur re-autentikasi, dan `autoFocus`), `users/UserManagementTab.tsx` (`size="lg"`, modal *Atur Fitur Akun* dengan guard `isSavingFeatures`, `ModalHeader`/`ModalBody`/`ModalFooter`), serta `whatsapp/WaThresholdsTab.tsx` (`size="sm"`, modal *Atur Ambang Khusus* di atas `WhatsAppConfigModal`).
-  - **Lapisan Dasar (`layer="base"`, `z-50`)**: `SNPatternSettingsModal.tsx` (`size="lg"`), `SecurityReportModal.tsx` (`size="xl"`), `WhatsAppConfigModal.tsx` (`size="xl"`), `UserRoleSwitcher.tsx` (`size="xl"`, kompatibel `ModalSkeleton` lazy di `App.tsx`), serta `PWAInstallButton.tsx` (`size="sm"`, `!max-w-sm`). Keempat modal pengaturan tetap mempertahankan mode `embedded` pada `SettingsHub`.
-  - **Kesetaraan Perilaku & Token Tema**: Seluruh 8 modal secara eksplisit menetapkan `closeOnBackdrop={false}` dan `closeOnEsc={false}` agar tidak menambah jalur penutupan yang sebelumnya tidak ada, memakai `rounded-[var(--radius-inner)]` dan token `--color-surface-inset` / `--color-border-subtle` (menghapus `dark:bg-[#...]` dan border putih `border-slate-200` pada shell/header/footer).
-- **Modal Ditunda (`4C/4D`) & Tetap Individual**:
-  - 14 modal berisiko mutasi stok/ledger atau pemulihan/Go-Live (`TransactionHistory.tsx`, `StockInputModal.tsx`, `StockInOutModal.tsx`, `BoxContentModal.tsx`, `BoxManagerModal.tsx`, `CatalogImportModal.tsx`, `CableRollsModal.tsx`, 6 modal `CatalogV2Manager.tsx`, `DataRestoreModal.tsx`, `GoLiveModal.tsx`) ditunda ke Tahap 4C/4D; 3 modal cetak A4 dan `MobileInputScanSheet` tetap individual.
-
-## 🛠️ [v1.4.1-ui-stage4a] - Komponen `Modal` Bersama & Migrasi 3 Modal Contoh - 2026-12-08
-- **Komponen Baru `frontend/src/components/common/Modal.tsx`**:
-  - Menstandarkan shell `Modal` (plus slot opsional `ModalHeader`, `ModalBody`, `ModalFooter`) dengan ukuran `sm`/`md`/`lg`/`xl`, lapisan `layer?: 'base' | 'nested'` (`z-50` / `z-[60]`), backdrop seragam `.ui-modal-backdrop backdrop-blur-xs`, panel `ui-surface-modal ui-concentric rounded-3xl border-[var(--color-border-default)]`, dan animasi masuk standar `animate-in fade-in zoom-in-95 duration-200` tanpa animasi keluar.
-  - Menyertakan aksesibilitas `role="dialog"`, `aria-modal="true"`, `aria-labelledby`, penutupan via `Escape` berbasis tumpukan modal aktif (hanya menutup modal teratas), klik backdrop aman (`onMouseDown` + `onClick`), dan pemulihan fokus ke pemicu saat tutup tanpa mencuri fokus dari elemen ber-`autoFocus` atau fokus otomatis ref di dalam panel.
-- **Migrasi 3 Modal Contoh**:
-  - `DownloadModal.tsx`: beralih ke `Modal` (`size="md"`), `ModalHeader`, `ModalBody`, `ModalFooter`, serta sudut dalam `--radius-inner`.
-  - `TrashModal.tsx`: beralih ke `Modal` (`size="xl"`, `className="max-h-[85vh]"`), `ModalHeader`, `ModalBody`, `ModalFooter`, serta sudut dalam `--radius-inner` sambil menjaga toolbar cari & `Input`.
-  - `MobileAccessModal.tsx`: beralih ke `Modal` (`size="lg"`), `ModalBody`, `ModalFooter`, serta sudut dalam `--radius-inner` pada mode dialog dengan tetap mempertahankan header gradien emerald dan mode `embedded` untuk `TunnelSetupPanel`.
-
-## 🛠️ [v1.4.1-ui-stage3b4b] - Migrasi `FormControls` Batch 3B-4b & Penutup Tahap 3B (`ChecklistView`, `TicketIntegrationHub`) - 2026-12-08
-- **Migrasi `Input` & `Select` pada 2 Berkas Terakhir Batch 3B-4b (31 kontrol dimigrasi; 5 checkbox dilewati)**:
-  - `ChecklistView.tsx`: memigrasikan 9 kontrol (`7 Input`, `2 Select`) — identitas tas & catatan inspeksi (`:663, :676, :1063`), filter katalog & alat kustom `size="sm"` (`:701, :1187`), pilih produk/tas (`:714, :1045`), jumlah `number` (`:739`), dan nomor seri (`:758`) dengan mempertahankan nilai, urutan fase `KEBERANGKATAN`/`KEPULANGAN`, dan validasi; melewati 1 `<input type="checkbox">` filter kategori Alat (`:691`).
-  - `TicketIntegrationHub.tsx`: memigrasikan 22 kontrol (`11 Input`, `11 Select`) — form simulator & baris item `size="sm"` (`:1136–:1382`, mempertahankan `readOnly={isQtyLocked}`, `min`/`step`/`max`, `parseFloat`/`parseInt`), buat API key baru (`:1608–:1673`), edit inline API key `size="sm"` (`:1881–:1917`), serta filter log integrasi `size="sm"` (`:2214–:2259`, wrapper `.relative` ikon `Search` utuh); melewati 4 `<input type="checkbox">` (`:1155, :1692, :1703, :1714`).
-- **Audit Penutup Tahap 3B (`frontend/src`)**:
-  - Total 49 elemen `<input>`/`<select>`/`<textarea>` manual tersisa (di luar 3 definisi primitif `common/FormControls.tsx` dan 2 komentar JSDoc `utils/timezone.ts`): 48 sengaja individual (36 checkbox, 6 radio, 4 input file, 2 kolom cari global `Navbar.tsx`) dan 1 kontrol di luar daftar cakupan sebelumnya (`catalog/CatalogDisplayControls.tsx:204` `<select>` *Batch Tampil*). Seluruh kontrol form aktif telah bebas dari `dark:bg-[#...]`.
-
-## 🛠️ [v1.4.1-ui-stage3b4a] - Migrasi `FormControls` Batch 3B-4a (Auth, Keamanan, Audit, Laporan, Cetak Label) - 2026-12-08
-- **Migrasi `Input` & `Select` pada 9 Berkas (24 kontrol dimigrasi; 11 kontrol dilewati)**:
-  - `LoginScreen.tsx`: memigrasikan 4 `Input` (`:184` username, `:203` email, `:236` password, `:255` confirmPassword) dengan mempertahankan wrapper `.relative`, ikon kiri (`!pl-10 !pr-4 !py-2.5 !text-sm`), `ref`, `required`, serta alur masuk/reset kata sandi.
-  - `common/ConfirmDeleteModal.tsx`: memigrasikan 2 `Input` konfirmasi ketik `"delete"` (`:177`, `mono`) dan verifikasi sandi (`:196`) tanpa mengubah logika `trim().toLowerCase() === 'delete'` maupun fokus kesalahan.
-  - `UserRoleSwitcher.tsx`: memigrasikan `Input size="sm"` reset sandi (`:214`).
-  - `TrashModal.tsx`: memigrasikan `Input` pencarian kotak sampah (`:101`, `!pl-9 !pr-3`, wrapper `.relative` ikon `Search` utuh).
-  - `StockInOutModal.tsx`: memigrasikan `Input` pencarian SN/item berikon `Search` (`:626`, `mono !pl-9 !pr-3`, wrapper `.relative` & `Enter` scan utuh), melengkapi 9 kontrol lain dari Tahap 3A; melewati 1 `<input type="file">` scan foto (`:584`).
-  - `TransactionHistory.tsx`: memigrasikan 2 `Input size="sm"` koreksi audit (`:612` alasan `minLength={5}` dan `:626` `datetime-local` `mono` WIB).
-  - `WeeklyReport.tsx`: memigrasikan 6 `Input size="sm"` kop surat & penandatangan laporan (`:681, :692, :703, :727, :738, :751`), melewati 1 `<input type="checkbox">` ikuti nama akun login (`:759`).
-  - `SNPatternSettingsModal.tsx`: memigrasikan 5 `Input size="sm"` (`:425` nama, `:441` contoh SN `mono`, `:473` format sederhana `mono`, `:493` regex lanjutan `maxLength={100}` `mono`, `:530` uji pola `mono`), melewati 4 `<input type="checkbox">` (`:510, :560, :570, :580`).
-  - `BatchLabelPrintModal.tsx`: memigrasikan 1 `Select` (`:429` slot awal A4) dan 1 `Input` (`:459` `baseUrl` `mono`) di dalam sidebar `.no-print`, melewati 1 `<input type="checkbox">` titik potong (`:446`).
-  - **Pengecualian tercatat**: `SecurityReportModal.tsx` (`:605` `checkbox`), `Navbar.tsx` (`:664, :848` pencarian global individual), dan `MobileInputScanSheet.tsx` (`:276` `input[type="file"]`).
-
-## 🛠️ [v1.4.1-ui-stage3b3c] - Migrasi `FormControls` Batch 3B-3c (`CatalogV2Manager.tsx`) - 2026-12-08
-- **Migrasi `Input`, `Select`, & `Textarea` pada `catalog/CatalogV2Manager.tsx` (35 kontrol dimigrasi; 4 radio dilewati)**:
-  - **Filter Toolbar (`:1131`, `:1144`, `:1154`)**: memigrasikan 3 `Select` (`!w-auto`) tanpa mengubah penyaringan kategori/perputaran/jenis barang maupun state tampilan & paginasi.
-  - **Modal Buat Produk Baru (`:1677–:1983`)**: memigrasikan 11 kontrol (`7 Input`, `3 Select`, `1 Textarea` `radius="inset"`), termasuk `newProdPolaRef` (`invalid`), input uji regex `size="sm"` (`!w-auto flex-1 min-w-0`), input panjang roll (`step="0.01" min="0.01"`), dan stok awal `pr-12` dalam wrapper `.relative`; melewati 2 `<input type="radio">` perputaran (`:1709`, `:1718`).
-  - **Modal Ubah Produk & Aturan ID, Buat Kategori, Ubah Kategori, Pindah Produk, & Hapus Kategori (`:2054–:2654`)**: memigrasikan 21 kontrol (`13 Input`, `7 Select`, `1 Textarea` `radius="inset"`), termasuk field perubahan aturan ID terkunci `size="sm"` (`editProdAlasan`, `editProdConfirmRef`, `editProdReauthRef`), penghapusan `as any` menjadi union type eksplisit pada handler `Select` yang dimodifikasi, dan `Select size="sm"` tujuan pemindahan pada modal hapus kategori; melewati 2 `<input type="radio">` mode hapus kategori (`:2637`, `:2679`).
-
-## 🛠️ [v1.4.1-ui-stage3b3b] - Migrasi `FormControls` Batch 3B-3b (`CatalogManageTab`, `ProductStockDetailScreen`) - 2026-12-08
-- **Migrasi `Input` & `Select` pada 2 Berkas Katalog (12 kontrol dimigrasi; 12 checkbox dilewati)**:
-  - `catalog/CatalogManageTab.tsx`: memigrasikan 2 `Select` (`:359` filter kategori produk dan `:396` tujuan pindah kategori massal dengan `className="!w-auto"`) dan 1 `Input` pencarian anggota kategori berikon `Search` (`:1089`, `size="sm"`, `className="pl-8 pr-3"`, wrapper `.relative` utuh), serta melewati 10 `<input type="checkbox">` pilih-massal (`:471, :558, :628, :816, :887, :953, :1117, :1244, :1309, :1368`).
-  - `catalog/ProductStockDetailScreen.tsx`: memigrasikan 9 kontrol (`5 Input`, `4 Select`) seluruhnya `size="sm"` pada toolbar cari & filter status (`:531` `Input` `pl-8 pr-3` dengan debounce 220ms utuh, `:541` `Select` `!w-auto`), drawer ubah kondisi (`:620` `Select`, `:638` `Input`), drawer pindah box/produk/jumlah (`:693, :711` `Select`, `:732` `Input` `mono` `number`, `:749` `Input`), dan form hapus parsial stok jumlah (`:825` `Input` `mono` `number` `!w-24 !px-2.5` dengan pemanggilan `ConfirmDeleteModal` Tier 3 `"delete"` & `freeQty` tetap identik), serta melewati 2 `<input type="checkbox">` (`:1000`, `:1045`).
-
-## 🛠️ [v1.4.1-ui-stage3b3a] - Migrasi `FormControls` Batch 3B-3a (`catalog/` Bagian 1) - 2026-12-08
-- **Migrasi `Input` & `Select` pada `CatalogImportModal.tsx` & `CableRollsModal.tsx` (5 kontrol dimigrasi; 2 berkas tab tanpa kontrol form lokal)**:
-  - `catalog/CatalogImportModal.tsx`: memigrasikan kolom URL Google Spreadsheet (`:319`) ke `Input` (`mono`, `type="url"`, `className="flex-1 min-w-0"`), dengan tetap mempertahankan penuh handler validasi URL/pratinjau serta melewati `<input type="file">` (`.xlsx`/`.csv` di `:296`) dan 2 `<input type="radio">` mode konflik (`:345`, `:357`).
-  - `catalog/CableRollsModal.tsx`: memigrasikan 1 `Select` filter status (`:431`, `size="sm"`, `!w-auto`) dan 3 `Input` pada tab koreksi roll — sisa meter per roll (`:766`, `size="sm"`, `mono`, `invalid={Boolean(item.error)}`, `!w-28 !px-2.5 text-right tabular-nums`), alasan penyesuaian (`:811`, `ref={adjustReasonRef}`), dan kata konfirmasi `"approve"` (`:825`, `ref={confirmWordRef}`, `mono`) — sambil mempertahankan persis `step="0.01"`, `min`, `max`, `inputMode="decimal"`, pembulatan/konversi sentimeter, alur koreksi multi-roll (`adjust-batch`), `setCustomValidity`, dan konfirmasi `"approve"`.
-  - `catalog/CatalogBoxesTab.tsx` dan `catalog/CatalogBrowseCategoriesTab.tsx`: diperiksa dan dikonfirmasi memiliki 0 kontrol `<input>`/`<select>`/`<textarea>` lokal (memakai pencarian global & `CatalogDisplayToolbar`, tidak diubah).
-
-## 🛠️ [v1.4.1-ui-stage3b2] - Migrasi `FormControls` Batch 3B-2 (`stock/`, `reports/`) - 2026-12-08
-- **Migrasi `Input`, `Select`, & `Textarea` pada 4 Berkas `stock/` (24 kontrol dimigrasi; `reports/` 0 kontrol)**:
-  - `stock/StockInputModal.tsx`: memigrasikan 10 kontrol (7 `Input`, 2 `Select`, 1 `Textarea` `mono radius="sm"` pada SN roll kustom `:804`), termasuk kolom cari produk berikon `Search` (`:443`, wrapper `.relative` utuh) dan seluruh field ber-`ref`/`onKeyDown`/numeric/decimal (`:642`, `:718`, `:743`, `:767`, `:785`, `:856`) tanpa mengubah validasi, fokus pasca-scan, atau konversi meter/unit. Melewati 1 `<input type="file">` unggah foto scan (`:582`).
-  - `stock/TransactionAttributionFields.tsx`: memigrasikan 4 kontrol (1 `Select` `actorId` `:105` dan 3 `Input` termasuk `readOnly/disabled` `:120`, `datetime-local` ber-`ref` & `invalid` `:138`, serta alasan atas nama `:166`) sambil mempertahankan penuh pemisahan `actor_id` vs `recorded_by`, `setCustomValidity`, dan konversi waktu WIB.
-  - `stock/BoxContentModal.tsx`: memigrasikan 7 kontrol sub-dialog Pindah Box/Produk, Hapus Stok Non-SN, dan Ubah Kondisi (3 `Select` `size="sm"` di `:816, :835, :986` dan 4 `Input` `size="sm"` di `:855, :873, :928, :1004`), melewati 2 `<input type="checkbox">` pilih item/stok (`:631`, `:719`).
-  - `stock/BoxManagerModal.tsx`: memigrasikan 3 `Input` `size="sm"` (cari box berikon `Search` `:121`, kode box `mono` `:152`, dan keterangan lokasi `:166`).
-  - `reports/PrintReportModal.tsx`: diperiksa dan dikonfirmasi memiliki 0 kontrol `<input>`/`<select>`/`<textarea>` (tidak diubah).
-
-## 🛠️ [v1.4.1-ui-stage3b1] - Migrasi `FormControls` Batch 3B-1 (`users/`, `whatsapp/`, `settings/`) - 2026-12-08
-- **Migrasi `Input` & `Select` pada 5 Berkas (`users/`, `whatsapp/`, `settings/`)**:
-  - `users/UserActivityLogsTab.tsx`: memigrasikan kolom cari log (`:208`) ke `Input` dengan `className="pl-8 pr-7"` tanpa mengubah wrapper `.relative`, ikon `Search`, maupun tombol hapus `IconButton`.
-  - `whatsapp/WaConfigTab.tsx`: memigrasikan 10 `Input` (termasuk kolom cooldown berikon `Clock`, 2 input `time`, 2 ambang global, label/nomor 4 slot penerima, nama/URL/token dual gateway) serta 2 `Select` (`gatewayMode` & `provider` dengan `size="sm"`), sambil mempertahankan seluruh 6 checkbox/saklar ON/OFF (`sr-only peer`), tata letak slot, dan penanganan token/secret.
-  - `whatsapp/WaThresholdsTab.tsx`: memigrasikan kolom cari matriks ambang dan 2 input ambang modal (`dark:bg-[#2a3445]` → token `--color-surface-input`) ke `Input size="sm"`.
-  - `settings/TunnelSetupPanel.tsx`: memigrasikan input `CLOUDFLARE_TUNNEL_TOKEN` (`password`) dan `CLOUDFLARE_PUBLIC_URL` (`url`) ke `Input`.
-  - `settings/SystemCheckPanel.tsx`: memigrasikan 3 `Input` termasuk URL publik berikon `Globe` (`pl-9 pr-3`) serta kolom kata sandi diagnostik dengan tombol lihat/sembunyikan (`pl-3 pr-9`) tanpa mengubah tata letak toggle `showTestPassword` atau wrapper `.relative`.
-- **Konsistensi 3A & Pengecualian**:
-  - Memverifikasi `users/CreateUserTab.tsx` (4 `Input` + 1 `Select`) dan `settings/DatabaseSetupPanel.tsx` (6 `Input`) dari Tahap 3A tetap konsisten; melewati 10 `<input type="checkbox">` (termasuk 4 saklar ON/OFF `sr-only peer`) sesuai cakupan.
-
-## 🛠️ [v1.4.1-ui-stage3a] - Komponen Bersama `FormControls` (`Input`, `Select`, `Textarea`) & Migrasi 3 Berkas Contoh - 2026-12-08
-- **Komponen Bersama `FormControls` (`frontend/src/components/common/FormControls.tsx`)**:
-  - Membuat primitif `Input` (`rounded-full px-4`), `Select` (`rounded-full px-4`, panah bawaan browser konsisten tanpa wrapper tambahan), dan `Textarea` (`radius`: `'inner'` memakai formula `--r-outer`/`--r-pad` setara `--radius-inner`, serta `'modal'`, `'card'`, `'inset'`, `'sm'`) dengan dukungan React 19 `ref` sebagai prop, `size` (`sm` | `md`), `invalid`, `mono`, dan penerusan seluruh atribut native (`name`, `id`, `required`, `disabled`, `aria-*`, `data-*`).
-  - Menyatukan latar & border melalui token CSS (`bg-[var(--color-surface-input)]`, `border-[var(--color-border-default)]`, `text-[var(--color-text-main)]`, `placeholder:text-[var(--color-text-muted)]`) tanpa hex hardcoded dan tanpa border putih, dengan cincin fokus sage-emerald konsisten (`focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30`), sambil tetap menjaga selektor `label:has(+ :is(input, select).rounded-full)` (`index.css:401-404`) dan validasi global `formValidation.ts`.
-- **Migrasi 3 Berkas Contoh**:
-  - `components/users/CreateUserTab.tsx`: 4 `Input` + 1 `Select` dimigrasi (validasi `shakeFormInvalidFields` & pesan galat tetap identik).
-  - `components/settings/DatabaseSetupPanel.tsx`: 6 `Input` termasuk `password` & `number` dimigrasi (`checkbox` dilewati sesuai cakupan).
-  - `components/StockInOutModal.tsx` (dipilih sebagai contoh ber-`Textarea` berisiko terendah dibanding `CatalogV2Manager.tsx` dan `StockInputModal.tsx`): 5 `Input` + 3 `Select` + 1 `Textarea` (`radius="modal"`) dimigrasi; `<input type="file">` (`:583`) dan input cari berikon (`:625`) tetap dipertahankan.
-
-## 🛠️ [v1.4.1-ui-stage2d3] - Penyelarasan & Migrasi `Button` Batch 2D-3 (`Dashboard`, `dashboard/*`, `ChecklistView`, `TicketIntegrationHub`, `MobileInputScanSheet`) & Audit Global `<button>` - 2026-12-08
-- **Penyelarasan `contrast` → `primary` & Konsistensi Footer Modal Batch 2D-3**:
-  - Memetakan 3 tombol grafik/riwayat yang sebelumnya memakai `variant="contrast"` (`dark:bg-slate-100 dark:text-slate-900`) ke `variant="primary"` (`bg-slate-900 text-white dark:bg-emerald-600 dark:text-white`) pada `Dashboard.tsx:593` (*Semua Riwayat*), `dashboard/TrendAreaChart.tsx:178` (*Lihat Detail Mutasi*), dan `dashboard/TopMovingBarChart.tsx:93` (*Laporan Lengkap*), sehingga mode terang tetap slate gelap kontras tinggi dan mode gelap selaras dengan aksen sage-emerald tanpa pill putih mencolok.
-  - Menyeragamkan 3 tombol `Batal` modal di `TicketIntegrationHub.tsx` (`:1725, :1833, :1920`) dari `variant="outline"` ke `variant="secondary"`, sambil mempertahankan penuh seluruh handler API key, salin token, guard `loading`, urutan fase `KEBERANGKATAN`/`KEPULANGAN` di `ChecklistView.tsx`, grafik Recharts, animasi `motion`/`CountUp`/`data-anim-*`, serta tata letak bottom-sheet & modal `MobileInputScanSheet.tsx`.
-  - Total cakupan Batch 2D-3: 48 komponen `Button`/`IconButton` (41 `Button`, 7 `IconButton` seluruhnya ber-`aria-label`) di 9 berkas (`Dashboard.tsx`, 4 berkas `dashboard/*`, `ChecklistView.tsx`, `TicketIntegrationHub.tsx`, `MobileInputScanSheet.tsx`). Membiarkan utuh `Navbar.tsx`, `MobileBottomNav.tsx`, 3 `HeroSegmentedButton` rentang grafik, 4 `HeroTab` + 2 `SlidingTab`, 3 kartu KPI klik `BentoKpiTile`, 4 segmen bahasa kode di `TicketIntegrationHub.tsx`, serta 3 kartu opsi besar `<button>` di `MobileInputScanSheet.tsx`.
-- **Audit Global Sisa `<button>` Manual (`frontend/src`)**:
-  - Seluruh 49 kemunculan tag `<button` di `frontend/src` telah teraudit tuntas: 4 berasal dari primitif bersama (`Button.tsx` 2, `SlidingTabs.tsx` 1, `CardKit.tsx` 1), 45 merupakan kontrol individual yang memang sengaja dipertahankan (navigasi `Navbar`/`MobileBottomNav`, tab/segmen filter, kartu opsi/KPI, pemilih baris/mode stok, serta lencana mikro), dan **0** tombol CTA/aksi/ikon yang tersisa belum termigrasi.
-
-## 🛠️ [v1.4.1-ui-stage2d2] - Penyelarasan & Migrasi `Button` Batch 2D-2 (`StockInOutModal`, `UserRoleSwitcher`, `SettingsHub`, `TransactionHistory`, `ReportsAndActivityView`, `WeeklyReport`) - 2026-12-08
-- **Penyelarasan Varian, Konfirmasi Destruktif, & Kelas Cetak Batch 2D-2**:
-  - Memetakan tombol `+ Keranjang` (mode Tanpa SN / sebelumnya `sky-600` / `info`) di `StockInOutModal.tsx:793` ke `variant="primary"`, serta mempertahankan penuh seluruh *handler* Barang Keluar (Keranjang Keluar, Meter FIFO, Keluar Roll Utuh), perhitungan stok, dan guard `submitting`/`disabled`.
-  - Memperkuat tombol konfirmasi akhir hapus akun di `UserRoleSwitcher.tsx:222` memakai `variant={pendingAction.type === 'delete' ? 'danger' : 'primary'}` dan menyeragamkan tombol `Batal` di `UserRoleSwitcher.tsx:229` serta `TransactionHistory.tsx:633` ke `variant="secondary"`.
-  - Menambahkan kelas `no-print` secara eksplisit pada 3 tombol kontrol `Button` di `WeeklyReport.tsx` (`:508, :638, :662`) sambil mempertahankan isolasi cetak A4 dan alur validasi koreksi audit `minLength={5}` di `TransactionHistory.tsx`.
-  - Total cakupan Batch 2D-2: 38 komponen `Button`/`IconButton` (32 `Button`, 6 `IconButton` seluruhnya ber-`aria-label`) di 6 berkas, dengan sengaja melewati 16 tab/segmen (`SlidingTab`, `HeroTab`, `HeroSegmentedButton`) dan kartu `<button>` di `SettingsHub.tsx` (`:374, :417`).
-
-## 🛠️ [v1.4.1-ui-stage2d1] - Penyelarasan & Migrasi `Button` Batch 2D-1 (`DataRestoreModal`, `GoLiveModal`, `MobileAccessModal`, `BatchLabelPrintModal`, `SecurityReportModal`, `PrintDocumentModal`, `SNPatternSettingsModal`, `PWAInstallButton`, `ConfirmDeleteModal`) - 2026-12-07
-- **Penyelarasan Cetak, PWA, & Konsistensi Footer/Inline Batch 2D-1**:
-  - Menempelkan kelas `no-print` secara eksplisit pada `className` seluruh komponen `Button`/`IconButton` di `BatchLabelPrintModal.tsx` (`:324, :333, :356, :639`) dan `PrintDocumentModal.tsx` (`:76, :85`) sambil mempertahankan wadah `.no-print` dan isolasi layout cetak A4.
-  - Menyatukan tombol `Mengerti` di modal panduan iOS `PWAInstallButton.tsx:88` ke `variant="primary"` (`bg-slate-900 dark:bg-emerald-600`, bebas hex `dark:bg-[#3a465c]`) serta menyeragamkan tombol `Batal` hapus baris di `SNPatternSettingsModal.tsx:353` menjadi `variant="secondary"`.
-  - Memverifikasi seluruh handler, urutan pemanggilan, logika `disabled`, guard `loading`/`submitting`, serta alur konfirmasi Tier 3 (`"delete"` + re-autentikasi) pada `DataRestoreModal.tsx`, `GoLiveModal.tsx`, dan `ConfirmDeleteModal.tsx`, serta memastikan `SecurityReportModal.tsx` tidak menyisakan tombol `dark:bg-blue-600` (dipetakan ke `secondary` dan `emerald`).
-  - Total cakupan Batch 2D-1: 51 komponen `Button`/`IconButton` (35 `Button`, 16 `IconButton` seluruhnya ber-`aria-label`) di 9 berkas, serta sengaja melewati 8 `SlidingTab` (`GoLiveModal.tsx:116-170`, `SecurityReportModal.tsx:314-351`) dan 12 `<button>` terender non-aksi (kartu pilih URL & tab OS `MobileAccessModal.tsx`, pemilih jumlah label per lembar `BatchLabelPrintModal.tsx`, dan pill filter keparahan `SecurityReportModal.tsx`).
-
-## 🛠️ [v1.4.1-ui-stage2c3] - Penyelarasan & Migrasi `Button` Batch 2C-3 (`CatalogV2Manager.tsx`) - 2026-12-07
-- **Penyelarasan Tombol `info-soft` & Verifikasi `CatalogV2Manager.tsx` (2.749 baris)**:
-  - Memetakan tombol `Kelola Roll Kabel` di panel dropdown 3 kartu produk (`CatalogV2Manager.tsx:939`) dari `variant="info-soft"` (cyan-soft) ke `variant="secondary"`, selaras dengan Batch 2C-1 & 2C-2 (total diff kode komponen: 1 baris di `CatalogV2Manager.tsx`).
-  - Memverifikasi 36 komponen `Button`/`IconButton` (23 `Button`, 13 `IconButton` seluruhnya ber-`aria-label`) di seluruh 3 blok berkas: seluruh tombol `Batal`/`Tutup` modal memakai `variant="secondary"`, aksi utama modal memakai `variant="primary"`, pemicu hapus memakai `variant="danger-soft"` menuju `ConfirmDeleteModal` Tier 3 (`"delete"`), serta seluruh guard `loading` (`savingProductEdit`, `savingJenis`, `movingProdSubmitting`) dan handler mutasi/impor tetap utuh.
-  - Sengaja melewati 9 `<button>` mentah non-aksi (3 kartu kondisi dropdown `:828, :852, :874`, 1 mikro-chip sugesti satuan `:1760`, 5 kartu pemilih mode stok/aturan ID `:1785, :1799, :1845, :2111, :2123`), 4 `HeroTab` sub-menu (`:995-1039`), 3 pembungkus baris/kartu produk klik (`:1231, :1329, :1419`), serta `CatalogDisplayToolbar`/`CatalogPaginationFooter` (`CatalogDisplayControls.tsx`).
-
-## 🛠️ [v1.4.1-ui-stage2c2] - Penyelarasan & Migrasi `Button` Batch 2C-2 (`CatalogManageTab`, `ProductStockDetailScreen`) - 2026-12-07
-- **Konsistensi Tombol Drawer & Penyelarasan Batch 2C-2**:
-  - Menyeragamkan tombol `Batal` dan `Tutup` pada seluruh drawer inline (`editingItem`, `moveTarget`, `deleteSjTarget`) di `ProductStockDetailScreen.tsx` menjadi `variant="secondary"`, serta memetakan tombol `Kelola Roll Kabel` dari `variant="info-soft"` ke `variant="secondary"` agar konsisten dengan aksi sekunder lainnya.
-  - Mempertahankan penuh seluruh handler mutasi dan aksi destruktif (hapus tunggal/parsial/penuh/massal, pindah unit/Storage Box/produk, ubah kondisi, konfirmasi `ConfirmDeleteModal` Tier 3 dengan kata `"delete"`), logika `disabled`, dan guard `loading`/`submitting` (`bulkMovingProducts`, `assigningMembers`, `savingCondition`, `moveSubmitting`).
-  - Total cakupan Batch 2C-2: 58 tombol aksi `Button`/`IconButton` di 2 berkas (`CatalogManageTab.tsx` 37, `ProductStockDetailScreen.tsx` 21 aksi + 2 kontrol pagination `Prev`/`Next`); sengaja melewati 3 tab kondisi `SlidingTab` (`All Stock`, `New / Good`, `Damaged` di `ProductStockDetailScreen.tsx:498-512`) dan toolbar/pagination bawaan `CatalogDisplayControls.tsx` (di luar cakupan).
-
-## 🛠️ [v1.4.1-ui-stage2c1] - Penyelarasan & Migrasi `Button` Batch 2C-1 (`CatalogBoxesTab`, `CatalogBrowseCategoriesTab`, `CatalogImportModal`, `CableRollsModal`) - 2026-12-07
-- **Penyelarasan Tombol `cyan-600` (`CableRollsModal.tsx`) & Verifikasi Batch 2C-1**:
-  - Memetakan tombol CTA `Sesuaikan N Roll` dan submit `Simpan Penyesuaian (N Roll)` di `CableRollsModal.tsx` dari varian `info` (`bg-cyan-600`) ke `variant="primary"` (`bg-slate-900 dark:bg-emerald-600`), serta tombol baris `Koreksi` dari `variant="info-soft"` ke `variant="secondary"`, sambil mempertahankan penuh alur koreksi multi-roll, guard `submittingAdjust`, validasi alasan, dan konfirmasi kata `"approve"`.
-  - Memastikan handler atomik dan guard `loading`/`disabled` pada `CatalogImportModal.tsx` (`handlePreview` dan `handleCommit`) tetap utuh, serta seluruh `IconButton` di keempat berkas memiliki `aria-label`.
-  - Total cakupan Batch 2C-1: 42 tombol `Button`/`IconButton` di 4 berkas (`CatalogBoxesTab.tsx` 9, `CatalogBrowseCategoriesTab.tsx` 17, `CatalogImportModal.tsx` 6, `CableRollsModal.tsx` 10); sengaja melewati 3 kartu metrik kondisi (`CatalogBrowseCategoriesTab.tsx:655-685`), 2 segmen tab sumber impor (`CatalogImportModal.tsx:247-278`), dan baris pemilih roll kiri (`CableRollsModal.tsx:697-725`).
-
-## 🛠️ [v1.4.1-ui-stage2b] - Penyelarasan & Migrasi `Button` Batch 2B (`stock/`, `reports/`) - 2026-12-07
-- **Konsistensi Tombol Footer Modal & Penyelarasan Batch 2B**:
-  - Menyeragamkan seluruh tombol `Batal` pada footer form/sub-modal ke `variant="secondary"` di `BoxManagerModal.tsx` dan `BoxContentModal.tsx`, dengan mempertahankan seluruh handler mutasi stok, urutan pemanggilan, dan guard `submitting` / `movingSubmitting` (prop `loading` pada `Button` otomatis menonaktifkan tombol saat proses berlangsung).
-  - Total cakupan Batch 2B (`stock/`, `reports/`): 34 tombol `Button`/`IconButton` di 4 berkas (`BoxManagerModal.tsx`, `BoxContentModal.tsx`, `StockInputModal.tsx`, `PrintReportModal.tsx`) + `TransactionAttributionFields.tsx` tanpa tombol; sengaja melewati 4 tombol segmen mode input (`StockInputModal.tsx:514-561`) dan 1 badge kondisi mini (`BoxContentModal.tsx:648-655`).
-
-## 🛠️ [v1.4.1-ui-stage2a] - Penyelarasan & Migrasi `Button` Batch 2A (`users/`, `whatsapp/`, `settings/`) - 2026-12-07
-- **Varian `warning` (`Button.tsx`) & Penyelarasan Batch 2A**:
-  - Menambahkan varian `warning` (`bg-amber-600 text-white`) pada `frontend/src/components/common/Button.tsx` dan menerapkannya pada tombol toggle `DEMO_MODE` di `SystemCheckPanel.tsx`.
-  - Memetakan tombol `Atur Fitur` di `UserManagementTab.tsx` ke `variant="secondary"` (aturan tombol biru/indigo ad-hoc) dan mengganti status tombol konfirmasi `Hapus Token` di `TunnelSetupPanel.tsx` menggunakan prop `loading={isSaving}`.
-  - Total cakupan Batch 2A (`users/`, `whatsapp/`, `settings/`): 40 tombol `Button`/`IconButton` di 10 berkas (plus `RoleMatrixTab.tsx` tanpa tombol) dan 1 blok 4 segmen tab filter (`UserActivityLogsTab.tsx:231`) yang sengaja dilewati.
-
-## 🛠️ [v1.4.1-ui-stage2] - Migrasi Menyeluruh Komponen Bersama `Button` & `IconButton` (Tahap 2) - 2026-12-07
-- **Perluasan Varian & Token `Button` / `IconButton` (`frontend/src/components/common/Button.tsx`, `frontend/src/index.css`)**:
-  - Menambahkan varian semantik & kontras pada `Button`: `emerald-soft`, `amber`, `amber-soft`, `info`, `info-soft`, dan `contrast`, serta pada `IconButton`: `emerald-soft`, `amber-soft`, dan `info-soft` dengan kontrol border halus bebas hex hardcoded di tema gelap.
-  - Menambahkan token CSS semantik `--color-warning-hover`, `--color-warning-border`, serta `--color-info-bg/fg/hover/border` pada mode terang dan gelap *Slate Charcoal* (`frontend/src/index.css`).
-- **Migrasi 47 Berkas Fitur Lanjutan (`frontend/src/components/**`, `App.tsx`)**:
-  - Memigrasikan seluruh tombol aksi, tombol modal/batal/simpan, dan tombol ikon di layar utama, navbar, laporan, checklist tas, manajemen user, konfigurasi WhatsApp, integrasi tiket, form stok masuk/keluar, manajemen roll kabel, serta seluruh layar/tab katalog (`CatalogV2Manager.tsx`, `CatalogManageTab.tsx`, `CatalogBrowseCategoriesTab.tsx`, `ProductStockDetailScreen.tsx`, `CatalogBoxesTab.tsx`, `CatalogDisplayControls.tsx`, `CatalogImportModal.tsx`) ke `Button` dan `IconButton`.
-  - Pengecualian disengaja dipertahankan pada kontrol non-tombol aksi standar: tab segmen pill (`SlidingTabs`, filter pill inline), kartu opsi/metrik/mode besar, selector baris daftar roll kiri, mikro-chip sugesti teks, tombol tengah navigasi bawah mobile (`MobileBottomNav.tsx`), dan tautan `<a>` eksternal.
-
-## 🛠️ [v1.4.1-ui-stage1] - Komponen Bersama `Button` & `IconButton` (Tahap 1) - 2026-12-06
-- **Komponen Bersama `Button` & `IconButton` (`frontend/src/components/common/Button.tsx`)**:
-  - Menyatukan komponen tombol kapsul (`rounded-full`) dengan varian `primary` (`bg-slate-900 dark:bg-emerald-600`), `emerald` (`bg-emerald-600`), `secondary`, `outline`, `ghost`, `link`, `danger`, dan `danger-soft`, ukuran (`xs`/`sm`/`md`/`lg`), `leftIcon`, `rightIcon`, `fullWidth`, status `loading` dengan spinner kecil `animate-spin` + `disabled` otomatis, serta `IconButton` dengan prop wajib `aria-label`.
-  - Efek hover dikunci khusus perangkat penunjuk mouse (`@media (hover: hover) and (pointer: fine)`), mematuhi aturan *zero-pill border* di tema gelap, dan membaca token CSS baru pada `frontend/src/index.css` (`--color-btn-secondary-bg/hover/fg`, `--color-btn-outline-bg/hover`, `--color-btn-ghost-hover`, `--color-success-hover/border`, `--color-danger-hover/border`).
-- **Migrasi Sampel Tahap 1 (`LoginScreen.tsx`, `DownloadModal.tsx`, `TrashModal.tsx`)**:
-  - Memigrasikan seluruh tombol pada ketiga berkas contoh ke `Button` dan `IconButton` tanpa mengubah perilaku fungsional aplikasi.
+### Catatan untuk pengembang
+- **Perubahan wajib saat menulis kode UI baru**:
+  - Seluruh warna **hanya** boleh didefinisikan atau diubah di `frontend/src/theme/palette.ts`, lalu jalankan `npm run lint` (mencakup `tsc --noEmit` dan `lint:colors`) serta `npm run check:contrast` bila menyentuh token warna.
+  - Gunakan prop warna semantik baru (`accent`, `success`, `warning`, `danger`, `info`, `neutral`, `inverse`) pada komponen bersama; pemakaian nama lama (`emerald`, `amber`, `rose`, `slate`, `dark`, dll.) akan ditolak TypeScript.
+  - Halaman `/dev/palette` hanya aktif saat `import.meta.env.DEV`; `npm run build` selalu memaksa `NODE_ENV=production` dan menjalankan `verify:dist`.
+  - Setelah memperbarui ke `v1.5.0`, jalankan migrasi `20_v142_demo_mode_sandbox_complete.sql`, `21_v142_integration_pg_parity.sql`, dan `22_v142_session_hardening.sql`; seluruh pengguna wajib masuk ulang sekali karena sesi lama tanpa `access_token_hash` penuh dicabut otomatis.
 
 ## 🚀 [v1.4.1] - Restyle UI Bento & Mobile Floating Notch, Concentric Corners & Isolasi Splash 1,3 Detik, Sliding Tabs & View Transitions, Tema Gelap Slate Charcoal + Layered Shadow WCAG AA, Validasi Formulir Global, & Navigasi `Home` - 2026-12-05
 Rilis pemeliharaan & penyempurnaan antarmuka **v1.4.1** yang mengonsolidasikan 5 commit pasca-`v1.4.0` (`867f63c`, `7d1ee38`, `c681ded`, `fafcf05`, `a49dc66`) serta menyelaraskan versi seluruh paket, API `/api/health`, cadangan JSON, dan dokumentasi:

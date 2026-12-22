@@ -568,7 +568,7 @@ export const ChecklistView: React.FC = () => {
         <BentoKpiTile
           label="Template Tas Kerja"
           value={bags.length}
-          iconTone="blue"
+          iconTone="accent"
           icon={<Package className="w-4 h-4" />}
           caption="Daftar tas standar siap pakai"
           onClick={() => setActiveView('BAGS')}
@@ -578,7 +578,7 @@ export const ChecklistView: React.FC = () => {
         <BentoKpiTile
           label="Alat Dalam Tas Aktif"
           value={toolsChecklist.length}
-          iconTone="dark"
+          iconTone="inverse"
           icon={<Briefcase className="w-4 h-4" />}
           caption={selectedBag ? selectedBag.nama_tas : 'Daftar Alat Standar'}
           onClick={() => setActiveView('INSPECTION')}
@@ -589,11 +589,11 @@ export const ChecklistView: React.FC = () => {
           label={`Alat Lengkap (${inspectionPhase === 'KEBERANGKATAN' ? 'Berangkat' : 'Pulang'})`}
           value={activeCompleteCount}
           valueClass="text-fg"
-          iconTone="emerald"
+          iconTone="success"
           icon={<CheckCircle2 className="w-4 h-4" />}
           badge={
             toolsChecklist.length > 0 && activeCompleteCount === toolsChecklist.length ? (
-              <StatusPill tone="emerald">Siap 100%</StatusPill>
+              <StatusPill tone="success">Siap 100%</StatusPill>
             ) : undefined
           }
           caption={`Dari ${toolsChecklist.length} alat diperiksa`}
@@ -607,9 +607,9 @@ export const ChecklistView: React.FC = () => {
               ? 'text-warning'
               : 'text-fg'
           }
-          iconTone={activeIssueCount > 0 ? 'amber' : 'slate'}
+          iconTone={activeIssueCount > 0 ? 'warning' : 'neutral'}
           icon={activeIssueCount > 0 ? <AlertTriangle className="w-4 h-4" /> : <History className="w-4 h-4" />}
-          badge={activeIssueCount > 0 ? <StatusPill tone="amber">Perlu cek</StatusPill> : undefined}
+          badge={activeIssueCount > 0 ? <StatusPill tone="warning">Perlu cek</StatusPill> : undefined}
           caption={
             activeIssueCount > 0
               ? `${activeIssueCount} alat ketinggalan/rusak`
@@ -690,7 +690,7 @@ export const ChecklistView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-3 rounded-[0.75rem] bg-card dark:bg-elevated border border-line space-y-2.5">
+              <div className="p-3 rounded-[0.75rem] bg-control border border-line space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-fg-label">
                     Tambah Alat dari Katalog ke Tas
@@ -792,7 +792,7 @@ export const ChecklistView: React.FC = () => {
                     description="Belum ada alat ditambahkan ke tas ini."
                   />
                 ) : (
-                  <div className="divide-y divide-line-subtle border border-line rounded-[0.75rem] bg-card dark:bg-elevated">
+                  <div className="divide-y divide-line-subtle border border-line rounded-[0.75rem] bg-control">
                     {bagDraftItems.map((it, idx) => (
                       <div key={`${it.produk_id}-${it.kode_id || idx}`} className="px-3 py-2 flex items-center justify-between gap-2">
                         <div className="min-w-0">
@@ -830,7 +830,7 @@ export const ChecklistView: React.FC = () => {
                 </Button>
                 <Button
                   type="submit"
-                  variant="emerald"
+                  variant="accent"
                   size="md"
                   loading={savingBag}
                 >
@@ -933,7 +933,7 @@ export const ChecklistView: React.FC = () => {
                     {bag.items.map((it, idx) => (
                       <div
                         key={`${bag.id}-it-${idx}`}
-                        className="px-2.5 py-1.5 rounded-[0.5rem] bg-card dark:bg-elevated border border-line flex items-center justify-between gap-2"
+                        className="px-2.5 py-1.5 rounded-[0.5rem] bg-control border border-line flex items-center justify-between gap-2"
                       >
                         <span className="font-medium text-fg-label truncate">
                           {it.nama_produk}
@@ -998,7 +998,7 @@ export const ChecklistView: React.FC = () => {
                         </>
                       )}
                     </div>
-                    <StatusPill tone={log.phase === 'SELESAI_KEPULANGAN' ? 'emerald' : 'amber'}>
+                    <StatusPill tone={log.phase === 'SELESAI_KEPULANGAN' ? 'success' : 'warning'}>
                       {log.phase === 'SELESAI_KEPULANGAN' ? 'Selesai Pulang' : 'Sedang Bertugas'}
                     </StatusPill>
                   </div>
@@ -1243,10 +1243,10 @@ export const ChecklistView: React.FC = () => {
                           variant={
                             currentStatus === st
                               ? st === 'LENGKAP'
-                                ? 'emerald'
+                                ? 'accent'
                                 : st === 'KETINGGALAN'
                                 ? 'danger'
-                                : 'amber'
+                                : 'warning'
                               : 'secondary'
                           }
                           size="xs"
@@ -1293,7 +1293,7 @@ export const ChecklistView: React.FC = () => {
               </Button>
             ) : (
               <Button
-                variant="emerald"
+                variant="accent"
                 size="md"
                 loading={submitting}
                 leftIcon={<ShieldCheck className="w-4 h-4" />}

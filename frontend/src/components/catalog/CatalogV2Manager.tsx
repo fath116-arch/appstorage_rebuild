@@ -1067,7 +1067,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             <>
               {canImportCatalog && (
                 <Button
-                  variant="emerald-soft"
+                  variant="accent-soft"
                   size="md"
                   onClick={() => setIsImportModalOpen(true)}
                   leftIcon={<FileSpreadsheet className="w-4 h-4" />}
@@ -2433,7 +2433,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 >
                   <Radio
                     size="sm"
-                    tone="rose"
+                    tone="danger"
                     name="catDeleteMode"
                     checked={catDeleteMode === 'cascade'}
                     onChange={() => setCatDeleteMode('cascade')}

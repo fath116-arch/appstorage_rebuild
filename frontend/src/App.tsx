@@ -394,7 +394,7 @@ const AppContent: React.FC = () => {
               </div>
               <span className="font-semibold text-fg">FieldOps IT</span>
               <span className="font-medium text-fg-sub">· Manajemen Inventaris Barang Lapangan</span>
-              <StatusPill tone="emerald" size="xs" mono bordered>
+              <StatusPill tone="accent" size="xs" mono bordered>
                 v{VERSION}
               </StatusPill>
             </div>

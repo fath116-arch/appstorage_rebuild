@@ -441,7 +441,8 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
           label="Barang Keluar (Periode)"
           value={totalOutflow}
           prefix="-"
-          iconTone="dark"
+          valueClass="text-outflow"
+          iconTone="inverse"
           icon={<TrendingDown className="w-4 h-4" />}
           caption={`${reportData?.summary?.totalOutTxCount ?? weekTransactions.filter(t => t.type === 'OUT').length} transaksi keluar`}
         />
@@ -450,8 +451,8 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
           label="Barang Masuk (Periode)"
           value={totalInflow}
           prefix="+"
-          valueClass="text-fg"
-          iconTone="emerald"
+          valueClass="text-inflow"
+          iconTone="success"
           icon={<TrendingUp className="w-4 h-4" />}
           caption={`${reportData?.summary?.totalInTxCount ?? weekTransactions.filter(t => t.type === 'IN').length} transaksi masuk`}
         />
@@ -460,9 +461,9 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
           label="Produk Stok Menipis"
           value={criticalItems.length}
           valueClass="text-warning"
-          iconTone="amber"
+          iconTone="warning"
           icon={<AlertTriangle className="w-4 h-4" />}
-          badge={criticalItems.length > 0 ? <StatusPill tone="amber">Restock</StatusPill> : undefined}
+          badge={criticalItems.length > 0 ? <StatusPill tone="warning">Restock</StatusPill> : undefined}
           caption="Perlu pengajuan restock"
         />
 
@@ -470,9 +471,9 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
           label="Produk Kosong / Habis"
           value={outOfStockItems.length}
           valueClass="text-danger"
-          iconTone="rose"
+          iconTone="danger"
           icon={<XCircle className="w-4 h-4" />}
-          badge={outOfStockItems.length > 0 ? <StatusPill tone="rose">Mendesak</StatusPill> : undefined}
+          badge={outOfStockItems.length > 0 ? <StatusPill tone="danger">Mendesak</StatusPill> : undefined}
           caption="Prioritas restock mendesak"
         />
       </MobileStaggeredGrid>
@@ -547,7 +548,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                 <div>
                   <div className="flex items-baseline justify-between gap-1 pt-2 border-t border-line-subtle">
                     <span className="text-fg-muted text-xs">Keluar:</span>
-                    <span className="font-mono font-semibold text-fg tabular-nums">
+                    <span className="font-mono font-semibold text-outflow tabular-nums">
                       {top.totalOut} {top.unit}
                     </span>
                   </div>
@@ -655,10 +656,10 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                     <Td align="right" mono className="text-fg-sub">
                       {item.startStock}
                     </Td>
-                    <Td align="right" mono className="text-success font-medium">
+                    <Td align="right" mono className="text-inflow font-medium">
                       {item.totalIn > 0 ? `+${item.totalIn}` : '-'}
                     </Td>
-                    <Td align="right" mono className="text-fg font-medium">
+                    <Td align="right" mono className="text-outflow font-medium">
                       {item.totalOut > 0 ? `-${item.totalOut}` : '-'}
                     </Td>
                     <Td align="right" mono className="font-semibold">
@@ -811,7 +812,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
                   return (
                     <div
                       key={idx}
-                      className="p-3 rounded-[0.5rem] border border-line bg-card dark:bg-elevated space-y-2"
+                      className="p-3 rounded-[0.5rem] border border-line bg-control space-y-2"
                     >
                       <div className="font-mono text-xs font-semibold text-fg-sub">
                         Penandatangan {idx + 1}

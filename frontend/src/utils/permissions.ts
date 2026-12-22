@@ -207,6 +207,13 @@ export function getRoleDisplayLabel(role?: string | null): string {
   return 'Teknisi';
 }
 
+export function getRoleBadgeTone(role?: string | null): 'info' | 'accent' | 'neutral' {
+  const norm = normalizeRole(role);
+  if (norm === 'developer') return 'info';
+  if (norm === 'admin') return 'accent';
+  return 'neutral';
+}
+
 export function parseFeaturePermissions(raw?: string | FeaturePermissionsMap | null): FeaturePermissionsMap {
   if (!raw) return {};
   if (typeof raw === 'object') {

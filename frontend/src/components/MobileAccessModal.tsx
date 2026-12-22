@@ -185,7 +185,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                     className={`px-3 py-2 rounded-[0.75rem] border text-left flex items-start gap-2 transition ${
                       selectedUrlType === 'cloud'
                         ? 'border-accent bg-accent-soft text-accent-text font-semibold ring-1 ring-accent'
-                        : 'border-line bg-card dark:bg-elevated text-fg-label hover:bg-inset dark:hover:bg-modal-elevated/60'
+                        : 'border-line bg-control text-fg-label hover:bg-inset dark:hover:bg-modal-elevated/60'
                     }`}
                   >
                     <Globe className={`w-4 h-4 mt-0.5 shrink-0 ${selectedUrlType === 'cloud' ? 'text-accent-text' : 'text-fg-muted'}`} />
@@ -201,7 +201,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                     className={`px-3 py-2 rounded-[0.75rem] border text-left flex items-start gap-2 transition ${
                       selectedUrlType === 'current'
                         ? 'border-accent bg-accent-soft text-accent-text font-semibold ring-1 ring-accent'
-                        : 'border-line bg-card dark:bg-elevated text-fg-label hover:bg-inset dark:hover:bg-modal-elevated/60'
+                        : 'border-line bg-control text-fg-label hover:bg-inset dark:hover:bg-modal-elevated/60'
                     }`}
                   >
                     <Laptop className={`w-4 h-4 mt-0.5 shrink-0 ${selectedUrlType === 'current' ? 'text-accent-text' : 'text-fg-muted'}`} />
@@ -226,7 +226,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
               {/* Action Buttons */}
               <div className="flex flex-wrap gap-2 pt-1">
                 <Button
-                  variant="emerald"
+                  variant="accent"
                   onClick={handleCopy}
                   leftIcon={isCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   className="flex-1 active:scale-95"
@@ -235,7 +235,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                 </Button>
 
                 <Button
-                  variant="emerald"
+                  variant="accent"
                   onClick={handleShareWhatsApp}
                   leftIcon={<Share2 className="w-3.5 h-3.5" />}
                   className="active:scale-95"
@@ -249,7 +249,7 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Buka di tab baru"
-                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 rounded-full border border-line bg-card dark:bg-modal-elevated text-fg-label hover:bg-inset dark:hover:bg-btn-secondary-hover text-xs transition"
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 p-2 rounded-full border border-line bg-pill-active text-fg-label hover:bg-inset dark:hover:bg-btn-secondary-hover text-xs transition"
                   title="Buka di tab baru"
                 >
                   <ExternalLink className="w-4 h-4" />
@@ -284,25 +284,25 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
             {mobileOsTab === 'android' ? (
               <div className="bg-inset dark:bg-elevated border border-line rounded-[var(--radius-inner)] p-4 text-xs space-y-2 text-fg-label">
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-card dark:bg-modal-elevated border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-pill-active border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     1
                   </span>
                   <span>Buka tautan di browser <strong>Google Chrome</strong> di HP Anda.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-card dark:bg-modal-elevated border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-pill-active border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     2
                   </span>
                   <span>Tekan menu <strong>Titik Tiga (⋮)</strong> di pojok kanan atas browser.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-card dark:bg-modal-elevated border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-pill-active border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     3
                   </span>
                   <span>Pilih opsi <strong>"Tambahkan ke Layar Utama"</strong> atau <strong>"Instal Aplikasi"</strong>.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-card dark:bg-modal-elevated border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-pill-active border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     4
                   </span>
                   <span>Aplikasi kini muncul di menu HP dengan ikon resmi tanpa bilah alamat browser.</span>
@@ -311,25 +311,25 @@ export const MobileAccessModal: React.FC<MobileAccessModalProps> = ({
             ) : (
               <div className="bg-inset dark:bg-elevated border border-line rounded-[var(--radius-inner)] p-4 text-xs space-y-2 text-fg-label">
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-card dark:bg-modal-elevated border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-pill-active border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     1
                   </span>
                   <span>Buka tautan menggunakan browser <strong>Safari</strong> di iPhone/iPad.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-card dark:bg-modal-elevated border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-pill-active border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     2
                   </span>
                   <span>Tekan tombol <strong>Bagikan / Share</strong> (ikon kotak dengan panah ke atas di bagian bawah).</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-card dark:bg-modal-elevated border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-pill-active border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     3
                   </span>
                   <span>Gulir ke bawah dan pilih <strong>"Tambahkan ke Layar Utama" (Add to Home Screen)</strong>.</span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-card dark:bg-modal-elevated border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
+                  <span className="w-5 h-5 rounded-full bg-pill-active border border-line text-fg-label font-semibold flex items-center justify-center shrink-0 text-xs">
                     4
                   </span>
                   <span>Tekan <strong>Tambah</strong> di pojok kanan atas untuk menyelesaikan.</span>

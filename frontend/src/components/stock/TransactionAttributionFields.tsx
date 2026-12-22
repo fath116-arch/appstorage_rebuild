@@ -97,8 +97,8 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {/* Pelaku / Atas Nama */}
         <div>
-          <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-            <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <label className="block font-semibold text-fg-label mb-1 flex items-center gap-1.5">
+            <UserCheck className="w-3.5 h-3.5 text-accent-text" />
             <span>Atas Nama (Pelaku Lapangan) *</span>
           </label>
           {allowOnBehalf ? (
@@ -124,15 +124,15 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
               value={`${user?.name || '-'} (${user?.role || 'technician'})`}
             />
           )}
-          <span className="px-4 text-xs text-slate-500 dark:text-slate-400 mt-1 block">
-            Dicatat oleh: <strong className="text-slate-700 dark:text-slate-300">{user?.name}</strong>
+          <span className="px-4 text-xs text-fg-muted mt-1 block">
+            Dicatat oleh: <strong className="text-fg-label">{user?.name}</strong>
           </span>
         </div>
 
         {/* Waktu Kejadian (WIB) */}
         <div>
-          <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <label className="block font-semibold text-fg-label mb-1 flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-accent-text" />
             <span>Waktu Kejadian (WIB) *</span>
           </label>
           <Input
@@ -146,11 +146,11 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
             onChange={(e) => onOccurredAtLocalChange(e.target.value)}
           />
           {timeError ? (
-            <span className="px-4 text-xs text-rose-600 dark:text-rose-400 font-medium mt-1 block">
+            <span className="px-4 text-xs text-danger font-medium mt-1 block">
               {timeError}
             </span>
           ) : (
-            <span className="px-4 text-xs text-slate-500 dark:text-slate-400 mt-1 block">
+            <span className="px-4 text-xs text-fg-muted mt-1 block">
               Disimpan UTC, ditampilkan WIB · Maks {allowBackdateOverride ? 'tak terbatas' : '7 hari'}
             </span>
           )}
@@ -160,7 +160,7 @@ export const TransactionAttributionFields: React.FC<TransactionAttributionFields
       {/* Alasan Atas Nama (Wajib jika berbeda dengan user login) */}
       {isOnBehalf && (
         <div>
-          <label className="block font-semibold text-amber-800 dark:text-amber-300 mb-1">
+          <label className="block font-semibold text-warning mb-1">
             Alasan Mencatat Atas Nama Orang Lain * (Wajib min. 3 karakter)
           </label>
           <Input

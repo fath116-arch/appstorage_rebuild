@@ -48,7 +48,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
           eyebrow="Top-moving"
           title="Barang Paling Banyak Terpakai"
           subtitle={`Peringkat volume penggunaan tertinggi (${periodLabel}).`}
-          right={<StatusPill tone="slate">Paling aktif</StatusPill>}
+          right={<StatusPill tone="neutral">Paling aktif</StatusPill>}
         />
 
         {topMovingItems.length === 0 ? (
@@ -67,7 +67,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
                       {idx + 1}
                     </span>
                     <span className="font-semibold text-fg truncate">{item.name}</span>
-                    {item.isLow && <StatusPill tone="amber">Menipis</StatusPill>}
+                    {item.isLow && <StatusPill tone="warning">Menipis</StatusPill>}
                   </div>
                   <span className="font-semibold tabular-nums text-fg shrink-0">
                     {item.consumed}
@@ -77,7 +77,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
                 <SegmentBar
                   value={item.consumed}
                   max={maxConsumed}
-                  tone={item.isLow ? 'amber' : 'emerald'}
+                  tone={item.isLow ? 'warning' : 'success'}
                 />
                 <div className="text-xs text-fg-muted tabular-nums">
                   {item.tickets} pekerjaan &middot; stok saat ini {item.stock} {item.stockUnit || item.unit}

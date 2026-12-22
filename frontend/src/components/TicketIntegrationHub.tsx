@@ -1080,9 +1080,9 @@ $data = json_decode($response, true);
             <span aria-hidden="true">·</span>
             <span>REST API &amp; Webhook Gateway</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono text-slate-600 dark:text-slate-300">Idempotent &amp; Rate-Limited</span>
+            <span className="font-mono text-fg-sub">Idempotent &amp; Rate-Limited</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">v{APP_VERSION}</span>
+            <span className="font-mono font-semibold text-fg-sub">v{APP_VERSION}</span>
           </>
         }
         title="Koneksi Sistem Tiket Eksternal & API Gateway"
@@ -1112,14 +1112,14 @@ $data = json_decode($response, true);
       {integrationTab === 'simulator' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <Card padding="lg" className="lg:col-span-7 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/60 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-semibold text-fg">
                   {simMode === 'consume'
                     ? 'Simulasi Auto-Deduct Tiket Lapangan'
                     : 'Simulasi Pengembalian / Refund Stok Tiket'}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-fg-muted mt-0.5">
                   {simMode === 'consume'
                     ? 'Memanggil mesin pemotongan stok server (POST /api/tickets/simulate) dengan idempotensi ticketId.'
                     : 'Memanggil mesin pengembalian stok server (POST /api/tickets/simulate-refund) ke log Barang Masuk.'}
@@ -1145,7 +1145,7 @@ $data = json_decode($response, true);
             <form onSubmit={handleRunSimulation} className="space-y-4 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-medium text-fg-label mb-1">
                     Sistem Tiket Sumber
                   </label>
                   <Select
@@ -1163,7 +1163,7 @@ $data = json_decode($response, true);
 
                 <div>
                   <div className="flex items-center justify-between mb-1 gap-2">
-                    <label className="font-medium text-slate-700 dark:text-slate-300">
+                    <label className="font-medium text-fg-label">
                       Nomor Tiket Insiden
                     </label>
                     <Checkbox
@@ -1171,7 +1171,7 @@ $data = json_decode($response, true);
                       checked={keepTicketIdForRetry}
                       onChange={e => setKeepTicketIdForRetry(e.target.checked)}
                       label="Pertahankan ID"
-                      labelClassName="text-xs text-slate-500 dark:text-slate-400"
+                      labelClassName="text-xs text-fg-muted"
                     />
                   </div>
                   <Input
@@ -1186,7 +1186,7 @@ $data = json_decode($response, true);
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-medium text-fg-label mb-1">
                   {simMode === 'consume'
                     ? 'Deskripsi / Judul Tiket'
                     : 'Alasan Pengembalian / Pembatalan Tiket'}
@@ -1204,7 +1204,7 @@ $data = json_decode($response, true);
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block font-medium text-fg-label mb-1">
                   Teknisi yang Mengerjakan
                 </label>
                 <Input
@@ -1216,7 +1216,7 @@ $data = json_decode($response, true);
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="font-semibold text-slate-800 dark:text-slate-200">
+                  <label className="font-semibold text-fg">
                     {simMode === 'consume'
                       ? 'Produk Data Barang & Box Asal Opsional'
                       : 'Data Barang Dikembalikan, Box Tujuan & Kondisi'}
@@ -1255,7 +1255,7 @@ $data = json_decode($response, true);
                       return (
                         <div
                           key={idx}
-                          className="bg-white dark:bg-[var(--color-surface-elevated)] p-2.5 rounded-[0.25rem] border border-slate-200 dark:border-slate-600/50 ui-shadow-1 space-y-2"
+                          className="bg-elevated p-2.5 rounded-[0.25rem] border border-line ui-shadow-1 space-y-2"
                         >
                           <div className="flex items-center gap-2">
                             {selected.useCustomSku ? (
@@ -1310,7 +1310,7 @@ $data = json_decode($response, true);
                               }`}
                             />
 
-                            <span className="text-xs text-slate-500 dark:text-slate-400 w-10 text-left shrink-0">
+                            <span className="text-xs text-fg-muted w-10 text-left shrink-0">
                               {isCableProduct ? 'meter' : (currentObj?.unit || 'unit')}
                             </span>
 
@@ -1320,7 +1320,7 @@ $data = json_decode($response, true);
                                 size="xs"
                                 onClick={() => handleRemoveItemFromSim(idx)}
                                 aria-label="Hapus baris simulasi"
-                                className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-400"
+                                className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-danger"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </IconButton>
@@ -1328,7 +1328,7 @@ $data = json_decode($response, true);
                           </div>
 
                           {!selected.useCustomSku && isCableProduct && (
-                            <div className="text-xs text-slate-500 dark:text-slate-400 ui-inset px-2.5 py-1.5 rounded">
+                            <div className="text-xs text-fg-muted ui-inset px-2.5 py-1.5 rounded">
                               {simMode === 'consume'
                                 ? `Mode Roll Meter (FIFO): pemotongan otomatis dimulai dari roll terbuka terkecil lalu roll utuh terlama.${currentObj?.cableSummary ? ` (${currentObj.cableSummary.roll_utuh} utuh · ${currentObj.cableSummary.roll_terbuka} terbuka · ${currentObj.cableSummary.total_meter} m)` : ''}`
                                 : 'Mode Refund Roll Meter: meter otomatis dikembalikan ke roll asal dari transaksi tiket terkait (HABIS → TERBUKA → UTUH).'}
@@ -1361,7 +1361,7 @@ $data = json_decode($response, true);
                           )}
 
                           {!selected.useCustomSku && isSerialProduct && simMode === 'refund' && (
-                            <div className="text-xs text-slate-500 dark:text-slate-400">
+                            <div className="text-xs text-fg-muted">
                               Mode Refund: SKU produk otomatis memulihkan SN dari riwayat <code className="font-mono">ticket_consumptions</code>, atau pilih <span className="font-medium">Input SN manual</span> untuk mengisi SN spesifik.
                             </div>
                           )}
@@ -1418,7 +1418,7 @@ $data = json_decode($response, true);
                               onClick={() =>
                                 handleUpdateSimItem(idx, 'useCustomSku', !selected.useCustomSku)
                               }
-                              className="!text-slate-600 dark:!text-slate-300 font-normal"
+                              className="!text-fg-sub font-normal"
                             >
                               {selected.useCustomSku ? 'Pilih dari daftar' : 'Input SN/SKU manual'}
                             </Button>
@@ -1432,7 +1432,7 @@ $data = json_decode($response, true);
 
               <Button
                 type="submit"
-                variant={simMode === 'consume' ? 'primary' : 'amber'}
+                variant={simMode === 'consume' ? 'primary' : 'warning'}
                 size="md"
                 fullWidth
                 loading={simSubmitting}
@@ -1455,32 +1455,34 @@ $data = json_decode($response, true);
           </Card>
 
           <div className="lg:col-span-5 space-y-4">
-            <div className="bg-[var(--color-surface-code)] dark:bg-[var(--color-surface-inset)] text-slate-100 rounded-3xl p-5 ui-shadow-1 border border-slate-700/60 space-y-3">
-              <div className="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-2.5">
+            <div className="bg-modal-header-bg text-on-modal-header rounded-3xl p-5 ui-shadow-1 border border-modal-header-border space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-modal-header-border pb-2.5">
                 <div className="flex items-center gap-2">
-                  <Terminal className="w-4 h-4 text-emerald-400" />
-                  <span className="font-mono text-xs font-semibold text-slate-200">
+                  <Terminal className="w-4 h-4 text-header-chip-fg" />
+                  <span className="font-mono text-xs font-semibold text-header-chip-fg">
                     Live Response Inspector
                   </span>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap justify-end">
                   {lastSimResponse?.payload?.duplicate === true && (
-                    <span className="font-mono text-xs font-semibold text-amber-300 border border-amber-700/70 bg-amber-950/60 px-2 py-0.5 rounded whitespace-nowrap">
+                    <span className="font-mono text-xs font-semibold text-warning border border-warning-line bg-warning-soft px-2 py-0.5 rounded whitespace-nowrap">
                       DUPLICATE · IDEMPOTENT
                     </span>
                   )}
                   {lastSimResponse?.status === 'FAILED' &&
                     typeof lastSimResponse.payload?.code === 'string' && (
-                      <span className="font-mono text-xs font-semibold text-rose-300 border border-rose-800/80 bg-rose-950/60 px-2 py-0.5 rounded whitespace-nowrap">
+                      <span className="font-mono text-xs font-semibold text-danger border border-danger-line bg-danger-soft px-2 py-0.5 rounded whitespace-nowrap">
                         {lastSimResponse.payload.code}
                       </span>
                     )}
                   {lastSimResponse && (
                     <span
-                      className={`font-mono tabular-nums text-xs font-semibold px-2 py-0.5 rounded whitespace-nowrap ${
-                        lastSimResponse.status === 'SUCCESS'
-                          ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
-                          : 'bg-rose-950 text-rose-400 border border-rose-800'
+                      className={`font-mono tabular-nums text-xs font-semibold px-2 py-0.5 rounded whitespace-nowrap border ${
+                        lastSimResponse.code >= 500
+                          ? 'bg-danger-soft text-danger border-danger-line'
+                          : lastSimResponse.code >= 400
+                            ? 'bg-warning-soft text-warning border-warning-line'
+                            : 'bg-success-soft text-success border-success-line'
                       }`}
                     >
                       HTTP {lastSimResponse.code}
@@ -1494,15 +1496,10 @@ $data = json_decode($response, true);
                   <AlertBanner
                     variant={lastSimResponse.status === 'SUCCESS' ? 'success' : 'danger'}
                     icon={false}
-                    className={
-                      lastSimResponse.status === 'SUCCESS'
-                        ? '!bg-emerald-900/30 !border-emerald-800/60 !text-emerald-300'
-                        : '!bg-rose-900/30 !border-rose-800/60 !text-rose-300'
-                    }
                   >
                     {lastSimResponse.message}
                   </AlertBanner>
-                  <pre className="p-3 bg-[var(--color-surface-code)] dark:bg-[var(--color-surface-elevated)] rounded-[0.75rem] text-xs font-mono text-emerald-400 overflow-x-auto max-h-64 leading-tight border border-slate-700/60">
+                  <pre className="p-3 ui-code-block rounded-[0.75rem] text-xs font-mono overflow-x-auto max-h-64 leading-tight border">
                     {JSON.stringify(lastSimResponse.payload, null, 2)}
                   </pre>
 
@@ -1515,7 +1512,7 @@ $data = json_decode($response, true);
                       loading={simSubmitting}
                       onClick={handleTestIdempotentReplay}
                       leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-                      className="!bg-slate-700/80 !text-slate-100 border border-slate-600/70 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!bg-slate-600/80"
+                      className="!bg-header-chip-bg !text-header-chip-fg border !border-header-chip-border [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!brightness-125"
                     >
                       Kirim Ulang Ticket ID Sama (Uji Retry Idempoten)
                     </Button>
@@ -1524,9 +1521,9 @@ $data = json_decode($response, true);
               ) : (
                 <EmptyState
                   size="lg"
-                  icon={<Server className="w-8 h-8 text-slate-400" />}
-                  title={<span className="text-slate-200 font-medium">Menunggu Permintaan Tiket</span>}
-                  description={<span className="text-xs text-slate-300">Kirim simulasi pengurangan atau pengembalian stok untuk melihat respons JSON langsung dari server.</span>}
+                  icon={<Server className="w-8 h-8 text-header-chip-fg" />}
+                  title={<span className="text-on-modal-header font-medium">Menunggu Permintaan Tiket</span>}
+                  description={<span className="text-xs text-header-chip-fg">Kirim simulasi pengurangan atau pengembalian stok untuk melihat respons JSON langsung dari server.</span>}
                 />
               )}
             </div>
@@ -1537,12 +1534,12 @@ $data = json_decode($response, true);
       {/* TAB 2: API KEYS */}
       {integrationTab === 'keys' && (
         <Card padding="lg" className="space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/60 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-4">
             <div>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              <h2 className="text-base font-semibold text-fg">
                 Manajemen Kunci Akses (API Keys)
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-fg-muted mt-0.5">
                 Token SHA-256 dengan kontrol izin endpoint, masa berlaku opsional, dan pembatasan laju permintaan per menit.
               </p>
             </div>
@@ -1584,12 +1581,12 @@ $data = json_decode($response, true);
                   Demi keamanan, server hanya menyimpan hash SHA-256 dan tidak dapat menampilkan kembali token asli setelah jendela ini ditutup.
                 </p>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
-                  <code className="flex-1 px-3 py-2 rounded-[0.25rem] bg-white dark:bg-[var(--color-surface-inset)] border border-emerald-300 dark:border-emerald-800 font-mono text-xs text-slate-900 dark:text-emerald-300 break-all">
+                  <code className="flex-1 px-3 py-2 rounded-[0.25rem] bg-surface-nested border border-success-line font-mono text-xs text-fg break-all">
                     {newlyCreatedKey}
                   </code>
                   <Button
                     type="button"
-                    variant="emerald"
+                    variant="accent"
                     size="sm"
                     onClick={() => handleCopyKey(newlyCreatedKey, 'new-created')}
                     leftIcon={
@@ -1616,7 +1613,7 @@ $data = json_decode($response, true);
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-medium text-fg-label mb-1">
                     Nama Aplikasi / Kunci
                   </label>
                   <Input
@@ -1628,7 +1625,7 @@ $data = json_decode($response, true);
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-medium text-fg-label mb-1">
                     Target Sistem
                   </label>
                   <Select
@@ -1647,7 +1644,7 @@ $data = json_decode($response, true);
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-medium text-fg-label mb-1">
                     Masa Berlaku Token
                   </label>
                   <Select
@@ -1666,7 +1663,7 @@ $data = json_decode($response, true);
 
                 {newKeyExpiryPreset === 'custom' && (
                   <div>
-                    <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block font-medium text-fg-label mb-1">
                       Tanggal Kedaluwarsa (WIB)
                     </label>
                     <Input
@@ -1681,7 +1678,7 @@ $data = json_decode($response, true);
                 )}
 
                 <div>
-                  <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block font-medium text-fg-label mb-1">
                     Rate Limit (Req / Menit)
                   </label>
                   <Input
@@ -1698,7 +1695,7 @@ $data = json_decode($response, true);
               </div>
 
               <div>
-                <div className="font-medium text-slate-700 dark:text-slate-300 mb-2">
+                <div className="font-medium text-fg-label mb-2">
                   Izin Endpoint API Key
                 </div>
                 <div className="flex flex-wrap gap-4">
@@ -1711,7 +1708,7 @@ $data = json_decode($response, true);
                         <code className="font-mono font-semibold">tickets.consume</code> · Potong Stok (POST /consume)
                       </span>
                     }
-                    labelClassName="text-slate-700 dark:text-slate-200"
+                    labelClassName="text-fg-label"
                   />
                   <Checkbox
                     size="sm"
@@ -1722,7 +1719,7 @@ $data = json_decode($response, true);
                         <code className="font-mono font-semibold">tickets.refund</code> · Pengembalian Stok (POST /refund)
                       </span>
                     }
-                    labelClassName="text-slate-700 dark:text-slate-200"
+                    labelClassName="text-fg-label"
                   />
                   <Checkbox
                     size="sm"
@@ -1733,7 +1730,7 @@ $data = json_decode($response, true);
                         <code className="font-mono font-semibold">inventory.read</code> · Cek Stok Katalog (GET /stock)
                       </span>
                     }
-                    labelClassName="text-slate-700 dark:text-slate-200"
+                    labelClassName="text-fg-label"
                   />
                 </div>
               </div>
@@ -1789,26 +1786,32 @@ $data = json_decode($response, true);
                     <React.Fragment key={key.id}>
                       <Tr>
                         <Td>
-                          <div className="font-semibold text-slate-900 dark:text-slate-100">{key.name}</div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400">{key.system}</div>
+                          <div className="font-semibold text-fg">{key.name}</div>
+                          <div className="text-xs text-fg-muted">{key.system}</div>
                         </Td>
                         <Td>
-                          <div className="font-mono text-slate-700 dark:text-slate-300 bg-[var(--color-surface-inset)] px-2 py-0.5 rounded text-xs inline-block">
+                          <div
+                            className={`font-mono px-2 py-0.5 rounded text-xs inline-block ${
+                              key.isActive && !expired
+                                ? 'bg-accent-soft text-accent-text'
+                                : 'bg-inset text-fg-muted'
+                            }`}
+                          >
                             {key.key.slice(0, 14)}••••••••
                           </div>
-                          <div className="text-xs font-mono text-slate-500 dark:text-slate-400 mt-1">
+                          <div className="text-xs font-mono text-fg-muted mt-1">
                             {key.allowedActions.join(' · ')}
                           </div>
                         </Td>
                         <Td nowrap className="text-xs">
-                          <div className="font-mono tabular-nums font-semibold text-slate-800 dark:text-slate-200">
+                          <div className="font-mono tabular-nums font-semibold text-fg">
                             {key.rateLimitPerMin} req/mnt
                           </div>
                           <div
                             className={`font-mono tabular-nums mt-0.5 ${
                               expired
-                                ? 'text-rose-600 dark:text-rose-400 font-semibold'
-                                : 'text-slate-500 dark:text-slate-400'
+                                ? 'text-danger font-semibold'
+                                : 'text-fg-muted'
                             }`}
                           >
                             {key.expiresAt
@@ -1816,13 +1819,13 @@ $data = json_decode($response, true);
                               : 'Tanpa Kedaluwarsa'}
                           </div>
                         </Td>
-                        <Td mono nowrap className="text-slate-500 dark:text-slate-400 text-xs">
+                        <Td mono nowrap className="text-fg-muted text-xs">
                           {key.lastUsedAt ? formatWibDateTime(key.lastUsedAt) : 'Belum dipakai'}
                         </Td>
                         <Td align="center">
                           <Button
                             type="button"
-                            variant={expired ? 'danger-soft' : key.isActive ? 'emerald-soft' : 'secondary'}
+                            variant={expired ? 'danger-soft' : key.isActive ? 'accent-soft' : 'secondary'}
                             size="xs"
                             disabled={!canManageKeys}
                             loading={togglingKeyId === key.id}
@@ -1877,7 +1880,7 @@ $data = json_decode($response, true);
                                 onClick={() => setConfirmDeleteKeyId(key.id)}
                                 title="Hapus permanen API Key"
                                 aria-label="Hapus permanen API Key"
-                                className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-600 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-rose-400"
+                                className="[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-danger"
                               >
                                 <Trash2 className="w-4 h-4" />
                               </IconButton>
@@ -1887,11 +1890,11 @@ $data = json_decode($response, true);
                       </Tr>
 
                       {isEditing && (
-                        <Tr hoverable={false} className="bg-[var(--color-surface-inset)]">
+                        <Tr hoverable={false} className="bg-inset">
                           <Td colSpan={6} className="!px-4 !py-3">
                               <div className="flex flex-wrap items-end gap-3 text-xs">
                                 <div>
-                                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                                  <label className="block text-xs font-medium text-fg-label mb-1">
                                     Rate Limit (Req/Mnt)
                                   </label>
                                   <Input
@@ -1908,7 +1911,7 @@ $data = json_decode($response, true);
                                   />
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                                  <label className="block text-xs font-medium text-fg-label mb-1">
                                     Perbarui Kedaluwarsa
                                   </label>
                                   <Select
@@ -1927,7 +1930,7 @@ $data = json_decode($response, true);
                                 </div>
                                 {editExpiryPreset === 'custom' && (
                                   <div>
-                                    <label className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                                    <label className="block text-xs font-medium text-fg-label mb-1">
                                       Tanggal Baru (WIB)
                                     </label>
                                     <Input
@@ -1975,17 +1978,17 @@ $data = json_decode($response, true);
       {/* TAB 3: DOCS */}
       {integrationTab === 'docs' && (
         <Card padding="lg" className="space-y-6 text-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/60 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-4">
             <div>
-              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              <h2 className="text-base font-semibold text-fg">
                 Dokumentasi REST API &amp; Integrasi Web Eksternal
               </h2>
-              <p className="text-slate-500 dark:text-slate-400 mt-0.5">
-                Panduan lengkap di <code className="font-mono text-slate-700 dark:text-slate-200">docs/INTEGRASI_TIKET.md</code> · Base URL: <code className="font-mono text-emerald-700 dark:text-emerald-400">{baseUrl}</code>
+              <p className="text-fg-muted mt-0.5">
+                Panduan lengkap di <code className="font-mono text-fg">docs/INTEGRASI_TIKET.md</code> · Base URL: <code className="font-mono text-fg">{baseUrl}</code>
               </p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-mono">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <div className="flex items-center gap-1.5 text-xs text-fg-muted font-mono">
+              <ShieldCheck className="w-4 h-4 text-fg-muted shrink-0" />
               <span>Header: X-API-Key / Bearer · Rate Limited</span>
             </div>
           </div>
@@ -1993,17 +1996,17 @@ $data = json_decode($response, true);
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <CardInset padding="md" className="space-y-2">
               <div className="flex items-center gap-2">
-                <StatusPill tone="emerald" size="md" mono bordered>
+                <StatusPill tone="info" size="md" mono bordered>
                   GET
                 </StatusPill>
-                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                <span className="font-mono font-semibold text-fg text-sm">
                   /api/tickets/stock
                 </span>
               </div>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-fg-sub leading-relaxed">
                 Membaca daftar SKU produk (<code className="font-mono">available</code>, <code className="font-mono">tracking</code>, <code className="font-mono">boxes</code>, &amp; <code className="font-mono">cableSummary</code>) dengan pencarian multi-token (<code className="font-mono">?search=modem/zte</code>) dan SN aktif. Izin wajib: <code className="font-mono font-semibold">inventory.read</code>.
               </p>
-              <div className="text-xs font-mono text-slate-500 dark:text-slate-400 space-y-0.5 pt-1">
+              <div className="text-xs font-mono text-fg-muted space-y-0.5 pt-1">
                 <div>?tracking=standard | serial | quantity | roll_meter</div>
                 <div>?jenisId=1&amp;inStockOnly=true&amp;includeSn=true&amp;snLimit=100</div>
                 <div>?limit=200 (atau all, maks 1000)&amp;offset=0 · hasMore</div>
@@ -2012,17 +2015,17 @@ $data = json_decode($response, true);
 
             <CardInset padding="md" className="space-y-2">
               <div className="flex items-center gap-2">
-                <StatusPill tone="blue" size="md" mono bordered>
+                <StatusPill tone="success" size="md" mono bordered>
                   POST
                 </StatusPill>
-                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                <span className="font-mono font-semibold text-fg text-sm">
                   /api/tickets/consume
                 </span>
               </div>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-fg-sub leading-relaxed">
                 Potong stok atomik &amp; idempoten untuk item <code className="font-mono">serial</code> (wajib SN, qty=1), <code className="font-mono">quantity</code>, maupun kabel <code className="font-mono">roll_meter</code> (FIFO meter desimal). Izin wajib: <code className="font-mono font-semibold">tickets.consume</code>.
               </p>
-              <div className="text-xs font-mono text-slate-500 dark:text-slate-400 space-y-0.5 pt-1">
+              <div className="text-xs font-mono text-fg-muted space-y-0.5 pt-1">
                 <div>roll_meter → potong FIFO roll terbuka lalu utuh</div>
                 <div>Stok kabel kurang → tercatat aktif + flag stokMinus</div>
                 <div>Retry ticketId sama → 200 ok: true, duplicate: true</div>
@@ -2031,17 +2034,17 @@ $data = json_decode($response, true);
 
             <CardInset padding="md" className="space-y-2">
               <div className="flex items-center gap-2">
-                <StatusPill tone="amber" size="md" mono bordered>
+                <StatusPill tone="success" size="md" mono bordered>
                   POST
                 </StatusPill>
-                <span className="font-mono font-semibold text-slate-900 dark:text-slate-100 text-sm">
+                <span className="font-mono font-semibold text-fg text-sm">
                   /api/tickets/refund
                 </span>
               </div>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-fg-sub leading-relaxed">
                 Mengembalikan stok dari tiket yang dibatalkan ke box/roll asal secara atomik &amp; idempoten. Untuk <code className="font-mono">roll_meter</code>, meter otomatis kembali ke roll asal (<code className="font-mono">HABIS → TERBUKA → UTUH</code>). Izin wajib: <code className="font-mono font-semibold">tickets.refund</code>.
               </p>
-              <div className="text-xs font-mono text-slate-500 dark:text-slate-400 space-y-0.5 pt-1">
+              <div className="text-xs font-mono text-fg-muted space-y-0.5 pt-1">
                 <div>Kabel: pulihkan ke cable_usage_entries roll asal</div>
                 <div>Condition: Baru | Baik | Perlu Perbaikan | Rusak</div>
                 <div>Ledger: EXTERNAL_TICKET_REFUND (MASUK)</div>
@@ -2050,42 +2053,42 @@ $data = json_decode($response, true);
           </div>
 
           <CardInset padding="xs" className="space-y-2.5">
-            <div className="font-semibold text-slate-900 dark:text-slate-100 text-sm">
+            <div className="font-semibold text-fg text-sm">
               Endpoint Integrasi Tiket Terpadu &amp; Khusus Kabel (<code className="font-mono">/api/integrasi/ticket/*</code>)
             </div>
-            <p className="text-slate-600 dark:text-slate-300">
+            <p className="text-fg-sub">
               Selain rute umum <code className="font-mono">/api/tickets/*</code>, aplikasi tiket dapat membaca seluruh barang standar &amp; kabel maupun mengelola pemakaian kabel melalui rute berikut dengan API Key yang sama:
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 space-y-1">
-                <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+              <div className="p-3 rounded-[0.25rem] bg-elevated border border-line space-y-1">
+                <div className="font-mono font-semibold text-info">
                   GET /api/integrasi/ticket/stock
                 </div>
-                <div className="text-slate-600 dark:text-slate-300">
+                <div className="text-fg-sub">
                   Daftar seluruh produk aktif (<code className="font-mono">serial</code>, <code className="font-mono">quantity</code>, &amp; <code className="font-mono">roll_meter</code>; alias <code className="font-mono">/barang</code>, <code className="font-mono">/produk</code>). Dukung <code className="font-mono">?tracking=standard</code> &amp; <code className="font-mono">?includeSn=true</code>. Scope: <code className="font-mono">inventory.read</code>.
                 </div>
               </div>
-              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 space-y-1">
-                <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+              <div className="p-3 rounded-[0.25rem] bg-elevated border border-line space-y-1">
+                <div className="font-mono font-semibold text-info">
                   GET /api/integrasi/ticket/jenis-kabel
                 </div>
-                <div className="text-slate-600 dark:text-slate-300">
+                <div className="text-fg-sub">
                   Daftar produk kabel aktif (<code className="font-mono">total_meter</code>, <code className="font-mono">roll_utuh</code>, <code className="font-mono">open_rolls</code>). Tambahkan <code className="font-mono">?include_all=true</code> atau <code className="font-mono">?mode_stok=standard</code> untuk menyertakan barang standar. Scope: <code className="font-mono">inventory.read</code>.
                 </div>
               </div>
-              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 space-y-1">
-                <div className="font-mono font-semibold text-blue-700 dark:text-blue-400">
+              <div className="p-3 rounded-[0.25rem] bg-elevated border border-line space-y-1">
+                <div className="font-mono font-semibold text-success">
                   POST /api/integrasi/ticket/pemakaian-kabel
                 </div>
-                <div className="text-slate-600 dark:text-slate-300">
+                <div className="text-fg-sub">
                   Body <code className="font-mono">{'{ ticket_id, jenis_kabel, meter, user }'}</code>. Meter sama → <code className="font-mono">200 idempotent</code>; meter berbeda → rollback &amp; potong ulang (<code className="font-mono">updated: true</code>).
                 </div>
               </div>
-              <div className="p-3 rounded-[0.25rem] bg-white dark:bg-[var(--color-surface-elevated)] border border-slate-200 dark:border-slate-600/50 space-y-1">
-                <div className="font-mono font-semibold text-rose-700 dark:text-rose-400">
+              <div className="p-3 rounded-[0.25rem] bg-elevated border border-line space-y-1">
+                <div className="font-mono font-semibold text-danger">
                   DELETE /api/integrasi/ticket/pemakaian-kabel/:ticket_id
                 </div>
-                <div className="text-slate-600 dark:text-slate-300">
+                <div className="text-fg-sub">
                   Membatalkan pemakaian kabel tiket terkait &amp; mengembalikan meter ke roll asal tanpa menghapus histori ledger (<code className="font-mono">tx_status = DIBATALKAN</code>).
                 </div>
               </div>
@@ -2107,8 +2110,8 @@ $data = json_decode($response, true);
                     onClick={() => setActiveCodeLang(lang.id)}
                     className={`px-2.5 py-1 rounded text-xs font-mono whitespace-nowrap ${
                       activeCodeLang === lang.id
-                        ? 'bg-slate-900 dark:bg-emerald-700 text-white font-semibold'
-                        : 'bg-slate-200 dark:bg-[var(--color-surface-inset)] text-slate-700 dark:text-slate-300'
+                        ? 'bg-cta text-on-cta font-semibold'
+                        : 'bg-inset text-fg-sub'
                     }`}
                   >
                     {lang.label}
@@ -2122,7 +2125,7 @@ $data = json_decode($response, true);
                 onClick={handleCopyDocsSnippet}
                 leftIcon={
                   copiedSnippet ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <Check className="w-3.5 h-3.5 text-success" />
                   ) : (
                     <Copy className="w-3.5 h-3.5" />
                   )
@@ -2132,7 +2135,7 @@ $data = json_decode($response, true);
               </Button>
             </div>
 
-            <pre className="p-3.5 bg-[var(--color-surface-code)] dark:bg-[var(--color-surface-elevated)] text-slate-100 rounded-[0.25rem] font-mono text-xs overflow-x-auto leading-relaxed border border-slate-700/60">
+            <pre className="p-3.5 ui-code-block rounded-[0.25rem] font-mono text-xs overflow-x-auto leading-relaxed border">
               {docsCodeSnippet}
             </pre>
           </CardInset>
@@ -2145,9 +2148,9 @@ $data = json_decode($response, true);
                 <Th>Penanganan di Aplikasi Eksternal</Th>
               </Tr>
             </THead>
-            <TBody className="text-slate-700 dark:text-slate-300">
+            <TBody className="text-fg-sub">
               <Tr hoverable={false}>
-                <Td mono className="font-semibold text-emerald-600 dark:text-emerald-400">
+                <Td mono className="font-semibold text-success">
                   200 OK
                 </Td>
                 <Td>Berhasil (<code className="font-mono">ok: true</code>) atau replay idempoten aman</Td>
@@ -2156,7 +2159,7 @@ $data = json_decode($response, true);
                 </Td>
               </Tr>
               <Tr hoverable={false}>
-                <Td mono className="font-semibold text-amber-600 dark:text-amber-400">
+                <Td mono className="font-semibold text-warning">
                   400 Bad Request
                 </Td>
                 <Td>
@@ -2165,7 +2168,7 @@ $data = json_decode($response, true);
                 <Td>Produk <code className="font-mono">tracking: &quot;serial&quot;</code> wajib kirim kode SN fisik &amp; <code className="font-mono">quantity: 1</code>.</Td>
               </Tr>
               <Tr hoverable={false}>
-                <Td mono className="font-semibold text-rose-600 dark:text-rose-400">
+                <Td mono className="font-semibold text-warning">
                   401 / 403
                 </Td>
                 <Td>
@@ -2176,21 +2179,21 @@ $data = json_decode($response, true);
                 </Td>
               </Tr>
               <Tr hoverable={false}>
-                <Td mono className="font-semibold text-rose-600 dark:text-rose-400">
+                <Td mono className="font-semibold text-warning">
                   404 Not Found
                 </Td>
                 <Td><code className="font-mono">SKU_NOT_FOUND</code> (SKU atau Serial Number tidak terdaftar/nonaktif)</Td>
                 <Td>Sinkronkan ulang daftar SKU dari <code className="font-mono">GET /api/tickets/stock</code>.</Td>
               </Tr>
               <Tr hoverable={false}>
-                <Td mono className="font-semibold text-amber-600 dark:text-amber-400">
+                <Td mono className="font-semibold text-warning">
                   409 Conflict
                 </Td>
                 <Td><code className="font-mono">OUT_OF_STOCK</code> (stok tersedia kurang atau SN sudah keluar/dipesan/rusak)</Td>
                 <Td>Pilih SN aktif lain atau box lain sebelum mengirim ulang tiket.</Td>
               </Tr>
               <Tr hoverable={false}>
-                <Td mono className="font-semibold text-amber-600 dark:text-amber-400">
+                <Td mono className="font-semibold text-warning">
                   429 Too Many Requests
                 </Td>
                 <Td><code className="font-mono">RATE_LIMITED</code> (<code className="font-mono">retryable: true</code>)</Td>
@@ -2206,13 +2209,13 @@ $data = json_decode($response, true);
       {/* TAB 4: LOG AKTIVITAS INTEGRASI PERSISTEN */}
       {integrationTab === 'logs' && (
         <Card padding="none" className="overflow-hidden">
-          <div className="p-4 border-b border-slate-200 dark:border-slate-700/60 space-y-3">
+          <div className="p-4 border-b border-line space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-semibold text-fg">
                   Log Aktivitas Integrasi Tiket
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-fg-muted mt-0.5">
                   Rekam jejak persisten Webhook (potong, refund, retry idempoten, cek stok, rate limit 429), simulasi UI, dan manajemen API Key (hingga 1.000 baris terbaru).
                 </p>
               </div>
@@ -2231,7 +2234,7 @@ $data = json_decode($response, true);
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
               <div className="md:col-span-5 relative">
-                <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
                   size="sm"
                   type="text"
@@ -2318,7 +2321,7 @@ $data = json_decode($response, true);
             <TBody>
               {logsLoading && integrationLogs.length === 0 ? (
                 <Tr hoverable={false}>
-                  <Td colSpan={7} align="center" className="!py-8 text-slate-500 dark:text-slate-400">
+                  <Td colSpan={7} align="center" className="!py-8 text-fg-muted">
                     Memuat log aktivitas integrasi...
                   </Td>
                 </Tr>
@@ -2334,46 +2337,46 @@ $data = json_decode($response, true);
               ) : (
                 pagedLogs.pagedItems.map(log => {
                   const isSuccess = log.httpStatus < 400;
-                  const isRateLimit = log.httpStatus === 429;
+                  const isServerError = log.httpStatus >= 500;
                   return (
                     <Tr key={log.id} className="align-top">
-                      <Td mono nowrap className="text-slate-500 dark:text-slate-400 text-xs">
+                      <Td mono nowrap className="text-fg-muted text-xs">
                         {formatWibDateTime(log.createdAt)}
                       </Td>
                       <Td nowrap>
-                        <div className="font-semibold text-slate-800 dark:text-slate-200">
+                        <div className="font-semibold text-fg">
                           {EVENT_LABELS[log.eventType] || log.eventType}
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                        <div className="text-xs text-fg-muted">
                           {SOURCE_LABELS[log.source] || log.source}
                         </div>
                       </Td>
                       <Td nowrap>
                         {log.ticketId ? (
                           <>
-                            <div className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                            <div className="font-mono font-semibold text-fg">
                               {log.ticketId}
                             </div>
                             {log.ticketTitle && (
-                              <div className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[170px]">
+                              <div className="text-xs text-fg-muted truncate max-w-[170px]">
                                 {log.ticketTitle}
                               </div>
                             )}
                           </>
                         ) : (
-                          <span className="text-slate-500 dark:text-slate-400">-</span>
+                          <span className="text-fg-muted">-</span>
                         )}
                         {log.activityId && (
-                          <div className="font-mono text-xs text-emerald-700 dark:text-emerald-400 mt-0.5">
+                          <div className="font-mono text-xs text-fg-sub mt-0.5">
                             {log.activityId}
                           </div>
                         )}
                       </Td>
                       <Td>
-                        <div className="font-medium text-slate-800 dark:text-slate-200">
+                        <div className="font-medium text-fg">
                           {log.systemName || '-'}
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                        <div className="text-xs text-fg-muted">
                           {log.apiKeyName ? `Key: ${log.apiKeyName}` : log.actorName ? `Oleh: ${log.actorName}` : ''}
                           {log.technicianName ? ` · Teknisi: ${log.technicianName}` : ''}
                         </div>
@@ -2382,37 +2385,37 @@ $data = json_decode($response, true);
                         {log.items && log.items.length > 0 ? (
                           <div className="space-y-0.5">
                             {log.items.map((ir, i) => (
-                              <div key={i} className="text-xs text-slate-700 dark:text-slate-300">
+                              <div key={i} className="text-xs text-fg-label">
                                 <span className="font-mono tabular-nums font-semibold">{ir.quantity}x</span>{' '}
                                 <span>{ir.name || ir.sku}</span>
                                 {ir.boxKode && (
-                                  <span className="text-slate-500 dark:text-slate-400 font-mono"> [{ir.boxKode}]</span>
+                                  <span className="text-fg-muted font-mono"> [{ir.boxKode}]</span>
                                 )}
                                 {ir.remainingQty !== undefined && (
-                                  <span className="text-slate-500 dark:text-slate-400 font-mono"> (Sisa: {ir.remainingQty})</span>
+                                  <span className="text-fg-muted font-mono"> (Sisa: {ir.remainingQty})</span>
                                 )}
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <span className="text-slate-500 dark:text-slate-400">-</span>
+                          <span className="text-fg-muted">-</span>
                         )}
                       </Td>
                       <Td align="center" nowrap>
                         <span
                           className={`inline-flex items-center gap-1 font-mono tabular-nums font-semibold text-xs ${
                             isSuccess
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : isRateLimit
-                                ? 'text-amber-600 dark:text-amber-400'
-                                : 'text-rose-600 dark:text-rose-400'
+                              ? 'text-success'
+                              : isServerError
+                                ? 'text-danger'
+                                : 'text-warning'
                           }`}
                         >
                           {isSuccess ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
                           {log.httpStatus}
                         </span>
                       </Td>
-                      <Td className="text-slate-600 dark:text-slate-300 text-xs max-w-sm">
+                      <Td className="text-fg-sub text-xs max-w-sm">
                         {log.message}
                       </Td>
                     </Tr>

@@ -494,12 +494,12 @@ npm run build
               <div className="p-3.5 bg-inset border border-line rounded-[var(--radius-inner)] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <StatusPill tone="slate" size="md" mono bordered>
+                    <StatusPill tone="neutral" size="md" mono bordered>
                       v0.2.9
                     </StatusPill>
                     <span className="font-semibold text-fg text-xs">Penyempurnaan Tema Gelap (Dark Mode), Perbaikan Divider & Pop-up Profil</span>
                   </div>
-                  <StatusPill tone="slate" size="sm" mono bordered className="!font-normal">Rilis v0.2.9</StatusPill>
+                  <StatusPill tone="neutral" size="sm" mono bordered className="!font-normal">Rilis v0.2.9</StatusPill>
                 </div>
                 <p className="text-xs text-fg-sub leading-relaxed">
                   Fitur baru dan penyempurnaan visual yang diselesaikan dalam rilis versi 0.2.9:
@@ -551,7 +551,7 @@ npm run build
               {/* Previous versions */}
               <div className="p-3 ui-surface-modal-sub border rounded-[var(--radius-inner)] space-y-1.5 text-fg-sub">
                 <div className="flex items-center gap-2">
-                  <StatusPill tone="slate" size="md" mono className="!font-semibold">
+                  <StatusPill tone="neutral" size="md" mono className="!font-semibold">
                     v0.1.2
                   </StatusPill>
                   <span className="font-semibold text-fg text-xs">Fix npm ERESOLVE, react-is & multi-instance .env</span>

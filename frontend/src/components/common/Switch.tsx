@@ -90,7 +90,7 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(
             } ${
               isChecked
                 ? 'bg-accent-solid border-accent-solid'
-                : 'bg-slate-200 dark:bg-elevated border-line dark:border-line-subtle'
+                : 'bg-track-strong border-line dark:border-line-subtle'
             } peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-accent/45`}
           >
             <span

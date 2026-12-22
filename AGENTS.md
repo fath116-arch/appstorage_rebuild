@@ -1,8 +1,8 @@
 # AGENTS.md - Panduan Rekayasa, Keamanan, & Desain AI Studio / Developer
 
-Dokumen ini merupakan kontrak teknis mutlak bagi Agen AI (LLM) dan pengembang yang bekerja pada repositori **FieldOps IT**. Setiap perubahan kode, konfigurasi, maupun antarmuka wajib mematuhi seluruh invarian, standar rekayasa perangkat lunak, aturan keamanan berlapis, panduan UI/UX **v1.4.1**, serta protokol pelacakan perubahan di bawah ini.
+Dokumen ini merupakan kontrak teknis mutlak bagi Agen AI (LLM) dan pengembang yang bekerja pada repositori **FieldOps IT**. Setiap perubahan kode, konfigurasi, maupun antarmuka wajib mematuhi seluruh invarian, standar rekayasa perangkat lunak, aturan keamanan berlapis, panduan UI/UX **v1.5.0**, serta protokol pelacakan perubahan di bawah ini.
 
-> Berlaku untuk **v1.4.1+**. Baca Bagian 0 sebelum mengubah berkas apa pun.
+> Berlaku untuk **v1.5.0+**. Baca Bagian 0 sebelum mengubah berkas apa pun.
 
 ---
 
@@ -37,7 +37,12 @@ Sebelum mengubah kode, baca dokumen otoritas yang relevan. Bila terdapat perbeda
 
 3. **Disiplin Tema *Slate Charcoal*, Token Semantik, & *Zero-Pill Border***:
    - Seluruh warna bersumber dari satu sumber kebenaran di `frontend/src/theme/palette.ts` (di-inject ke CSS variables & dipetakan lewat `@theme inline` di `frontend/src/index.css`) dan wajib mematuhi `docs/TEMA_DAN_DESAIN.md`.
-   - **Token Semantik Wajib**: komponen wajib memakai token semantik (`bg-page`, `bg-card`, `bg-inset`, `bg-elevated`, `border-line`, `text-fg`, `text-fg-sub`, `text-fg-muted`, `text-accent-text`, `bg-cta`, `bg-accent-soft`, `success-*`, `warning-*`, `danger-*`, `info-*`, dsb.). Kelas literal lama `bg-slate-900`/`bg-slate-950` bukan lagi aturan warna wajib, dan `npm run lint:colors` dijalankan ketat di seluruh `frontend/src` dengan `scripts/lint-colors.allowlist.json` kosong (kecuali pengecualian cetak/QR terdokumentasi).
+   - **Aturan Warna**:
+     - Warna **hanya** boleh didefinisikan atau diubah di `frontend/src/theme/palette.ts`.
+     - Dilarang menulis warna literal (`#hex`, `rgb()`, `hsl()`, `oklch()`) di komponen, keluarga Tailwind di luar palet (`blue`, `teal`, `cyan`, `indigo`, `sky`, `purple`, `red`), nilai arbitrer `[var(--color-*)]`, `text-accent-strong` untuk teks, maupun pasangan `bg-fg` / `text-card`.
+     - Kelas ramp (mis. `bg-slate-900`) hanya diperbolehkan untuk titik indikator, bar data, blok kontras gelap, dan lembar cetak (rujuk **Daftar Pengecualian Sah** di `docs/TEMA_DAN_DESAIN.md`).
+     - Prop warna pada komponen bersama wajib memakai nama semantik (`accent`, `success`, `warning`, `danger`, `info`, `neutral`, `inverse`).
+   - **Token Semantik Wajib**: komponen wajib memakai token semantik (`bg-page`, `bg-card`, `bg-inset`, `bg-elevated`, `bg-control`, `bg-track`, `bg-inverse`, `border-line`, `text-fg`, `text-fg-sub`, `text-fg-muted`, `text-fg-label`, `text-accent-text`, `text-inflow`, `text-outflow`, `bg-cta`, `bg-accent-soft`, `success-*`, `warning-*`, `danger-*`, `info-*`, dsb.). `npm run lint:colors` dijalankan ketat di seluruh `frontend/src` dengan kedua allowlist (`scripts/lint-colors.allowlist.json` dan `scripts/lint-colors-arbitrary.allowlist.json`) kosong.
    - **Zero-Pill Border**: dilarang menambahkan border atau pill putih mencolok pada elemen navigasi, item menu, dan avatar profil di tema gelap; gunakan token halus `border-line` / `border-line-subtle`. Aturan ini **tidak** melarang bentuk kapsul (`rounded-full`) pada tab, tombol aksi, badge status, dan kolom input satu baris.
    - Mode gelap menggunakan hierarki **Slate Charcoal** tanpa hitam pekat, teks kontras WCAG AA (`>= 4.5:1`), dan aksen utama *sage-emerald* (dibatasi pada aksi utama, state aktif/terpilih, dan status sukses sesuai rasio 60-30-10). Status semantik: Aman = `success-*`, Menipis = `warning-*`, Habis/Rusak = `danger-*`, Info = `info-*`.
 
@@ -116,12 +121,12 @@ Sebelum mengubah kode, baca dokumen otoritas yang relevan. Bila terdapat perbeda
 
 ---
 
-## 🎨 4. Aturan UI/UX, Validasi Formulir, & Animasi (`v1.4.1`)
+## 🎨 4. Aturan UI/UX, Validasi Formulir, & Animasi (`v1.5.0`)
 
 Detail spesifikasi berada pada `docs/TEMA_DAN_DESAIN.md`, `docs/UI_ANIMASI.md`, dan `docs/UX_WRITING.md`. Ringkasan wajib yang harus dijaga:
 
 ### A. Tata Letak, Bentuk, & Tema *Slate Charcoal*
-- **Kartu & Elevasi**: Kartu utama memakai `.glass` solid (terang `#ffffff`, gelap Layer 1 `#212834`, tanpa blur) dengan `--radius-card: 2rem` dan bayangan bertingkat `.ui-shadow-1..4`.
+- **Kartu & Elevasi**: Kartu utama memakai `.glass` solid (menggunakan `--color-surface-card` / `bg-card` tanpa blur di atas `--color-bg-page` / `bg-page`) dengan `--radius-card: 2rem` dan bayangan bertingkat `.ui-shadow-1..4`.
 - **Sudut Konsentris (*Concentric Nested Corners*)**: Terapkan rumus `r_inner = max(0px, r_outer - padding)` melalui `.ui-concentric`, `.ui-inset`, `.ui-skeleton-nested`, dan `--radius-inner`; jangan mengarang nilai radius manual. Modal, bottom sheet, dan dropdown memakai `rounded-3xl` (`2rem`).
 - **Bentuk Kontrol**: Tab, tombol aksi, badge status, dan input/select satu baris memakai `rounded-full` (`px-4`, label di atas kolom pill sejajar otomatis via `label:has(+ ... .rounded-full)`). Textarea mengikuti sudut konsentris wadahnya.
 - **Navigasi 5 Menu & Mobile**: Desktop menampilkan 5 menu utama (`Home`, `Catalog`, `Bag Check`, `Reports & Activity`, `Settings` — 4 untuk Teknisi) plus satu *Global Search Bar* header; Mobile (`< 768px`) memindahkan `Settings` ke dropdown logo dan menampilkan `MobileBottomNav` 5 slot (`Home` · `Catalog` · **`Input`** tengah · `Bag Check` · `Reports`) + `MobileInputScanSheet`.
@@ -153,21 +158,26 @@ Sebelum menyatakan tugas selesai, jalankan gerbang verifikasi berikut secara ber
    ```bash
    npm run build
    ```
-   Wajib lulus tanpa galat Vite, CSS, maupun TypeScript.
-2. **Pemeriksaan Tipe & Impor (Linting)**:
+   Wajib lulus tanpa galat Vite, CSS, maupun TypeScript; build memverifikasi `frontend/dist` tanpa `PalettePreview` (`verify:dist` otomatis).
+2. **Pemeriksaan Tipe & Warna (Linting)**:
    ```bash
    npm run lint
    ```
-   Wajib lulus (`tsc --noEmit`) tanpa error di `frontend/` maupun `backend/`.
-3. **Pemeriksaan Keamanan Dependensi**:
+   Menjalankan `tsc --noEmit` dan `lint:colors` (wajib lulus tanpa error di `frontend/` maupun `backend/`).
+3. **Pemeriksaan Kontras Token Warna**:
+   ```bash
+   npm run check:contrast
+   ```
+   Wajib bila menyentuh token warna; ambang teks normal **4,5:1** (`3,0–4,49:1` ditandai *hanya teks besar*).
+4. **Pemeriksaan Keamanan Dependensi**:
    ```bash
    npm audit
    ```
    Jalankan bila lockfile tersedia atau ada perubahan dependensi.
-4. **Uji Regresi Backend Otomatis (Wajib bila mengubah API, service, skema DB, keamanan, atau logika bisnis)**:
+5. **Uji Regresi Backend Otomatis (Wajib bila mengubah API, service, skema DB, keamanan, atau logika bisnis)**:
    Jalankan test suite relevan di `backend/src/tests/*.test.ts` (seperti `systemSetup.test.ts`, `canonicalSystem.test.ts`, `demoModeAndScripts.test.ts`, `v1310CableRollMeter.test.ts`, `v128Updates.test.ts`, `v1211TicketEnhancements.test.ts`, serta `npm run test:backup` bila menyentuh backup/restore).
-5. **Cek Manual Perubahan UI** *(bila menyentuh tampilan)*:
-   Periksa tema Terang dan tema Gelap *Slate Charcoal*, tata letak Mobile (`< 768px`) vs Desktop (`>= 1280px`), validasi formulir, dan perilaku `prefers-reduced-motion: reduce`.
+6. **Cek Manual Perubahan UI** *(bila menyentuh tampilan)*:
+   Periksa `/dev/palette` (terang dan gelap berdampingan), tema Terang dan tema Gelap *Slate Charcoal*, tata letak Mobile (`< 768px`) vs Desktop (`>= 1280px`), validasi formulir, dan perilaku `prefers-reduced-motion: reduce`.
 
 Bila salah satu pemeriksaan tidak dapat dijalankan (mis. tanpa akses jaringan atau tanpa instance MariaDB), nyatakan eksplisit pada bagian verifikasi dan asumsi — **dilarang** mengklaim lulus tanpa menjalankannya.
 
@@ -204,7 +214,8 @@ Setiap penyelesaian tugas wajib ditutup dengan ringkasan padat (untuk PR atau lo
 - **File diubah**: (daftar path)
 - **Dokumen diperbarui**: (daftar, atau "tidak ada" + alasan)
 - **Migrasi/skema**: (nama migrasi, atau "tidak ada")
-- **Verifikasi**: build [lolos/gagal], lint [lolos/gagal], audit [lolos/dilewati], backend tests [jumlah lolos/tidak terkait], cek UI [dilakukan/tidak terkait]
+- **Verifikasi**: build [lolos/gagal], lint [lolos/gagal], contrast [lolos/dilewati], audit [lolos/dilewati], backend tests [jumlah lolos/tidak terkait], cek UI [dilakukan/tidak terkait]
 - **Risiko & cara batal**: (asumsi/risiko tersisa + langkah revert)
+- **Saran pesan commit**: (format `tipe(cakupan): ringkasan`)
 ```
 

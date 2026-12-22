@@ -1,9 +1,10 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { ramps, roles } from './src/theme/palette';
+import { ramps, roles } from './src/theme/palette.ts';
 
 function linearToSrgb(c: number): number {
   const clamped = Math.max(0, Math.min(1, c));
@@ -265,7 +266,7 @@ export default defineConfig(({ command }) => {
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.'),
       },
     },
     server: {

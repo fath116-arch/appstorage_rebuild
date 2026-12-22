@@ -55,8 +55,8 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       count: totalCount,
       sublabel: `${totalUnits.toLocaleString('id-ID')} total stok`,
       icon: Package,
-      tone: 'dark' as Tone,
-      valueClass: 'text-slate-900 dark:text-white',
+      tone: 'inverse' as Tone,
+      valueClass: 'text-fg',
     },
     {
       id: 'aman' as const,
@@ -64,8 +64,8 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       count: amanCount,
       sublabel: 'Di atas ambang batas',
       icon: CheckCircle2,
-      tone: 'emerald' as Tone,
-      valueClass: 'text-emerald-600 dark:text-emerald-400',
+      tone: 'success' as Tone,
+      valueClass: 'text-success',
     },
     {
       id: 'menipis' as const,
@@ -73,8 +73,8 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       count: menipisCount,
       sublabel: 'Mendekati ambang alert',
       icon: AlertTriangle,
-      tone: 'amber' as Tone,
-      valueClass: 'text-amber-600 dark:text-amber-400',
+      tone: 'warning' as Tone,
+      valueClass: 'text-warning',
     },
     {
       id: 'habis' as const,
@@ -82,8 +82,8 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
       count: habisCount,
       sublabel: 'Produk kosong (0 tersedia)',
       icon: XCircle,
-      tone: 'rose' as Tone,
-      valueClass: 'text-rose-600 dark:text-rose-400',
+      tone: 'danger' as Tone,
+      valueClass: 'text-danger',
     },
   ];
 

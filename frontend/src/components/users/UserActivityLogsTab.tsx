@@ -298,11 +298,11 @@ export const UserActivityLogsTab: React.FC<UserActivityLogsTabProps> = ({ refres
             {[1, 2, 3, 4, 5].map((n) => (
               <div key={n} className="px-4 py-3 flex items-center justify-between gap-4 animate-pulse">
                 <div className="space-y-1.5 w-36">
-                  <div className="h-3 bg-hover dark:bg-elevated rounded-[0.25rem] w-28" />
+                  <div className="h-3 bg-track rounded-[0.25rem] w-28" />
                   <div className="h-2.5 bg-inset dark:bg-hover rounded-[0.25rem] w-20" />
                 </div>
-                <div className="h-3 bg-hover dark:bg-elevated rounded-[0.25rem] w-28" />
-                <div className="h-3 bg-hover dark:bg-elevated rounded-[0.25rem] flex-1" />
+                <div className="h-3 bg-track rounded-[0.25rem] w-28" />
+                <div className="h-3 bg-track rounded-[0.25rem] flex-1" />
               </div>
             ))}
           </div>

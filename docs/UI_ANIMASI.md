@@ -1,6 +1,6 @@
 # Dokumentasi Komponen UI & Animasi - FieldOps IT
 
-Dokumen ini mendata komponen UI yang ada di aplikasi dan animasi yang dipasang pada tiap komponen. Daftarnya dibagi menjadi **Desktop** dan **Mobile**, lalu dibagi lagi per layar. Disusun dari kode frontend **v1.4.1** (setelah restyle, *Slate Charcoal Dark Theme*, sudut konsentris, sliding tabs, & validasi form). Untuk aturan desain umum lihat [`TEMA_DAN_DESAIN.md`](./TEMA_DAN_DESAIN.md), untuk penulisan teks lihat [`UX_WRITING.md`](./UX_WRITING.md).
+Dokumen ini mendata komponen UI yang ada di aplikasi dan animasi yang dipasang pada tiap komponen. Daftarnya dibagi menjadi **Desktop** dan **Mobile**, lalu dibagi lagi per layar. Disusun dari kode frontend **v1.5.0** (setelah restyle, *Slate Charcoal Dark Theme*, sudut konsentris, sliding tabs, & validasi form). Untuk aturan desain umum lihat [`TEMA_DAN_DESAIN.md`](./TEMA_DAN_DESAIN.md), untuk penulisan teks lihat [`UX_WRITING.md`](./UX_WRITING.md).
 
 ---
 

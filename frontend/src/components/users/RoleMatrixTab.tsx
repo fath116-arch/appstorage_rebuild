@@ -40,7 +40,7 @@ const ROLE_MATRICES = [
     role: 'admin',
     title: 'Admin',
     icon: ShieldCheck,
-    badgeTone: 'emerald' as StatusPillTone,
+    badgeTone: 'accent' as StatusPillTone,
     description: 'Peran terpadu manajemen gudang & operasional harian: katalog, mutasi stok, checklist tas kerja, user Admin/Teknisi, 4 slot WA Alert, & Pola SN.',
     permissions: [
       { label: 'Katalog Data Barang, Box, Impor Excel & Mutasi Gudang', allowed: true },
@@ -55,7 +55,7 @@ const ROLE_MATRICES = [
     role: 'technician',
     title: 'Teknisi Lapangan',
     icon: Wrench,
-    badgeTone: 'blue' as StatusPillTone,
+    badgeTone: 'neutral' as StatusPillTone,
     description: 'Akses lapangan untuk melihat stok data barang, melakukan pengecekan isi tas kerja (Bag Check), mencatat mutasi keluar, & laporan.',
     permissions: [
       { label: 'Lihat Katalog & Stok Data Barang', allowed: true },
@@ -83,7 +83,7 @@ export const RoleMatrixTab: React.FC<RoleMatrixTabProps> = ({ currentUserRole })
               className={`p-4 rounded-[0.75rem] border transition-all ui-shadow-1 ${
                 isCurrentRole
                   ? 'border-accent bg-accent-soft ring-1 ring-accent'
-                  : 'border-line bg-card dark:bg-elevated'
+                  : 'border-line bg-control'
               }`}
             >
               <div className="flex items-center justify-between mb-2">

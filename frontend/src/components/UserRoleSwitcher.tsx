@@ -7,7 +7,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Tabs, TabOption } from './common/Tabs';
 import { useAuth } from '../context/AuthContext';
 import { api, UserProfile } from '../services/api';
-import { getRoleDisplayLabel, isDeveloperRole, isFeatureEnabled, normalizeRole } from '../utils/permissions';
+import { getRoleBadgeTone, getRoleDisplayLabel, isDeveloperRole, isFeatureEnabled, normalizeRole } from '../utils/permissions';
 import { getErrorMessage } from '../utils/errorUtils';
 import { RoleMatrixTab } from './users/RoleMatrixTab';
 import { UserApprovalsTab } from './users/UserApprovalsTab';
@@ -323,17 +323,11 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-fg text-sm">{user.name}</span>
-                  <StatusPill tone="slate" size="md" mono bordered className="!font-semibold bg-card dark:bg-elevated">
+                  <StatusPill tone="neutral" size="md" mono bordered className="!font-semibold bg-control">
                     @{user.username}
                   </StatusPill>
                   <StatusPill
-                    tone={
-                      normalizeRole(user.role) === 'developer'
-                        ? 'info'
-                        : normalizeRole(user.role) === 'admin'
-                        ? 'accent'
-                        : 'neutral'
-                    }
+                    tone={getRoleBadgeTone(user.role)}
                     bordered
                   >
                     {getRoleDisplayLabel(user.role)}
@@ -363,7 +357,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
         {/* Tab Navigation */}
         <div className="px-6 pt-3 border-b border-line-subtle bg-inset shrink-0">
           <Tabs<UserRoleTabId>
-            tone="emerald"
+            tone="accent"
             size="sm"
             ariaLabel="User management tabs"
             value={activeTab}

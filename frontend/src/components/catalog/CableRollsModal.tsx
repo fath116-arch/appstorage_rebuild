@@ -397,7 +397,7 @@ export const CableRollsModal: React.FC<CableRollsModalProps> = ({
       {/* Navigation Tabs */}
       <div className="px-5 sm:px-6 border-b border-line-subtle flex items-center justify-between gap-4 shrink-0">
         <Tabs<'rolls' | 'adjust'>
-          tone="emerald"
+          tone="accent"
           size="sm"
           ariaLabel="Tampilan roll kabel"
           value={activeTab}

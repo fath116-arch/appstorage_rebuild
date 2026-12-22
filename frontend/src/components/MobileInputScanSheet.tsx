@@ -243,7 +243,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
               }}
               className="w-full min-h-[56px] p-3 flex items-center gap-3.5 text-left hover:bg-slate-100/80 dark:hover:bg-btn-secondary-hover/60 transition-colors"
             >
-              <div className="w-10 h-10 rounded-[0.25rem] bg-slate-200 dark:bg-elevated text-fg-label flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-[0.25rem] bg-track-strong text-fg-label flex items-center justify-center shrink-0">
                 <QrCode className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
@@ -270,7 +270,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                     {isCameraActive ? 'Matikan Kamera' : 'Buka Kamera'}
                   </Button>
 
-                  <label className="min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border border-line bg-card dark:bg-elevated text-fg-label cursor-pointer hover:bg-inset dark:hover:bg-btn-secondary-hover transition-colors">
+                  <label className="min-h-[44px] px-3 py-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 border border-line bg-control text-fg-label cursor-pointer hover:bg-inset dark:hover:bg-btn-secondary-hover transition-colors">
                     <Upload className="w-4 h-4" />
                     <span>{isPhotoScanning ? 'Memindai...' : 'Pilih Foto'}</span>
                     <input

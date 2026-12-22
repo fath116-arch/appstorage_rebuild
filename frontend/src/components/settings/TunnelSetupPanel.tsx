@@ -45,7 +45,7 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
   const isValidToken = Boolean(inspection?.validFormat);
   const isConfigured = Boolean(inspection?.configured);
 
-  const statusTone = isValidToken ? 'emerald' : isConfigured ? 'amber' : 'slate';
+  const statusTone = isValidToken ? 'success' : isConfigured ? 'warning' : 'neutral';
   const statusLabel = isValidToken
     ? 'Token Valid'
     : isConfigured
@@ -141,13 +141,13 @@ export const TunnelSetupPanel: React.FC<TunnelSetupPanelProps> = ({
 
         {(inspection?.tunnelId || inspection?.accountTagPreview) && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-[var(--radius-inner)] bg-card dark:bg-elevated border border-line space-y-1">
+            <div className="p-3 rounded-[var(--radius-inner)] bg-control border border-line space-y-1">
               <div className="text-fg-muted">Tunnel ID</div>
               <div className="font-semibold font-mono text-fg break-all">
                 {inspection.tunnelId || '-'}
               </div>
             </div>
-            <div className="p-3 rounded-[var(--radius-inner)] bg-card dark:bg-elevated border border-line space-y-1">
+            <div className="p-3 rounded-[var(--radius-inner)] bg-control border border-line space-y-1">
               <div className="text-fg-muted">Pratinjau Account Tag</div>
               <div className="font-semibold font-mono text-fg break-all">
                 {inspection.accountTagPreview || '-'}

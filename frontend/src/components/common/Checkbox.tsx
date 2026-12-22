@@ -7,7 +7,7 @@ import React, { useEffect, useImperativeHandle, useRef } from 'react';
 import { Check, Minus } from 'lucide-react';
 
 export type CheckboxSize = 'sm' | 'md';
-export type CheckboxTone = 'emerald' | 'blue';
+export type CheckboxTone = 'accent';
 
 export interface CheckboxProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'type'> {
@@ -32,9 +32,7 @@ const ICON_SIZE_CLASS: Record<CheckboxSize, string> = {
 };
 
 const CHECKED_TONE_CLASS: Record<CheckboxTone, string> = {
-  emerald:
-    'peer-checked:bg-accent-solid peer-checked:border-accent-solid peer-focus-visible:ring-accent/40',
-  blue:
+  accent:
     'peer-checked:bg-accent-solid peer-checked:border-accent-solid peer-focus-visible:ring-accent/40',
 };
 
@@ -45,7 +43,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
       description,
       indeterminate = false,
       size = 'md',
-      tone = 'emerald',
+      tone = 'accent',
       checked,
       disabled,
       className = '',

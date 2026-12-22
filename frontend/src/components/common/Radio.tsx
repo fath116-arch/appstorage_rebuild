@@ -6,7 +6,7 @@
 import React from 'react';
 
 export type RadioSize = 'sm' | 'md';
-export type RadioTone = 'emerald' | 'rose';
+export type RadioTone = 'accent' | 'danger';
 
 export interface RadioProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size' | 'type'> {
@@ -35,7 +35,7 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
       label,
       description,
       size = 'md',
-      tone = 'emerald',
+      tone = 'accent',
       checked,
       disabled,
       className = '',
@@ -50,13 +50,13 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(
     const isChecked = Boolean(checked);
 
     const activeRingClass = isChecked
-      ? tone === 'rose'
+      ? tone === 'danger'
         ? 'border-danger-solid bg-danger-solid'
         : 'border-accent-solid bg-accent-solid'
       : 'border-line-strong dark:border-line bg-input [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-accent/70';
 
     const focusRingClass =
-      tone === 'rose'
+      tone === 'danger'
         ? 'peer-focus-visible:ring-danger-solid/40'
         : 'peer-focus-visible:ring-accent/40';
 

@@ -26,7 +26,7 @@ export const PWAInstallButton: React.FC = () => {
         {/* Offline Cache Ready Badge */}
         {!isOnline && (
           <span title="Aplikasi berjalan offline dengan cache lokal Service Worker">
-            <StatusPill tone="amber" size="md" bordered className="py-1 !font-semibold">
+            <StatusPill tone="warning" size="md" bordered className="py-1 !font-semibold">
               <WifiOff className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Offline Mode</span>
             </StatusPill>

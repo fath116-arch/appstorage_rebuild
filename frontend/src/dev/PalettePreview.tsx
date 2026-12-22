@@ -112,55 +112,69 @@ const CONTRAST_PAIRS: ReadonlyArray<{
   label: string;
   fgKey: keyof typeof roles.light;
   bgKey: keyof typeof roles.light;
-  alphaOverCard?: boolean;
+  fallbackKey?: keyof typeof roles.light;
+  advisoryOnly?: boolean;
 }> = [
   { label: 'fg / page', fgKey: 'text-main', bgKey: 'bg-page' },
   { label: 'fg-sub / card', fgKey: 'text-sub', bgKey: 'surface-card' },
   { label: 'fg-muted / card', fgKey: 'text-muted', bgKey: 'surface-card' },
+  { label: 'fg-muted / modal-elevated', fgKey: 'text-muted', bgKey: 'modal-elevated' },
+  { label: 'fg-label / card', fgKey: 'fg-label', bgKey: 'surface-card' },
+  { label: 'fg-label / inset', fgKey: 'fg-label', bgKey: 'surface-inset' },
+  { label: 'accent-text / card', fgKey: 'accent-text', bgKey: 'surface-card' },
+  { label: 'accent-text / modal-elevated', fgKey: 'accent-text', bgKey: 'modal-elevated' },
+  { label: 'accent-text / accent-soft', fgKey: 'accent-text', bgKey: 'accent-soft', fallbackKey: 'surface-card' },
+  { label: 'success / success-soft', fgKey: 'success-fg', bgKey: 'success-bg', fallbackKey: 'surface-card' },
+  { label: 'warning / warning-soft', fgKey: 'warning-fg', bgKey: 'warning-bg', fallbackKey: 'surface-card' },
+  { label: 'danger / danger-soft', fgKey: 'danger-fg', bgKey: 'danger-bg', fallbackKey: 'surface-card' },
+  { label: 'info / info-soft', fgKey: 'info-fg', bgKey: 'info-bg', fallbackKey: 'surface-card' },
+  { label: 'text-inflow / card', fgKey: 'text-inflow', bgKey: 'surface-card' },
+  { label: 'text-inflow / track', fgKey: 'text-inflow', bgKey: 'track' },
+  { label: 'text-inflow / modal-elevated', fgKey: 'text-inflow', bgKey: 'modal-elevated' },
+  { label: 'text-outflow / card', fgKey: 'text-outflow', bgKey: 'surface-card' },
+  { label: 'text-outflow / track', fgKey: 'text-outflow', bgKey: 'track' },
+  { label: 'text-outflow / modal-elevated', fgKey: 'text-outflow', bgKey: 'modal-elevated' },
+  { label: 'chart-inflow / card (chart)', fgKey: 'chart-inflow', bgKey: 'surface-card', advisoryOnly: true },
+  { label: 'chart-outflow / card (chart)', fgKey: 'chart-outflow', bgKey: 'surface-card', advisoryOnly: true },
   { label: 'on-cta / cta', fgKey: 'on-cta', bgKey: 'cta' },
   { label: 'on-solid / accent-solid', fgKey: 'on-solid', bgKey: 'accent-solid' },
-  { label: 'accent-text / card', fgKey: 'accent-text', bgKey: 'surface-card' },
-  { label: 'danger / danger-soft', fgKey: 'danger-fg', bgKey: 'danger-bg', alphaOverCard: true },
-  { label: 'warning / warning-soft', fgKey: 'warning-fg', bgKey: 'warning-bg', alphaOverCard: true },
-  { label: 'success / success-soft', fgKey: 'success-fg', bgKey: 'success-bg', alphaOverCard: true },
-  { label: 'info / info-soft', fgKey: 'info-fg', bgKey: 'info-bg', alphaOverCard: true },
+  { label: 'on-solid / danger-solid', fgKey: 'on-solid', bgKey: 'danger-solid' },
+  { label: 'on-solid / warning-solid', fgKey: 'on-solid', bgKey: 'warning-solid' },
+  { label: 'on-solid / info-solid', fgKey: 'on-solid', bgKey: 'info-solid' },
+  { label: 'on-inverse / inverse', fgKey: 'on-inverse', bgKey: 'inverse' },
+  { label: 'on-modal-header / modal-header-bg', fgKey: 'on-modal-header', bgKey: 'modal-header-bg' },
+  { label: 'header-chip-fg / header-chip-bg', fgKey: 'header-chip-fg', bgKey: 'header-chip-bg', fallbackKey: 'modal-header-bg' },
+  { label: 'code-fg / code-bg', fgKey: 'code-fg', bgKey: 'code-bg' },
+  { label: 'btn-secondary-fg / btn-secondary-bg', fgKey: 'btn-secondary-fg', bgKey: 'btn-secondary-bg' },
 ];
 
 const BUTTON_VARIANTS: readonly ButtonVariant[] = [
   'primary',
-  'emerald',
-  'emerald-soft',
+  'accent',
+  'accent-soft',
   'secondary',
   'outline',
   'ghost',
   'link',
   'danger',
   'danger-soft',
-  'amber',
-  'amber-soft',
   'warning',
+  'warning-soft',
   'info',
   'info-soft',
   'contrast',
 ];
 
-const ALL_TONES: readonly Tone[] = ['dark', 'emerald', 'amber', 'blue', 'rose', 'slate'];
+const ALL_TONES: readonly Tone[] = ['inverse', 'accent', 'success', 'warning', 'danger', 'info', 'neutral'];
 
 const ALL_PILL_TONES: readonly StatusPillTone[] = [
-  'dark',
+  'inverse',
   'accent',
   'neutral',
-  'emerald',
   'success',
-  'amber',
   'warning',
-  'rose',
   'danger',
   'info',
-  'cyan',
-  'blue',
-  'indigo',
-  'slate',
 ];
 
 const DEMO_TABS: readonly TabOption<'ringkasan' | 'stok' | 'riwayat'>[] = [
@@ -175,8 +189,8 @@ const ThemeColumn: React.FC<{ mode: 'light' | 'dark' }> = ({ mode }) => {
   const [tabPill, setTabPill] = useState<'ringkasan' | 'stok' | 'riwayat'>('stok');
   const [tabPillDark, setTabPillDark] = useState<'ringkasan' | 'stok' | 'riwayat'>('ringkasan');
   const [checkVal, setCheckVal] = useState(true);
-  const [checkBlue, setCheckBlue] = useState(true);
-  const [radioVal, setRadioVal] = useState<'emerald' | 'rose'>('emerald');
+  const [checkAccent, setCheckAccent] = useState(true);
+  const [radioVal, setRadioVal] = useState<'accent' | 'danger'>('accent');
   const [switchVal, setSwitchVal] = useState(true);
 
   const roleEntries = Object.entries(isDark ? roles.dark : roles.light);
@@ -263,8 +277,8 @@ const ThemeColumn: React.FC<{ mode: 'light' | 'dark' }> = ({ mode }) => {
           <Button variant="primary" size="sm" disabled>
             primary disabled
           </Button>
-          <Button variant="emerald" size="sm" loading>
-            emerald loading
+          <Button variant="accent" size="sm" loading>
+            accent loading
           </Button>
           <Button variant="danger" size="sm" disabled>
             danger disabled
@@ -281,15 +295,15 @@ const ThemeColumn: React.FC<{ mode: 'light' | 'dark' }> = ({ mode }) => {
         <div className="space-y-2">
           <div className="flex flex-wrap gap-4">
             <Checkbox
-              label="Terpilih (emerald)"
+              label="Terpilih (accent)"
               checked={checkVal}
               onChange={(e) => setCheckVal(e.target.checked)}
             />
             <Checkbox
-              label="Nada blue → aksen"
-              tone="blue"
-              checked={checkBlue}
-              onChange={(e) => setCheckBlue(e.target.checked)}
+              label="Nada aksen"
+              tone="accent"
+              checked={checkAccent}
+              onChange={(e) => setCheckAccent(e.target.checked)}
             />
             <Checkbox label="Indeterminate" indeterminate checked={false} onChange={() => undefined} />
             <Checkbox label="Disabled" checked disabled onChange={() => undefined} />
@@ -304,16 +318,16 @@ const ThemeColumn: React.FC<{ mode: 'light' | 'dark' }> = ({ mode }) => {
         <div className="flex flex-wrap gap-4 pt-2 border-t border-line/60">
           <Radio
             name={`radio-${mode}`}
-            label="Emerald aktif"
-            checked={radioVal === 'emerald'}
-            onChange={() => setRadioVal('emerald')}
+            label="Accent aktif"
+            checked={radioVal === 'accent'}
+            onChange={() => setRadioVal('accent')}
           />
           <Radio
             name={`radio-${mode}`}
-            label="Rose (error)"
-            tone="rose"
-            checked={radioVal === 'rose'}
-            onChange={() => setRadioVal('rose')}
+            label="Danger (error)"
+            tone="danger"
+            checked={radioVal === 'danger'}
+            onChange={() => setRadioVal('danger')}
           />
           <Radio name={`radio-dis-${mode}`} label="Disabled" disabled checked={false} onChange={() => undefined} />
         </div>
@@ -338,7 +352,7 @@ const ThemeColumn: React.FC<{ mode: 'light' | 'dark' }> = ({ mode }) => {
           value={tabUnderline}
           onChange={setTabUnderline}
           variant="underline"
-          tone="emerald"
+          tone="accent"
         />
         <Tabs
           items={DEMO_TABS}
@@ -479,13 +493,29 @@ const ThemeColumn: React.FC<{ mode: 'light' | 'dark' }> = ({ mode }) => {
           <div className="p-2 rounded-xl bg-toast border border-line text-fg col-span-2">
             toast (tooltip &amp; toast permukaan)
           </div>
-          <div className="p-2 rounded-xl bg-inset border border-line flex items-center gap-2 text-chart-inflow">
+          <div className="p-2 rounded-xl bg-inset border border-line flex items-center gap-2 text-inflow">
             <span className="w-2.5 h-2.5 rounded-full bg-chart-inflow shrink-0" />
-            chart-inflow
+            text-inflow / chart-inflow
           </div>
-          <div className="p-2 rounded-xl bg-inset border border-line flex items-center gap-2 text-chart-outflow">
+          <div className="p-2 rounded-xl bg-inset border border-line flex items-center gap-2 text-outflow">
             <span className="w-2.5 h-2.5 rounded-full bg-chart-outflow shrink-0" />
-            chart-outflow
+            text-outflow / chart-outflow
+          </div>
+          <div className="p-2.5 rounded-xl bg-inverse text-on-inverse col-span-2 flex items-center justify-between">
+            <span>inverse / on-inverse</span>
+            <span className="px-2 py-0.5 rounded-full border border-current/25 text-[10px]">contrast</span>
+          </div>
+          <div className="p-2 rounded-xl bg-control border border-line text-fg">
+            control
+          </div>
+          <div className="p-2 rounded-xl bg-track border border-line text-fg-sub">
+            track
+          </div>
+          <div className="p-2 rounded-xl bg-track-strong border border-line text-fg-label">
+            track-strong
+          </div>
+          <div className="p-2 rounded-xl bg-pill-active border border-line text-fg ui-shadow-1">
+            pill-active
           </div>
         </div>
       </div>
@@ -545,12 +575,12 @@ export default function PalettePreview(): React.ReactElement {
         const lightRatio = contrastRatio(
           roles.light[pair.fgKey],
           roles.light[pair.bgKey],
-          pair.alphaOverCard ? roles.light['surface-card'] : undefined
+          pair.fallbackKey ? roles.light[pair.fallbackKey] : undefined
         );
         const darkRatio = contrastRatio(
           roles.dark[pair.fgKey],
           roles.dark[pair.bgKey],
-          pair.alphaOverCard ? roles.dark['surface-card'] : undefined
+          pair.fallbackKey ? roles.dark[pair.fallbackKey] : undefined
         );
         return {
           ...pair,
@@ -602,16 +632,30 @@ export default function PalettePreview(): React.ReactElement {
                   {row.lightRatio.toFixed(2)}:1
                 </Td>
                 <Td align="center">
-                  <StatusPill tone={row.lightPass ? 'success' : 'danger'} bordered>
-                    {row.lightPass ? 'LULUS' : 'GAGAL < 4,5'}
+                  <StatusPill
+                    tone={row.lightPass ? 'success' : row.lightRatio >= 3 ? 'warning' : 'danger'}
+                    bordered
+                  >
+                    {row.lightPass
+                      ? 'LULUS'
+                      : row.lightRatio >= 3
+                      ? 'TEKS BESAR'
+                      : 'GAGAL < 3,0'}
                   </StatusPill>
                 </Td>
                 <Td align="right" className="font-mono text-xs">
                   {row.darkRatio.toFixed(2)}:1
                 </Td>
                 <Td align="center">
-                  <StatusPill tone={row.darkPass ? 'success' : 'danger'} bordered>
-                    {row.darkPass ? 'LULUS' : 'GAGAL < 4,5'}
+                  <StatusPill
+                    tone={row.darkPass ? 'success' : row.darkRatio >= 3 ? 'warning' : 'danger'}
+                    bordered
+                  >
+                    {row.darkPass
+                      ? 'LULUS'
+                      : row.darkRatio >= 3
+                      ? 'TEKS BESAR'
+                      : 'GAGAL < 3,0'}
                   </StatusPill>
                 </Td>
               </Tr>

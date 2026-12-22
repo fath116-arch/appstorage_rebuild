@@ -367,7 +367,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       <Card as="section" padding="lg" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line-subtle">
           <div className="flex items-start gap-2.5">
-            <div className="p-2 rounded-[0.75rem] bg-inset border border-line text-fg-muted shrink-0">
+            <div className="p-2 rounded-[0.75rem] ui-icon-tile border shrink-0">
               <Tag className="w-4 h-4" />
             </div>
             <div>
@@ -454,7 +454,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                       ))}
                     </Select>
                     <Button
-                      variant="emerald"
+                      variant="accent"
                       size="md"
                       loading={bulkMovingProducts}
                       disabled={!bulkMoveTargetJenisId}
@@ -670,7 +670,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       <Card as="section" padding="lg" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line-subtle">
           <div className="flex items-start gap-2.5">
-            <div className="p-2 rounded-[0.75rem] bg-inset border border-line text-fg-muted shrink-0">
+            <div className="p-2 rounded-[0.75rem] ui-icon-tile border shrink-0">
               <Folder className="w-4 h-4" />
             </div>
             <div>
@@ -928,7 +928,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                     </span>
                     {canManageCatalog && selectedToAssignProdIds.length > 0 && (
                       <Button
-                        variant="emerald"
+                        variant="accent"
                         size="xs"
                         loading={assigningMembers}
                         onClick={handleAssignToCategory}
@@ -1004,7 +1004,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       <Card as="section" padding="lg" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line-subtle">
           <div className="flex items-start gap-2.5">
-            <div className="p-2 rounded-[0.75rem] bg-inset border border-line text-fg-muted shrink-0">
+            <div className="p-2 rounded-[0.75rem] ui-icon-tile border shrink-0">
               <BoxIcon className="w-4 h-4" />
             </div>
             <div>
@@ -1146,7 +1146,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
                     <div role="cell" className="flex items-center justify-end gap-1 md:gap-1.5 shrink-0">
                       <Button
-                        variant="emerald-soft"
+                        variant="accent-soft"
                         size="xs"
                         onClick={() => onOpenBoxContents(box.id)}
                         leftIcon={<ArrowRightLeft className="w-3 h-3" />}
@@ -1192,7 +1192,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* ===================================================================== */}
       <Card as="section" padding="lg" className="space-y-4">
         <div className="flex items-start gap-2.5 pb-3 border-b border-line-subtle">
-          <div className="p-2 rounded-[0.75rem] bg-inset border border-line text-fg-muted shrink-0">
+          <div className="p-2 rounded-[0.75rem] ui-icon-tile border shrink-0">
             <Settings className="w-4 h-4" />
           </div>
           <div>
@@ -1208,7 +1208,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
           {canImportCatalog && onOpenImportModal && (
             <Button
-              variant="emerald"
+              variant="accent"
               size="md"
               onClick={onOpenImportModal}
               leftIcon={<FileSpreadsheet className="w-4 h-4" />}
@@ -1232,7 +1232,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
 
           {onOpenTrash && (
             <Button
-              variant="amber-soft"
+              variant="warning-soft"
               size="md"
               onClick={onOpenTrash}
               leftIcon={<Trash2 className="w-4 h-4" />}

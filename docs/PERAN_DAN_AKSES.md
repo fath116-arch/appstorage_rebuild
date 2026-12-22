@@ -1,6 +1,6 @@
-# Peran, Hak Akses & Keamanan Sesi - FieldOps IT (v1.4.1)
+# Peran, Hak Akses & Keamanan Sesi - FieldOps IT (v1.5.0)
 
-Dokumen ini mendefinisikan **Role-Based Access Control (RBAC)** server-authoritative, sistem **Izin Fitur Per Akun** (`feature_permissions`), audit **Activity Logs** terpisah (`GET /api/auth/user-logs`), alur autentikasi PBKDF2, manajemen sesi cookie server (`sesi`), serta mekanisme konfirmasi bertingkat (*Tier 0–3*) pada **FieldOps IT (`v1.4.1`)**.
+Dokumen ini mendefinisikan **Role-Based Access Control (RBAC)** server-authoritative, sistem **Izin Fitur Per Akun** (`feature_permissions`), audit **Activity Logs** terpisah (`GET /api/auth/user-logs`), alur autentikasi PBKDF2, manajemen sesi cookie server (`sesi`), serta mekanisme konfirmasi bertingkat (*Tier 0–3*) pada **FieldOps IT (`v1.5.0`)**.
 
 ---
 

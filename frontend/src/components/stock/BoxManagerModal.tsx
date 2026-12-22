@@ -183,7 +183,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
               </Button>
               <Button
                 type="submit"
-                variant="emerald"
+                variant="accent"
                 size="sm"
                 className="font-semibold"
               >
@@ -229,7 +229,7 @@ export const BoxManagerModal: React.FC<BoxManagerModalProps> = ({
                 {onSelectBox && (
                   <Button
                     type="button"
-                    variant="emerald-soft"
+                    variant="accent-soft"
                     size="sm"
                     onClick={() => {
                       onSelectBox(b);

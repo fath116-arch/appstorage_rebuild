@@ -6,7 +6,7 @@
 import React from 'react';
 import { SlidingTab, SlidingTabsTrack, SlidingTabsVariant } from './SlidingTabs';
 
-export type TabTone = 'emerald' | 'blue' | 'cyan' | 'slate';
+export type TabTone = 'accent' | 'neutral';
 export type TabSize = 'xs' | 'sm' | 'md';
 export type TabSurface = 'dark' | 'card' | 'inset' | 'bare';
 
@@ -42,31 +42,27 @@ export interface TabsProps<T extends string> {
 }
 
 const UNDERLINE_HIGHLIGHT: Record<TabTone, string> = {
-  emerald: 'bg-accent-strong dark:bg-accent',
-  blue: 'bg-accent-strong dark:bg-accent',
-  cyan: 'bg-accent-strong dark:bg-accent',
-  slate: 'bg-fg',
+  accent: 'bg-accent-strong dark:bg-accent',
+  neutral: 'bg-inverse',
 };
 
 const UNDERLINE_ACTIVE_TEXT: Record<TabTone, string> = {
-  emerald: 'text-accent-text font-semibold',
-  blue: 'text-accent-text font-semibold',
-  cyan: 'text-accent-text font-semibold',
-  slate: 'text-fg font-semibold',
+  accent: 'text-accent-text font-semibold',
+  neutral: 'text-fg font-semibold',
 };
 
 const PILL_SURFACE_TRACK: Record<TabSurface, string> = {
-  dark: 'bg-slate-100 dark:bg-elevated',
-  card: 'bg-slate-100 dark:bg-elevated',
+  dark: 'bg-track',
+  card: 'bg-track',
   inset: 'bg-inset',
   bare: 'bg-transparent',
 };
 
 const PILL_SURFACE_HIGHLIGHT: Record<TabSurface, string> = {
   dark: 'bg-cta ui-shadow-1',
-  card: 'bg-white dark:bg-modal-elevated ui-shadow-1',
-  inset: 'bg-white dark:bg-modal-elevated ui-shadow-1',
-  bare: 'bg-white dark:bg-modal-elevated ui-shadow-1',
+  card: 'bg-pill-active ui-shadow-1',
+  inset: 'bg-pill-active ui-shadow-1',
+  bare: 'bg-pill-active ui-shadow-1',
 };
 
 const PILL_SURFACE_ACTIVE_TEXT: Record<TabSurface, string> = {
@@ -94,7 +90,7 @@ function TabsBase<T extends string>({
   onChange,
   variant = 'underline',
   surface = 'card',
-  tone = 'emerald',
+  tone = 'accent',
   size = 'sm',
   fullWidth = false,
   bordered = true,

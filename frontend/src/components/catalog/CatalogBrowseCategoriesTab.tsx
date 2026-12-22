@@ -544,7 +544,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                           </div>
                           {onOpenStockOut && (
                             <Button
-                              variant="emerald"
+                              variant="accent"
                               size="xs"
                               disabled={isOut}
                               onClick={() => onOpenStockOut(prod)}

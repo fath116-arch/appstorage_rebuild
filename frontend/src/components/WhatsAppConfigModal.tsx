@@ -292,7 +292,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
       {/* Tab Navigation */}
       <div className="px-5 pt-3 border-b border-line-subtle bg-inset shrink-0">
         <Tabs<'config' | 'thresholds' | 'logs'>
-          tone="emerald"
+          tone="accent"
           size="sm"
           ariaLabel="WhatsApp configuration tabs"
           value={activeTab}

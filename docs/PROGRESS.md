@@ -1,12 +1,12 @@
 # PELACAK PROGRES FIELDOPS IT (PROGRESS.MD)
 **Aplikasi**: FieldOps IT Inventory  
 **Database**: MariaDB 11.4 LTS (Server Lokal, UTC)  
-**Status Versi**: v1.4.1 Selesai & Terverifikasi  
+**Status Versi**: v1.5.0 Selesai & Terverifikasi  
 **Format Status**: `belum` | `dikerjakan` | `selesai` | `terverifikasi`
 
 ---
 
-## 📊 Matriks Progres Fondasi & Modul Inti (v1.0.0 – v1.4.1)
+## 📊 Matriks Progres Fondasi & Modul Inti (v1.0.0 – v1.5.0)
 
 > *Catatan Arsitektur*: Sejak **`v1.4.0`**, lapisan **Tipe Varian (`tipe` / `tipe_nilai`)** serta tabel historis `request` telah **dihapus permanen** melalui `19_v140_remove_tipe_variant.sql`. Sistem kini berjalan di atas **Model Kanonik Produk-Only (`jenis → produk → item / stok_jumlah`)** dengan `CatalogService`, `StockService`, `CableStockService`, `BagService`, `DemoDataService`, & `ActivityLogService`.
 
@@ -154,6 +154,16 @@
 | **`a49dc66` — UI `SettingsHub` & Validasi Formulir** | Stagger reveal 8 kartu `SettingsHub` (`useStaggerIn`) & validasi formulir global anti-tooltip | **terverifikasi** | `SettingsHub.tsx`, `formValidation.ts`, `index.css` | Sorot hijau/merah + getaran `ui-field-shake` (420 ms) + auto-focus field invalid |
 | **Sinkronisasi Versi & Dokumentasi `1.4.1`** | Kenaikan versi root, frontend, backend, `/api/health`, `BackupService`, & seluruh dokumen `docs/` | **terverifikasi** | `version.ts`, `server.ts`, `backupService.ts`, `docs/*.md` | Selaras 100% antara kode aktual, API health, metadata backup, dan panduan |
 
+## 🚀 Road Map v1.5.0 (Sistem Warna OKLCH 60-30-10, Komponen Bersama, Penguatan Sesi, & Pemeriksa Otomatis)
+
+| Paket / Fase | Deskripsi Cakupan | Status | Modul / Referensi | Catatan Kunci |
+| :--- | :--- | :--- | :--- | :--- |
+| **Komponen UI Bersama (Tahap 1–8B)** | `Button`/`IconButton`, `FormControls`, `Modal`, `StatusPill`/`Spinner`, `Card`/`CardInset`, `Table`/`Pagination`, `Tabs`/`Segmented`, `Checkbox`/`Radio`/`Switch`, & `FormField` | **terverifikasi** | `frontend/src/components/common/` | Prop warna semantik penuh; isolasi cetak A4 & target sentuh mobile ≥ 44 px |
+| **Navigasi, Filter, & Mode Demo** | Expanding/Push Sidebar, Mode Demo eksklusif Developer (`20_v142`), `Period Report`, paginasi laporan, & tema 2 mode | **terverifikasi** | `AppSidebar.tsx`, `DashboardPeriodFilter.tsx`, `WeeklyReport.tsx` | Paritas PostgreSQL & API integrasi tiket (`21_v142`) |
+| **Penguatan Sesi (`22_v142`)** | Access token 15 menit, idle 6 jam, absolut 12 jam, kuota 2 perangkat, & panel **Active Sessions** | **terverifikasi** | `SessionService`, `ActiveSessionsPanel.tsx`, `httpClient.ts` | Hash SHA-256 penuh, `timingSafeEqual`, rotasi refresh *single-flight* |
+| **Sistem Warna OKLCH (`palette.ts`)** | Migrasi seluruh komponen, role `inverse`/`control`/`track`/`text-inflow`/`text-outflow`, `lint:colors`, `check:contrast`, & `/dev/palette` dev-only | **terverifikasi** | `palette.ts`, `lint-colors.mjs`, `check-contrast.ts`, `verify-dist.mjs` | Kedua allowlist kosong (`[]`); 0 teks wajib gagal WCAG 4,5:1 |
+| **Sinkronisasi Versi & Build `1.5.0`** | Versi `1.5.0` (root/frontend/backend, `version.ts`, `/api/health`, `BackupService`, docs), konsolidasi `CHANGELOG`, & `verify:dist` otomatis | **terverifikasi** | `package.json`, `scripts/verify-dist.mjs`, `AGENTS.md`, `docs/*.md` | `build:frontend` memaksa `cross-env NODE_ENV=production` |
+
 ---
 
 ## 📈 Log Perubahan Status Terkini
@@ -163,3 +173,4 @@
 - **v1.3.5 (Penyederhanaan Alur, Gabung `Laporan & Aktifitas`, Global Search Header, `Checklist Tas`, & Mobile `Input` Tengah)**: Menghapus fitur & endpoint `Request` (`/api/requests/*`) dan `Migrasi Kabel Lama` (`/api/catalog/cable/migrate`), mengonversi `Checklist Tas` ke menu navbar mandiri tanpa potong stok, menggabungkan `Laporan` & `Masuk/Keluar`, dan menambah isolasi `DEMO_MODE`.
 - **v1.4.0 (Produk-Only, Dropdown 3 Kartu & Layar Stok 3-Tab, Konsistensi Kabel Roll vs Meter, & Startup DB Bersih)**: Menghapus permanen tabel `tipe`/`tipe_nilai`/`request` (`19_v140_remove_tipe_variant.sql`) dan file sisa `v1.3.5`, menghadirkan dropdown 3 kartu kondisi (*Total*, *Baru/Normal*, *Rusak*) yang membuka layar penuh stok 3-tab (`ProductStockDetailScreen.tsx`), menyeragamkan pembacaan Roll vs Meter kabel pada Katalog/Masuk/Keluar/Riwayat/WA/Laporan, serta membersihkan inisialisasi awal DB (`is_demo = 0` hanya konfigurasi & 4 akun, contoh data dipindah ke `DemoDataService`). Verifikasi: **29/29 test suite PASS**, `npm run lint` & `npm run build` lulus 100%.
 - **v1.4.1 (*Slate Charcoal Dark Theme*, `SlidingTabs`, Sudut Konsentris, Navigasi `Home`, Peningkatan `SettingsHub`, & Validasi Formulir Global)**: Menerapkan 5 commit pasca-v1.4.0 (`867f63c`, `7d1ee38`, `c681ded`, `fafcf05`, `a49dc66`) — sistem warna gelap Slate Charcoal bertingkat (`#181d26`–`#3a465c`), sudut konsentris bersarang + isolasi splash pra-login 1,3 detik, highlight tab & geser isi antar-tab dengan `motion`, navigasi `Home` & sub-tab berbahasa Inggris, stagger `SettingsHub`, validasi input global tanpa tooltip browser (`formValidation.ts`), serta menaikkan versi aplikasi, `/api/health`, backup JSON, dan seluruh dokumentasi ke **`1.4.1`**.
+- **v1.5.0 (Sistem Warna OKLCH 60-30-10, Komponen Bersama, Penguatan Sesi, & Build Produksi Terjaga)**: Mengonsolidasikan seluruh tahapan pasca-`v1.4.1` (2026-12-06 s/d 2026-12-21), memigrasikan seluruh komponen ke token semantik dari `frontend/src/theme/palette.ts`, menghapus keluarga warna di luar palet & nilai arbitrer `[var(--color-*)]`, menambahkan `lint:colors`, `check:contrast` (248 pasangan WCAG 2.1), `/dev/palette` dev-only, `verify:dist` otomatis pada `npm run build` dengan `cross-env NODE_ENV=production`, serta menaikkan versi aplikasi, `/api/health`, backup JSON, `CHANGELOG.md`, `AGENTS.md`, dan dokumentasi ke **`1.5.0`**.

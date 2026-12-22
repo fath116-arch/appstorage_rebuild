@@ -96,7 +96,7 @@ export const WaThresholdsTab: React.FC<WaThresholdsTabProps> = ({
             className="min-w-0 flex-1 sm:flex-none sm:w-52"
           />
           <Button
-            variant={filterWatchlistOnly ? 'emerald' : 'outline'}
+            variant={filterWatchlistOnly ? 'accent' : 'outline'}
             size="sm"
             aria-pressed={filterWatchlistOnly}
             onClick={() => setFilterWatchlistOnly(!filterWatchlistOnly)}

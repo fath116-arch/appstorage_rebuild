@@ -427,7 +427,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
 
             {(canManageStock || canManageCatalog) && onOpenStockIn && (
               <Button
-                variant="emerald"
+                variant="accent"
                 size="sm"
                 onClick={() => onOpenStockIn(liveProduk)}
                 leftIcon={<Plus className="w-3.5 h-3.5" />}
@@ -517,7 +517,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
         {/* 3 Condition Tabs */}
         <div className="border-b border-line px-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
           <Tabs
-            tone="emerald"
+            tone="accent"
             ariaLabel="Kondisi stok"
             value={activeTab}
             onChange={handleSwitchTab}
@@ -577,7 +577,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
             {isActionAllowed && selectedItemIds.length > 0 && liveProduk.mode_stok !== 'jumlah' && (
               <>
                 <Button
-                  variant="emerald-soft"
+                  variant="accent-soft"
                   size="sm"
                   onClick={() => {
                     const chosen = items.filter((it) => selectedItemIds.includes(String(it.id)));
@@ -674,7 +674,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 </Button>
                 <Button
                   type="submit"
-                  variant="emerald"
+                  variant="accent"
                   size="sm"
                   loading={savingCondition}
                   className="!font-semibold"
@@ -787,7 +787,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 </Button>
                 <Button
                   type="submit"
-                  variant="emerald"
+                  variant="accent"
                   size="sm"
                   loading={moveSubmitting}
                   className="!font-semibold"

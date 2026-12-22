@@ -192,7 +192,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
     >
       <ModalHeader onClose={resetAllAndClose}>
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-inset border border-line text-fg-muted rounded-[0.75rem]">
+          <div className="p-2.5 ui-icon-tile border rounded-[0.75rem]">
             <FileSpreadsheet className="w-6 h-6" />
           </div>
           <div>
@@ -513,7 +513,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
             Tutup
           </Button>
           <Button
-            variant="emerald"
+            variant="accent"
             size="md"
             loading={committing}
             disabled={actionableCount === 0}

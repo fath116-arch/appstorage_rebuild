@@ -63,7 +63,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Diagnostik langsung berkas .env, koneksi MariaDB, akun Admin, Gateway WhatsApp, Cloudflare Tunnel, serta daftar perintah CLI setup.',
     icon: Activity,
     metaLabel: 'Diagnostik & CLI',
-    tone: 'blue',
+    tone: 'accent',
     developerOnly: true
   },
   {
@@ -73,7 +73,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Pantau status koneksi, latensi, jumlah tabel, dan kelengkapan skema database secara baca-saja (dikelola melalui server).',
     icon: Database,
     metaLabel: 'Status · Read-Only',
-    tone: 'dark',
+    tone: 'inverse',
     developerOnly: true
   },
   {
@@ -83,7 +83,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Pantau status token, URL publik HTTPS, dan bagikan QR Code PWA ponsel secara baca-saja (dikelola melalui server).',
     icon: Cloud,
     metaLabel: 'Status · Read-Only',
-    tone: 'blue',
+    tone: 'accent',
     developerOnly: true
   },
   {
@@ -93,7 +93,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Atur 4 slot nomor penerima dengan saklar aktif/nonaktif, jam aktif, ambang batas berjenjang, daftar pantauan, dan log pengiriman.',
     icon: BellRing,
     metaLabel: 'WA Alert · 4 Slot',
-    tone: 'emerald'
+    tone: 'accent'
   },
   {
     id: 'integration',
@@ -102,7 +102,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Kelola API Key webhook sistem tiket lapangan, jalankan simulator potong stok otomatis, dan tinjau log sinkronisasi.',
     icon: Webhook,
     metaLabel: 'Webhook & Key',
-    tone: 'slate',
+    tone: 'neutral',
     developerOnly: true
   },
   {
@@ -112,7 +112,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Buat dan setujui akun Admin/Teknisi, reset kata sandi, ubah status akun, matriks hak akses, serta pengatur fitur per akun (Developer).',
     icon: Users,
     metaLabel: 'setup:admin · RBAC',
-    tone: 'dark'
+    tone: 'inverse'
   },
   {
     id: 'sn-patterns',
@@ -121,7 +121,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Konfigurasi pola identifikasi (#, A, ?, *) dan normalisasi kode batang Nomor Seri (SN) untuk perangkat gudang.',
     icon: QrCode,
     metaLabel: 'Barcode SN',
-    tone: 'amber'
+    tone: 'warning'
   },
   {
     id: 'security',
@@ -130,7 +130,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     description: 'Tinjauan temuan keamanan aplikasi, tempat sampah retensi 14 hari, serta catatan optimasi performa server.',
     icon: ShieldAlert,
     metaLabel: 'Audit & Sampah',
-    tone: 'rose',
+    tone: 'danger',
     developerOnly: true
   }
 ];
@@ -210,11 +210,11 @@ export const SettingsHub: React.FC = () => {
         size="md"
         className="glass p-6 sm:p-8"
         icon={
-          <div className="w-12 h-12 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full bg-warning-soft text-warning flex items-center justify-center">
             <Lock className="w-6 h-6" />
           </div>
         }
-        title={<h2 className="text-base font-semibold text-slate-900 dark:text-white">Akses Halaman Settings Dibatasi</h2>}
+        title={<h2 className="text-base font-semibold text-fg">Akses Halaman Settings Dibatasi</h2>}
         description="Menu Settings hanya tersedia untuk modul yang diaktifkan pada peran Anda oleh Developer atau Admin."
       />
     );
@@ -235,7 +235,7 @@ export const SettingsHub: React.FC = () => {
           >
             <span>Kembali ke Setting</span>
           </Button>
-          <div className="text-xs text-amber-700 dark:text-amber-300">
+          <div className="text-xs text-warning">
             Modul pengaturan ini tidak aktif pada hak akses akun Anda saat ini.
           </div>
         </Card>
@@ -255,21 +255,21 @@ export const SettingsHub: React.FC = () => {
             >
               <span>Kembali</span>
             </Button>
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center gap-1.5 text-xs text-fg-muted">
               <Button
                 variant="link"
                 size="xs"
                 onClick={() => setActiveSettingsSection(null)}
-                className="!px-0 !text-slate-500 dark:!text-slate-400 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-slate-900 dark:[@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-white font-medium"
+                className="!px-0 !text-fg-muted [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-fg font-medium"
               >
                 Setting
               </Button>
               <ChevronRight className="w-3.5 h-3.5" />
-              <span className="font-semibold text-slate-900 dark:text-white">{activeCard.title}</span>
+              <span className="font-semibold text-fg">{activeCard.title}</span>
             </div>
           </div>
 
-          <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+          <div className="text-xs font-mono text-fg-muted">
             {activeCard.metaLabel}
           </div>
         </Card>
@@ -355,7 +355,7 @@ export const SettingsHub: React.FC = () => {
   };
 
   const statusTone = (status: string): Tone =>
-    status === 'connected' ? 'emerald' : status === 'warning' ? 'amber' : 'rose';
+    status === 'connected' ? 'success' : status === 'warning' ? 'warning' : 'danger';
   const statusLabel = (status: string) =>
     status === 'connected' ? 'Siap' : status === 'warning' ? 'Perhatian' : 'Belum';
 
@@ -420,7 +420,7 @@ export const SettingsHub: React.FC = () => {
                 className="text-left w-full glass p-3.5 sm:p-5 flex flex-col gap-2.5 sm:gap-3 transition-all hover:-translate-y-0.5"
               >
                 <div className="flex items-start justify-between gap-2 w-full">
-                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug line-clamp-2">
+                  <div className="text-xs font-medium text-fg-muted leading-snug line-clamp-2">
                     {chk.label}
                   </div>
                   <StatusPill tone={statusTone(chk.status)}>{statusLabel(chk.status)}</StatusPill>
@@ -429,7 +429,7 @@ export const SettingsHub: React.FC = () => {
                   <IconCircle tone={statusTone(chk.status)} size="sm">
                     <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </IconCircle>
-                  <div className="min-w-0 text-xs font-semibold text-slate-900 dark:text-slate-100 truncate font-mono tabular-nums">
+                  <div className="min-w-0 text-xs font-semibold text-fg truncate font-mono tabular-nums">
                     {chk.summary}
                   </div>
                 </CardInset>
@@ -461,23 +461,23 @@ export const SettingsHub: React.FC = () => {
                     <Icon className="w-4 h-4" />
                   </IconCircle>
                 </div>
-                <div className="hidden md:block text-xs font-mono text-slate-500 dark:text-slate-400 leading-snug">
+                <div className="hidden md:block text-xs font-mono text-fg-muted leading-snug">
                   {card.metaLabel}
                 </div>
-                <StatusPill tone={card.developerOnly ? 'slate' : 'emerald'}>
+                <StatusPill tone={card.developerOnly ? 'info' : 'accent'}>
                   <span className="md:hidden">{card.developerOnly ? 'Dev' : 'Admin+'}</span>
                   <span className="hidden md:inline">{card.developerOnly ? 'Developer' : 'Admin & Developer'}</span>
                 </StatusPill>
               </div>
 
               <div className="md:hidden min-w-0 space-y-1">
-                <div className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+                <div className="text-xs font-mono text-fg-muted truncate">
                   {card.metaLabel}
                 </div>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-white font-display tracking-tight leading-snug">
+                <h3 className="text-sm font-semibold text-fg font-display tracking-tight leading-snug">
                   {card.title}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-3">
+                <p className="text-xs text-fg-muted leading-relaxed line-clamp-3">
                   {card.description}
                 </p>
               </div>
@@ -487,20 +487,20 @@ export const SettingsHub: React.FC = () => {
                   <Icon className="w-4 h-4" />
                 </IconCircle>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white font-display tracking-tight leading-snug">
+                  <h3 className="text-sm font-semibold text-fg font-display tracking-tight leading-snug">
                     {card.title}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                  <p className="text-xs text-fg-muted mt-1 leading-relaxed">
                     {card.description}
                   </p>
                 </div>
               </CardInset>
 
-              <div className="flex items-center justify-between gap-2 w-full text-xs pt-2 md:pt-0 border-t md:border-t-0 border-slate-100 dark:border-slate-600/40">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+              <div className="flex items-center justify-between gap-2 w-full text-xs pt-2 md:pt-0 border-t md:border-t-0 border-line-subtle dark:border-line">
+                <span className="text-xs font-medium text-fg-muted truncate">
                   {liveSummary || 'Buka modul'}
                 </span>
-                <span className="inline-flex items-center gap-0.5 md:gap-1 font-semibold text-slate-900 dark:text-emerald-400 shrink-0">
+                <span className="inline-flex items-center gap-0.5 md:gap-1 font-semibold text-fg dark:text-accent-text shrink-0">
                   <span>Buka</span>
                   <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </span>

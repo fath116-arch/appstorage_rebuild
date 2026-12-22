@@ -8,17 +8,16 @@ import { Spinner, type SpinnerSize } from './Spinner';
 
 export type ButtonVariant =
   | 'primary'
-  | 'emerald'
-  | 'emerald-soft'
+  | 'accent'
+  | 'accent-soft'
   | 'secondary'
   | 'outline'
   | 'ghost'
   | 'link'
   | 'danger'
   | 'danger-soft'
-  | 'amber'
-  | 'amber-soft'
   | 'warning'
+  | 'warning-soft'
   | 'info'
   | 'info-soft'
   | 'contrast';
@@ -31,8 +30,8 @@ export type IconButtonVariant =
   | 'outline'
   | 'danger'
   | 'danger-soft'
-  | 'emerald-soft'
-  | 'amber-soft'
+  | 'accent-soft'
+  | 'warning-soft'
   | 'info-soft';
 
 export type IconButtonSize = 'xs' | 'sm' | 'md';
@@ -59,9 +58,9 @@ const BASE_BUTTON_CLASSES =
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
     'bg-cta text-on-cta ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-cta-hover',
-  emerald:
+  accent:
     'bg-accent-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-accent-solid-hover',
-  'emerald-soft':
+  'accent-soft':
     'bg-success-soft text-success border border-success-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-success-hover',
   secondary:
     'bg-btn-secondary-bg text-btn-secondary-fg [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-btn-secondary-hover',
@@ -75,18 +74,16 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'bg-danger-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-danger-solid-hover',
   'danger-soft':
     'bg-danger-soft text-danger border border-danger-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-danger-hover',
-  amber:
-    'bg-warning-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-warning-solid-hover',
-  'amber-soft':
-    'bg-warning-soft text-warning border border-warning-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-warning-hover',
   warning:
     'bg-warning-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-warning-solid-hover',
+  'warning-soft':
+    'bg-warning-soft text-warning border border-warning-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-warning-hover',
   info:
     'bg-info-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-info-solid-hover',
   'info-soft':
     'bg-info-soft text-info border border-info-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-info-hover',
   contrast:
-    'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:opacity-90',
+    'bg-inverse text-on-inverse ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:opacity-90',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

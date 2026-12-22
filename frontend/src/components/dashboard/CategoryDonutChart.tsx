@@ -40,7 +40,7 @@ const CustomPieTooltip: React.FC<CustomPieTooltipProps> = ({ active, payload }) 
   const cat = active && payload && payload.length ? payload[0]?.payload : undefined;
   if (!cat) return null;
   return (
-    <div className="bg-code dark:bg-toast text-on-modal-header dark:text-fg p-2.5 sm:p-3 rounded-xl ui-shadow-4 border border-slate-700/80 dark:border-line text-xs pointer-events-none select-none z-20 max-w-[210px]">
+    <div className="ui-chart-tooltip p-2.5 sm:p-3 rounded-xl ui-shadow-4 border text-xs pointer-events-none select-none z-20 max-w-[210px]">
       <div className="flex items-center gap-2 mb-1.5">
         <span
           className="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-white/30"
@@ -74,7 +74,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
         title="Porsi Kuantitas Fisik per Kategori"
         subtitle="Distribusi total stok barang yang tersimpan di gudang saat ini."
         right={
-          <IconCircle tone="dark">
+          <IconCircle tone="inverse">
             <Package className="w-4 h-4" aria-hidden="true" />
           </IconCircle>
         }

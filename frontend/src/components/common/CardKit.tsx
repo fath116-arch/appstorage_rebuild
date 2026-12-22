@@ -15,18 +15,9 @@ import { SlidingTab, SlidingTabsTrack } from './SlidingTabs';
  * badge pill (StatusPill), dan bar progres bersegmen (SegmentBar).
  */
 
-export type Tone = 'dark' | 'emerald' | 'amber' | 'blue' | 'rose' | 'slate';
+export type Tone = 'inverse' | 'accent' | 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
-export type StatusPillTone =
-  | Tone
-  | 'accent'
-  | 'neutral'
-  | 'success'
-  | 'warning'
-  | 'danger'
-  | 'info'
-  | 'cyan'
-  | 'indigo';
+export type StatusPillTone = Tone;
 
 export type StatusPillSize = 'xs' | 'sm' | 'md';
 
@@ -41,46 +32,33 @@ export interface StatusPillProps {
 }
 
 const ICON_TONE: Record<Tone, string> = {
-  dark: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
-  emerald: 'bg-accent-soft text-accent',
-  amber: 'bg-warning-soft text-warning',
-  blue: 'bg-accent-soft text-accent',
-  rose: 'bg-danger-soft text-danger',
-  slate: 'bg-slate-900/5 text-slate-600 dark:bg-elevated dark:text-slate-200',
+  inverse: 'bg-inverse text-on-inverse',
+  accent: 'bg-accent-soft text-accent',
+  success: 'bg-accent-soft text-accent',
+  warning: 'bg-warning-soft text-warning',
+  danger: 'bg-danger-soft text-danger',
+  info: 'bg-info-soft text-info',
+  neutral: 'bg-inset text-fg-sub',
 };
 
 const BADGE_TONE: Record<StatusPillTone, string> = {
-  dark: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
+  inverse: 'bg-inverse text-on-inverse',
   accent: 'bg-accent-soft text-accent-text',
   neutral: 'bg-inset text-fg-muted',
-  emerald: 'bg-success-soft text-success',
   success: 'bg-success-soft text-success',
-  amber: 'bg-warning-soft text-warning',
   warning: 'bg-warning-soft text-warning',
-  rose: 'bg-danger-soft text-danger',
   danger: 'bg-danger-soft text-danger',
   info: 'bg-info-soft text-info',
-  cyan: 'bg-info-soft text-info',
-  blue: 'bg-info-soft text-info',
-  indigo: 'bg-inset text-fg-muted',
-  slate: 'bg-slate-100 dark:bg-elevated text-fg-label',
 };
 
 const BADGE_BORDER_TONE: Record<StatusPillTone, string> = {
-  dark: 'border border-slate-800 dark:border-slate-300/40',
+  inverse: 'border border-slate-800 dark:border-slate-300/40',
   accent: 'border border-success-line',
   neutral: 'border border-line',
-  emerald: 'border border-success-line',
   success: 'border border-success-line',
-  amber: 'border border-warning-line',
   warning: 'border border-warning-line',
-  rose: 'border border-danger-line',
   danger: 'border border-danger-line',
   info: 'border border-info-line',
-  cyan: 'border border-info-line',
-  blue: 'border border-info-line',
-  indigo: 'border border-line',
-  slate: 'border border-line',
 };
 
 const PILL_SIZE: Record<StatusPillSize, string> = {
@@ -90,21 +68,23 @@ const PILL_SIZE: Record<StatusPillSize, string> = {
 };
 
 const SEG_TONE: Record<Tone, string> = {
-  dark: 'bg-slate-900 dark:bg-slate-100',
-  emerald: 'bg-accent',
-  amber: 'bg-amber-500',
-  blue: 'bg-info-solid',
-  rose: 'bg-rose-500',
-  slate: 'bg-slate-400',
+  inverse: 'bg-inverse',
+  accent: 'bg-accent',
+  success: 'bg-accent',
+  warning: 'bg-amber-500',
+  info: 'bg-info-solid',
+  danger: 'bg-rose-500',
+  neutral: 'bg-slate-400',
 };
 
 const ACTIVE_KPI_RING: Record<Tone, string> = {
-  dark: 'border-slate-900 dark:border-emerald-500 ring-2 ring-slate-900/10 dark:ring-emerald-500/30',
-  emerald: 'border-emerald-600 dark:border-emerald-500 ring-2 ring-emerald-500/15 dark:ring-emerald-500/30',
-  amber: 'border-amber-600 dark:border-amber-500 ring-2 ring-amber-500/15 dark:ring-amber-500/30',
-  blue: 'border-emerald-600 dark:border-emerald-500 ring-2 ring-emerald-500/15 dark:ring-emerald-500/30',
-  rose: 'border-rose-600 dark:border-rose-500 ring-2 ring-rose-500/15 dark:ring-rose-500/30',
-  slate: 'border-slate-700 dark:border-slate-400 ring-2 ring-slate-500/15',
+  inverse: 'border-inverse dark:border-accent-strong ring-2 ring-inverse/10 dark:ring-accent-strong/30',
+  accent: 'border-accent-strong ring-2 ring-accent-strong/15 dark:ring-accent-strong/30',
+  success: 'border-accent-strong ring-2 ring-accent-strong/15 dark:ring-accent-strong/30',
+  warning: 'border-amber-600 dark:border-amber-500 ring-2 ring-amber-500/15 dark:ring-amber-500/30',
+  info: 'border-accent-strong ring-2 ring-accent-strong/15 dark:ring-accent-strong/30',
+  danger: 'border-danger-solid dark:border-rose-500 ring-2 ring-rose-500/15 dark:ring-rose-500/30',
+  neutral: 'border-slate-700 dark:border-slate-400 ring-2 ring-slate-500/15',
 };
 
 /** Ikon di dalam lingkaran */
@@ -113,7 +93,7 @@ export const IconCircle: React.FC<{
   size?: 'sm' | 'md';
   className?: string;
   children: React.ReactNode;
-}> = ({ tone = 'dark', size = 'md', className = '', children }) => (
+}> = ({ tone = 'inverse', size = 'md', className = '', children }) => (
   <div
     className={`rounded-full flex items-center justify-center shrink-0 ${
       size === 'sm' ? 'w-8 h-8' : 'w-10 h-10'
@@ -125,7 +105,7 @@ export const IconCircle: React.FC<{
 
 /** Badge status kecil berbentuk pill */
 export const StatusPill: React.FC<StatusPillProps> = ({
-  tone = 'emerald',
+  tone = 'success',
   size = 'sm',
   bordered = false,
   mono = false,
@@ -178,7 +158,7 @@ export const HeroSegmentedTrack: React.FC<{
     <SlidingTabsTrack
       role={role}
       ariaLabel={ariaLabel}
-      className={`inline-flex items-center max-w-full overflow-x-auto bg-slate-100 dark:bg-elevated rounded-full font-semibold border border-line dark:border-line-subtle ${
+      className={`inline-flex items-center max-w-full overflow-x-auto bg-track rounded-full font-semibold border border-line dark:border-line-subtle ${
         compact ? 'p-0.5 text-xs' : 'p-1 text-xs'
       } ${className}`}
     >
@@ -207,7 +187,7 @@ export const HeroSegmentedButton: React.FC<{
       className={`rounded-full inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
         compact ? 'min-h-[44px] sm:min-h-[28px] px-3 py-1 text-xs' : 'min-h-[44px] sm:min-h-[36px] px-3.5 py-1.5 text-xs'
       }`}
-      activeClassName="text-white"
+      activeClassName="text-on-cta"
       inactiveClassName="text-fg-sub [@media(hover:hover)_and_(pointer:fine)]:hover:text-fg"
     >
       {children}
@@ -441,7 +421,7 @@ export const SegmentBar: React.FC<{
   segments?: number;
   tone?: Tone;
   className?: string;
-}> = ({ value, max, segments = 10, tone = 'emerald', className = '' }) => {
+}> = ({ value, max, segments = 10, tone = 'success', className = '' }) => {
   const ratio = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0;
   // Nilai > 0 selalu menampilkan minimal satu segmen supaya tidak tampak kosong.
   const filled = value > 0 ? Math.max(1, Math.round(ratio * segments)) : 0;
@@ -456,7 +436,7 @@ export const SegmentBar: React.FC<{
           key={i}
           data-anim-seg={i < filled ? '' : undefined}
           className={`h-2.5 flex-1 rounded-full ${
-            i < filled ? SEG_TONE[tone] : 'ui-stripe bg-slate-100 dark:bg-elevated'
+            i < filled ? SEG_TONE[tone] : 'ui-stripe bg-track'
           }`}
         />
       ))}

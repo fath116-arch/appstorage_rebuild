@@ -317,7 +317,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
           className="col-span-2 sm:col-span-1"
           label="Total Catatan Transaksi"
           value={periodTransactions.length}
-          iconTone="blue"
+          iconTone="accent"
           icon={<ArrowLeftRight className="w-4 h-4" />}
           caption={`Periode ${resolvedPeriod.label}`}
         />
@@ -325,7 +325,8 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
         <BentoKpiTile
           label="Barang Keluar"
           value={totalOutCount}
-          iconTone="dark"
+          valueClass="text-outflow"
+          iconTone="inverse"
           icon={<ArrowUpRight className="w-4 h-4" />}
           extra={`${totalQtyOut} unit/roll${totalMeterOut > 0 ? ` · ${totalMeterOut.toLocaleString('id-ID')} m kabel` : ''}`}
           caption="Pengeluaran tiket & pemakaian lapangan"
@@ -334,8 +335,8 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
         <BentoKpiTile
           label="Barang Masuk (Restock / Retur)"
           value={totalInCount}
-          valueClass="text-fg"
-          iconTone="emerald"
+          valueClass="text-inflow"
+          iconTone="success"
           icon={<ArrowDownLeft className="w-4 h-4" />}
           extra={
             totalQtyIn > 0
@@ -806,7 +807,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
                     </Button>
                     <Button
                       type="submit"
-                      variant="amber"
+                      variant="warning"
                       size="sm"
                       loading={submittingCorrection}
                     >
@@ -832,7 +833,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
               </Button>
               {canCorrect && !correctionOpen && (
                 <Button
-                  variant="amber-soft"
+                  variant="warning-soft"
                   size="sm"
                   leftIcon={<ShieldAlert className="w-3.5 h-3.5" />}
                   onClick={() => openCorrectionDialog(selectedTx)}

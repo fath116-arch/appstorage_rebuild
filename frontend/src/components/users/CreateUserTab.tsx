@@ -74,10 +74,10 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
   return (
     <form onSubmit={handleCreateUser} className="space-y-4 max-w-lg mx-auto">
       <div>
-        <h4 className="font-semibold text-sm text-slate-900 dark:text-white">
+        <h4 className="font-semibold text-sm text-fg">
           Pembuatan Akun Langsung (Server-Side)
         </h4>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        <p className="text-xs text-fg-muted mt-0.5">
           {isDeveloper
             ? 'Akun baru langsung berstatus AKTIF. Anda dapat membuat akun Developer, Admin, atau Teknisi.'
             : 'Akun baru langsung berstatus AKTIF. Peran Admin hanya dapat membuat akun Admin atau Teknisi.'}
@@ -91,7 +91,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
       )}
 
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        <label className="text-xs font-semibold text-fg-label">
           Username *
         </label>
         <Input
@@ -104,7 +104,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        <label className="text-xs font-semibold text-fg-label">
           Nama Lengkap
         </label>
         <Input
@@ -116,7 +116,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        <label className="text-xs font-semibold text-fg-label">
           Email
         </label>
         <Input
@@ -128,7 +128,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        <label className="text-xs font-semibold text-fg-label">
           Peran Pengguna
         </label>
         <Select
@@ -144,7 +144,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        <label className="text-xs font-semibold text-fg-label">
           Kata Sandi *
         </label>
         <Input
@@ -158,7 +158,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
 
       <Button
         type="submit"
-        variant="emerald"
+        variant="accent"
         size="lg"
         fullWidth
         loading={isSubmitting}
