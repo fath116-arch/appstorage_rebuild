@@ -8,16 +8,31 @@
 import express from 'express';
 import crypto from 'crypto';
 import { DbTxConnection, executeQuery, runTransaction } from '../db/database';
-import { AuthenticatedRequest, requireAuth, requireFeature } from '../middleware/authMiddleware';
+import { AuthenticatedRequest, requireAuth, requireFeature, requireRole } from '../middleware/authMiddleware';
 import { ActivityDetailInput, ActivityLogService } from '../services/activityLogService';
 import { CableStockService, computeRollStatus, fromCm, toCm } from '../services/cableStockService';
 import { normalizeModeStok } from '../services/catalogService';
+import {
+  getActiveDataSourceName,
+  getRequestLogMeta,
+  isDatabaseError,
+  isLogDebugEnabled,
+  recordIntegrationLog,
+  type IntegrationLogEventType,
+  type IntegrationLogLevel
+} from '../services/integrationLogService';
 import { StockService } from '../services/stockService';
-import { parseExternalStockLimit, queryExternalIntegrationStock } from '../services/ticketInventoryService';
+import {
+  EXTERNAL_STOCK_KNOWN_QUERY_KEYS,
+  detectUnknownQueryParams,
+  parseExternalStockLimit,
+  queryExternalIntegrationStockWithTrace
+} from '../services/ticketInventoryService';
 import { WhatsappAlertService } from '../services/whatsappAlertService';
 import { getErrorMessage } from '../utils/errorUtils';
 import { parseToDate, toMysqlUtcDatetime, toMysqlUtcSeconds } from '../utils/timezone';
 import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
+import { getDbRuntimeStatus } from '../db/database';
 
 export type TicketErrorCode =
   | 'INVALID_KEY'
@@ -133,9 +148,20 @@ export type TicketIntegrationSource = 'WEBHOOK' | 'SIMULATOR' | 'ADMIN_UI';
 export type AllowedTicketAction = 'tickets.consume' | 'tickets.refund' | 'inventory.read';
 
 interface RecordTicketLogInput {
-  eventType: TicketIntegrationEventType;
+  eventType: TicketIntegrationEventType | IntegrationLogEventType;
   source: TicketIntegrationSource;
+  level?: IntegrationLogLevel;
   httpStatus: number;
+  requestId?: string | null;
+  method?: string | null;
+  path?: string | null;
+  query?: Record<string, unknown> | null;
+  clientInfo?: string | null;
+  durationMs?: number | null;
+  dataSource?: string | null;
+  emptyReason?: string | null;
+  debugInfo?: Record<string, unknown> | null;
+  errorStack?: string | null;
   ticketId?: string | null;
   ticketTitle?: string | null;
   systemName?: string | null;
@@ -234,34 +260,33 @@ function parseAllowedActions(raw: string | string[] | null | undefined): string[
 }
 
 async function recordTicketIntegrationLog(input: RecordTicketLogInput): Promise<void> {
-  try {
-    const id = `tlog-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
-    const itemsJson = input.items ? JSON.stringify(input.items) : null;
-    await executeQuery(
-      `INSERT INTO ticket_integration_logs
-        (id, event_type, source, http_status, ticket_id, ticket_title, system_name, technician_name, api_key_id, api_key_name, actor_name, activity_id, items_json, message, is_demo)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        input.eventType,
-        input.source,
-        input.httpStatus,
-        input.ticketId ? String(input.ticketId).slice(0, 128) : null,
-        input.ticketTitle ? String(input.ticketTitle).slice(0, 255) : null,
-        input.systemName ? String(input.systemName).slice(0, 128) : null,
-        input.technicianName ? String(input.technicianName).slice(0, 128) : null,
-        input.apiKeyId ? String(input.apiKeyId).slice(0, 64) : null,
-        input.apiKeyName ? String(input.apiKeyName).slice(0, 128) : null,
-        input.actorName ? String(input.actorName).slice(0, 128) : null,
-        input.activityId ? String(input.activityId).slice(0, 64) : null,
-        itemsJson,
-        String(input.message || '').slice(0, 1000),
-        input.isDemo ? 1 : 0
-      ]
-    );
-  } catch {
-    // Non-blocking audit logging
-  }
+  await recordIntegrationLog({
+    eventType: input.eventType,
+    source: input.source,
+    level: input.level,
+    httpStatus: input.httpStatus,
+    requestId: input.requestId,
+    method: input.method,
+    path: input.path,
+    query: input.query,
+    clientInfo: input.clientInfo,
+    durationMs: input.durationMs,
+    dataSource: input.dataSource,
+    emptyReason: input.emptyReason,
+    debugInfo: input.debugInfo,
+    errorStack: input.errorStack,
+    ticketId: input.ticketId,
+    ticketTitle: input.ticketTitle,
+    systemName: input.systemName,
+    technicianName: input.technicianName,
+    apiKeyId: input.apiKeyId,
+    apiKeyName: input.apiKeyName,
+    actorName: input.actorName,
+    activityId: input.activityId,
+    items: input.items,
+    message: input.message,
+    isDemo: input.isDemo
+  });
 }
 
 async function authenticateApiKey(
@@ -1850,13 +1875,17 @@ async function executeTicketRefund(
  * Endpoint eksternal terautentikasi API Key untuk mengecek daftar SKU produk, sisa stok, tracking mode, dan opsional daftar Serial Number aktif.
  */
 router.get('/stock', async (req: express.Request, res: express.Response) => {
+  const reqMeta = () => getRequestLogMeta(req, res);
   try {
     const authRes = await authenticateApiKey(req, res, 'inventory.read');
     if (!authRes.valid) {
       const status = authRes.statusCode || 401;
+      res.locals.integrationLogRecorded = true;
       await recordTicketIntegrationLog({
+        ...reqMeta(),
         eventType: authRes.eventType || 'AUTH_FAILED',
         source: 'WEBHOOK',
+        level: 'WARN',
         httpStatus: status,
         systemName: authRes.keyRecord?.system_name || null,
         apiKeyId: authRes.keyRecord?.id || null,
@@ -1900,11 +1929,18 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
     const offsetRaw = req.query.offset ? parseInt(String(req.query.offset), 10) : 0;
     const offset = Number.isFinite(offsetRaw) ? Math.max(0, offsetRaw) : 0;
 
-    const stockResult = await queryExternalIntegrationStock({
+    const unknownParams = detectUnknownQueryParams(
+      req.query as Record<string, unknown>,
+      EXTERNAL_STOCK_KNOWN_QUERY_KEYS
+    );
+
+    const { result: stockResult, trace } = await queryExternalIntegrationStockWithTrace({
       search,
       sku: skuFilter,
       trackingRaw: trackingParam,
       jenisId: jenisId && Number.isFinite(jenisId) ? jenisId : undefined,
+      rawJenisId: jenisIdRaw,
+      unknownParams,
       kategori,
       kategoriBarang,
       stockStatus,
@@ -1919,15 +1955,36 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
       await executeQuery('UPDATE api_keys SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?', [authRes.keyRecord.id]);
     }
 
+    const hasWarnings = trace.warnings.length > 0;
+    const isEmpty = stockResult.items.length === 0;
+    const level: IntegrationLogLevel = hasWarnings || isEmpty ? 'WARN' : 'INFO';
+    const warningSuffix = hasWarnings ? ` | WARN: ${trace.warnings.join('; ')}` : '';
+    const emptySuffix = isEmpty && trace.emptyReason ? ` | Kosong: ${trace.emptyReason}` : '';
+
+    res.locals.integrationLogRecorded = true;
     await recordTicketIntegrationLog({
+      ...reqMeta(),
       eventType: 'STOCK_READ',
       source: 'WEBHOOK',
+      level,
       httpStatus: 200,
+      dataSource: trace.dataSource,
+      emptyReason: trace.emptyReason,
+      debugInfo: {
+        resultCount: stockResult.items.length,
+        totalCount: stockResult.total,
+        effectiveFilters: trace.effectiveFilters,
+        unknownParams,
+        warnings: trace.warnings,
+        responseFields: trace.responseFields,
+        ...(trace.stageCounts ? { stageCounts: trace.stageCounts } : {}),
+        ...(trace.sqlDebug ? { sqlDebug: trace.sqlDebug } : {})
+      },
       systemName: authRes.keyRecord?.system_name || null,
       apiKeyId: authRes.keyRecord?.id || null,
       apiKeyName: authRes.keyRecord?.name || null,
       isDemo: Number(authRes.keyRecord?.is_demo || 0) === 1,
-      message: `Query stok katalog (${stockResult.items.length} dari ${stockResult.total} produk${includeSn ? ', dengan SN' : ''}${skuFilter ? `, filter SKU: ${skuFilter.toUpperCase()}` : search ? `, pencarian: "${search.toLowerCase()}"` : ''})`
+      message: `Query stok katalog (${stockResult.items.length} dari ${stockResult.total} produk${includeSn ? ', dengan SN' : ''}${skuFilter ? `, filter SKU: ${skuFilter.toUpperCase()}` : search ? `, pencarian: "${search.toLowerCase()}"` : ''})${warningSuffix}${emptySuffix}`
     });
 
     return res.json({
@@ -1935,6 +1992,20 @@ router.get('/stock', async (req: express.Request, res: express.Response) => {
       ...stockResult
     });
   } catch (err: unknown) {
+    const dbErr = isDatabaseError(err);
+    const errMsg = getErrorMessage(err, 'Gagal membaca stok katalog.');
+    const errStack = err instanceof Error ? err.stack || err.message : String(err);
+    res.locals.integrationLogRecorded = true;
+    await recordTicketIntegrationLog({
+      ...reqMeta(),
+      eventType: dbErr ? 'DB_ERROR' : 'SERVER_ERROR',
+      source: 'WEBHOOK',
+      level: 'ERROR',
+      httpStatus: 500,
+      dataSource: getActiveDataSourceName(),
+      errorStack: errStack,
+      message: `GET /api/tickets/stock gagal (500): ${errMsg}`
+    });
     return sendTicketError(res, toTicketError(err, 'Gagal membaca stok katalog.'));
   }
 });
@@ -2523,11 +2594,16 @@ router.delete('/keys/:id', requireAuth, requireFeature('integration_tickets'), a
   }
 });
 
-// GET /api/tickets/logs
-router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (req: AuthenticatedRequest, res: express.Response) => {
+// GET /api/tickets/logs — Dapat diakses oleh developer & admin (izin kelola API Key tetap integration_tickets)
+router.get('/logs', requireAuth, requireRole(['developer', 'admin']), async (req: AuthenticatedRequest, res: express.Response) => {
   try {
     const source = req.query.source ? String(req.query.source).trim().toUpperCase() : '';
     const eventType = req.query.eventType ? String(req.query.eventType).trim().toUpperCase() : '';
+    const level = req.query.level ? String(req.query.level).trim().toUpperCase() : '';
+    const pathFilter = req.query.path ? String(req.query.path).trim() : '';
+    const requestIdFilter = req.query.requestId ? String(req.query.requestId).trim() : '';
+    const dateFromRaw = req.query.dateFrom ? String(req.query.dateFrom).trim() : '';
+    const dateToRaw = req.query.dateTo ? String(req.query.dateTo).trim() : '';
     const status = req.query.status ? String(req.query.status).trim().toLowerCase() : '';
     const search = req.query.search ? String(req.query.search).trim() : '';
     const limitRaw = req.query.limit ? parseInt(String(req.query.limit), 10) : 100;
@@ -2547,6 +2623,38 @@ router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (r
       conditions.push('event_type = ?');
       params.push(eventType);
     }
+    if (level && level !== 'ALL' && (level === 'INFO' || level === 'WARN' || level === 'ERROR')) {
+      conditions.push("COALESCE(level, 'INFO') = ?");
+      params.push(level);
+    }
+    if (pathFilter) {
+      conditions.push("LOWER(COALESCE(path, '')) LIKE ?");
+      params.push(`%${pathFilter.toLowerCase()}%`);
+    }
+    if (requestIdFilter) {
+      conditions.push("LOWER(COALESCE(request_id, '')) LIKE ?");
+      params.push(`%${requestIdFilter.toLowerCase()}%`);
+    }
+    if (dateFromRaw) {
+      const fromMatch = dateFromRaw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const fromDate = fromMatch
+        ? new Date(Date.UTC(Number(fromMatch[1]), Number(fromMatch[2]) - 1, Number(fromMatch[3]) - 1, 17, 0, 0, 0))
+        : parseToDate(dateFromRaw);
+      if (fromDate) {
+        conditions.push('created_at >= ?');
+        params.push(toMysqlUtcDatetime(fromDate));
+      }
+    }
+    if (dateToRaw) {
+      const toMatch = dateToRaw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      const toDate = toMatch
+        ? new Date(Date.UTC(Number(toMatch[1]), Number(toMatch[2]) - 1, Number(toMatch[3]), 16, 59, 59, 999))
+        : parseToDate(dateToRaw);
+      if (toDate) {
+        conditions.push('created_at <= ?');
+        params.push(toMysqlUtcDatetime(toDate));
+      }
+    }
     if (status === 'success') {
       conditions.push('http_status < 400');
     } else if (status === 'failed') {
@@ -2555,9 +2663,9 @@ router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (r
     if (search) {
       const like = `%${search.toLowerCase()}%`;
       conditions.push(
-        "(LOWER(COALESCE(ticket_id, '')) LIKE ? OR LOWER(COALESCE(ticket_title, '')) LIKE ? OR LOWER(COALESCE(system_name, '')) LIKE ? OR LOWER(COALESCE(technician_name, '')) LIKE ? OR LOWER(COALESCE(api_key_name, '')) LIKE ? OR LOWER(COALESCE(actor_name, '')) LIKE ? OR LOWER(COALESCE(activity_id, '')) LIKE ? OR LOWER(COALESCE(message, '')) LIKE ? OR LOWER(COALESCE(items_json, '')) LIKE ?)"
+        "(LOWER(COALESCE(ticket_id, '')) LIKE ? OR LOWER(COALESCE(ticket_title, '')) LIKE ? OR LOWER(COALESCE(system_name, '')) LIKE ? OR LOWER(COALESCE(technician_name, '')) LIKE ? OR LOWER(COALESCE(api_key_name, '')) LIKE ? OR LOWER(COALESCE(actor_name, '')) LIKE ? OR LOWER(COALESCE(activity_id, '')) LIKE ? OR LOWER(COALESCE(message, '')) LIKE ? OR LOWER(COALESCE(items_json, '')) LIKE ? OR LOWER(COALESCE(request_id, '')) LIKE ? OR LOWER(COALESCE(path, '')) LIKE ? OR LOWER(COALESCE(empty_reason, '')) LIKE ?)"
       );
-      for (let i = 0; i < 9; i++) params.push(like);
+      for (let i = 0; i < 12; i++) params.push(like);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -2572,6 +2680,17 @@ router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (r
       event_type: string;
       source: string;
       http_status: number | string;
+      request_id?: string | null;
+      level?: string | null;
+      method?: string | null;
+      path?: string | null;
+      query_json?: string | null;
+      client_info?: string | null;
+      duration_ms?: number | string | null;
+      data_source?: string | null;
+      empty_reason?: string | null;
+      debug_json?: string | null;
+      error_stack?: string | null;
       ticket_id?: string | null;
       ticket_title?: string | null;
       system_name?: string | null;
@@ -2590,6 +2709,19 @@ router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (r
       [...params, limit, offset]
     );
 
+    const parseJsonObject = (raw?: string | null): Record<string, unknown> | null => {
+      if (!raw) return null;
+      try {
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          return parsed as Record<string, unknown>;
+        }
+        return null;
+      } catch {
+        return null;
+      }
+    };
+
     const logs = rows.map(row => {
       let items: Array<{
         sku?: string;
@@ -2601,17 +2733,40 @@ router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (r
       }> = [];
       if (row.items_json) {
         try {
-          const parsed = JSON.parse(row.items_json);
+          const parsed: unknown = JSON.parse(row.items_json);
           if (Array.isArray(parsed)) items = parsed;
         } catch {
           items = [];
         }
       }
+      const httpStatus = Number(row.http_status || 200);
+      const normalizedLevel: IntegrationLogLevel =
+        row.level === 'ERROR' || row.level === 'WARN' || row.level === 'INFO'
+          ? row.level
+          : httpStatus >= 500
+            ? 'ERROR'
+            : httpStatus >= 400
+              ? 'WARN'
+              : 'INFO';
       return {
         id: row.id,
+        requestId: row.request_id || null,
+        level: normalizedLevel,
         eventType: row.event_type,
         source: row.source,
-        httpStatus: Number(row.http_status || 200),
+        httpStatus,
+        method: row.method || null,
+        path: row.path || null,
+        query: parseJsonObject(row.query_json),
+        clientInfo: row.client_info || null,
+        durationMs:
+          row.duration_ms !== null && row.duration_ms !== undefined && Number.isFinite(Number(row.duration_ms))
+            ? Number(row.duration_ms)
+            : null,
+        dataSource: row.data_source || null,
+        emptyReason: row.empty_reason || null,
+        debugInfo: parseJsonObject(row.debug_json),
+        errorStack: row.error_stack || null,
         ticketId: row.ticket_id || null,
         ticketTitle: row.ticket_title || null,
         systemName: row.system_name || null,
@@ -2626,11 +2781,18 @@ router.get('/logs', requireAuth, requireFeature('integration_tickets'), async (r
       };
     });
 
+    const dbRuntime = getDbRuntimeStatus();
+
     return res.json({
       ok: true,
       total,
       limit,
       offset,
+      activeDataSource: dbRuntime.activeDriver,
+      isConfiguredFallback: dbRuntime.isConfiguredFallback,
+      fallbackReason: dbRuntime.fallbackReason || null,
+      fallbackOccurredAt: dbRuntime.fallbackOccurredAt || null,
+      logDebugEnabled: isLogDebugEnabled(),
       logs
     });
   } catch (err: unknown) {

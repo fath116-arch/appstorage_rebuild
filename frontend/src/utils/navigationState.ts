@@ -5,7 +5,7 @@
  */
 
 import type { ConditionGroupTab } from '../services/stockApi';
-import { FeatureKey, FeaturePermissionsMap, isFeatureEnabled } from './permissions';
+import { FeatureKey, FeaturePermissionsMap, isAdminOrDev, isFeatureEnabled } from './permissions';
 
 export type TabType = 'dashboard' | 'catalog' | 'checklist' | 'reports-activity' | 'settings';
 export type ReportsSubTabType = 'report' | 'activity';
@@ -330,8 +330,13 @@ export function validateNavStatePermissions(
   }
 
   let settingsSection = tab === 'settings' ? state.settingsSection : null;
-  if (settingsSection && !isFeatureEnabled(user, SETTINGS_SECTION_FEATURE[settingsSection])) {
-    settingsSection = null;
+  if (settingsSection) {
+    const allowed =
+      isFeatureEnabled(user, SETTINGS_SECTION_FEATURE[settingsSection]) ||
+      (settingsSection === 'integration' && isAdminOrDev(user.role));
+    if (!allowed) {
+      settingsSection = null;
+    }
   }
 
   const catalogDetail =

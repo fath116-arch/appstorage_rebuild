@@ -10,6 +10,8 @@ import fs from 'fs';
 import path from 'path';
 import { PROJECT_ROOT_DIR, initDatabase, loadLayeredEnv } from './db/database';
 import { authenticate, verifyCookieOrigin } from './middleware/authMiddleware';
+import { apiErrorLogger, apiNotFoundLogger, attachRequestContext } from './middleware/requestLogger';
+import { logDatabaseFallbackIfActive, pruneOldIntegrationLogs } from './services/integrationLogService';
 import authRoutes from './routes/auth';
 import activitiesRoutes from './routes/activities';
 import ticketRoutes from './routes/ticketIntegration';
@@ -40,11 +42,16 @@ async function startServer() {
     next();
   });
 
+  // Pasang Request ID & Pencatat Request API sebelum JSON parser agar JSON rusak juga tercatat
+  app.use(attachRequestContext);
+
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));
 
-  // Inisialisasi Database MariaDB (UTC +00:00) & Konsolidasi Data Kanonis
+  // Inisialisasi Database MariaDB/PostgreSQL (UTC +00:00) & Konsolidasi Data Kanonis
   await initDatabase();
+  await pruneOldIntegrationLogs(true);
+  await logDatabaseFallbackIfActive();
 
   // Pasang Middleware Autentikasi Sesi Server & Proteksi Asal Permintaan (Origin/CSRF)
   app.use(authenticate);
@@ -106,10 +113,11 @@ async function startServer() {
   app.use('/api/setup', setupRoutes);
   app.use('/api/import', importRoutes);
 
-  // 404 handler khusus rute /api agar tidak jatuh ke HTML SPA
-  app.use('/api', (_req, res) => {
-    res.status(404).json({ success: false, message: 'Endpoint API tidak ditemukan.' });
-  });
+  // 404 handler khusus rute /api agar tidak jatuh ke HTML SPA & tercatat sebagai WARN
+  app.use('/api', apiNotFoundLogger);
+
+  // Global error handler API (JSON rusak 400 WARN, DB/Server error 500 ERROR)
+  app.use(apiErrorLogger);
 
   const isProduction = process.env.NODE_ENV === 'production';
 

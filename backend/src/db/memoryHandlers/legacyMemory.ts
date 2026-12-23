@@ -228,9 +228,20 @@ export function handleLegacyMemoryQuery(cleanSql: string, upper: string, params:
         items_json: null,
         message: '',
         is_demo: 0,
+        request_id: null,
+        level: 'INFO',
+        method: null,
+        path: null,
+        query_json: null,
+        client_info: null,
+        duration_ms: null,
+        data_source: 'memory',
+        empty_reason: null,
+        debug_json: null,
+        error_stack: null,
         created_at: new Date().toISOString()
       },
-      { numericCols: ['http_status', 'is_demo'] }
+      { numericCols: ['http_status', 'is_demo', 'duration_ms'] }
     );
     const entry = matchedCols
       ? row
@@ -250,13 +261,38 @@ export function handleLegacyMemoryQuery(cleanSql: string, upper: string, params:
           items_json: params[12] || null,
           message: params[13] || '',
           is_demo: params.length >= 15 ? (params[14] ? 1 : 0) : 0,
+          request_id: params[15] || null,
+          level: params[16] || 'INFO',
+          method: params[17] || null,
+          path: params[18] || null,
+          query_json: params[19] || null,
+          client_info: params[20] || null,
+          duration_ms: params[21] !== undefined && params[21] !== null ? Number(params[21]) : null,
+          data_source: params[22] || 'memory',
+          empty_reason: params[23] || null,
+          debug_json: params[24] || null,
+          error_stack: params[25] || null,
           created_at: new Date().toISOString()
         };
     memoryStore.ticket_integration_logs.unshift(entry);
-    if (memoryStore.ticket_integration_logs.length > 5000) {
-      memoryStore.ticket_integration_logs.length = 5000;
+    if (memoryStore.ticket_integration_logs.length > 10000) {
+      memoryStore.ticket_integration_logs.length = 10000;
     }
     return { affectedRows: 1 };
+  }
+
+  if (upper.startsWith('DELETE FROM TICKET_INTEGRATION_LOGS')) {
+    if (upper.includes('CREATED_AT < ?')) {
+      const cutoffMs = new Date(String(params[0] || '')).getTime();
+      if (Number.isFinite(cutoffMs)) {
+        const before = memoryStore.ticket_integration_logs.length;
+        memoryStore.ticket_integration_logs = memoryStore.ticket_integration_logs.filter(
+          l => new Date(l.created_at).getTime() >= cutoffMs
+        );
+        return { affectedRows: before - memoryStore.ticket_integration_logs.length };
+      }
+    }
+    return { affectedRows: 0 };
   }
 
   if (upper.startsWith('SELECT') && upper.includes('FROM TICKET_INTEGRATION_LOGS')) {
@@ -272,16 +308,43 @@ export function handleLegacyMemoryQuery(cleanSql: string, upper: string, params:
       const targetEvent = String(params[pIdx++] || '');
       list = list.filter(l => l.event_type === targetEvent);
     }
+    if (upper.includes("COALESCE(LEVEL, 'INFO') = ?") || upper.includes('LEVEL = ?')) {
+      const targetLevel = String(params[pIdx++] || '').toUpperCase();
+      list = list.filter(l => String(l.level || 'INFO').toUpperCase() === targetLevel);
+    }
+    if (upper.includes("LOWER(COALESCE(PATH, '')) LIKE ?")) {
+      const targetPath = String(params[pIdx++] || '').replace(/%/g, '').toLowerCase();
+      if (targetPath) {
+        list = list.filter(l => String(l.path || '').toLowerCase().includes(targetPath));
+      }
+    }
+    if (upper.includes("LOWER(COALESCE(REQUEST_ID, '')) LIKE ?")) {
+      const targetReq = String(params[pIdx++] || '').replace(/%/g, '').toLowerCase();
+      if (targetReq) {
+        list = list.filter(l => String(l.request_id || '').toLowerCase().includes(targetReq));
+      }
+    }
+    if (upper.includes('CREATED_AT >= ?')) {
+      const fromMs = new Date(String(params[pIdx++] || '')).getTime();
+      if (Number.isFinite(fromMs)) {
+        list = list.filter(l => new Date(l.created_at).getTime() >= fromMs);
+      }
+    }
+    if (upper.includes('CREATED_AT <= ?')) {
+      const toMs = new Date(String(params[pIdx++] || '')).getTime();
+      if (Number.isFinite(toMs)) {
+        list = list.filter(l => new Date(l.created_at).getTime() <= toMs);
+      }
+    }
     if (upper.includes('HTTP_STATUS < 400')) {
       list = list.filter(l => Number(l.http_status) < 400);
     } else if (upper.includes('HTTP_STATUS >= 400')) {
       list = list.filter(l => Number(l.http_status) >= 400);
     }
-    if (upper.includes('LIKE ?')) {
+    if (upper.includes('LOWER(COALESCE(TICKET_ID,')) {
       const rawLike = String(params[pIdx] || '').replace(/%/g, '').toLowerCase();
-      // consume matching LIKE placeholders
-      const likeMatches = upper.match(/LIKE \?/g);
-      pIdx += likeMatches ? likeMatches.length : 1;
+      const searchLikeMatches = upper.slice(upper.indexOf('LOWER(COALESCE(TICKET_ID,')).match(/LIKE \?/g);
+      pIdx += searchLikeMatches ? searchLikeMatches.length : 1;
       if (rawLike) {
         list = list.filter(l =>
           [
@@ -293,7 +356,10 @@ export function handleLegacyMemoryQuery(cleanSql: string, upper: string, params:
             l.actor_name,
             l.activity_id,
             l.message,
-            l.items_json
+            l.items_json,
+            l.request_id,
+            l.path,
+            l.empty_reason
           ]
             .filter(Boolean)
             .some(v => String(v).toLowerCase().includes(rawLike))

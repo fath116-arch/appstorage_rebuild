@@ -14,10 +14,11 @@ import { Input, Select } from './common/FormControls';
 import { Segmented } from './common/Tabs';
 import { HeroTab, HeroTabsTrack, PageHeroCard, StatusPill } from './common/CardKit';
 import { Table, THead, TBody, Tr, Th, Td } from './common/Table';
+import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 import { useInventory } from '../context/InventoryContext';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
-import { isFeatureEnabled } from '../utils/permissions';
+import { isAdminOrDev, isFeatureEnabled } from '../utils/permissions';
 import { apiFetch, requestJson } from '../services/httpClient';
 import { stockApi } from '../services/stockApi';
 import { getErrorMessage } from '../utils/errorUtils';
@@ -46,6 +47,9 @@ import {
   Terminal,
   ShieldCheck,
   Pencil,
+  Download,
+  Eye,
+  Database,
 } from 'lucide-react';
 
 interface TicketApiKey {
@@ -73,6 +77,9 @@ interface BackendApiKeyRow {
   last_used_at?: string | null;
 }
 
+type TicketLogLevel = 'INFO' | 'WARN' | 'ERROR';
+type TicketLogSource = 'WEBHOOK' | 'SIMULATOR' | 'ADMIN_UI' | 'API' | 'SYSTEM';
+
 type TicketLogEventType =
   | 'CONSUME_SUCCESS'
   | 'CONSUME_FAILED'
@@ -81,18 +88,36 @@ type TicketLogEventType =
   | 'REFUND_FAILED'
   | 'REFUND_IDEMPOTENT'
   | 'STOCK_READ'
+  | 'API_REQUEST'
   | 'API_KEY_CREATED'
   | 'API_KEY_TOGGLED'
   | 'API_KEY_UPDATED'
   | 'API_KEY_DELETED'
   | 'AUTH_FAILED'
-  | 'RATE_LIMITED';
+  | 'RATE_LIMITED'
+  | 'NOT_FOUND'
+  | 'INVALID_JSON'
+  | 'VALIDATION_FAILED'
+  | 'SERVER_ERROR'
+  | 'DB_ERROR'
+  | 'DB_FALLBACK';
 
 interface TicketIntegrationLogEntry {
   id: string;
-  eventType: TicketLogEventType;
-  source: 'WEBHOOK' | 'SIMULATOR' | 'ADMIN_UI';
+  requestId: string | null;
+  level: TicketLogLevel;
+  eventType: TicketLogEventType | string;
+  source: TicketLogSource;
   httpStatus: number;
+  method: string | null;
+  path: string | null;
+  query: Record<string, unknown> | null;
+  clientInfo: string | null;
+  durationMs: number | null;
+  dataSource: string | null;
+  emptyReason: string | null;
+  debugInfo: Record<string, unknown> | null;
+  errorStack: string | null;
   ticketId: string | null;
   ticketTitle: string | null;
   systemName: string | null;
@@ -147,13 +172,15 @@ interface SerialOptionsState {
   items: SerialOptionItem[];
 }
 
-const SOURCE_LABELS: Record<TicketIntegrationLogEntry['source'], string> = {
+const SOURCE_LABELS: Record<TicketLogSource, string> = {
   WEBHOOK: 'Webhook Eksternal',
   SIMULATOR: 'Simulator UI',
   ADMIN_UI: 'Kelola API Key',
+  API: 'API Aplikasi',
+  SYSTEM: 'Sistem Server',
 };
 
-const EVENT_LABELS: Record<TicketLogEventType, string> = {
+const EVENT_LABELS: Record<string, string> = {
   CONSUME_SUCCESS: 'Potong Stok Sukses',
   CONSUME_FAILED: 'Potong Stok Gagal',
   CONSUME_IDEMPOTENT: 'Retry Idempoten (Potong)',
@@ -161,13 +188,32 @@ const EVENT_LABELS: Record<TicketLogEventType, string> = {
   REFUND_FAILED: 'Refund Stok Gagal',
   REFUND_IDEMPOTENT: 'Retry Idempoten (Refund)',
   STOCK_READ: 'Cek Stok Eksternal',
+  API_REQUEST: 'Permintaan API',
   API_KEY_CREATED: 'Buat API Key',
   API_KEY_TOGGLED: 'Ubah Status Key',
   API_KEY_UPDATED: 'Perbarui Pengaturan Key',
   API_KEY_DELETED: 'Hapus API Key',
   AUTH_FAILED: 'Otentikasi Ditolak',
   RATE_LIMITED: 'Ditolak Rate Limit (429)',
+  NOT_FOUND: 'Endpoint Tidak Ditemukan (404)',
+  INVALID_JSON: 'Format JSON Tidak Valid (400)',
+  VALIDATION_FAILED: 'Validasi Gagal',
+  SERVER_ERROR: 'Galat Server (500)',
+  DB_ERROR: 'Galat Database',
+  DB_FALLBACK: 'Fallback Memori Lokal',
 };
+
+const DATA_SOURCE_LABELS: Record<string, string> = {
+  mariadb: 'MariaDB',
+  postgres: 'PostgreSQL',
+  memory: 'Memori Lokal',
+};
+
+function getLevelBadgeTone(level: TicketLogLevel): 'danger' | 'warning' | 'neutral' {
+  if (level === 'ERROR') return 'danger';
+  if (level === 'WARN') return 'warning';
+  return 'neutral';
+}
 
 function computeExpiryIso(preset: ExpiryPreset, customDate: string): string | null {
   if (preset === 'never') return null;
@@ -200,6 +246,7 @@ export const TicketIntegrationHub: React.FC = () => {
   const { products, boxes, refreshData } = useInventory();
   const { showToast } = useToast();
   const canManageKeys = isFeatureEnabled(user, 'integration_tickets');
+  const canViewLogs = canManageKeys || isAdminOrDev(user?.role);
   const currentYear = getCurrentWibYear();
 
   const [apiKeys, setApiKeys] = useState<TicketApiKey[]>([]);
@@ -220,13 +267,32 @@ export const TicketIntegrationHub: React.FC = () => {
   const [logsTotal, setLogsTotal] = useState(0);
   const [logsLoading, setLogsLoading] = useState(false);
   const [logsError, setLogsError] = useState<string | null>(null);
-  const [logSourceFilter, setLogSourceFilter] = useState<'ALL' | 'WEBHOOK' | 'SIMULATOR' | 'ADMIN_UI'>('ALL');
+  const [activeDataSource, setActiveDataSource] = useState<string>('unknown');
+  const [isConfiguredFallback, setIsConfiguredFallback] = useState(false);
+  const [fallbackReason, setFallbackReason] = useState<string | null>(null);
+  const [fallbackOccurredAt, setFallbackOccurredAt] = useState<string | null>(null);
+  const [logDebugEnabled, setLogDebugEnabled] = useState(false);
+  const [logSourceFilter, setLogSourceFilter] = useState<'ALL' | TicketLogSource>('ALL');
+  const [logLevelFilter, setLogLevelFilter] = useState<'ALL' | TicketLogLevel>('ALL');
   const [logStatusFilter, setLogStatusFilter] = useState<'all' | 'success' | 'failed'>('all');
+  const [logPathFilter, setLogPathFilter] = useState('');
+  const [logRequestIdFilter, setLogRequestIdFilter] = useState('');
+  const [logDateFrom, setLogDateFrom] = useState('');
+  const [logDateTo, setLogDateTo] = useState('');
   const [logSearch, setLogSearch] = useState('');
   const [logPage, setLogPage] = useState(1);
   const [logBatchSize, setLogBatchSize] = useState<CatalogBatchSize>(25);
+  const [selectedLog, setSelectedLog] = useState<TicketIntegrationLogEntry | null>(null);
 
-  const [integrationTab, setIntegrationTab] = useState<'simulator' | 'keys' | 'docs' | 'logs'>('simulator');
+  const [integrationTab, setIntegrationTab] = useState<'simulator' | 'keys' | 'docs' | 'logs'>(
+    canManageKeys ? 'simulator' : 'logs'
+  );
+
+  useEffect(() => {
+    if (!canManageKeys && integrationTab !== 'logs') {
+      setIntegrationTab('logs');
+    }
+  }, [canManageKeys, integrationTab]);
 
   const baseUrl = useMemo(() => {
     if (typeof window !== 'undefined' && window.location?.origin) {
@@ -265,13 +331,18 @@ export const TicketIntegrationHub: React.FC = () => {
   }, [canManageKeys]);
 
   const fetchIntegrationLogs = useCallback(async () => {
-    if (!canManageKeys) return;
+    if (!canViewLogs) return;
     setLogsLoading(true);
     setLogsError(null);
     try {
       const qs = new URLSearchParams();
       if (logSourceFilter !== 'ALL') qs.set('source', logSourceFilter);
+      if (logLevelFilter !== 'ALL') qs.set('level', logLevelFilter);
       if (logStatusFilter !== 'all') qs.set('status', logStatusFilter);
+      if (logPathFilter.trim()) qs.set('path', logPathFilter.trim());
+      if (logRequestIdFilter.trim()) qs.set('requestId', logRequestIdFilter.trim());
+      if (logDateFrom) qs.set('dateFrom', logDateFrom);
+      if (logDateTo) qs.set('dateTo', logDateTo);
       if (logSearch.trim()) qs.set('search', logSearch.trim());
       qs.set('limit', '1000');
       qs.set('offset', '0');
@@ -279,19 +350,88 @@ export const TicketIntegrationHub: React.FC = () => {
       const res = await apiFetch<{
         ok: boolean;
         total?: number;
+        activeDataSource?: string;
+        isConfiguredFallback?: boolean;
+        fallbackReason?: string | null;
+        fallbackOccurredAt?: string | null;
+        logDebugEnabled?: boolean;
         logs?: TicketIntegrationLogEntry[];
       }>(`/api/tickets/logs?${qs.toString()}`);
 
       if (res.ok && Array.isArray(res.logs)) {
         setIntegrationLogs(res.logs);
         setLogsTotal(Number(res.total ?? res.logs.length));
+        if (typeof res.activeDataSource === 'string') {
+          setActiveDataSource(res.activeDataSource);
+        }
+        setIsConfiguredFallback(Boolean(res.isConfiguredFallback));
+        setFallbackReason(res.fallbackReason || null);
+        setFallbackOccurredAt(res.fallbackOccurredAt || null);
+        setLogDebugEnabled(Boolean(res.logDebugEnabled));
       }
     } catch (err: unknown) {
       setLogsError(getErrorMessage(err, 'Log aktivitas integrasi tiket belum bisa dimuat. Coba lagi.'));
     } finally {
       setLogsLoading(false);
     }
-  }, [canManageKeys, logSearch, logSourceFilter, logStatusFilter]);
+  }, [
+    canViewLogs,
+    logDateFrom,
+    logDateTo,
+    logLevelFilter,
+    logPathFilter,
+    logRequestIdFilter,
+    logSearch,
+    logSourceFilter,
+    logStatusFilter,
+  ]);
+
+  const handleExportLogsJson = useCallback(() => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      activeDataSource,
+      isConfiguredFallback,
+      fallbackReason,
+      logDebugEnabled,
+      filters: {
+        source: logSourceFilter,
+        level: logLevelFilter,
+        status: logStatusFilter,
+        path: logPathFilter.trim() || null,
+        requestId: logRequestIdFilter.trim() || null,
+        dateFrom: logDateFrom || null,
+        dateTo: logDateTo || null,
+        search: logSearch.trim() || null,
+      },
+      total: integrationLogs.length,
+      logs: integrationLogs,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `fieldops-integration-logs-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(`${integrationLogs.length} baris log diekspor ke JSON.`, 'success');
+  }, [
+    activeDataSource,
+    fallbackReason,
+    integrationLogs,
+    isConfiguredFallback,
+    logDateFrom,
+    logDateTo,
+    logDebugEnabled,
+    logLevelFilter,
+    logPathFilter,
+    logRequestIdFilter,
+    logSearch,
+    logSourceFilter,
+    logStatusFilter,
+    showToast,
+  ]);
 
   useEffect(() => {
     fetchApiKeys();
@@ -1090,11 +1230,15 @@ $data = json_decode($response, true);
         tabs={
           <HeroTabsTrack ariaLabel="Ticket integration menu">
             {([
-              { id: 'simulator', label: 'Simulator' },
-              { id: 'keys', label: `API Keys (${apiKeys.length})` },
-              { id: 'docs', label: 'API Docs' },
-              { id: 'logs', label: `Activity Logs (${logsTotal})` },
-            ] as const).map(tab => (
+              ...(canManageKeys
+                ? [
+                    { id: 'simulator' as const, label: 'Simulator' },
+                    { id: 'keys' as const, label: `API Keys (${apiKeys.length})` },
+                    { id: 'docs' as const, label: 'API Docs' },
+                  ]
+                : []),
+              ...(canViewLogs ? [{ id: 'logs' as const, label: `Activity Logs (${logsTotal})` }] : []),
+            ]).map(tab => (
               <HeroTab
                 key={tab.id}
                 active={integrationTab === tab.id}
@@ -1107,9 +1251,12 @@ $data = json_decode($response, true);
         }
       />
 
-      <TabSlideView tabKey={integrationTab} order={['simulator', 'keys', 'docs', 'logs']}>
+      <TabSlideView
+        tabKey={integrationTab}
+        order={canManageKeys ? ['simulator', 'keys', 'docs', 'logs'] : ['logs']}
+      >
       {/* TAB 1: SIMULATOR */}
-      {integrationTab === 'simulator' && (
+      {canManageKeys && integrationTab === 'simulator' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <Card padding="lg" className="lg:col-span-7 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-3">
@@ -1532,7 +1679,7 @@ $data = json_decode($response, true);
       )}
 
       {/* TAB 2: API KEYS */}
-      {integrationTab === 'keys' && (
+      {canManageKeys && integrationTab === 'keys' && (
         <Card padding="lg" className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-4">
             <div>
@@ -1976,7 +2123,7 @@ $data = json_decode($response, true);
       )}
 
       {/* TAB 3: DOCS */}
-      {integrationTab === 'docs' && (
+      {canManageKeys && integrationTab === 'docs' && (
         <Card padding="lg" className="space-y-6 text-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-4">
             <div>
@@ -2207,33 +2354,65 @@ $data = json_decode($response, true);
       )}
 
       {/* TAB 4: LOG AKTIVITAS INTEGRASI PERSISTEN */}
-      {integrationTab === 'logs' && (
+      {canViewLogs && integrationTab === 'logs' && (
         <Card padding="none" className="overflow-hidden">
           <div className="p-4 border-b border-line space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold text-fg">
-                  Log Aktivitas Integrasi Tiket
-                </h2>
-                <p className="text-xs text-fg-muted mt-0.5">
-                  Rekam jejak persisten Webhook (potong, refund, retry idempoten, cek stok, rate limit 429), simulasi UI, dan manajemen API Key (hingga 1.000 baris terbaru).
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-semibold text-fg">
+                    Log Aktivitas Integrasi &amp; API
+                  </h2>
+                  <StatusPill tone={isConfiguredFallback ? 'danger' : activeDataSource === 'memory' ? 'warning' : 'success'}>
+                    <Database className="w-3 h-3 mr-1 inline-block" />
+                    Sumber Data: {DATA_SOURCE_LABELS[activeDataSource] || activeDataSource}
+                  </StatusPill>
+                  {logDebugEnabled && (
+                    <StatusPill tone="warning">LOG_DEBUG: ON</StatusPill>
+                  )}
+                </div>
+                <p className="text-xs text-fg-muted">
+                  Rekam jejak persisten permintaan API, webhook tiket, peringatan parameter, galat server, dan manajemen API Key (retensi 14 hari, hingga 1.000 baris ditampilkan).
                 </p>
               </div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={fetchIntegrationLogs}
-                loading={logsLoading}
-                leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
-                className="self-start sm:self-auto"
-              >
-                Muat Ulang Log
-              </Button>
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportLogsJson}
+                  disabled={integrationLogs.length === 0}
+                  leftIcon={<Download className="w-3.5 h-3.5" />}
+                >
+                  Export JSON
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={fetchIntegrationLogs}
+                  loading={logsLoading}
+                  leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+                >
+                  Muat Ulang Log
+                </Button>
+              </div>
             </div>
 
+            {isConfiguredFallback && (
+              <AlertBanner variant="danger">
+                <div className="font-semibold">
+                  Peringatan: Server memakai fallback memori lokal meskipun database SQL dikonfigurasi.
+                </div>
+                <div className="text-xs mt-0.5 font-mono break-all">
+                  Penyebab: {fallbackReason || 'Tidak ada detail penyebab tercatat.'}
+                  {fallbackOccurredAt ? ` · Waktu: ${formatWibDateTime(fallbackOccurredAt)}` : ''}
+                </div>
+              </AlertBanner>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
-              <div className="md:col-span-5 relative">
+              <div className="md:col-span-4 relative">
                 <Search className="w-3.5 h-3.5 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />
                 <Input
                   size="sm"
@@ -2243,12 +2422,28 @@ $data = json_decode($response, true);
                     setLogSearch(e.target.value);
                     setLogPage(1);
                   }}
-                  placeholder="Cari no. tiket, API Key, AKT-..., SKU, box, keterangan..."
+                  placeholder="Cari pesan, tiket, API Key, path, request ID..."
                   className="!pl-8 !pr-3"
                 />
               </div>
 
-              <div className="md:col-span-3">
+              <div className="md:col-span-2">
+                <Select
+                  size="sm"
+                  value={logLevelFilter}
+                  onChange={e => {
+                    setLogLevelFilter(e.target.value as typeof logLevelFilter);
+                    setLogPage(1);
+                  }}
+                >
+                  <option value="ALL">Semua Level</option>
+                  <option value="INFO">INFO</option>
+                  <option value="WARN">WARN</option>
+                  <option value="ERROR">ERROR</option>
+                </Select>
+              </div>
+
+              <div className="md:col-span-2">
                 <Select
                   size="sm"
                   value={logSourceFilter}
@@ -2261,6 +2456,8 @@ $data = json_decode($response, true);
                   <option value="WEBHOOK">Webhook Eksternal</option>
                   <option value="SIMULATOR">Simulator UI</option>
                   <option value="ADMIN_UI">Kelola API Key</option>
+                  <option value="API">API Aplikasi</option>
+                  <option value="SYSTEM">Sistem Server</option>
                 </Select>
               </div>
 
@@ -2274,7 +2471,7 @@ $data = json_decode($response, true);
                   }}
                 >
                   <option value="all">Semua Status</option>
-                  <option value="success">Sukses (2xx)</option>
+                  <option value="success">Sukses (2xx/3xx)</option>
                   <option value="failed">Gagal (4xx/5xx)</option>
                 </Select>
               </div>
@@ -2298,6 +2495,64 @@ $data = json_decode($response, true);
                 </Select>
               </div>
             </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 text-xs">
+              <div className="md:col-span-4">
+                <Input
+                  size="sm"
+                  type="text"
+                  value={logPathFilter}
+                  onChange={e => {
+                    setLogPathFilter(e.target.value);
+                    setLogPage(1);
+                  }}
+                  placeholder="Filter path (mis. /api/tickets/stock)"
+                  className="font-mono"
+                />
+              </div>
+
+              <div className="md:col-span-4">
+                <Input
+                  size="sm"
+                  type="text"
+                  value={logRequestIdFilter}
+                  onChange={e => {
+                    setLogRequestIdFilter(e.target.value);
+                    setLogPage(1);
+                  }}
+                  placeholder="Filter Request ID (mis. req-...)"
+                  className="font-mono"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <Input
+                  size="sm"
+                  type="date"
+                  value={logDateFrom}
+                  onChange={e => {
+                    setLogDateFrom(e.target.value);
+                    setLogPage(1);
+                  }}
+                  aria-label="Dari tanggal"
+                  className="font-mono"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <Input
+                  size="sm"
+                  type="date"
+                  value={logDateTo}
+                  onChange={e => {
+                    setLogDateTo(e.target.value);
+                    setLogPage(1);
+                  }}
+                  aria-label="Sampai tanggal"
+                  className="font-mono"
+                />
+              </div>
+            </div>
           </div>
 
           {logsError && (
@@ -2310,27 +2565,28 @@ $data = json_decode($response, true);
             <THead>
               <Tr hoverable={false}>
                 <Th>Waktu (WIB)</Th>
-                <Th>Sumber &amp; Event</Th>
-                <Th>Tiket / Referensi</Th>
-                <Th>Sistem / API Key</Th>
-                <Th>Data Barang</Th>
-                <Th align="center">Status HTTP</Th>
+                <Th align="center">Level</Th>
+                <Th>Event &amp; Endpoint</Th>
+                <Th>Request / Tiket</Th>
+                <Th>Sumber Data &amp; Key</Th>
+                <Th align="center">HTTP</Th>
                 <Th>Keterangan</Th>
+                <Th align="center">Detail</Th>
               </Tr>
             </THead>
             <TBody>
               {logsLoading && integrationLogs.length === 0 ? (
                 <Tr hoverable={false}>
-                  <Td colSpan={7} align="center" className="!py-8 text-fg-muted">
+                  <Td colSpan={8} align="center" className="!py-8 text-fg-muted">
                     Memuat log aktivitas integrasi...
                   </Td>
                 </Tr>
               ) : pagedLogs.pagedItems.length === 0 ? (
                 <Tr hoverable={false}>
-                  <Td colSpan={7} className="!p-0">
+                  <Td colSpan={8} className="!p-0">
                     <EmptyState
                       size="md"
-                      description="Belum ada aktivitas integrasi tiket yang cocok dengan filter saat ini."
+                      description="Belum ada aktivitas log yang cocok dengan filter saat ini."
                     />
                   </Td>
                 </Tr>
@@ -2339,67 +2595,60 @@ $data = json_decode($response, true);
                   const isSuccess = log.httpStatus < 400;
                   const isServerError = log.httpStatus >= 500;
                   return (
-                    <Tr key={log.id} className="align-top">
+                    <Tr
+                      key={log.id}
+                      onClick={() => setSelectedLog(log)}
+                      className="align-top cursor-pointer"
+                    >
                       <Td mono nowrap className="text-fg-muted text-xs">
-                        {formatWibDateTime(log.createdAt)}
+                        <div>{formatWibDateTime(log.createdAt)}</div>
+                        {log.durationMs !== null && (
+                          <div className="text-fg-muted tabular-nums mt-0.5">{log.durationMs} ms</div>
+                        )}
+                      </Td>
+                      <Td align="center" nowrap>
+                        <StatusPill tone={getLevelBadgeTone(log.level)}>
+                          {log.level}
+                        </StatusPill>
                       </Td>
                       <Td nowrap>
                         <div className="font-semibold text-fg">
                           {EVENT_LABELS[log.eventType] || log.eventType}
                         </div>
-                        <div className="text-xs text-fg-muted">
-                          {SOURCE_LABELS[log.source] || log.source}
+                        <div className="text-xs text-fg-muted font-mono">
+                          {log.method || '-'} {log.path || SOURCE_LABELS[log.source] || log.source}
                         </div>
                       </Td>
                       <Td nowrap>
-                        {log.ticketId ? (
-                          <>
-                            <div className="font-mono font-semibold text-fg">
-                              {log.ticketId}
-                            </div>
-                            {log.ticketTitle && (
-                              <div className="text-xs text-fg-muted truncate max-w-[170px]">
-                                {log.ticketTitle}
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <span className="text-fg-muted">-</span>
+                        {log.requestId && (
+                          <div className="font-mono text-xs text-fg-sub truncate max-w-[160px]" title={log.requestId}>
+                            {log.requestId}
+                          </div>
                         )}
+                        {log.ticketId ? (
+                          <div className="font-mono font-semibold text-fg text-xs mt-0.5">
+                            {log.ticketId}
+                          </div>
+                        ) : !log.requestId ? (
+                          <span className="text-fg-muted">-</span>
+                        ) : null}
                         {log.activityId && (
-                          <div className="font-mono text-xs text-fg-sub mt-0.5">
+                          <div className="font-mono text-xs text-fg-muted mt-0.5">
                             {log.activityId}
                           </div>
                         )}
                       </Td>
                       <Td>
-                        <div className="font-medium text-fg">
-                          {log.systemName || '-'}
+                        <div className="font-medium text-fg text-xs">
+                          {log.dataSource ? (DATA_SOURCE_LABELS[log.dataSource] || log.dataSource) : '-'}
                         </div>
                         <div className="text-xs text-fg-muted">
-                          {log.apiKeyName ? `Key: ${log.apiKeyName}` : log.actorName ? `Oleh: ${log.actorName}` : ''}
-                          {log.technicianName ? ` · Teknisi: ${log.technicianName}` : ''}
+                          {log.apiKeyName
+                            ? `Key: ${log.apiKeyName}`
+                            : log.actorName
+                              ? `Oleh: ${log.actorName}`
+                              : SOURCE_LABELS[log.source] || log.source}
                         </div>
-                      </Td>
-                      <Td className="max-w-xs">
-                        {log.items && log.items.length > 0 ? (
-                          <div className="space-y-0.5">
-                            {log.items.map((ir, i) => (
-                              <div key={i} className="text-xs text-fg-label">
-                                <span className="font-mono tabular-nums font-semibold">{ir.quantity}x</span>{' '}
-                                <span>{ir.name || ir.sku}</span>
-                                {ir.boxKode && (
-                                  <span className="text-fg-muted font-mono"> [{ir.boxKode}]</span>
-                                )}
-                                {ir.remainingQty !== undefined && (
-                                  <span className="text-fg-muted font-mono"> (Sisa: {ir.remainingQty})</span>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-fg-muted">-</span>
-                        )}
                       </Td>
                       <Td align="center" nowrap>
                         <span
@@ -2416,7 +2665,25 @@ $data = json_decode($response, true);
                         </span>
                       </Td>
                       <Td className="text-fg-sub text-xs max-w-sm">
-                        {log.message}
+                        <div className="line-clamp-2">{log.message}</div>
+                        {log.emptyReason && (
+                          <div className="text-warning font-mono mt-0.5 truncate" title={log.emptyReason}>
+                            Kosong: {log.emptyReason}
+                          </div>
+                        )}
+                      </Td>
+                      <Td align="center" nowrap>
+                        <IconButton
+                          aria-label="Lihat detail log"
+                          variant="ghost"
+                          size="xs"
+                          onClick={e => {
+                            e.stopPropagation();
+                            setSelectedLog(log);
+                          }}
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </IconButton>
                       </Td>
                     </Tr>
                   );
@@ -2440,6 +2707,118 @@ $data = json_decode($response, true);
         </Card>
       )}
       </TabSlideView>
+
+      <Modal
+        isOpen={Boolean(selectedLog)}
+        onClose={() => setSelectedLog(null)}
+        size="lg"
+        ariaLabel="Detail log permintaan"
+      >
+        {selectedLog && (
+          <>
+            <ModalHeader onClose={() => setSelectedLog(null)}>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusPill tone={getLevelBadgeTone(selectedLog.level)}>
+                  {selectedLog.level}
+                </StatusPill>
+                <span className="font-semibold text-fg text-sm">
+                  {EVENT_LABELS[selectedLog.eventType] || selectedLog.eventType}
+                </span>
+                <span className="font-mono text-xs text-fg-muted">
+                  HTTP {selectedLog.httpStatus}
+                </span>
+              </div>
+              <div className="font-mono text-xs text-fg-muted mt-1 break-all">
+                {selectedLog.method || '-'} {selectedLog.path || '-'}
+                {selectedLog.requestId ? ` · ${selectedLog.requestId}` : ''}
+              </div>
+            </ModalHeader>
+
+            <ModalBody className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <CardInset className="p-3 space-y-1">
+                  <div className="text-fg-muted font-medium">Waktu &amp; Durasi</div>
+                  <div className="font-mono text-fg">{formatWibDateTime(selectedLog.createdAt)} WIB</div>
+                  <div className="font-mono text-fg-sub">
+                    {selectedLog.durationMs !== null ? `${selectedLog.durationMs} ms` : '-'}
+                  </div>
+                </CardInset>
+                <CardInset className="p-3 space-y-1">
+                  <div className="text-fg-muted font-medium">Sumber Data &amp; Asal</div>
+                  <div className="text-fg font-medium">
+                    {selectedLog.dataSource ? (DATA_SOURCE_LABELS[selectedLog.dataSource] || selectedLog.dataSource) : '-'}
+                  </div>
+                  <div className="text-fg-sub">{SOURCE_LABELS[selectedLog.source] || selectedLog.source}</div>
+                </CardInset>
+                <CardInset className="p-3 space-y-1">
+                  <div className="text-fg-muted font-medium">Aktor / API Key</div>
+                  <div className="text-fg">{selectedLog.apiKeyName || selectedLog.actorName || '-'}</div>
+                  <div className="text-fg-sub">{selectedLog.systemName || selectedLog.technicianName || '-'}</div>
+                </CardInset>
+                <CardInset className="p-3 space-y-1">
+                  <div className="text-fg-muted font-medium">Klien (IP / User-Agent)</div>
+                  <div className="font-mono text-fg break-all">{selectedLog.clientInfo || '-'}</div>
+                </CardInset>
+              </div>
+
+              <div className="space-y-1">
+                <div className="font-semibold text-fg">Pesan</div>
+                <CardInset className="p-3 text-fg-sub break-words whitespace-pre-wrap">
+                  {selectedLog.message}
+                </CardInset>
+              </div>
+
+              {selectedLog.emptyReason && (
+                <AlertBanner variant="warning">
+                  Alasan hasil kosong: {selectedLog.emptyReason}
+                </AlertBanner>
+              )}
+
+              {selectedLog.query && (
+                <div className="space-y-1">
+                  <div className="font-semibold text-fg">Parameter Query (disanitasi)</div>
+                  <pre className="bg-inset border border-line-subtle rounded-2xl p-3 font-mono text-xs text-fg-sub overflow-x-auto max-h-48">
+                    {JSON.stringify(selectedLog.query, null, 2)}
+                  </pre>
+                </div>
+              )}
+
+              {selectedLog.items && selectedLog.items.length > 0 && (
+                <div className="space-y-1">
+                  <div className="font-semibold text-fg">Item Barang ({selectedLog.items.length})</div>
+                  <pre className="bg-inset border border-line-subtle rounded-2xl p-3 font-mono text-xs text-fg-sub overflow-x-auto max-h-48">
+                    {JSON.stringify(selectedLog.items, null, 2)}
+                  </pre>
+                </div>
+              )}
+
+              {selectedLog.debugInfo && (
+                <div className="space-y-1">
+                  <div className="font-semibold text-fg">Info Diagnostik / Pencarian</div>
+                  <pre className="bg-inset border border-line-subtle rounded-2xl p-3 font-mono text-xs text-fg-sub overflow-x-auto max-h-64">
+                    {JSON.stringify(selectedLog.debugInfo, null, 2)}
+                  </pre>
+                </div>
+              )}
+
+              {selectedLog.errorStack && (
+                <div className="space-y-1">
+                  <div className="font-semibold text-danger">Stack Trace / Penyebab Error</div>
+                  <pre className="bg-inset border border-line-subtle rounded-2xl p-3 font-mono text-xs text-danger overflow-x-auto max-h-64 whitespace-pre-wrap">
+                    {selectedLog.errorStack}
+                  </pre>
+                </div>
+              )}
+            </ModalBody>
+
+            <ModalFooter>
+              <Button variant="secondary" size="sm" onClick={() => setSelectedLog(null)}>
+                Tutup
+              </Button>
+            </ModalFooter>
+          </>
+        )}
+      </Modal>
     </div>
   );
 };

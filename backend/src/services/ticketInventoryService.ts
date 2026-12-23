@@ -7,6 +7,7 @@
 import { executeQuery } from '../db/database';
 import { CatalogService, normalizeModeStok } from './catalogService';
 import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
+import { getActiveDataSourceName, isLogDebugEnabled } from './integrationLogService';
 
 export type CanonicalModeStok = 'per_id' | 'jumlah' | 'roll_meter';
 export type ExternalTrackingMode = 'serial' | 'quantity' | 'roll_meter';
@@ -100,6 +101,60 @@ export interface ExternalStockQueryResult {
   items: ExternalStockProductItem[];
 }
 
+export interface ExternalStockQueryTrace {
+  dataSource: string;
+  effectiveFilters: Record<string, unknown>;
+  warnings: string[];
+  responseFields: string[];
+  emptyReason: string | null;
+  stageCounts?: {
+    totalCatalog: number;
+    afterModeFilter: number;
+    afterInStockFilter: number;
+    afterSkuFilter: number;
+    afterSearchFilter: number;
+    returnedItems: number;
+  };
+  sqlDebug?: {
+    snQueryExecuted: boolean;
+    snQuery?: string;
+    catalogFilters: Record<string, unknown>;
+    showDemo: boolean;
+  };
+}
+
+export const EXTERNAL_STOCK_KNOWN_QUERY_KEYS = new Set<string>([
+  'search',
+  'q',
+  'sku',
+  'tracking',
+  'modeStok',
+  'mode_stok',
+  'mode',
+  'jenisId',
+  'jenis_id',
+  'kategoriId',
+  'kategori',
+  'kategoriBarang',
+  'stockStatus',
+  'status',
+  'inStockOnly',
+  'onlyAvailable',
+  'includeSn',
+  'include_sn',
+  'snLimit',
+  'limit',
+  'offset'
+]);
+
+export function detectUnknownQueryParams(
+  query: Record<string, unknown> | null | undefined,
+  knownKeys: Set<string>
+): string[] {
+  if (!query || typeof query !== 'object') return [];
+  return Object.keys(query).filter((k) => !knownKeys.has(k));
+}
+
 export function parseExternalModeFilter(raw?: string | string[] | null): Set<CanonicalModeStok> | null {
   const parts = (Array.isArray(raw) ? raw : raw ? [raw] : [])
     .flatMap(entry => String(entry).split(','))
@@ -140,9 +195,20 @@ export function parseExternalStockLimit(rawLimit: unknown, defaultLimit = 200): 
   return Math.min(1000, Math.max(1, parsed));
 }
 
-export async function queryExternalIntegrationStock(
-  options: ExternalStockQueryOptions
-): Promise<ExternalStockQueryResult> {
+export async function queryExternalIntegrationStockWithTrace(
+  options: ExternalStockQueryOptions & {
+    rawJenisId?: unknown;
+    unknownParams?: string[];
+  }
+): Promise<{ result: ExternalStockQueryResult; trace: ExternalStockQueryTrace }> {
+  const debugEnabled = isLogDebugEnabled();
+  const dataSource = getActiveDataSourceName();
+  const warnings: string[] = [];
+
+  if (options.unknownParams && options.unknownParams.length > 0) {
+    warnings.push(`Parameter query tidak dikenali: ${options.unknownParams.join(', ')}`);
+  }
+
   const search = String(options.search || '').trim().toLowerCase();
   const searchTokens = search
     .split(/[\s/,|-]+/)
@@ -158,13 +224,35 @@ export async function queryExternalIntegrationStock(
     : 200;
   const offset = Number.isFinite(Number(options.offset)) ? Math.max(0, Number(options.offset)) : 0;
 
+  if (options.rawJenisId !== undefined && options.rawJenisId !== null && String(options.rawJenisId).trim() !== '') {
+    const parsedJenis = parseInt(String(options.rawJenisId), 10);
+    if (!Number.isFinite(parsedJenis)) {
+      warnings.push(`Parameter jenisId "${String(options.rawJenisId)}" bukan angka valid (diabaikan oleh logika lama).`);
+    }
+  }
+
   const allowedModes = parseExternalModeFilter(options.trackingRaw);
+  const rawTrackingArr = Array.isArray(options.trackingRaw)
+    ? options.trackingRaw
+    : options.trackingRaw
+      ? [options.trackingRaw]
+      : [];
+  const rawTrackingTokens = rawTrackingArr
+    .flatMap(entry => String(entry).split(','))
+    .map(tok => tok.trim().toLowerCase())
+    .filter(Boolean);
+  const hasExplicitAllMode = rawTrackingTokens.includes('all') || rawTrackingTokens.includes('semua');
+  if (rawTrackingTokens.length > 0 && !hasExplicitAllMode && !allowedModes) {
+    warnings.push(
+      `Nilai parameter tracking/mode_stok tidak dikenali (${rawTrackingTokens.join(', ')}), saat ini diabaikan dan menampilkan semua mode.`
+    );
+  }
+
   const showDemo = await isDemoModeEnabled();
 
   const snByProduk = new Map<number, ExternalStockSerialNumber[]>();
-  if (includeSn || Boolean(search) || Boolean(skuFilter)) {
-    const snRows = await executeQuery<ActiveSerialItemRow>(
-      `SELECT i.kode_id, i.produk_id, i.kondisi, b.kode AS box_kode
+  const shouldQuerySn = includeSn || Boolean(search) || Boolean(skuFilter);
+  const snSql = `SELECT i.kode_id, i.produk_id, i.kondisi, b.kode AS box_kode
        FROM item i
        JOIN box b ON i.box_id = b.id
        WHERE LOWER(TRIM(i.status)) = 'aktif'
@@ -174,8 +262,10 @@ export async function queryExternalIntegrationStock(
            OR TRIM(i.roll_status) = ''
            OR (UPPER(TRIM(i.roll_status)) IN ('UTUH', 'TERBUKA') AND COALESCE(i.length_remaining, 0) > 0)
          )${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('b', showDemo)}
-       ORDER BY i.kode_id ASC`
-    );
+       ORDER BY i.kode_id ASC`;
+
+  if (shouldQuerySn) {
+    const snRows = await executeQuery<ActiveSerialItemRow>(snSql);
 
     for (const sn of snRows) {
       const pId = Number(sn.produk_id);
@@ -189,15 +279,20 @@ export async function queryExternalIntegrationStock(
     }
   }
 
-  const prods = await CatalogService.listProdukWithFullDetails({
+  const catalogFilters = {
     jenis_id: options.jenisId && Number.isFinite(options.jenisId) ? options.jenisId : undefined,
     kategori: options.kategori || undefined,
     kategori_barang: options.kategoriBarang || undefined,
     mode_stok: allowedModes ? Array.from(allowedModes) : undefined,
     status: options.stockStatus && options.stockStatus.toUpperCase() !== 'ALL' ? options.stockStatus : undefined
-  });
+  };
+
+  const prods = await CatalogService.listProdukWithFullDetails(catalogFilters);
 
   const allProducts: ExternalStockProductItem[] = [];
+  let afterModeCount = 0;
+  let afterInStockCount = 0;
+  let afterSkuCount = 0;
 
   for (const p of prods) {
     const prodId = Number(p.id);
@@ -205,6 +300,7 @@ export async function queryExternalIntegrationStock(
     if (allowedModes && !allowedModes.has(canonicalMode)) {
       continue;
     }
+    afterModeCount++;
 
     const sku = p.prefix_id && p.prefix_id.trim() ? p.prefix_id.trim() : `PROD-${prodId}`;
     const allSnForProduk = snByProduk.get(prodId) || [];
@@ -217,6 +313,7 @@ export async function queryExternalIntegrationStock(
     if (options.inStockOnly && available <= 0) {
       continue;
     }
+    afterInStockCount++;
 
     const tracking: ExternalTrackingMode = isCable
       ? 'roll_meter'
@@ -285,6 +382,7 @@ export async function queryExternalIntegrationStock(
         allSnForProduk.some(s => s.kodeId.toUpperCase() === skuFilter);
       if (!matchesSku) continue;
     }
+    afterSkuCount++;
 
     if (search) {
       const hay = [
@@ -317,7 +415,26 @@ export async function queryExternalIntegrationStock(
   const total = allProducts.length;
   const items = allProducts.slice(offset, offset + limit);
 
-  return {
+  let emptyReason: string | null = null;
+  if (items.length === 0) {
+    if (prods.length === 0) {
+      emptyReason = 'Tidak ada produk aktif yang cocok dengan filter katalog (jenisId/kategori/mode_stok/status/partisi demo).';
+    } else if (afterModeCount === 0) {
+      emptyReason = `Seluruh ${prods.length} produk tersaring oleh filter mode_stok (${Array.from(allowedModes || []).join(', ')}).`;
+    } else if (afterInStockCount === 0) {
+      emptyReason = `Seluruh ${afterModeCount} produk memiliki stok tersedia <= 0 (inStockOnly=true).`;
+    } else if (afterSkuCount === 0) {
+      emptyReason = `Filter SKU "${skuFilter}" tidak cocok dengan produk atau SN aktif mana pun.`;
+    } else if (total === 0 && search) {
+      emptyReason = `Kata kunci "${search}" tidak cocok dengan nama, SKU, box, atau SN (${afterSkuCount} produk sebelum filter kata kunci).`;
+    } else if (total > 0 && offset >= total) {
+      emptyReason = `Offset (${offset}) melewati total hasil yang tersedia (${total}).`;
+    } else {
+      emptyReason = 'Hasil pencarian kosong.';
+    }
+  }
+
+  const result: ExternalStockQueryResult = {
     total,
     limit,
     offset,
@@ -325,4 +442,53 @@ export async function queryExternalIntegrationStock(
     includeSn,
     items
   };
+
+  const trace: ExternalStockQueryTrace = {
+    dataSource,
+    effectiveFilters: {
+      search: search || null,
+      sku: skuFilter || null,
+      allowedModes: allowedModes ? Array.from(allowedModes) : 'all',
+      jenisId: catalogFilters.jenis_id ?? null,
+      kategori: catalogFilters.kategori ?? null,
+      kategoriBarang: catalogFilters.kategori_barang ?? null,
+      stockStatus: catalogFilters.status ?? null,
+      inStockOnly: Boolean(options.inStockOnly),
+      includeSn,
+      snLimit,
+      limit,
+      offset,
+      showDemo
+    },
+    warnings,
+    responseFields: items.length > 0 ? Object.keys(items[0]) : ['total', 'limit', 'offset', 'hasMore', 'includeSn', 'items'],
+    emptyReason,
+    ...(debugEnabled
+      ? {
+          stageCounts: {
+            totalCatalog: prods.length,
+            afterModeFilter: afterModeCount,
+            afterInStockFilter: afterInStockCount,
+            afterSkuFilter: afterSkuCount,
+            afterSearchFilter: total,
+            returnedItems: items.length
+          },
+          sqlDebug: {
+            snQueryExecuted: shouldQuerySn,
+            snQuery: shouldQuerySn ? snSql.replace(/\s+/g, ' ').trim() : undefined,
+            catalogFilters,
+            showDemo
+          }
+        }
+      : {})
+  };
+
+  return { result, trace };
+}
+
+export async function queryExternalIntegrationStock(
+  options: ExternalStockQueryOptions
+): Promise<ExternalStockQueryResult> {
+  const { result } = await queryExternalIntegrationStockWithTrace(options);
+  return result;
 }

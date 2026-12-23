@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { SettingsSectionId, useInventory } from '../context/InventoryContext';
-import { FeatureKey, isDeveloperRole, isFeatureEnabled } from '../utils/permissions';
+import { FeatureKey, isAdminOrDev, isDeveloperRole, isFeatureEnabled } from '../utils/permissions';
 import {
   CliScriptEntry,
   SystemCheckReport,
@@ -140,11 +140,28 @@ export const SettingsHub: React.FC = () => {
   const { activeSettingsSection, setActiveSettingsSection, syncRevision } = useInventory();
 
   const isDeveloper = isDeveloperRole(user?.role);
+  const canViewIntegrationLogs = isAdminOrDev(user?.role);
   const canViewSetupDiagnostics = isFeatureEnabled(user, 'setup_check');
 
   const visibleCards = useMemo(
-    () => SETTING_CARDS.filter((card) => isFeatureEnabled(user, card.featureKey)),
-    [user]
+    () =>
+      SETTING_CARDS.filter((card) => {
+        if (card.id === 'integration') {
+          return isFeatureEnabled(user, card.featureKey) || canViewIntegrationLogs;
+        }
+        return isFeatureEnabled(user, card.featureKey);
+      }).map((card) => {
+        if (card.id === 'integration' && !isFeatureEnabled(user, card.featureKey) && canViewIntegrationLogs) {
+          return {
+            ...card,
+            title: 'Integration Logs',
+            description: 'Tinjau Activity Logs permintaan API, peringatan parameter, galat server, dan sumber data aktif (baca-saja).',
+            metaLabel: 'Activity Logs · Read-Only',
+          };
+        }
+        return card;
+      }),
+    [user, canViewIntegrationLogs]
   );
 
   const canAccessSettings = visibleCards.length > 0;
@@ -310,7 +327,7 @@ export const SettingsHub: React.FC = () => {
             <WhatsAppConfigModal embedded isOpen onClose={() => setActiveSettingsSection(null)} />
           )}
 
-          {activeSettingsSection === 'integration' && isFeatureEnabled(user, 'integration_tickets') && (
+          {activeSettingsSection === 'integration' && (isFeatureEnabled(user, 'integration_tickets') || canViewIntegrationLogs) && (
             <TicketIntegrationHub />
           )}
 
