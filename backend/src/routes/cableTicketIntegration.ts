@@ -14,7 +14,20 @@ import express from 'express';
 import { executeQuery, runTransaction } from '../db/database';
 import { CableStockService, toCm, withProdukLock } from '../services/cableStockService';
 import { normalizeModeStok } from '../services/catalogService';
-import { parseExternalStockLimit, queryExternalIntegrationStock } from '../services/ticketInventoryService';
+import {
+  getActiveDataSourceName,
+  getRequestLogMeta,
+  isDatabaseError,
+  recordIntegrationLog,
+  type IntegrationLogEventType,
+  type IntegrationLogLevel
+} from '../services/integrationLogService';
+import {
+  EXTERNAL_STOCK_KNOWN_QUERY_KEYS,
+  detectUnknownQueryParams,
+  parseExternalStockLimit,
+  queryExternalIntegrationStockWithTrace
+} from '../services/ticketInventoryService';
 import { WhatsappAlertService } from '../services/whatsappAlertService';
 import { getErrorMessage } from '../utils/errorUtils';
 import { parseToDate } from '../utils/timezone';
@@ -234,8 +247,20 @@ async function logIntegrationEvent(input: {
     | 'REFUND_FAILED'
     | 'STOCK_READ'
     | 'AUTH_FAILED'
-    | 'RATE_LIMITED';
+    | 'RATE_LIMITED'
+    | IntegrationLogEventType;
+  level?: IntegrationLogLevel;
   httpStatus: number;
+  requestId?: string | null;
+  method?: string | null;
+  path?: string | null;
+  query?: Record<string, unknown> | null;
+  clientInfo?: string | null;
+  durationMs?: number | null;
+  dataSource?: string | null;
+  emptyReason?: string | null;
+  debugInfo?: Record<string, unknown> | null;
+  errorStack?: string | null;
   ticketId?: string | null;
   systemName?: string | null;
   technicianName?: string | null;
@@ -247,32 +272,32 @@ async function logIntegrationEvent(input: {
   message: string;
   isDemo?: boolean | number;
 }) {
-  try {
-    const id = `tlog-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
-    const resolvedDemo = input.isDemo !== undefined ? (input.isDemo ? 1 : 0) : ((await isDemoModeEnabled()) ? 1 : 0);
-    await executeQuery(
-      `INSERT INTO ticket_integration_logs
-        (id, event_type, source, http_status, ticket_id, ticket_title, system_name, technician_name, api_key_id, api_key_name, actor_name, activity_id, items_json, message, is_demo)
-       VALUES (?, ?, 'WEBHOOK', ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id,
-        input.eventType,
-        input.httpStatus,
-        input.ticketId ? String(input.ticketId).slice(0, 128) : null,
-        input.systemName ? String(input.systemName).slice(0, 128) : null,
-        input.technicianName ? String(input.technicianName).slice(0, 128) : null,
-        input.apiKeyId ? String(input.apiKeyId).slice(0, 64) : null,
-        input.apiKeyName ? String(input.apiKeyName).slice(0, 128) : null,
-        input.actorName ? String(input.actorName).slice(0, 128) : null,
-        input.activityId ? String(input.activityId).slice(0, 64) : null,
-        input.items ? JSON.stringify(input.items) : null,
-        String(input.message || '').slice(0, 1000),
-        resolvedDemo
-      ]
-    );
-  } catch {
-    // Non-blocking audit logging
-  }
+  await recordIntegrationLog({
+    eventType: input.eventType,
+    source: 'WEBHOOK',
+    level: input.level,
+    httpStatus: input.httpStatus,
+    requestId: input.requestId,
+    method: input.method,
+    path: input.path,
+    query: input.query,
+    clientInfo: input.clientInfo,
+    durationMs: input.durationMs,
+    dataSource: input.dataSource,
+    emptyReason: input.emptyReason,
+    debugInfo: input.debugInfo,
+    errorStack: input.errorStack,
+    ticketId: input.ticketId,
+    systemName: input.systemName,
+    technicianName: input.technicianName,
+    apiKeyId: input.apiKeyId,
+    apiKeyName: input.apiKeyName,
+    actorName: input.actorName,
+    activityId: input.activityId,
+    items: input.items,
+    message: input.message,
+    isDemo: input.isDemo
+  });
 }
 
 interface CableProdukDbRow {
@@ -346,11 +371,15 @@ async function resolveUserActor(identifier: string): Promise<UserLookupRow | nul
 }
 
 async function handleUnifiedIntegrationStockRead(req: express.Request, res: express.Response) {
+  const reqMeta = () => getRequestLogMeta(req, res);
   try {
     const auth = await authenticateIntegrationKey(req, res, 'inventory.read');
     if (!auth.valid) {
+      res.locals.integrationLogRecorded = true;
       await logIntegrationEvent({
+        ...reqMeta(),
         eventType: auth.eventType || 'AUTH_FAILED',
+        level: 'WARN',
         httpStatus: auth.statusCode || 401,
         apiKeyId: auth.keyRecord?.id,
         apiKeyName: auth.keyRecord?.name,
@@ -391,11 +420,18 @@ async function handleUnifiedIntegrationStockRead(req: express.Request, res: expr
     const offsetRaw = req.query.offset ? parseInt(String(req.query.offset), 10) : 0;
     const offset = Number.isFinite(offsetRaw) ? Math.max(0, offsetRaw) : 0;
 
-    const stockResult = await queryExternalIntegrationStock({
+    const unknownParams = detectUnknownQueryParams(
+      req.query as Record<string, unknown>,
+      EXTERNAL_STOCK_KNOWN_QUERY_KEYS
+    );
+
+    const { result: stockResult, trace } = await queryExternalIntegrationStockWithTrace({
       search,
       sku: skuFilter,
       trackingRaw: trackingParam,
       jenisId: jenisId && Number.isFinite(jenisId) ? jenisId : undefined,
+      rawJenisId: jenisIdRaw,
+      unknownParams,
       kategori,
       kategoriBarang,
       stockStatus,
@@ -406,19 +442,53 @@ async function handleUnifiedIntegrationStockRead(req: express.Request, res: expr
       offset
     });
 
+    const hasWarnings = trace.warnings.length > 0;
+    const isEmpty = stockResult.items.length === 0;
+    const level: IntegrationLogLevel = hasWarnings || isEmpty ? 'WARN' : 'INFO';
+    const warningSuffix = hasWarnings ? ` | WARN: ${trace.warnings.join('; ')}` : '';
+    const emptySuffix = isEmpty && trace.emptyReason ? ` | Kosong: ${trace.emptyReason}` : '';
+
+    res.locals.integrationLogRecorded = true;
     await logIntegrationEvent({
+      ...reqMeta(),
       eventType: 'STOCK_READ',
+      level,
       httpStatus: 200,
+      dataSource: trace.dataSource,
+      emptyReason: trace.emptyReason,
+      debugInfo: {
+        resultCount: stockResult.items.length,
+        totalCount: stockResult.total,
+        effectiveFilters: trace.effectiveFilters,
+        unknownParams,
+        warnings: trace.warnings,
+        responseFields: trace.responseFields,
+        ...(trace.stageCounts ? { stageCounts: trace.stageCounts } : {}),
+        ...(trace.sqlDebug ? { sqlDebug: trace.sqlDebug } : {})
+      },
       systemName: auth.keyRecord?.system_name,
       apiKeyId: auth.keyRecord?.id,
       apiKeyName: auth.keyRecord?.name,
       isDemo: Number(auth.keyRecord?.is_demo || 0) === 1,
-      message: `Pembacaan katalog integrasi (${stockResult.items.length} dari ${stockResult.total} produk${includeSn ? ', dengan SN' : ''}).`
+      message: `Pembacaan katalog integrasi (${stockResult.items.length} dari ${stockResult.total} produk${includeSn ? ', dengan SN' : ''}).${warningSuffix}${emptySuffix}`
     });
 
     return res.json({ ok: true, success: true, ...stockResult });
-  } catch (err) {
-    return res.status(500).json({ ok: false, code: 'INTERNAL_ERROR', message: getErrorMessage(err) });
+  } catch (err: unknown) {
+    const dbErr = isDatabaseError(err);
+    const errMsg = getErrorMessage(err);
+    const errStack = err instanceof Error ? err.stack || err.message : String(err);
+    res.locals.integrationLogRecorded = true;
+    await logIntegrationEvent({
+      ...reqMeta(),
+      eventType: dbErr ? 'DB_ERROR' : 'SERVER_ERROR',
+      level: 'ERROR',
+      httpStatus: 500,
+      dataSource: getActiveDataSourceName(),
+      errorStack: errStack,
+      message: `Pembacaan stok integrasi gagal (500): ${errMsg}`
+    });
+    return res.status(500).json({ ok: false, code: 'INTERNAL_ERROR', message: errMsg });
   }
 }
 
@@ -434,12 +504,23 @@ router.get('/produk', handleUnifiedIntegrationStockRead);
  * GET /api/integrasi/ticket/jenis-kabel
  * Daftar produk kabel aktif (default roll_meter), serta mendukung ?include_all=true atau ?mode_stok=...
  */
+const JENIS_KABEL_KNOWN_QUERY_KEYS = new Set<string>([
+  ...Array.from(EXTERNAL_STOCK_KNOWN_QUERY_KEYS),
+  'include_all',
+  'includeAll',
+  'all'
+]);
+
 router.get('/jenis-kabel', async (req, res) => {
+  const reqMeta = () => getRequestLogMeta(req, res);
   try {
     const auth = await authenticateIntegrationKey(req, res, 'inventory.read');
     if (!auth.valid) {
+      res.locals.integrationLogRecorded = true;
       await logIntegrationEvent({
+        ...reqMeta(),
         eventType: auth.eventType || 'AUTH_FAILED',
+        level: 'WARN',
         httpStatus: auth.statusCode || 401,
         apiKeyId: auth.keyRecord?.id,
         apiKeyName: auth.keyRecord?.name,
@@ -454,6 +535,11 @@ router.get('/jenis-kabel', async (req, res) => {
       });
     }
 
+    const unknownParams = detectUnknownQueryParams(
+      req.query as Record<string, unknown>,
+      JENIS_KABEL_KNOWN_QUERY_KEYS
+    );
+
     const includeAllRaw = String(req.query.include_all ?? req.query.includeAll ?? req.query.all ?? '').trim().toLowerCase();
     const includeAll = includeAllRaw === 'true' || includeAllRaw === '1';
     const explicitModeParam =
@@ -462,10 +548,11 @@ router.get('/jenis-kabel', async (req, res) => {
     if (includeAll || explicitModeParam) {
       const trackingParam = includeAll && !explicitModeParam ? 'all' : explicitModeParam;
       const includeSnRaw = String(req.query.includeSn ?? req.query.include_sn ?? '').trim().toLowerCase();
-      const stockResult = await queryExternalIntegrationStock({
+      const { result: stockResult, trace } = await queryExternalIntegrationStockWithTrace({
         search: String(req.query.search ?? req.query.q ?? '').trim(),
         sku: req.query.sku ? String(req.query.sku).trim() : '',
         trackingRaw: trackingParam,
+        unknownParams,
         includeSn: includeSnRaw === 'true' || includeSnRaw === '1',
         limit: parseExternalStockLimit(req.query.limit, 200),
         offset: req.query.offset ? Math.max(0, parseInt(String(req.query.offset), 10) || 0) : 0
@@ -480,14 +567,35 @@ router.get('/jenis-kabel', async (req, res) => {
         open_rolls: item.cableSummary?.openRolls ?? []
       }));
 
+      const hasWarnings = trace.warnings.length > 0;
+      const isEmpty = mapped.length === 0;
+      const warningSuffix = hasWarnings ? ` | WARN: ${trace.warnings.join('; ')}` : '';
+      const emptySuffix = isEmpty && trace.emptyReason ? ` | Kosong: ${trace.emptyReason}` : '';
+
+      res.locals.integrationLogRecorded = true;
       await logIntegrationEvent({
+        ...reqMeta(),
         eventType: 'STOCK_READ',
+        level: hasWarnings || isEmpty ? 'WARN' : 'INFO',
         httpStatus: 200,
+        dataSource: trace.dataSource,
+        emptyReason: trace.emptyReason,
+        debugInfo: {
+          branch: 'unified_include_all_or_mode',
+          resultCount: mapped.length,
+          totalCount: stockResult.total,
+          effectiveFilters: trace.effectiveFilters,
+          unknownParams,
+          warnings: trace.warnings,
+          responseFields: mapped.length > 0 ? Object.keys(mapped[0]) : trace.responseFields,
+          ...(trace.stageCounts ? { stageCounts: trace.stageCounts } : {}),
+          ...(trace.sqlDebug ? { sqlDebug: trace.sqlDebug } : {})
+        },
         systemName: auth.keyRecord?.system_name,
         apiKeyId: auth.keyRecord?.id,
         apiKeyName: auth.keyRecord?.name,
         isDemo: Number(auth.keyRecord?.is_demo || 0) === 1,
-        message: `Pembacaan daftar produk via /jenis-kabel (${mapped.length} produk).`
+        message: `Pembacaan daftar produk via /jenis-kabel (${mapped.length} produk).${warningSuffix}${emptySuffix}`
       });
 
       return res.json({
@@ -499,6 +607,21 @@ router.get('/jenis-kabel', async (req, res) => {
         hasMore: stockResult.hasMore,
         items: mapped
       });
+    }
+
+    // Perilaku lama dipertahankan (Temuan #5): tanpa include_all=true, search/sku diabaikan namun dicatat sebagai WARN
+    const warnings: string[] = [];
+    if (unknownParams.length > 0) {
+      warnings.push(`Parameter query tidak dikenali: ${unknownParams.join(', ')}`);
+    }
+    const ignoredFilterKeys = ['search', 'q', 'sku'].filter((k) => {
+      const v = req.query[k];
+      return v !== undefined && String(v).trim() !== '';
+    });
+    if (ignoredFilterKeys.length > 0) {
+      warnings.push(
+        `Parameter ${ignoredFilterKeys.join(', ')} diabaikan pada /jenis-kabel tanpa include_all=true (perilaku lama dipertahankan).`
+      );
     }
 
     const produks = await listActiveCableProduks();
@@ -522,19 +645,50 @@ router.get('/jenis-kabel', async (req, res) => {
       });
     }
 
+    const emptyReason = items.length === 0 ? 'Tidak ada produk kabel aktif (mode_stok=roll_meter).' : null;
+    const hasWarnings = warnings.length > 0;
+    const warningSuffix = hasWarnings ? ` | WARN: ${warnings.join('; ')}` : '';
+    const emptySuffix = emptyReason ? ` | Kosong: ${emptyReason}` : '';
+
+    res.locals.integrationLogRecorded = true;
     await logIntegrationEvent({
+      ...reqMeta(),
       eventType: 'STOCK_READ',
+      level: hasWarnings || items.length === 0 ? 'WARN' : 'INFO',
       httpStatus: 200,
+      dataSource: getActiveDataSourceName(),
+      emptyReason,
+      debugInfo: {
+        branch: 'active_cable_produks_only',
+        resultCount: items.length,
+        ignoredFilterKeys,
+        unknownParams,
+        warnings,
+        responseFields: items.length > 0 ? Object.keys(items[0]) : ['items']
+      },
       systemName: auth.keyRecord?.system_name,
       apiKeyId: auth.keyRecord?.id,
       apiKeyName: auth.keyRecord?.name,
       isDemo: Number(auth.keyRecord?.is_demo || 0) === 1,
-      message: `Pembacaan daftar produk kabel aktif (${items.length} produk).`
+      message: `Pembacaan daftar produk kabel aktif (${items.length} produk).${warningSuffix}${emptySuffix}`
     });
 
     return res.json({ ok: true, success: true, items });
-  } catch (err) {
-    return res.status(500).json({ ok: false, code: 'INTERNAL_ERROR', message: getErrorMessage(err) });
+  } catch (err: unknown) {
+    const dbErr = isDatabaseError(err);
+    const errMsg = getErrorMessage(err);
+    const errStack = err instanceof Error ? err.stack || err.message : String(err);
+    res.locals.integrationLogRecorded = true;
+    await logIntegrationEvent({
+      ...reqMeta(),
+      eventType: dbErr ? 'DB_ERROR' : 'SERVER_ERROR',
+      level: 'ERROR',
+      httpStatus: 500,
+      dataSource: getActiveDataSourceName(),
+      errorStack: errStack,
+      message: `GET /api/integrasi/ticket/jenis-kabel gagal (500): ${errMsg}`
+    });
+    return res.status(500).json({ ok: false, code: 'INTERNAL_ERROR', message: errMsg });
   }
 });
 

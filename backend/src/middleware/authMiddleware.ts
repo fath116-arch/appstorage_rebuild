@@ -84,6 +84,9 @@ export function verifyCookieOrigin(req: AuthenticatedRequest, res: Response, nex
   if (originHeader) {
     const originHost = extractHostFromUrl(originHeader);
     if (!originHost || !requestHost || originHost !== requestHost) {
+      res.locals.integrationLogEvent = 'AUTH_FAILED';
+      res.locals.integrationLogLevel = 'WARN';
+      res.locals.integrationLogMessage = 'Permintaan ditolak (Origin tidak valid).';
       return res.status(403).json({
         success: false,
         message: 'Permintaan ditolak karena asal permintaan tidak valid.'
@@ -95,6 +98,9 @@ export function verifyCookieOrigin(req: AuthenticatedRequest, res: Response, nex
   if (refererHeader) {
     const refererHost = extractHostFromUrl(refererHeader);
     if (!refererHost || !requestHost || refererHost !== requestHost) {
+      res.locals.integrationLogEvent = 'AUTH_FAILED';
+      res.locals.integrationLogLevel = 'WARN';
+      res.locals.integrationLogMessage = 'Permintaan ditolak (Referer tidak valid).';
       return res.status(403).json({
         success: false,
         message: 'Permintaan ditolak karena rujukan asal tidak valid.'
@@ -105,6 +111,9 @@ export function verifyCookieOrigin(req: AuthenticatedRequest, res: Response, nex
 
   // Bila browser/klien tidak mengirim Origin maupun Referer, wajibkan header kustom aplikasi
   if (hasSessionCookie && !customHeader && !req.headers.authorization) {
+    res.locals.integrationLogEvent = 'AUTH_FAILED';
+    res.locals.integrationLogLevel = 'WARN';
+    res.locals.integrationLogMessage = 'Permintaan ditolak (header verifikasi CSRF tidak ditemukan).';
     return res.status(403).json({
       success: false,
       message: 'Permintaan ditolak: header verifikasi permintaan tidak ditemukan.'
@@ -153,10 +162,14 @@ export async function authenticate(req: AuthenticatedRequest, _res: Response, ne
  */
 export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   if (!req.user) {
+    const msg = req.authExpiredReason || 'Akses ditolak: Anda harus login terlebih dahulu.';
+    res.locals.integrationLogEvent = 'AUTH_FAILED';
+    res.locals.integrationLogLevel = 'WARN';
+    res.locals.integrationLogMessage = msg;
     return res.status(401).json({
       success: false,
       code: req.authExpiredCode || 'UNAUTHENTICATED',
-      message: req.authExpiredReason || 'Akses ditolak: Anda harus login terlebih dahulu.'
+      message: msg
     });
   }
   next();
@@ -168,17 +181,25 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
 export function requireRole(allowedRoles: UserRole[]) {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
+      const msg = req.authExpiredReason || 'Akses ditolak: Sesi tidak terautentikasi.';
+      res.locals.integrationLogEvent = 'AUTH_FAILED';
+      res.locals.integrationLogLevel = 'WARN';
+      res.locals.integrationLogMessage = msg;
       return res.status(401).json({
         success: false,
         code: req.authExpiredCode || 'UNAUTHENTICATED',
-        message: req.authExpiredReason || 'Akses ditolak: Sesi tidak terautentikasi.'
+        message: msg
       });
     }
 
     if (!isRoleAllowed(req.user.role, allowedRoles)) {
+      const msg = `Hak akses tidak memadai: Diperlukan peran [${allowedRoles.join('/')}], peran Anda adalah ${req.user.role}.`;
+      res.locals.integrationLogEvent = 'AUTH_FAILED';
+      res.locals.integrationLogLevel = 'WARN';
+      res.locals.integrationLogMessage = msg;
       return res.status(403).json({
         success: false,
-        message: `Hak akses tidak memadai: Diperlukan peran [${allowedRoles.join('/')}], peran Anda adalah ${req.user.role}.`
+        message: msg
       });
     }
 
@@ -192,17 +213,25 @@ export function requireRole(allowedRoles: UserRole[]) {
 export function requireFeature(featureKey: FeatureKey) {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
+      const msg = req.authExpiredReason || 'Akses ditolak: Sesi tidak terautentikasi.';
+      res.locals.integrationLogEvent = 'AUTH_FAILED';
+      res.locals.integrationLogLevel = 'WARN';
+      res.locals.integrationLogMessage = msg;
       return res.status(401).json({
         success: false,
         code: req.authExpiredCode || 'UNAUTHENTICATED',
-        message: req.authExpiredReason || 'Akses ditolak: Sesi tidak terautentikasi.'
+        message: msg
       });
     }
 
     if (!isFeatureEnabled(req.user, featureKey)) {
+      const msg = `Akses ditolak: Fitur "${featureKey}" tidak diaktifkan untuk akun Anda.`;
+      res.locals.integrationLogEvent = 'AUTH_FAILED';
+      res.locals.integrationLogLevel = 'WARN';
+      res.locals.integrationLogMessage = msg;
       return res.status(403).json({
         success: false,
-        message: `Akses ditolak: Fitur "${featureKey}" tidak diaktifkan untuk akun Anda.`
+        message: msg
       });
     }
 
@@ -219,6 +248,9 @@ export function requireConfirmation(
 ) {
   return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!req.user) {
+      res.locals.integrationLogEvent = 'AUTH_FAILED';
+      res.locals.integrationLogLevel = 'WARN';
+      res.locals.integrationLogMessage = 'Konfirmasi sensitif ditolak: belum login.';
       return res.status(401).json({ success: false, message: 'Harus login terlebih dahulu.' });
     }
 
@@ -233,6 +265,9 @@ export function requireConfirmation(
     );
 
     if (!validation.valid) {
+      res.locals.integrationLogEvent = 'AUTH_FAILED';
+      res.locals.integrationLogLevel = 'WARN';
+      res.locals.integrationLogMessage = `Konfirmasi aksi "${actionType}" ditolak: ${validation.message}`;
       return res.status(403).json({
         success: false,
         message: validation.message,

@@ -83,6 +83,9 @@ let pool: mysql.Pool | null = null;
 let pgPool: PgPool | null = null;
 let isSqlDbActive = false;
 let activeDriver: DbClientType | 'memory' = 'memory';
+let dbWasConfigured = false;
+let lastDbFallbackReason: string | null = null;
+let dbFallbackOccurredAt: string | null = null;
 
 export interface DbConnectionTestResult {
   connected: boolean;
@@ -106,6 +109,9 @@ export function getDbRuntimeStatus() {
     isMariaDbActive: isSqlDbActive,
     isSqlDbActive,
     activeDriver,
+    isConfiguredFallback: dbWasConfigured && !isSqlDbActive,
+    fallbackReason: lastDbFallbackReason,
+    fallbackOccurredAt: dbFallbackOccurredAt,
     client: dbConfig.client,
     host: dbConfig.host,
     port: dbConfig.port,
@@ -350,6 +356,9 @@ export async function initDatabase(options?: {
   if (options?.forceMemory) {
     isSqlDbActive = false;
     activeDriver = 'memory';
+    dbWasConfigured = false;
+    lastDbFallbackReason = null;
+    dbFallbackOccurredAt = null;
     await seedMemoryDb();
     try {
       const { DataConsolidationService } = await import('../services/dataConsolidationService');
@@ -359,6 +368,8 @@ export async function initDatabase(options?: {
     }
     return { isMariaDb: false, activeDriver: 'memory' };
   }
+
+  dbWasConfigured = true;
 
   if (dbConfig.client === 'postgres') {
     try {
@@ -383,6 +394,8 @@ export async function initDatabase(options?: {
       pool = null;
       isSqlDbActive = true;
       activeDriver = 'postgres';
+      lastDbFallbackReason = null;
+      dbFallbackOccurredAt = null;
       console.log(`[FieldOps Database] Terhubung ke PostgreSQL (UTC) di ${dbConfig.host}:${dbConfig.port}/${dbConfig.database}`);
 
       await runMigrations({ client: 'postgres', pool: pgPool });
@@ -395,8 +408,10 @@ export async function initDatabase(options?: {
       }
 
       return { isMariaDb: true, activeDriver: 'postgres' };
-    } catch {
-      console.warn(`[FieldOps Database] PostgreSQL (${dbConfig.host}:${dbConfig.port}) belum terhubung. Mengaktifkan adapter lokal mandiri (UTC).`);
+    } catch (err: unknown) {
+      lastDbFallbackReason = getErrorMessage(err, 'Gagal terhubung ke PostgreSQL.');
+      dbFallbackOccurredAt = new Date().toISOString();
+      console.warn(`[FieldOps Database] PostgreSQL (${dbConfig.host}:${dbConfig.port}) belum terhubung (${lastDbFallbackReason}). Mengaktifkan adapter lokal mandiri (UTC).`);
       isSqlDbActive = false;
       activeDriver = 'memory';
       await seedMemoryDb();
@@ -433,6 +448,8 @@ export async function initDatabase(options?: {
     pgPool = null;
     isSqlDbActive = true;
     activeDriver = 'mariadb';
+    lastDbFallbackReason = null;
+    dbFallbackOccurredAt = null;
     console.log(`[FieldOps Database] Terhubung ke MariaDB (UTC +00:00, Strict TIMESTAMP SQL Compat v1.2.6) di ${dbConfig.host}:${dbConfig.port}/${dbConfig.database}`);
 
     // Jalankan migrasi file skema berversi
@@ -447,8 +464,10 @@ export async function initDatabase(options?: {
     }
 
     return { isMariaDb: true, activeDriver: 'mariadb' };
-  } catch {
-    console.warn(`[FieldOps Database] MariaDB (${dbConfig.host}:${dbConfig.port}) belum terhubung. Mengaktifkan adapter lokal mandiri (UTC).`);
+  } catch (err: unknown) {
+    lastDbFallbackReason = getErrorMessage(err, 'Gagal terhubung ke MariaDB.');
+    dbFallbackOccurredAt = new Date().toISOString();
+    console.warn(`[FieldOps Database] MariaDB (${dbConfig.host}:${dbConfig.port}) belum terhubung (${lastDbFallbackReason}). Mengaktifkan adapter lokal mandiri (UTC).`);
     isSqlDbActive = false;
     activeDriver = 'memory';
     await seedMemoryDb();

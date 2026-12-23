@@ -43,7 +43,7 @@
     "username": "admin_gudang",
     "name": "Operator Admin Gudang IT",
     "email": "gudang@fieldops.local",
-    "role": "warehouse_admin",
+    "role": "admin",
     "department": "IT Asset & Warehouse Operations",
     "phone": "0811-9876-5432",
     "password_hash": "13b8afcff2144c70abd6fd6ca006db240fa7e626eaf47fc27de7279a1f096c62",
@@ -70,7 +70,7 @@
     "username": "test_user_01",
     "name": "Test Approval User",
     "email": "test_user_01@fieldops.local",
-    "role": "warehouse_admin",
+    "role": "admin",
     "department": "IT Operations",
     "phone": "",
     "password_hash": "f7c2adac1bf263488d635f08cf3226497b2d5932b398ec6ca1b0f69c88af0b0a",
@@ -83,7 +83,7 @@
     "username": "user_approval_check",
     "name": "Test Approval User",
     "email": "user_approval_check@fieldops.local",
-    "role": "warehouse_admin",
+    "role": "admin",
     "department": "IT Operations",
     "phone": "",
     "password_hash": "f0a33cdb2dc4f9b2979ac92220ba5dfc1a2b554280d66443d66495c169842673",
@@ -100,7 +100,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.401Z"
+    "created_at": "2026-12-15T07:47:46.401Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794110728704",
@@ -111,7 +112,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.401Z"
+    "created_at": "2026-12-15T07:47:46.401Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794110790940",
@@ -122,7 +124,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.401Z"
+    "created_at": "2026-12-15T07:47:46.401Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794110808520",
@@ -133,7 +136,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.401Z"
+    "created_at": "2026-12-15T07:47:46.401Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794110905721",
@@ -144,7 +148,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1794111577189",
@@ -155,7 +160,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794111600876",
@@ -166,7 +172,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1794111602164",
@@ -177,7 +184,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794186355404",
@@ -188,7 +196,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1794186356672",
@@ -199,7 +208,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794186968296",
@@ -210,7 +220,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1794186969489",
@@ -221,7 +232,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794187800953",
@@ -232,7 +244,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1794187802217",
@@ -243,7 +256,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794188332175",
@@ -254,7 +268,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1794188333418",
@@ -265,7 +280,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794191867138",
@@ -276,7 +292,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1794191868406",
@@ -287,7 +304,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794191899587",
@@ -298,7 +316,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1794191900833",
@@ -309,7 +328,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794191943925",
@@ -320,7 +340,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1794191945221",
@@ -331,7 +352,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794198943779",
@@ -342,7 +364,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1794198944949",
@@ -353,7 +376,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-tester-1794200207857",
@@ -364,7 +388,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1794200209088",
@@ -375,7 +400,8 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.402Z"
+    "created_at": "2026-12-15T07:47:46.402Z",
+    "role": "technician"
   },
   {
     "id": "user-op-1797320866402",
@@ -386,6 +412,124 @@
     "phone": "",
     "salt": "",
     "status": "ACTIVE",
-    "created_at": "2026-12-15T07:47:46.407Z"
+    "created_at": "2026-12-15T07:47:46.407Z",
+    "role": "technician"
+  },
+  {
+    "id": "usr-dev-547134",
+    "username": "dev_547134",
+    "name": "Dev Test",
+    "email": "dev_547134@test.local",
+    "role": "developer",
+    "department": "IT",
+    "phone": "08123",
+    "password_hash": "1289d098c902c21715c631379f146230cfc177ea9291830ea40dcca7922a6e60",
+    "salt": "d872b2cd6d96666b01bfbb945135c4cb",
+    "status": "ACTIVE",
+    "created_at": "2026-12-23T05:09:07.156Z"
+  },
+  {
+    "id": "usr-adm-547134",
+    "username": "adm_547134",
+    "name": "Admin Test",
+    "email": "adm_547134@test.local",
+    "role": "admin",
+    "department": "IT",
+    "phone": "08123",
+    "password_hash": "1289d098c902c21715c631379f146230cfc177ea9291830ea40dcca7922a6e60",
+    "salt": "d872b2cd6d96666b01bfbb945135c4cb",
+    "status": "ACTIVE",
+    "created_at": "2026-12-23T05:09:07.156Z"
+  },
+  {
+    "id": "usr-tech-547134",
+    "username": "tech_547134",
+    "name": "Tech Test",
+    "email": "tech_547134@test.local",
+    "role": "technician",
+    "department": "IT",
+    "phone": "08123",
+    "password_hash": "1289d098c902c21715c631379f146230cfc177ea9291830ea40dcca7922a6e60",
+    "salt": "d872b2cd6d96666b01bfbb945135c4cb",
+    "status": "ACTIVE",
+    "created_at": "2026-12-23T05:09:07.156Z"
+  },
+  {
+    "id": "usr-dev-564359",
+    "username": "dev_564359",
+    "name": "Dev Test",
+    "email": "dev_564359@test.local",
+    "role": "developer",
+    "department": "IT",
+    "phone": "08123",
+    "password_hash": "9b71e374346467cf380ff2ebae0b0ba532a669ff90432ba798992d29c2936c4a",
+    "salt": "72e2606c192b3a557d21075b8052a14e",
+    "status": "ACTIVE",
+    "created_at": "2026-12-23T05:09:24.380Z"
+  },
+  {
+    "id": "usr-adm-564359",
+    "username": "adm_564359",
+    "name": "Admin Test",
+    "email": "adm_564359@test.local",
+    "role": "admin",
+    "department": "IT",
+    "phone": "08123",
+    "password_hash": "9b71e374346467cf380ff2ebae0b0ba532a669ff90432ba798992d29c2936c4a",
+    "salt": "72e2606c192b3a557d21075b8052a14e",
+    "status": "ACTIVE",
+    "created_at": "2026-12-23T05:09:24.381Z"
+  },
+  {
+    "id": "usr-tech-564359",
+    "username": "tech_564359",
+    "name": "Tech Test",
+    "email": "tech_564359@test.local",
+    "role": "technician",
+    "department": "IT",
+    "phone": "08123",
+    "password_hash": "9b71e374346467cf380ff2ebae0b0ba532a669ff90432ba798992d29c2936c4a",
+    "salt": "72e2606c192b3a557d21075b8052a14e",
+    "status": "ACTIVE",
+    "created_at": "2026-12-23T05:09:24.381Z"
+  },
+  {
+    "id": "usr-dev-580315",
+    "username": "d580315",
+    "name": "developer",
+    "email": "d580315@t.local",
+    "role": "developer",
+    "department": "IT",
+    "phone": "081",
+    "password_hash": "91160009f2ecad5731eaf0cbf9738aceb0f3b5ccde61b903877d0925a51ab79a",
+    "salt": "a7ac82f8a1faa169d6ffe079b248643d",
+    "status": "ACTIVE",
+    "created_at": "2026-12-23T05:09:40.340Z"
+  },
+  {
+    "id": "usr-adm-580315",
+    "username": "a580315",
+    "name": "admin",
+    "email": "a580315@t.local",
+    "role": "admin",
+    "department": "IT",
+    "phone": "081",
+    "password_hash": "91160009f2ecad5731eaf0cbf9738aceb0f3b5ccde61b903877d0925a51ab79a",
+    "salt": "a7ac82f8a1faa169d6ffe079b248643d",
+    "status": "ACTIVE",
+    "created_at": "2026-12-23T05:09:40.342Z"
+  },
+  {
+    "id": "usr-tech-580315",
+    "username": "t580315",
+    "name": "technician",
+    "email": "t580315@t.local",
+    "role": "technician",
+    "department": "IT",
+    "phone": "081",
+    "password_hash": "91160009f2ecad5731eaf0cbf9738aceb0f3b5ccde61b903877d0925a51ab79a",
+    "salt": "a7ac82f8a1faa169d6ffe079b248643d",
+    "status": "ACTIVE",
+    "created_at": "2026-12-23T05:09:40.342Z"
   }
 ]

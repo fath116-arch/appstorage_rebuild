@@ -37,7 +37,8 @@ const MIGRATION_FILES = [
   '19_v140_remove_tipe_variant.sql',
   '20_v142_demo_mode_sandbox_complete.sql',
   '21_v142_integration_pg_parity.sql',
-  '22_v142_session_hardening.sql'
+  '22_v142_session_hardening.sql',
+  '23_v142_integration_log_upgrade.sql'
 ];
 
 /**

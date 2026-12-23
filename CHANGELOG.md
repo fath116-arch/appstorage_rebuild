@@ -4,6 +4,17 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🔧 [Belum Dirilis] — Upgrade Logging API & Integrasi Tiket (`ticket_integration_logs`) - 2026-12-23
+- **Tahap (a) Request Logger & Error Handler**:
+  - Migrasi aditif non-destruktif `23_v142_integration_log_upgrade.sql` menambah kolom `request_id`, `level`, `method`, `path`, `query_json`, `client_info`, `duration_ms`, `data_source`, `empty_reason`, `debug_json`, dan `error_stack` pada `ticket_integration_logs` beserta paritas `legacyMemory.ts` (tanpa sistem log kedua).
+  - `integrationLogService.ts` (single writer dengan konteks `AsyncLocalStorage`, sanitasi token/API key/cookie/password, retensi otomatis 14 hari & batas 10.000 baris, non-blocking) serta middleware `requestLogger.ts` (`X-Request-Id`, logging 401/403/404/400 JSON rusak/500 stack trace, dan log `ERROR` `DB_FALLBACK` beserta penyebabnya saat fallback memori aktif).
+- **Tahap (b) Trace Pencarian & Peringatan Endpoint Baca**:
+  - `queryExternalIntegrationStockWithTrace()` melacak filter efektif, sumber data aktif, nama field respons, alasan hasil kosong, serta `stageCounts`/`sqlDebug` (hanya bila `LOG_DEBUG=true`).
+  - Rute `/api/tickets/stock` dan `/api/integrasi/ticket/{stock,barang,produk,jenis-kabel}` mencatat parameter tak dikenal, Temuan #2 (`tracking`), #3 (`jenisId` non-angka), dan #5 (`search`/`sku` diabaikan tanpa `include_all=true`) sebagai `WARN`, serta kegagalan `catch (500)` sebagai `ERROR` tanpa mengubah perilaku bisnis atau kontrak API.
+- **Tahap (c) UI Activity Logs & RBAC**:
+  - `GET /api/tickets/logs` dan tab `Activity Logs` dibuka untuk peran `developer` dan `admin` (izin kelola API Key `integration_tickets` tidak berubah).
+  - `TicketIntegrationHub.tsx` menampilkan badge sumber data aktif (`mariadb`/`postgres`/`memory`), banner peringatan fallback beserta penyebabnya, filter `level`/`path`/`requestId`/rentang tanggal, tombol **Export JSON**, dan modal detail per request.
+
 ## 🚀 [v1.5.0] — Penyegaran Sistem Desain & Warna OKLCH 60-30-10 - 2026-12-21
 Rilis konsolidasi **v1.5.0** menyatukan seluruh tahapan komponen bersama pasca-`v1.4.1` (2026-12-06 s/d 2026-12-21), migrasi penuh sistem warna **OKLCH 60-30-10**, penguatan keamanan sesi, penyempurnaan navigasi/filter/laporan, kompatibilitas PostgreSQL, serta pemeriksa otomatis kualitas warna dan build produksi.
 
