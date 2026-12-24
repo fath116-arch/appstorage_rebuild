@@ -51,8 +51,8 @@ export interface FieldToolCheckItem {
   id: string;
   toolName: string;
   category: string;
-  departureStatus: ItemStatus;
-  returnStatus: ItemStatus;
+  departureStatus: ItemStatus | null;
+  returnStatus: ItemStatus | null;
   notes?: string;
 }
 
@@ -101,8 +101,8 @@ function buildChecklistFromBag(bag: ToolBagRecord | null): FieldToolCheckItem[] 
   if (!bag || bag.items.length === 0) {
     return DEFAULT_FIELD_TOOLS.map(t => ({
       ...t,
-      departureStatus: 'LENGKAP',
-      returnStatus: 'LENGKAP',
+      departureStatus: null,
+      returnStatus: null,
       notes: ''
     }));
   }
@@ -110,8 +110,8 @@ function buildChecklistFromBag(bag: ToolBagRecord | null): FieldToolCheckItem[] 
     id: `bag-${bag.id}-${it.produk_id}-${idx}`,
     toolName: `${it.nama_produk} (${it.jumlah} ${it.tipe_stok || 'unit'}${it.kode_id ? `, SN: ${it.kode_id}` : ''})`,
     category: it.kategori_barang || 'Alat',
-    departureStatus: 'LENGKAP',
-    returnStatus: 'LENGKAP',
+    departureStatus: null,
+    returnStatus: null,
     notes: ''
   }));
 }
@@ -129,6 +129,18 @@ export const ChecklistView: React.FC = () => {
   const [toolsChecklist, setToolsChecklist] = useState<FieldToolCheckItem[]>(() =>
     buildChecklistFromBag(null)
   );
+  const [uncheckedAlertPhase, setUncheckedAlertPhase] = useState<'KEBERANGKATAN' | 'KEPULANGAN' | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const handleChange = (event: MediaQueryListEvent) => setIsMobileViewport(event.matches);
+    setIsMobileViewport(mq.matches);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
 
   // Kelola Daftar Tas
   const [editingBagId, setEditingBagId] = useState<string | null>(null);
@@ -218,8 +230,8 @@ export const ChecklistView: React.FC = () => {
 
   const handleSelectInspectionBag = (bagId: string) => {
     setSelectedBagId(bagId);
-    const bag = bags.find(b => b.id === bagId) || null;
-    setToolsChecklist(buildChecklistFromBag(bag));
+    setToolsChecklist(buildChecklistFromBag(bags.find(b => b.id === bagId) || null));
+    setUncheckedAlertPhase(null);
   };
 
   const openCreateBagForm = () => {
@@ -329,6 +341,7 @@ export const ChecklistView: React.FC = () => {
         if (res.bag?.id) {
           setSelectedBagId(res.bag.id);
           setToolsChecklist(buildChecklistFromBag(res.bag));
+          setUncheckedAlertPhase(null);
         }
       }
       setBagFormOpen(false);
@@ -349,6 +362,7 @@ export const ChecklistView: React.FC = () => {
       if (selectedBagId === bagId) {
         setSelectedBagId('');
         setToolsChecklist(buildChecklistFromBag(null));
+        setUncheckedAlertPhase(null);
       }
       await refreshData();
     } catch (err: unknown) {
@@ -368,8 +382,8 @@ export const ChecklistView: React.FC = () => {
       id: `custom_${Date.now()}`,
       toolName: customToolName.trim(),
       category: 'Peralatan Tambahan',
-      departureStatus: 'LENGKAP',
-      returnStatus: 'LENGKAP',
+      departureStatus: null,
+      returnStatus: null,
       notes: ''
     };
     setToolsChecklist(prev => [...prev, newTool]);
@@ -392,12 +406,42 @@ export const ChecklistView: React.FC = () => {
   const departureLengkapCount = toolsChecklist.filter(t => t.departureStatus === 'LENGKAP').length;
   const departureMissingCount = toolsChecklist.filter(t => t.departureStatus === 'KETINGGALAN').length;
   const departureDamagedCount = toolsChecklist.filter(t => t.departureStatus === 'RUSAK').length;
+  const departureUncheckedItems = toolsChecklist.filter(t => t.departureStatus === null);
+  const departureCheckedCount = toolsChecklist.length - departureUncheckedItems.length;
 
   const returnLengkapCount = toolsChecklist.filter(t => t.returnStatus === 'LENGKAP').length;
   const returnMissingCount = toolsChecklist.filter(t => t.returnStatus === 'KETINGGALAN').length;
   const returnDamagedCount = toolsChecklist.filter(t => t.returnStatus === 'RUSAK').length;
+  const returnUncheckedItems = toolsChecklist.filter(t => t.returnStatus === null);
+  const returnCheckedCount = toolsChecklist.length - returnUncheckedItems.length;
+
+  const activeUncheckedItems =
+    inspectionPhase === 'KEBERANGKATAN' ? departureUncheckedItems : returnUncheckedItems;
+  const activeCheckedCount =
+    inspectionPhase === 'KEBERANGKATAN' ? departureCheckedCount : returnCheckedCount;
+  const showUncheckedAlert =
+    uncheckedAlertPhase === inspectionPhase && activeUncheckedItems.length > 0;
+
+  const scrollToUncheckedItem = (itemId: string) => {
+    const el = document.getElementById(`checklist-item-${itemId}`);
+    if (!el) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+  };
 
   const handleSaveDepartureInspection = async () => {
+    if (departureUncheckedItems.length > 0) {
+      setUncheckedAlertPhase('KEBERANGKATAN');
+      const uncheckedNames = departureUncheckedItems.map(item => item.toolName).join(', ');
+      showToast(
+        `Belum bisa menyimpan. ${departureUncheckedItems.length} item belum diperiksa: ${uncheckedNames}.`,
+        'warning'
+      );
+      scrollToUncheckedItem(departureUncheckedItems[0].id);
+      return;
+    }
+
+    setUncheckedAlertPhase(null);
     setSubmitting(true);
     try {
       const activeBagLabel = selectedBag?.nama_tas || 'Tas Standar';
@@ -436,6 +480,18 @@ export const ChecklistView: React.FC = () => {
   };
 
   const handleSaveReturnInspection = async () => {
+    if (returnUncheckedItems.length > 0) {
+      setUncheckedAlertPhase('KEPULANGAN');
+      const uncheckedNames = returnUncheckedItems.map(item => item.toolName).join(', ');
+      showToast(
+        `Belum bisa menyimpan. ${returnUncheckedItems.length} item belum diperiksa: ${uncheckedNames}.`,
+        'warning'
+      );
+      scrollToUncheckedItem(returnUncheckedItems[0].id);
+      return;
+    }
+
+    setUncheckedAlertPhase(null);
     setSubmitting(true);
     try {
       const returnTime = formatWibDateTime(new Date());
@@ -504,10 +560,11 @@ export const ChecklistView: React.FC = () => {
       : returnMissingCount + returnDamagedCount;
 
   return (
-    <div ref={rootRef} className="space-y-5">
+    <div ref={rootRef} className="space-y-5 pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] md:pb-0">
       {/* Unified Hero Banner */}
       <PageHeroCard
         animated
+        mobileCompact
         eyebrow={
           <>
             <span>Pengecekan Lapangan</span>
@@ -515,110 +572,177 @@ export const ChecklistView: React.FC = () => {
             <span>Tanpa Potong Stok Gudang</span>
           </>
         }
-        title="Checklist & Pengecekan Isi Tas Kerja"
-        subtitle="Periksa kelengkapan isi tas sebelum berangkat maupun sesudah pulang tugas lapangan, serta atur daftar alat standar per tas kerja."
+        title={
+          <>
+            <span className="md:hidden">Bag Check</span>
+            <span className="hidden md:inline">Checklist & Pengecekan Isi Tas Kerja</span>
+          </>
+        }
+        subtitle={
+          <>
+            <span className="md:hidden">Cek isi tas sebelum berangkat dan setelah pulang.</span>
+            <span className="hidden md:inline">
+              Periksa kelengkapan isi tas sebelum berangkat maupun sesudah pulang tugas lapangan, serta atur daftar alat standar per tas kerja.
+            </span>
+          </>
+        }
         tabs={
-          <HeroTabsTrack ariaLabel="Bag Check views">
+          <HeroTabsTrack ariaLabel="Bag Check views" fullWidthMobile>
             <HeroTab
               active={activeView === 'INSPECTION'}
               onClick={() => setActiveView('INSPECTION')}
+              className="min-h-[44px] w-full min-w-0 px-1 py-2.5 text-xs font-semibold inline-flex flex-col items-center justify-center gap-1 whitespace-nowrap md:w-auto md:flex-row md:gap-1.5 md:px-4 md:py-3 md:shrink-0"
             >
-              <CheckSquare className="w-3.5 h-3.5" />
+              <CheckSquare className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" />
               <span>Bag Inspection</span>
             </HeroTab>
 
             <HeroTab
               active={activeView === 'BAGS'}
               onClick={() => setActiveView('BAGS')}
+              className="min-h-[44px] w-full min-w-0 px-1 py-2.5 text-xs font-semibold inline-flex flex-col items-center justify-center gap-1 whitespace-nowrap md:w-auto md:flex-row md:gap-1.5 md:px-4 md:py-3 md:shrink-0"
             >
-              <Package className="w-3.5 h-3.5" />
+              <Package className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" />
               <span>Tool Bags ({bags.length})</span>
             </HeroTab>
 
             <HeroTab
               active={activeView === 'HISTORY'}
               onClick={() => setActiveView('HISTORY')}
+              className="min-h-[44px] w-full min-w-0 px-1 py-2.5 text-xs font-semibold inline-flex flex-col items-center justify-center gap-1 whitespace-nowrap md:w-auto md:flex-row md:gap-1.5 md:px-4 md:py-3 md:shrink-0"
             >
-              <History className="w-3.5 h-3.5" />
+              <History className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0" />
               <span>History ({historyLogs.length})</span>
             </HeroTab>
           </HeroTabsTrack>
         }
         actions={
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => {
-              setActiveView('BAGS');
-              openCreateBagForm();
-            }}
-            className="min-h-[40px]"
-          >
-            <span>Buat Tas Baru</span>
-          </Button>
+          isMobileViewport && activeView !== 'BAGS' ? undefined : (
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={() => {
+                setActiveView('BAGS');
+                openCreateBagForm();
+              }}
+              className="min-h-[40px]"
+            >
+              <span>Buat Tas Baru</span>
+            </Button>
+          )
         }
       />
 
-      {/* 4 Bento Summary Cards */}
-      <MobileStaggeredGrid
-        breakpoint="sm"
-        desktopClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-      >
-        <BentoKpiTile
-          label="Template Tas Kerja"
-          value={bags.length}
-          iconTone="accent"
-          icon={<Package className="w-4 h-4" />}
-          caption="Daftar tas standar siap pakai"
+      {/* Mobile Compact Summary Row (replaces 4 KPI cards on < 768px) */}
+      <div className="md:hidden ui-inset px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <button
+          type="button"
           onClick={() => setActiveView('BAGS')}
-          active={activeView === 'BAGS'}
-        />
-
-        <BentoKpiTile
-          label="Alat Dalam Tas Aktif"
-          value={toolsChecklist.length}
-          iconTone="inverse"
-          icon={<Briefcase className="w-4 h-4" />}
-          caption={selectedBag ? selectedBag.nama_tas : 'Daftar Alat Standar'}
+          className={`whitespace-nowrap tabular-nums transition-colors ${
+            activeView === 'BAGS' ? 'text-fg font-semibold' : 'text-fg-sub'
+          }`}
+        >
+          <span className="font-semibold text-fg">{bags.length}</span> Tas
+        </button>
+        <span className="text-line-strong" aria-hidden="true">·</span>
+        <button
+          type="button"
           onClick={() => setActiveView('INSPECTION')}
-          active={activeView === 'INSPECTION'}
-        />
-
-        <BentoKpiTile
-          label={`Alat Lengkap (${inspectionPhase === 'KEBERANGKATAN' ? 'Berangkat' : 'Pulang'})`}
-          value={activeCompleteCount}
-          valueClass="text-fg"
-          iconTone="success"
-          icon={<CheckCircle2 className="w-4 h-4" />}
-          badge={
-            toolsChecklist.length > 0 && activeCompleteCount === toolsChecklist.length ? (
-              <StatusPill tone="success">Siap 100%</StatusPill>
-            ) : undefined
-          }
-          caption={`Dari ${toolsChecklist.length} alat diperiksa`}
-        />
-
-        <BentoKpiTile
-          label="Kendala / Riwayat Audit"
-          value={activeIssueCount > 0 ? activeIssueCount : historyLogs.length}
-          valueClass={
-            activeIssueCount > 0
-              ? 'text-warning'
-              : 'text-fg'
-          }
-          iconTone={activeIssueCount > 0 ? 'warning' : 'neutral'}
-          icon={activeIssueCount > 0 ? <AlertTriangle className="w-4 h-4" /> : <History className="w-4 h-4" />}
-          badge={activeIssueCount > 0 ? <StatusPill tone="warning">Perlu cek</StatusPill> : undefined}
-          caption={
-            activeIssueCount > 0
-              ? `${activeIssueCount} alat ketinggalan/rusak`
-              : `${historyLogs.length} riwayat pengecekan tersimpan`
-          }
+          className={`whitespace-nowrap tabular-nums transition-colors ${
+            activeView === 'INSPECTION' ? 'text-fg font-semibold' : 'text-fg-sub'
+          }`}
+        >
+          <span className="font-semibold text-fg">
+            {activeCheckedCount}/{toolsChecklist.length}
+          </span>{' '}
+          Diperiksa
+        </button>
+        <span className="text-line-strong" aria-hidden="true">·</span>
+        <button
+          type="button"
           onClick={() => setActiveView('HISTORY')}
-          active={activeView === 'HISTORY'}
-        />
-      </MobileStaggeredGrid>
+          className={`whitespace-nowrap tabular-nums transition-colors ${
+            activeIssueCount > 0
+              ? 'text-warning font-semibold'
+              : activeView === 'HISTORY'
+              ? 'text-fg font-semibold'
+              : 'text-fg-sub'
+          }`}
+        >
+          {activeIssueCount > 0 ? (
+            <>
+              <span className="font-semibold">{activeIssueCount}</span> Kendala
+            </>
+          ) : (
+            <>
+              <span className="font-semibold text-fg">{historyLogs.length}</span> Riwayat
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* 4 Bento Summary Cards (Tablet & Desktop only) */}
+      <div className="hidden md:block">
+        <MobileStaggeredGrid
+          breakpoint="sm"
+          desktopClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+        >
+          <BentoKpiTile
+            label="Template Tas Kerja"
+            value={bags.length}
+            iconTone="accent"
+            icon={<Package className="w-4 h-4" />}
+            caption="Daftar tas standar siap pakai"
+            onClick={() => setActiveView('BAGS')}
+            active={activeView === 'BAGS'}
+          />
+
+          <BentoKpiTile
+            label="Alat Dalam Tas Aktif"
+            value={toolsChecklist.length}
+            iconTone="inverse"
+            icon={<Briefcase className="w-4 h-4" />}
+            caption={selectedBag ? selectedBag.nama_tas : 'Daftar Alat Standar'}
+            onClick={() => setActiveView('INSPECTION')}
+            active={activeView === 'INSPECTION'}
+          />
+
+          <BentoKpiTile
+            label={`Alat Lengkap (${inspectionPhase === 'KEBERANGKATAN' ? 'Berangkat' : 'Pulang'})`}
+            value={activeCompleteCount}
+            valueClass="text-fg"
+            iconTone="success"
+            icon={<CheckCircle2 className="w-4 h-4" />}
+            badge={
+              toolsChecklist.length > 0 && activeCompleteCount === toolsChecklist.length ? (
+                <StatusPill tone="success">Siap 100%</StatusPill>
+              ) : undefined
+            }
+            caption={`${activeCheckedCount} dari ${toolsChecklist.length} diperiksa`}
+          />
+
+          <BentoKpiTile
+            label="Kendala / Riwayat Audit"
+            value={activeIssueCount > 0 ? activeIssueCount : historyLogs.length}
+            valueClass={
+              activeIssueCount > 0
+                ? 'text-warning'
+                : 'text-fg'
+            }
+            iconTone={activeIssueCount > 0 ? 'warning' : 'neutral'}
+            icon={activeIssueCount > 0 ? <AlertTriangle className="w-4 h-4" /> : <History className="w-4 h-4" />}
+            badge={activeIssueCount > 0 ? <StatusPill tone="warning">Perlu cek</StatusPill> : undefined}
+            caption={
+              activeIssueCount > 0
+                ? `${activeIssueCount} alat ketinggalan/rusak`
+                : `${historyLogs.length} riwayat pengecekan tersimpan`
+            }
+            onClick={() => setActiveView('HISTORY')}
+            active={activeView === 'HISTORY'}
+          />
+        </MobileStaggeredGrid>
+      </div>
 
       <TabSlideView tabKey={activeView} order={['INSPECTION', 'BAGS', 'HISTORY']}>
       {/* VIEW 1: KELOLA DAFTAR TAS */}
@@ -1038,22 +1162,29 @@ export const ChecklistView: React.FC = () => {
 
       {/* VIEW 3: CEK ISI TAS (INSPECTION) */}
       {activeView === 'INSPECTION' && (
-        <Card data-anim-card padding="xl" className="space-y-4 text-xs">
-          <CardHeader
-            eyebrow="Inspeksi Harian Teknisi"
-            title={`Lembar Pengecekan · ${selectedBag ? selectedBag.nama_tas : 'Standar'}`}
-            subtitle="Pilih tas kerja, verifikasi kelengkapan pada fase keberangkatan atau kepulangan, lalu simpan hasil inspeksi."
-          />
-          {/* Active Bag Selector + Note */}
+        <Card
+          data-anim-card
+          padding="xl"
+          className="space-y-4 text-xs max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!p-0 max-md:!rounded-none"
+        >
+          <div className="hidden md:block">
+            <CardHeader
+              eyebrow="Inspeksi Harian Teknisi"
+              title={`Lembar Pengecekan · ${selectedBag ? selectedBag.nama_tas : 'Standar'}`}
+              subtitle="Pilih tas kerja, verifikasi kelengkapan pada fase keberangkatan atau kepulangan, lalu simpan hasil inspeksi."
+            />
+          </div>
+
+          {/* Active Bag Selector (+ Note on tablet/desktop) */}
           <CardInset padding="md" className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-            <div className="md:col-span-5 min-w-0">
+            <div className="md:col-span-5 min-w-0 overflow-hidden">
               <label className="block text-xs font-semibold text-fg-sub mb-1">
-                Pilih Tas Kerja yang Diperiksa
+                Pilih Tas Kerja
               </label>
               <Select
                 value={selectedBagId}
                 onChange={e => handleSelectInspectionBag(e.target.value)}
-                className="font-semibold"
+                className="font-semibold w-full min-w-0 max-w-full truncate pr-8"
               >
                 {bags.map(b => (
                   <option key={b.id} value={b.id}>
@@ -1064,20 +1195,22 @@ export const ChecklistView: React.FC = () => {
               </Select>
             </div>
 
-            <div className="md:col-span-5 min-w-0">
-              <label className="block text-xs font-semibold text-fg-sub mb-1">
-                Catatan Pengecekan / Tim / Lokasi (Opsional)
-              </label>
-              <Input
-                type="text"
-                value={inspectorNote}
-                onChange={e => setInspectorNote(e.target.value)}
-                placeholder="Contoh: Tim Shift Pagi - Area Utara"
-                className="font-medium"
-              />
-            </div>
+            {!isMobileViewport && (
+              <div className="md:col-span-5 min-w-0">
+                <label className="block text-xs font-semibold text-fg-sub mb-1">
+                  Catatan Pengecekan / Tim / Lokasi (Opsional)
+                </label>
+                <Input
+                  type="text"
+                  value={inspectorNote}
+                  onChange={e => setInspectorNote(e.target.value)}
+                  placeholder="Contoh: Shift Pagi"
+                  className="font-medium"
+                />
+              </div>
+            )}
 
-            <div className="md:col-span-2 flex justify-end">
+            <div className="hidden md:flex md:col-span-2 justify-end">
               <Button
                 variant="outline"
                 size="md"
@@ -1100,21 +1233,24 @@ export const ChecklistView: React.FC = () => {
             fullWidth
             ariaLabel="Inspection phase"
             value={inspectionPhase}
-            onChange={setInspectionPhase}
+            onChange={(phase) => {
+              setInspectionPhase(phase);
+              setUncheckedAlertPhase(null);
+            }}
             className="!gap-2"
-            itemClassName="!font-semibold !gap-2"
+            itemClassName="!font-semibold !gap-1.5 sm:!gap-2 min-w-0"
             items={[
               {
                 value: 'KEBERANGKATAN',
-                label: 'Phase 1: Departure Check',
-                icon: <CheckCircle2 className="w-3.5 h-3.5 text-slate-300" />,
+                label: 'Departure',
+                icon: <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />,
                 highlightClassName: 'bg-slate-900 dark:bg-modal-elevated ui-shadow-1',
                 activeClassName: 'text-white font-semibold',
               },
               {
                 value: 'KEPULANGAN',
-                label: 'Phase 2: Return Check',
-                icon: <ShieldCheck className="w-3.5 h-3.5 text-on-solid/85" />,
+                label: 'Return',
+                icon: <ShieldCheck className="w-3.5 h-3.5 shrink-0" />,
                 highlightClassName: 'bg-accent-solid-hover ui-shadow-1',
                 activeClassName: 'text-on-solid font-semibold',
               },
@@ -1125,68 +1261,84 @@ export const ChecklistView: React.FC = () => {
           {inspectionPhase === 'KEBERANGKATAN' ? (
             <div
               className={`ui-inset p-3.5 flex flex-wrap items-center justify-between gap-2 ${
-                departureMissingCount === 0 && departureDamagedCount === 0
+                departureMissingCount > 0 || departureDamagedCount > 0
+                  ? '!bg-warning-soft !border-warning-line text-warning'
+                  : departureUncheckedItems.length === 0 && toolsChecklist.length > 0
                   ? '!bg-success-soft !border-success-line text-success'
-                  : '!bg-warning-soft !border-warning-line text-warning'
+                  : 'text-fg-sub'
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                {departureMissingCount === 0 && departureDamagedCount === 0 ? (
+              <div className="flex items-center gap-2.5 min-w-0">
+                {departureMissingCount > 0 || departureDamagedCount > 0 ? (
+                  <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
+                ) : departureUncheckedItems.length === 0 && toolsChecklist.length > 0 ? (
                   <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
                 ) : (
-                  <AlertTriangle className="w-5 h-5 text-warning shrink-0" />
+                  <CheckSquare className="w-5 h-5 text-fg-muted shrink-0" />
                 )}
-                <div>
+                <div className="min-w-0">
                   <div className="font-semibold text-xs">
-                    {departureMissingCount === 0 && departureDamagedCount === 0
+                    {departureMissingCount > 0 || departureDamagedCount > 0
+                      ? `Perhatian: ${departureMissingCount} alat ketinggalan, ${departureDamagedCount} rusak.`
+                      : departureUncheckedItems.length === 0 && toolsChecklist.length > 0
                       ? 'Semua Isi Tas Kerja Siap & Lengkap.'
-                      : `Perhatian: ${departureMissingCount} alat ketinggalan, ${departureDamagedCount} rusak.`}
+                      : 'Pilih status untuk setiap item sebelum menyimpan.'}
                   </div>
                   <div className="text-xs opacity-80 mt-0.5 tabular-nums">
-                    {departureLengkapCount} dari {toolsChecklist.length} isi tas diperiksa.
+                    {departureCheckedCount} dari {toolsChecklist.length} diperiksa
+                    {departureLengkapCount > 0 ? ` · ${departureLengkapCount} lengkap` : ''}
                   </div>
                 </div>
               </div>
 
-              <Button
-                variant="outline"
-                size="xs"
-                leftIcon={<Plus className="w-3 h-3" />}
-                onClick={() => setIsAddingCustomTool(v => !v)}
-                className="py-1.5"
-              >
-                <span>Tambah Item Cek</span>
-              </Button>
+              {!isMobileViewport && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  leftIcon={<Plus className="w-3 h-3" />}
+                  onClick={() => setIsAddingCustomTool(v => !v)}
+                  className="py-1.5"
+                >
+                  <span>Tambah Item Cek</span>
+                </Button>
+              )}
             </div>
           ) : (
             <div
               className={`ui-inset p-3.5 flex items-center justify-between ${
-                returnMissingCount === 0 && returnDamagedCount === 0
+                returnMissingCount > 0 || returnDamagedCount > 0
+                  ? '!bg-danger-soft !border-danger-line text-danger'
+                  : returnUncheckedItems.length === 0 && toolsChecklist.length > 0
                   ? '!bg-success-soft !border-success-line text-success'
-                  : '!bg-danger-soft !border-danger-line text-danger'
+                  : 'text-fg-sub'
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                {returnMissingCount === 0 && returnDamagedCount === 0 ? (
+              <div className="flex items-center gap-2.5 min-w-0">
+                {returnMissingCount > 0 || returnDamagedCount > 0 ? (
+                  <XCircle className="w-5 h-5 text-danger shrink-0" />
+                ) : returnUncheckedItems.length === 0 && toolsChecklist.length > 0 ? (
                   <ShieldCheck className="w-5 h-5 text-success shrink-0" />
                 ) : (
-                  <XCircle className="w-5 h-5 text-danger shrink-0" />
+                  <CheckSquare className="w-5 h-5 text-fg-muted shrink-0" />
                 )}
-                <div>
+                <div className="min-w-0">
                   <div className="font-semibold text-xs">
-                    {returnMissingCount === 0 && returnDamagedCount === 0
+                    {returnMissingCount > 0 || returnDamagedCount > 0
+                      ? `Peringatan: ${returnMissingCount} alat tertinggal, ${returnDamagedCount} rusak.`
+                      : returnUncheckedItems.length === 0 && toolsChecklist.length > 0
                       ? 'Semua Alat Kembali Utuh ke Tas.'
-                      : `Peringatan: ${returnMissingCount} alat tertinggal, ${returnDamagedCount} rusak.`}
+                      : 'Pilih status untuk setiap item sebelum menyimpan.'}
                   </div>
                   <div className="text-xs opacity-80 mt-0.5 tabular-nums">
-                    {returnLengkapCount} dari {toolsChecklist.length} isi tas terverifikasi lengkap.
+                    {returnCheckedCount} dari {toolsChecklist.length} diperiksa
+                    {returnLengkapCount > 0 ? ` · ${returnLengkapCount} lengkap` : ''}
                   </div>
                 </div>
               </div>
             </div>
           )}
 
-          {isAddingCustomTool && (
+          {!isMobileViewport && isAddingCustomTool && (
             <CardInset as="form" onSubmit={handleConfirmAddCustomTool} padding="none" className="flex items-center gap-2 p-2.5">
               <Input
                 size="sm"
@@ -1208,35 +1360,48 @@ export const ChecklistView: React.FC = () => {
           )}
 
           {/* Checklist Items */}
-          <div className="space-y-1.5">
-            <div className="font-semibold text-fg-label flex items-center gap-1.5 mb-1">
-              <CheckSquare className="w-4 h-4 text-fg-muted" />
-              <span>Daftar Isi Tas ({selectedBag ? selectedBag.nama_tas : 'Standar'}):</span>
+          <div className="space-y-2 md:space-y-1.5">
+            <div className="font-semibold text-fg-label flex items-center justify-between gap-2 mb-1">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <CheckSquare className="w-4 h-4 text-fg-muted shrink-0" />
+                <span className="truncate">Daftar Isi Tas ({selectedBag ? selectedBag.nama_tas : 'Standar'})</span>
+              </span>
+              <span className="text-xs font-normal text-fg-muted tabular-nums shrink-0 md:hidden">
+                {activeCheckedCount}/{toolsChecklist.length}
+              </span>
             </div>
 
             {toolsChecklist.map(tool => {
               const currentStatus = inspectionPhase === 'KEBERANGKATAN' ? tool.departureStatus : tool.returnStatus;
+              const isHighlightedUnchecked = showUncheckedAlert && currentStatus === null;
               return (
                 <CardInset
                   key={tool.id}
+                  id={`checklist-item-${tool.id}`}
                   padding="sm"
                   className={`transition-colors ${
-                    currentStatus === 'LENGKAP'
-                      ? ''
-                      : currentStatus === 'KETINGGALAN'
+                    currentStatus === 'KETINGGALAN'
                       ? '!bg-danger-soft !border-danger-line'
-                      : '!bg-warning-soft !border-warning-line'
+                      : currentStatus === 'RUSAK'
+                      ? '!bg-warning-soft !border-warning-line'
+                      : currentStatus === 'LENGKAP'
+                      ? '!bg-success-soft !border-success-line'
+                      : isHighlightedUnchecked
+                      ? '!border-danger-line ring-1 ring-danger-line/60'
+                      : ''
                   }`}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 md:gap-2">
                     <div className="flex-1 min-w-0">
-                      <span className="font-semibold text-fg text-xs">{tool.toolName}</span>
-                      <span className="ml-2 text-xs font-mono text-fg-muted">
+                      <div className="font-semibold text-fg text-xs leading-snug break-words md:inline">
+                        {tool.toolName}
+                      </div>
+                      <div className="text-xs font-normal text-fg-muted mt-0.5 md:inline md:mt-0 md:ml-2 md:font-mono">
                         {tool.category}
-                      </span>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="grid grid-cols-3 gap-1.5 w-full md:flex md:items-center md:gap-1 md:w-auto md:shrink-0">
                       {(['LENGKAP', 'KETINGGALAN', 'RUSAK'] as const).map(st => (
                         <Button
                           key={st}
@@ -1251,13 +1416,14 @@ export const ChecklistView: React.FC = () => {
                           }
                           size="xs"
                           aria-pressed={currentStatus === st}
+                          className="!min-h-[44px] w-full flex-col !gap-1 !px-1.5 !py-2 !rounded-2xl md:!min-h-[28px] md:w-auto md:flex-row md:!px-2.5 md:!py-1 md:!rounded-full"
                           leftIcon={
                             st === 'LENGKAP' ? (
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <CheckCircle2 className="w-4 h-4 md:w-3.5 md:h-3.5" />
                             ) : st === 'KETINGGALAN' ? (
-                              <XCircle className="w-3.5 h-3.5" />
+                              <XCircle className="w-4 h-4 md:w-3.5 md:h-3.5" />
                             ) : (
-                              <Wrench className="w-3.5 h-3.5" />
+                              <Wrench className="w-4 h-4 md:w-3.5 md:h-3.5" />
                             )
                           }
                           onClick={() =>
@@ -1268,7 +1434,9 @@ export const ChecklistView: React.FC = () => {
                             )
                           }
                         >
-                          <span>{st === 'LENGKAP' ? 'Lengkap' : st === 'KETINGGALAN' ? 'Ketinggalan' : 'Rusak'}</span>
+                          <span className="text-xs leading-tight md:leading-normal">
+                            {st === 'LENGKAP' ? 'Lengkap' : st === 'KETINGGALAN' ? 'Ketinggalan' : 'Rusak'}
+                          </span>
                         </Button>
                       ))}
                     </div>
@@ -1276,10 +1444,81 @@ export const ChecklistView: React.FC = () => {
                 </CardInset>
               );
             })}
+
+            {/* Add custom checklist item at bottom on mobile */}
+            {isMobileViewport && (
+              <div className="pt-1 space-y-2">
+                {isAddingCustomTool && (
+                  <CardInset as="form" onSubmit={handleConfirmAddCustomTool} padding="none" className="flex items-center gap-2 p-2.5">
+                    <Input
+                      size="sm"
+                      type="text"
+                      required
+                      value={customToolName}
+                      onChange={e => setCustomToolName(e.target.value)}
+                      placeholder="Contoh: Tang potong cadangan"
+                      className="!w-auto flex-1 min-w-0"
+                    />
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                    >
+                      Tambah
+                    </Button>
+                  </CardInset>
+                )}
+
+                <Button
+                  variant="outline"
+                  size="md"
+                  fullWidth
+                  leftIcon={<Plus className="w-4 h-4" />}
+                  onClick={() => setIsAddingCustomTool(v => !v)}
+                >
+                  <span>Tambah Item Cek</span>
+                </Button>
+              </div>
+            )}
           </div>
 
-          {/* Submit Footer Bar */}
-          <div className="pt-4 border-t border-line-subtle flex flex-wrap items-center justify-end gap-2">
+          {/* Unchecked Items Validation List */}
+          {showUncheckedAlert && (
+            <div
+              role="alert"
+              className="ui-inset p-3.5 !bg-danger-soft !border-danger-line text-danger space-y-1.5"
+            >
+              <div className="flex items-center gap-2 font-semibold text-xs">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>
+                  {activeUncheckedItems.length} item belum diperiksa. Pilih status untuk semua item berikut sebelum menyimpan:
+                </span>
+              </div>
+              <ul className="list-disc pl-5 text-xs space-y-0.5 break-words">
+                {activeUncheckedItems.map(item => (
+                  <li key={item.id}>{item.toolName}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Submit Footer Bar (+ Note near save on mobile) */}
+          <div className="pt-4 border-t border-line-subtle flex flex-col md:flex-row md:flex-wrap md:items-center md:justify-end gap-3 md:gap-2">
+            {isMobileViewport && (
+              <div className="w-full min-w-0">
+                <label className="block text-xs font-semibold text-fg-sub mb-1">
+                  Catatan (Opsional)
+                </label>
+                <Input
+                  type="text"
+                  value={inspectorNote}
+                  onChange={e => setInspectorNote(e.target.value)}
+                  placeholder="Contoh: Shift Pagi"
+                  className="font-medium"
+                />
+              </div>
+            )}
+
             {inspectionPhase === 'KEBERANGKATAN' ? (
               <Button
                 variant="primary"
@@ -1287,9 +1526,12 @@ export const ChecklistView: React.FC = () => {
                 loading={submitting}
                 leftIcon={<Send className="w-4 h-4" />}
                 onClick={handleSaveDepartureInspection}
-                className="px-5 py-2.5 font-semibold"
+                className="w-full md:w-auto px-5 py-2.5 font-semibold"
               >
-                <span>{submitting ? 'Menyimpan...' : 'Simpan Pengecekan Keberangkatan'}</span>
+                <span className="md:hidden">{submitting ? 'Menyimpan...' : 'Simpan Pengecekan'}</span>
+                <span className="hidden md:inline">
+                  {submitting ? 'Menyimpan...' : 'Simpan Pengecekan Keberangkatan'}
+                </span>
               </Button>
             ) : (
               <Button
@@ -1298,9 +1540,12 @@ export const ChecklistView: React.FC = () => {
                 loading={submitting}
                 leftIcon={<ShieldCheck className="w-4 h-4" />}
                 onClick={handleSaveReturnInspection}
-                className="px-5 py-2.5 font-semibold"
+                className="w-full md:w-auto px-5 py-2.5 font-semibold"
               >
-                <span>{submitting ? 'Menyimpan...' : 'Simpan & Selesaikan Verifikasi Kepulangan'}</span>
+                <span className="md:hidden">{submitting ? 'Menyimpan...' : 'Simpan Verifikasi Pulang'}</span>
+                <span className="hidden md:inline">
+                  {submitting ? 'Menyimpan...' : 'Simpan & Selesaikan Verifikasi Kepulangan'}
+                </span>
               </Button>
             )}
           </div>

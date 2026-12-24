@@ -19,6 +19,7 @@ export type DataSyncStatusVariant = 'hero' | 'topbar' | 'dropdown';
 interface DataSyncStatusProps {
   variant: DataSyncStatusVariant;
   className?: string;
+  compactMobile?: boolean;
   onRefreshComplete?: () => void;
 }
 
@@ -31,6 +32,7 @@ const SOURCE_LABEL: Record<RefreshSource, string> = {
 export const DataSyncStatus: React.FC<DataSyncStatusProps> = ({
   variant,
   className = '',
+  compactMobile = false,
   onRefreshComplete,
 }) => {
   const {
@@ -162,72 +164,115 @@ export const DataSyncStatus: React.FC<DataSyncStatusProps> = ({
   }
 
   // Default variant: 'hero' (metadata inline di kartu hero halaman)
+  const statusDotClass = isSyncing
+    ? 'bg-amber-500 animate-pulse'
+    : lastUpdatedAt
+    ? 'bg-emerald-500'
+    : 'bg-slate-400';
+
   return (
-    <div
-      className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted ${className}`.trim()}
-      aria-live="polite"
-    >
-      <span className="inline-flex items-center gap-1.5">
-        {isError ? (
-          <AlertCircle className="w-3.5 h-3.5 text-danger shrink-0" />
-        ) : (
-          <span
-            className={`w-2 h-2 rounded-full shrink-0 ${
-              isSyncing
-                ? 'bg-amber-500 animate-pulse'
-                : lastUpdatedAt
-                ? 'bg-emerald-500'
-                : 'bg-slate-400'
-            }`}
-            aria-hidden="true"
-          />
-        )}
-        <span className="font-medium text-fg-sub">
-          {isSyncing
-            ? 'Memperbarui data inventaris...'
-            : isError
-            ? 'Pembaruan data terakhir gagal'
-            : lastUpdatedAt
-            ? 'Data terupdate'
-            : 'Menyiapkan status data'}
-        </span>
-      </span>
-
-      {lastUpdatedAt && !isSyncing && (
-        <>
-          <span aria-hidden="true">·</span>
-          <span>
-            Terakhir refresh{' '}
-            <span className="font-mono tabular-nums text-fg-label font-medium">
-              {exactWibTime}
-            </span>{' '}
-            <span>({relativeText})</span>
-          </span>
-        </>
-      )}
-
-      <span aria-hidden="true">·</span>
-      <span>Auto-refresh tiap 5 menit</span>
-
-      {sourceText && lastUpdatedAt && !isSyncing && !isError && (
-        <>
-          <span aria-hidden="true">·</span>
-          <span>{sourceText}</span>
-        </>
-      )}
-
-      {isError && (
-        <Button
-          variant="link"
-          size="xs"
-          onClick={() => {
-            void handleManualRefresh();
-          }}
-          className="!px-1 !py-0 !min-h-0 !text-danger underline"
+    <>
+      {compactMobile && (
+        <div
+          className={`flex md:hidden items-center gap-1.5 text-xs text-fg-muted whitespace-nowrap overflow-hidden ${className}`.trim()}
+          aria-live="polite"
         >
-          Coba refresh lagi
-        </Button>
+          {isError ? (
+            <AlertCircle className="w-3.5 h-3.5 text-danger shrink-0" />
+          ) : (
+            <span className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`} aria-hidden="true" />
+          )}
+          <span className="truncate">
+            {isSyncing ? (
+              'Memperbarui data...'
+            ) : isError ? (
+              'Gagal memperbarui'
+            ) : lastUpdatedAt ? (
+              <>
+                Diperbarui{' '}
+                <span className="font-mono tabular-nums text-fg-label font-medium">
+                  {shortWibTime}
+                </span>
+              </>
+            ) : (
+              'Menyiapkan data...'
+            )}
+          </span>
+          {isError && (
+            <Button
+              variant="link"
+              size="xs"
+              onClick={() => {
+                void handleManualRefresh();
+              }}
+              className="!px-1 !py-0 !min-h-0 !text-danger underline shrink-0"
+            >
+              Coba lagi
+            </Button>
+          )}
+        </div>
       )}
-    </div>
+
+      <div
+        className={`${compactMobile ? 'hidden md:flex' : 'flex'} flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted ${className}`.trim()}
+        aria-live="polite"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          {isError ? (
+            <AlertCircle className="w-3.5 h-3.5 text-danger shrink-0" />
+          ) : (
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`}
+              aria-hidden="true"
+            />
+          )}
+          <span className="font-medium text-fg-sub">
+            {isSyncing
+              ? 'Memperbarui data inventaris...'
+              : isError
+              ? 'Pembaruan data terakhir gagal'
+              : lastUpdatedAt
+              ? 'Data terupdate'
+              : 'Menyiapkan status data'}
+          </span>
+        </span>
+
+        {lastUpdatedAt && !isSyncing && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>
+              Terakhir refresh{' '}
+              <span className="font-mono tabular-nums text-fg-label font-medium">
+                {exactWibTime}
+              </span>{' '}
+              <span>({relativeText})</span>
+            </span>
+          </>
+        )}
+
+        <span aria-hidden="true">·</span>
+        <span>Auto-refresh tiap 5 menit</span>
+
+        {sourceText && lastUpdatedAt && !isSyncing && !isError && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{sourceText}</span>
+          </>
+        )}
+
+        {isError && (
+          <Button
+            variant="link"
+            size="xs"
+            onClick={() => {
+              void handleManualRefresh();
+            }}
+            className="!px-1 !py-0 !min-h-0 !text-danger underline"
+          >
+            Coba refresh lagi
+          </Button>
+        )}
+      </div>
+    </>
   );
 };

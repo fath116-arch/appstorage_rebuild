@@ -4,6 +4,16 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 📱 [Belum Dirilis] — Perbaikan Tampilan Mobile Bag Check - 2026-12-23
+### Diubah
+- **`Bag Check` (`frontend/src/components/ChecklistView.tsx`)** *(navbar, `MobileBottomNav`, dan notch tidak diubah)*:
+  - Tombol **Lengkap / Ketinggalan / Rusak** pada `< 768px` memakai grid 3 kolom sama lebar dengan tinggi minimal `44px` dan ikon di atas teks agar tidak meluber dari kartu.
+  - Label tab fase diubah menjadi **"Departure"** dan **"Return"** masing-masing setengah lebar (nilai data tetap `'KEBERANGKATAN'` / `'KEPULANGAN'`).
+  - Status awal item checklist diubah dari otomatis `'LENGKAP'` menjadi belum dipilih (`null`), progres menampilkan *"X dari Y diperiksa"*, dan penyimpanan ditahan sampai seluruh item diperiksa sambil menyebutkan item yang belum diperiksa.
+  - Menambahkan padding bawah khusus halaman **Bag Check** (`pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] md:pb-0`) agar item terakhir dan tombol simpan tidak tertutup bar bawah.
+  - Pada `< 768px`, judul dan deskripsi diringkas, kartu pembungkus luar dihilangkan, tombol **Buat Tas** hanya di tab **Tool Bags** (Kelola Daftar Tas), **Catatan** dipindahkan ke dekat tombol simpan dengan placeholder *"Contoh: Shift Pagi"*, dropdown tas diberi elipsis (`truncate`), label kategori ditempatkan di baris sendiri di bawah nama alat (font biasa), **Tambah Item Cek** dipindahkan ke bawah daftar, dan label tombol simpan mobile diringkas agar tidak meluber di `360px`.
+  - Penyempurnaan lanjutan `< 768px` *(tablet & desktop tidak berubah, prop opt-in pada `CardKit.tsx` & `DataSyncStatus.tsx`)*: tombol **Buat Tas Baru** benar-benar disembunyikan di kartu atas mobile kecuali tab **Tool Bags** (sebelumnya `hidden` tertimpa `inline-flex` bawaan `Button`), 3 sub-tab (**Bag Inspection / Tool Bags / History**) memakai grid 3 kolom sama lebar dengan ikon di atas teks agar terlihat penuh di `360px`, status refresh diringkas satu baris (*"Diperbarui HH:mm WIB"*), 4 kartu KPI diganti 1 baris ringkas di mobile, serta kontras ikon tab **Return** / **Departure** tidak aktif diperbaiki memakai `currentColor` (`text-fg-sub`, terang `1,08:1` → `7,48:1`, gelap `10,03:1` → `8,59:1`).
+
 ## 🔧 [Belum Dirilis] — Upgrade Logging API & Integrasi Tiket (`ticket_integration_logs`) - 2026-12-23
 - **Tahap (a) Request Logger & Error Handler**:
   - Migrasi aditif non-destruktif `23_v142_integration_log_upgrade.sql` menambah kolom `request_id`, `level`, `method`, `path`, `query_json`, `client_info`, `duration_ms`, `data_source`, `empty_reason`, `debug_json`, dan `error_stack` pada `ticket_integration_logs` beserta paritas `legacyMemory.ts` (tanpa sistem log kedua).

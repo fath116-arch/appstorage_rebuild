@@ -199,12 +199,17 @@ export const HeroSegmentedButton: React.FC<{
 export const HeroTabsTrack: React.FC<{
   children: React.ReactNode;
   ariaLabel?: string;
-}> = ({ children, ariaLabel }) => (
+  fullWidthMobile?: boolean;
+}> = ({ children, ariaLabel, fullWidthMobile = false }) => (
   <SlidingTabsTrack
     variant="underline"
     role="tablist"
     ariaLabel={ariaLabel}
-    className="flex items-center gap-1 sm:gap-2 overflow-x-auto overflow-y-hidden max-w-full"
+    className={
+      fullWidthMobile
+        ? 'grid grid-cols-3 w-full md:flex md:items-center md:gap-2 md:overflow-x-auto md:overflow-y-hidden max-w-full'
+        : 'flex items-center gap-1 sm:gap-2 overflow-x-auto overflow-y-hidden max-w-full'
+    }
   >
     {children}
   </SlidingTabsTrack>
@@ -214,14 +219,18 @@ export const HeroTabsTrack: React.FC<{
 export const HeroTab: React.FC<{
   active: boolean;
   onClick: () => void;
+  className?: string;
   children: React.ReactNode;
-}> = ({ active, onClick, children }) => (
+}> = ({ active, onClick, className = '', children }) => (
   <SlidingTab
     role="tab"
     ariaSelected={active}
     active={active}
     onClick={() => onClick()}
-    className="min-h-[44px] px-3 sm:px-4 py-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+    className={
+      className ||
+      'min-h-[44px] px-3 sm:px-4 py-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0'
+    }
     activeClassName="text-fg"
     inactiveClassName="text-fg-muted hover:text-fg"
   >
@@ -244,6 +253,7 @@ export const PageHeroCard: React.FC<{
   filters?: React.ReactNode;
   actions?: React.ReactNode;
   showSyncStatus?: boolean;
+  mobileCompact?: boolean;
   animated?: boolean;
   className?: string;
 }> = ({
@@ -254,6 +264,7 @@ export const PageHeroCard: React.FC<{
   filters,
   actions,
   showSyncStatus = true,
+  mobileCompact = false,
   animated = false,
   className = '',
 }) => {
@@ -285,7 +296,9 @@ export const PageHeroCard: React.FC<{
                 {subtitle}
               </p>
             )}
-            {showSyncStatus && <DataSyncStatus variant="hero" className="mt-2.5" />}
+            {showSyncStatus && (
+              <DataSyncStatus variant="hero" compactMobile={mobileCompact} className="mt-2.5" />
+            )}
           </div>
 
           {hasTopRight && (
@@ -297,13 +310,17 @@ export const PageHeroCard: React.FC<{
       </div>
 
       {hasBottomRow && (
-        <div className="border-t border-line/70 dark:border-line/50 px-5 sm:px-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-4 gap-y-1">
+        <div
+          className={`border-t border-line/70 dark:border-line/50 ${
+            mobileCompact ? 'px-2 md:px-7' : 'px-5 sm:px-7'
+          } flex flex-col sm:flex-row sm:items-center sm:justify-between gap-x-4 gap-y-1`}
+        >
           {filters && (
             <HeroCompactContext.Provider value={true}>
               <div className="order-first sm:order-last pt-3 sm:pt-0 shrink-0">{filters}</div>
             </HeroCompactContext.Provider>
           )}
-          <div className="min-w-0">{tabs}</div>
+          <div className={mobileCompact ? 'min-w-0 w-full md:w-auto' : 'min-w-0'}>{tabs}</div>
         </div>
       )}
     </div>
