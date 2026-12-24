@@ -206,7 +206,7 @@ export class CableStockService {
       LEFT JOIN box b ON i.box_id = b.id
       WHERE i.produk_id = ? AND i.status = 'aktif'${demoModeSqlPredicate('i', showDemo)}
       ORDER BY i.dibuat_pada ASC, i.id ASC
-      ${forUpdate ? 'FOR UPDATE' : ''}
+      ${forUpdate ? 'FOR UPDATE OF i' : ''}
     `;
     const rows = conn
       ? await conn.query<any[]>(sql, [produkId])

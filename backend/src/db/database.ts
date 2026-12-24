@@ -484,6 +484,17 @@ export async function initDatabase(options?: {
 }
 
 /**
+ * MariaDB tidak mendukung sintaks `FOR UPDATE OF <alias>`.
+ * Saat driver aktif adalah MariaDB, konversi ke `FOR UPDATE` standar tanpa mengubah query PostgreSQL.
+ */
+export function normalizeSqlForMariaDb(sql: string): string {
+  return sql.replace(
+    /\bFOR\s+UPDATE\s+OF\s+[a-zA-Z_][a-zA-Z0-9_.]*(?:\s*,\s*[a-zA-Z_][a-zA-Z0-9_.]*)*(?=\s*(?:;|$))/gi,
+    'FOR UPDATE'
+  );
+}
+
+/**
  * Unified Query Executor
  */
 export async function executeQuery<T = any>(sql: string, params: unknown[] = []): Promise<T[]> {
@@ -497,7 +508,8 @@ export async function executeQuery<T = any>(sql: string, params: unknown[] = [])
   }
 
   if (isSqlDbActive && activeDriver === 'mariadb' && pool) {
-    const [rows] = await pool.query(sql, params);
+    const mariaSql = normalizeSqlForMariaDb(sql);
+    const [rows] = await pool.query(mariaSql, params);
     return normalizeRowDates(rows) as T[];
   }
 
@@ -546,7 +558,8 @@ export async function runTransaction<T>(
     try {
       const result = await callback({
         query: async <R = any>(sql: string, params?: unknown[]): Promise<R> => {
-          const [res] = await conn.query(sql, params);
+          const mariaSql = normalizeSqlForMariaDb(sql);
+          const [res] = await conn.query(mariaSql, params);
           return normalizeRowDates(res) as R;
         }
       });

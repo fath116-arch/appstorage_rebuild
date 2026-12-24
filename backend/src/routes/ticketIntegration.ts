@@ -683,7 +683,7 @@ async function executeTicketConsumption(
              JOIN box b ON i.box_id = b.id
              JOIN produk p ON i.produk_id = p.id
              WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
-             FOR UPDATE`,
+             FOR UPDATE OF i`,
             [sku]
           )) as LockedSnItemRow[];
           const itemRow = itemRows?.[0];
@@ -801,7 +801,7 @@ async function executeTicketConsumption(
              FROM stok_jumlah sj
              JOIN box b ON sj.box_id = b.id
              WHERE sj.produk_id = ? AND sj.jumlah > 0${demoModeSqlPredicate('sj', showDemo)}
-             FOR UPDATE`,
+             FOR UPDATE OF sj`,
             [matchedProduk.id]
           )) as LockedStokJumlahRow[];
 
@@ -1286,7 +1286,7 @@ async function executeTicketRefund(
            JOIN box b ON i.box_id = b.id
            JOIN produk p ON i.produk_id = p.id
            WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
-           FOR UPDATE`,
+           FOR UPDATE OF i`,
           [sku]
         )) as LockedSnItemRow[];
         const itemRow = itemRows?.[0];
@@ -1375,7 +1375,7 @@ async function executeTicketRefund(
                JOIN box b ON i.box_id = b.id
                JOIN produk p ON i.produk_id = p.id
                WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
-               FOR UPDATE`,
+               FOR UPDATE OF i`,
               [snCode]
             )) as LockedSnItemRow[];
             const snItem = snRows?.[0];
@@ -1494,7 +1494,7 @@ async function executeTicketRefund(
           const restoreRollByCm = async (itemId: string, requestCm: number): Promise<number> => {
             if (requestCm <= 0) return 0;
             const iRows = (await conn.query(
-              `SELECT i.*, b.kode as kode_box FROM item i LEFT JOIN box b ON i.box_id = b.id WHERE i.id = ? FOR UPDATE`,
+              `SELECT i.*, b.kode as kode_box FROM item i LEFT JOIN box b ON i.box_id = b.id WHERE i.id = ? FOR UPDATE OF i`,
               [itemId]
             )) as LockedSnItemRow[];
             const roll = iRows?.[0];
@@ -1552,7 +1552,7 @@ async function executeTicketRefund(
                FROM item i
                LEFT JOIN box b ON i.box_id = b.id
                WHERE i.produk_id = ? AND i.status = 'aktif'${demoModeSqlPredicate('i', showDemo)}
-               FOR UPDATE`,
+               FOR UPDATE OF i`,
               [op.produk.id]
             )) as LockedSnItemRow[];
             const eligible = (Array.isArray(underCapRolls) ? underCapRolls : [])
