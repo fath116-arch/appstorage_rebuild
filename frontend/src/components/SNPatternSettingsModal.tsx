@@ -4,34 +4,42 @@
  * Restricted to Developer and Admin Roles
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { shakeFormInvalidFields, triggerFieldShake } from '../utils/formValidation';
 import { 
   X, 
   Settings, 
-  Plus, 
   Check, 
   AlertCircle, 
   Sparkles, 
   Trash2, 
   Edit2, 
   CheckCircle2, 
-  HelpCircle,
-  Code,
   ShieldAlert,
-  RefreshCw
+  RefreshCw,
+  Minus,
+  Plus,
+  SlidersHorizontal
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useInventory } from '../context/InventoryContext';
 import { isFeatureEnabled } from '../utils/permissions';
 import { apiFetch } from '../services/httpClient';
+import { getErrorMessage } from '../utils/errorUtils';
 import { 
   SNPattern, 
   DEFAULT_SN_PATTERNS, 
   convertSimplePatternToRegex, 
-  generateSimplePatternFromSample, 
-  validatePatternMatch 
+  validatePatternMatch,
+  normalizeSNString,
+  PatternToken,
+  buildPatternTokensFromSample,
+  tokensToSimplePattern,
+  tokensToRegex,
+  tokensRequireAdvancedRegex,
+  cycleTokenMode
 } from '../utils/snPatternUtils';
+import { SNPatternPhotoScanner } from './SNPatternPhotoScanner';
 import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
 import { Card } from './common/Card';
@@ -67,6 +75,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
   const [namaInput, setNamaInput] = useState<string>('');
   const [contohInput, setContohInput] = useState<string>('');
   const [polaSederhanaInput, setPolaSederhanaInput] = useState<string>('');
+  const namaInputRef = useRef<HTMLInputElement>(null);
   const polaSimpleRef = useRef<HTMLInputElement>(null);
   const polaRegexRef = useRef<HTMLInputElement>(null);
   const [polaRegexInput, setPolaRegexInput] = useState<string>('');
@@ -75,8 +84,48 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
   const [stripSpaces, setStripSpaces] = useState<boolean>(true);
   const [stripPrefixes, setStripPrefixes] = useState<boolean>(true);
 
+  // Photo/camera scan & interactive tile builder states
+  const [selectedRawCandidate, setSelectedRawCandidate] = useState<string | null>(null);
+  const [scannerResetSignal, setScannerResetSignal] = useState<number>(0);
+  const [patternTokens, setPatternTokens] = useState<PatternToken[]>([]);
+  const [fixedPrefixLength, setFixedPrefixLength] = useState<number>(0);
+  const [dynamicAlnum, setDynamicAlnum] = useState<boolean>(false);
+  const [autoRegexNotice, setAutoRegexNotice] = useState<string | null>(null);
+
   // Tester state
   const [testInput, setTestInput] = useState<string>('');
+
+  const applyTokensToForm = useCallback((nextTokens: PatternToken[]) => {
+    setPatternTokens(nextTokens);
+    const simpleStr = tokensToSimplePattern(nextTokens);
+    const regexStr = tokensToRegex(nextTokens);
+    const needsAdvanced = tokensRequireAdvancedRegex(nextTokens);
+
+    setPolaSederhanaInput(simpleStr);
+    setPolaRegexInput(regexStr);
+    setIsAdvancedMode(needsAdvanced);
+    setAutoRegexNotice(
+      needsAdvanced
+        ? 'Awalan tetap mengandung huruf atau simbol khusus (#, A, ?, *), sehingga Mode Regex diaktifkan otomatis agar karakter tetap tidak berubah arti.'
+        : null
+    );
+  }, []);
+
+  const rebuildTokensForSample = useCallback(
+    (sample: string, prefixLen: number, useAlnum: boolean) => {
+      const trimmed = sample.trim();
+      if (!trimmed) {
+        setPatternTokens([]);
+        setAutoRegexNotice(null);
+        return;
+      }
+      const clampedPrefix = Math.max(0, Math.min(trimmed.length, prefixLen));
+      setFixedPrefixLength(clampedPrefix);
+      const nextTokens = buildPatternTokensFromSample(trimmed, clampedPrefix, useAlnum);
+      applyTokensToForm(nextTokens);
+    },
+    [applyTokensToForm]
+  );
 
   // Memuat pola dari server
   const loadPatterns = async () => {
@@ -97,6 +146,8 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
     if (embedded || isOpen) {
       loadPatterns();
       resetForm();
+    } else {
+      setScannerResetSignal((prev) => prev + 1);
     }
   }, [embedded, isOpen]);
 
@@ -112,21 +163,88 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
     setStripSpaces(true);
     setStripPrefixes(true);
     setTestInput('');
+    setSelectedRawCandidate(null);
+    setPatternTokens([]);
+    setFixedPrefixLength(0);
+    setDynamicAlnum(false);
+    setAutoRegexNotice(null);
+    setScannerResetSignal((prev) => prev + 1);
   };
 
   if (!embedded && !isOpen) return null;
 
-  // Generate pola sederhana dari contoh SN
+  // Callback saat pengguna memilih barcode dari foto/kamera
+  const handleSelectScannedCandidate = (rawValue: string) => {
+    setSelectedRawCandidate(rawValue);
+    const normalized = normalizeSNString(rawValue, {
+      auto_uppercase: autoUppercase,
+      strip_spaces: stripSpaces,
+      strip_prefixes: stripPrefixes
+    });
+    const finalSample = normalized || rawValue.trim();
+    setContohInput(finalSample);
+    setTestInput(finalSample);
+    rebuildTokensForSample(finalSample, 0, dynamicAlnum);
+
+    if (!namaInput.trim()) {
+      window.setTimeout(() => {
+        namaInputRef.current?.focus();
+      }, 60);
+    }
+  };
+
+  // Update flag normalisasi & terapkan ulang bila ada kandidat hasil pindai
+  const handleNormalizationChange = (
+    key: 'auto_uppercase' | 'strip_spaces' | 'strip_prefixes',
+    checked: boolean
+  ) => {
+    const nextFlags = {
+      auto_uppercase: key === 'auto_uppercase' ? checked : autoUppercase,
+      strip_spaces: key === 'strip_spaces' ? checked : stripSpaces,
+      strip_prefixes: key === 'strip_prefixes' ? checked : stripPrefixes
+    };
+
+    if (key === 'auto_uppercase') setAutoUppercase(checked);
+    if (key === 'strip_spaces') setStripSpaces(checked);
+    if (key === 'strip_prefixes') setStripPrefixes(checked);
+
+    if (selectedRawCandidate) {
+      const normalized = normalizeSNString(selectedRawCandidate, nextFlags);
+      const finalSample = normalized || selectedRawCandidate.trim();
+      setContohInput(finalSample);
+      setTestInput(finalSample);
+      rebuildTokensForSample(finalSample, fixedPrefixLength, dynamicAlnum);
+    }
+  };
+
+  // Generate pola sederhana & ubin interaktif dari contoh SN
   const handleAutoGeneratePattern = () => {
-    if (!contohInput.trim()) {
+    const trimmed = contohInput.trim();
+    if (!trimmed) {
       showToast('Isi contoh nomor seri (SN) terlebih dahulu.', 'warning');
       return;
     }
-    const gen = generateSimplePatternFromSample(contohInput);
-    setPolaSederhanaInput(gen);
-    const reg = convertSimplePatternToRegex(gen);
-    setPolaRegexInput(reg);
-    showToast(`Pola "${gen}" berhasil dibuat dari contoh SN.`, 'success');
+    rebuildTokensForSample(trimmed, fixedPrefixLength, dynamicAlnum);
+    showToast('Pola otomatis & penyusun karakter siap disesuaikan.', 'success');
+  };
+
+  const handlePrefixLengthChange = (nextLen: number) => {
+    const trimmed = contohInput.trim();
+    if (!trimmed) return;
+    const clamped = Math.max(0, Math.min(trimmed.length, nextLen));
+    rebuildTokensForSample(trimmed, clamped, dynamicAlnum);
+  };
+
+  const handleDynamicAlnumToggle = (useAlnum: boolean) => {
+    setDynamicAlnum(useAlnum);
+    const trimmed = contohInput.trim();
+    if (!trimmed || patternTokens.length === 0) return;
+    rebuildTokensForSample(trimmed, fixedPrefixLength, useAlnum);
+  };
+
+  const handleCycleToken = (index: number) => {
+    const nextTokens = patternTokens.map((tok, i) => (i === index ? cycleTokenMode(tok) : tok));
+    applyTokensToForm(nextTokens);
   };
 
   // Switch edit item
@@ -141,6 +259,12 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
     setStripSpaces(pat.strip_spaces !== false);
     setStripPrefixes(pat.strip_prefixes !== false);
     setTestInput(pat.contoh_sn);
+    setSelectedRawCandidate(null);
+    setPatternTokens([]);
+    setFixedPrefixLength(0);
+    setDynamicAlnum(false);
+    setAutoRegexNotice(null);
+    setScannerResetSignal((prev) => prev + 1);
   };
 
   // Toggle status aktif
@@ -207,8 +331,8 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
       resetForm();
       loadPatterns();
       if (onPatternsUpdated) onPatternsUpdated();
-    } catch (err: any) {
-      showToast(err.message || 'Pola SN belum tersimpan. Coba lagi.', 'error');
+    } catch (err: unknown) {
+      showToast(getErrorMessage(err, 'Pola SN belum tersimpan. Coba lagi.'), 'error');
     }
   };
 
@@ -415,6 +539,20 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                 )}
               </div>
 
+              {/* Pemindai Foto & Kamera Barcode */}
+              <SNPatternPhotoScanner
+                normalization={{
+                  auto_uppercase: autoUppercase,
+                  strip_spaces: stripSpaces,
+                  strip_prefixes: stripPrefixes
+                }}
+                selectedRawValue={selectedRawCandidate}
+                resetSignal={scannerResetSignal}
+                onSelectCandidate={handleSelectScannedCandidate}
+                onClearSelection={() => setSelectedRawCandidate(null)}
+                onNotify={(msg, type) => showToast(msg, type)}
+              />
+
               {/* Nama Pola & Contoh SN */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -422,6 +560,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                     Nama Perangkat / Pola <span className="text-danger">*</span>
                   </label>
                   <Input
+                    ref={namaInputRef}
                     size="sm"
                     type="text"
                     placeholder="Contoh: TP-Link EN020-F5"
@@ -443,25 +582,148 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                       placeholder="Contoh: 3213067005147"
                       value={contohInput}
                       onChange={(e) => {
-                        setContohInput(e.target.value);
-                        setTestInput(e.target.value);
+                        const val = e.target.value;
+                        setContohInput(val);
+                        setTestInput(val);
+                        setSelectedRawCandidate(null);
+                        if (patternTokens.length > 0 && val.trim().length !== patternTokens.length) {
+                          setPatternTokens([]);
+                          setAutoRegexNotice(null);
+                        }
                       }}
                       required
                       mono
                       className="!w-auto flex-1 min-w-0 font-semibold"
                     />
                     <Button
+                      type="button"
                       variant="accent"
                       size="xs"
                       onClick={handleAutoGeneratePattern}
                       leftIcon={<Sparkles className="w-3 h-3" />}
-                      title="Buat pola otomatis dari contoh SN"
+                      title="Buat pola otomatis & buka penyusun karakter dari contoh SN"
                     >
                       Buat Pola
                     </Button>
                   </div>
                 </div>
               </div>
+
+              {/* Penyusun Pola Interaktif: Awalan Tetap & Ubin Karakter */}
+              {patternTokens.length > 0 && (
+                <div className="p-3 bg-card rounded-[var(--radius-inner)] border border-line space-y-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <span className="font-semibold text-fg text-xs flex items-center gap-1.5">
+                      <SlidersHorizontal className="w-3.5 h-3.5 text-accent-text" />
+                      <span>Penyusun Pola Interaktif</span>
+                    </span>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs text-fg-sub mr-1">Awalan Tetap:</span>
+                        <IconButton
+                          size="xs"
+                          aria-label="Kurangi panjang awalan tetap"
+                          disabled={fixedPrefixLength <= 0}
+                          onClick={() => handlePrefixLengthChange(fixedPrefixLength - 1)}
+                        >
+                          <Minus className="w-3 h-3" />
+                        </IconButton>
+                        <span className="w-7 text-center font-mono text-xs font-semibold text-fg">
+                          {fixedPrefixLength}
+                        </span>
+                        <IconButton
+                          size="xs"
+                          aria-label="Tambah panjang awalan tetap"
+                          disabled={fixedPrefixLength >= patternTokens.length}
+                          onClick={() => handlePrefixLengthChange(fixedPrefixLength + 1)}
+                        >
+                          <Plus className="w-3 h-3" />
+                        </IconButton>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        {[0, 4, 8]
+                          .filter((n) => n <= patternTokens.length)
+                          .map((preset) => (
+                            <Button
+                              key={preset}
+                              type="button"
+                              size="xs"
+                              variant={fixedPrefixLength === preset ? 'accent-soft' : 'secondary'}
+                              onClick={() => handlePrefixLengthChange(preset)}
+                            >
+                              {preset === 0 ? 'Semua Dinamis' : `${preset} Kar.`}
+                            </Button>
+                          ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {patternTokens.map((tok, idx) => {
+                      const modeLabel =
+                        tok.mode === 'fixed'
+                          ? 'Tetap'
+                          : tok.mode === 'digit'
+                          ? '#'
+                          : tok.mode === 'upper'
+                          ? 'A'
+                          : '?';
+                      const isFixed = tok.mode === 'fixed';
+
+                      return (
+                        <button
+                          key={`${idx}-${tok.char}`}
+                          type="button"
+                          onClick={() => handleCycleToken(idx)}
+                          title={`Posisi ${idx + 1} (${tok.char}): ${
+                            isFixed
+                              ? 'Tetap — klik untuk ubah ke dinamis'
+                              : tok.mode === 'digit'
+                              ? 'Angka (#) — klik untuk ubah'
+                              : tok.mode === 'upper'
+                              ? 'Huruf (A) — klik untuk ubah'
+                              : 'Huruf/Angka (?) — klik untuk ubah'
+                          }`}
+                          className={`min-w-[34px] px-1.5 py-1.5 rounded-[0.5rem] border transition-colors flex flex-col items-center justify-center gap-0.5 ${
+                            isFixed
+                              ? 'bg-accent-soft border-accent text-accent-text'
+                              : 'bg-inset border-line text-fg [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated'
+                          }`}
+                        >
+                          <span className="font-mono text-xs font-bold leading-none">
+                            {tok.char}
+                          </span>
+                          <span className="text-[10px] font-medium leading-none opacity-80">
+                            {modeLabel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1 border-t border-line-subtle">
+                    <Checkbox
+                      size="sm"
+                      checked={dynamicAlnum}
+                      onChange={(e) => handleDynamicAlnumToggle(e.target.checked)}
+                      label="Bagian dinamis bebas huruf/angka (?)"
+                      labelClassName="text-xs text-fg-sub"
+                    />
+                    <span className="text-xs text-fg-muted">
+                      Klik ubin karakter untuk beralih antara Tetap, #, A, dan ?.
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Info Otomatis Saat Awalan Mengandung Simbol Khusus */}
+              {autoRegexNotice && (
+                <AlertBanner variant="info" icon={<AlertCircle className="w-4 h-4" />}>
+                  {autoRegexNotice}
+                </AlertBanner>
+              )}
 
               {/* Format Sederhana vs Mode Lanjutan Regex */}
               {!isAdvancedMode ? (
@@ -478,6 +740,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                     onChange={(e) => {
                       setPolaSederhanaInput(e.target.value);
                       setPolaRegexInput(convertSimplePatternToRegex(e.target.value));
+                      setAutoRegexNotice(null);
                     }}
                     mono
                     className="font-semibold !text-fg"
@@ -496,7 +759,10 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                     maxLength={100}
                     placeholder="Contoh: ^[0-9]{13}$"
                     value={polaRegexInput}
-                    onChange={(e) => setPolaRegexInput(e.target.value)}
+                    onChange={(e) => {
+                      setPolaRegexInput(e.target.value);
+                      setAutoRegexNotice(null);
+                    }}
                     mono
                     className="!border-warning-line font-semibold !text-warning"
                   />
@@ -504,16 +770,19 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
               )}
 
               {/* Toggle Mode Lanjutan */}
-              <div className="flex items-center justify-between pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <Checkbox
                   size="sm"
                   checked={isAdvancedMode}
-                  onChange={(e) => setIsAdvancedMode(e.target.checked)}
+                  onChange={(e) => {
+                    setIsAdvancedMode(e.target.checked);
+                    if (!e.target.checked) setAutoRegexNotice(null);
+                  }}
                   label="Gunakan Mode Lanjutan (Regex Mentah)"
                   labelClassName="text-fg-sub text-xs"
                 />
 
-                <div className="text-xs text-fg-muted font-mono">
+                <div className="text-xs text-fg-muted font-mono break-all">
                   Regex Dihasilkan: <code className="text-fg">{currentEvaluatedRegex}</code>
                 </div>
               </div>
@@ -556,7 +825,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   <Checkbox
                     size="sm"
                     checked={autoUppercase}
-                    onChange={(e) => setAutoUppercase(e.target.checked)}
+                    onChange={(e) => handleNormalizationChange('auto_uppercase', e.target.checked)}
                     label="Huruf Besar Otomatis"
                     labelClassName="text-xs text-fg-label"
                     wrapperClassName="w-full p-2 bg-elevated border border-line rounded-[0.25rem]"
@@ -565,7 +834,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   <Checkbox
                     size="sm"
                     checked={stripSpaces}
-                    onChange={(e) => setStripSpaces(e.target.checked)}
+                    onChange={(e) => handleNormalizationChange('strip_spaces', e.target.checked)}
                     label="Hapus Spasi Barcode"
                     labelClassName="text-xs text-fg-label"
                     wrapperClassName="w-full p-2 bg-elevated border border-line rounded-[0.25rem]"
@@ -574,7 +843,7 @@ export const SNPatternSettingsModal: React.FC<SNPatternSettingsModalProps> = ({
                   <Checkbox
                     size="sm"
                     checked={stripPrefixes}
-                    onChange={(e) => setStripPrefixes(e.target.checked)}
+                    onChange={(e) => handleNormalizationChange('strip_prefixes', e.target.checked)}
                     label="Buang Prefix S/N:, SN:"
                     labelClassName="text-xs text-fg-label"
                     wrapperClassName="w-full p-2 bg-elevated border border-line rounded-[0.25rem]"

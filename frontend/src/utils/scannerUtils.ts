@@ -53,8 +53,15 @@ const DESIRED_NATIVE_FORMATS: string[] = [
   'data_matrix'
 ];
 
+export interface RawBarcodeCandidate {
+  rawValue: string;
+  format?: string;
+  hint: 'SN' | 'MAC' | 'PIN' | 'OTHER';
+  hintLabel: string;
+}
+
 interface BarcodeDetectorLike {
-  detect: (source: ImageBitmapSource) => Promise<Array<{ rawValue?: string }>>;
+  detect: (source: ImageBitmapSource) => Promise<Array<{ rawValue?: string; format?: string }>>;
 }
 
 interface BarcodeDetectorConstructorLike {
@@ -798,3 +805,383 @@ async function preprocessCanvasAndScanAll(imageUrl: string): Promise<string[]> {
     img.src = imageUrl;
   });
 }
+
+function formatZxingBarcodeFormat(format: BarcodeFormat | undefined): string | undefined {
+  if (format === undefined) return undefined;
+  const label = BarcodeFormat[format];
+  return typeof label === 'string' && label.length > 0 ? label : undefined;
+}
+
+/**
+ * Klasifikasi non-blocking untuk membantu pengguna memilih barcode SN dari label multi-barcode.
+ * Tidak pernah menyembunyikan atau membuang kandidat barcode.
+ */
+export function classifyRawBarcodeHint(rawValue: string): {
+  hint: 'SN' | 'MAC' | 'PIN' | 'OTHER';
+  hintLabel: string;
+} {
+  const cleaned = rawValue.replace(/[\x00-\x1F\x7F]/g, '').trim();
+  if (!cleaned) {
+    return { hint: 'OTHER', hintLabel: 'Kode Lain' };
+  }
+
+  if (isMacAddressCandidate(cleaned)) {
+    return { hint: 'MAC', hintLabel: 'Mirip MAC' };
+  }
+
+  if (/^(?:PIN|WPA|WPA2|SSID|PASS|PWD|PASSWORD)[:\s-]/i.test(cleaned)) {
+    return { hint: 'PIN', hintLabel: 'Mirip PIN / WiFi' };
+  }
+
+  const strippedPrefix = cleaned.replace(/^(?:S\/N|SN|SERIAL\s*NO|SERIAL)[:\s-]*/i, '').trim();
+  if (/^[A-Za-z0-9][A-Za-z0-9_-]{3,}$/.test(strippedPrefix)) {
+    return { hint: 'SN', hintLabel: 'Kandidat SN' };
+  }
+
+  return { hint: 'OTHER', hintLabel: 'Kode Lain' };
+}
+
+function upsertRawCandidate(
+  bucket: Map<string, RawBarcodeCandidate>,
+  rawValue: string | undefined,
+  format?: string
+): void {
+  if (!rawValue) return;
+  const cleaned = rawValue.replace(/[\x00-\x1F\x7F]/g, '').trim();
+  if (!cleaned) return;
+  const existing = bucket.get(cleaned);
+  if (existing) {
+    if (!existing.format && format) {
+      existing.format = format.toUpperCase();
+    }
+    return;
+  }
+  const { hint, hintLabel } = classifyRawBarcodeHint(cleaned);
+  bucket.set(cleaned, {
+    rawValue: cleaned,
+    format: format ? format.toUpperCase() : undefined,
+    hint,
+    hintLabel
+  });
+}
+
+function decodeSingleFromCanvasRegion(
+  sourceCanvas: HTMLCanvasElement,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number,
+  baseReader: ZXingLib.MultiFormatReader,
+  bucket: Map<string, RawBarcodeCandidate>
+): void {
+  if (sw < 24 || sh < 24) return;
+  try {
+    let targetCanvas = sourceCanvas;
+    if (sx !== 0 || sy !== 0 || sw !== sourceCanvas.width || sh !== sourceCanvas.height) {
+      const cropCanvas = document.createElement('canvas');
+      cropCanvas.width = Math.round(sw);
+      cropCanvas.height = Math.round(sh);
+      const cropCtx = cropCanvas.getContext('2d');
+      if (!cropCtx) return;
+      cropCtx.drawImage(
+        sourceCanvas,
+        sx,
+        sy,
+        sw,
+        sh,
+        0,
+        0,
+        cropCanvas.width,
+        cropCanvas.height
+      );
+      targetCanvas = cropCanvas;
+    }
+
+    const luminance = new ZXingLib.HTMLCanvasElementLuminanceSource(targetCanvas);
+    const bitmap = new ZXingLib.BinaryBitmap(new ZXingLib.HybridBinarizer(luminance));
+    const single = baseReader.decode(bitmap);
+    upsertRawCandidate(bucket, single.getText(), formatZxingBarcodeFormat(single.getBarcodeFormat()));
+  } catch {
+    // Ignore NotFoundException for this region
+  } finally {
+    try {
+      baseReader.reset();
+    } catch {
+      // Ignore reset errors
+    }
+  }
+}
+
+function extractMultipleBarcodesFromCanvas(
+  canvas: HTMLCanvasElement,
+  hints: Map<ZXingLib.DecodeHintType, unknown>,
+  bucket: Map<string, RawBarcodeCandidate>,
+  scanBands: boolean = false
+): void {
+  try {
+    const baseReader = new ZXingLib.MultiFormatReader();
+    baseReader.setHints(hints);
+
+    const w = canvas.width;
+    const h = canvas.height;
+
+    // 1. Full canvas pass
+    decodeSingleFromCanvasRegion(canvas, 0, 0, w, h, baseReader, bucket);
+
+    // 2. Overlapping horizontal bands to catch stacked multi-barcode labels (SN, MAC, PIN)
+    if (scanBands && h >= 120) {
+      const bands: Array<[number, number]> = [
+        [0, 0.5],
+        [0.5, 0.5],
+        [0, 0.38],
+        [0.31, 0.38],
+        [0.62, 0.38]
+      ];
+      for (const [startRatio, heightRatio] of bands) {
+        decodeSingleFromCanvasRegion(
+          canvas,
+          0,
+          Math.floor(h * startRatio),
+          w,
+          Math.floor(h * heightRatio),
+          baseReader,
+          bucket
+        );
+      }
+    }
+  } catch {
+    // Ignore canvas decode errors
+  }
+}
+
+async function scanAllBarcodesWithCanvasPasses(imageUrl: string): Promise<RawBarcodeCandidate[]> {
+  return new Promise((resolve) => {
+    const bucket = new Map<string, RawBarcodeCandidate>();
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = async () => {
+      try {
+        const maxDim = 1920;
+        let w = img.width;
+        let h = img.height;
+        if (w <= 0 || h <= 0) {
+          resolve([]);
+          return;
+        }
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+
+        const baseCanvas = document.createElement('canvas');
+        baseCanvas.width = w;
+        baseCanvas.height = h;
+        const baseCtx = baseCanvas.getContext('2d');
+        if (!baseCtx) {
+          resolve([]);
+          return;
+        }
+        baseCtx.drawImage(img, 0, 0, w, h);
+
+        const hints = new Map<ZXingLib.DecodeHintType, unknown>();
+        hints.set(ZXingLib.DecodeHintType.POSSIBLE_FORMATS, FULL_ZXING_FORMATS);
+        hints.set(ZXingLib.DecodeHintType.TRY_HARDER, true);
+
+        // 1. Original canvas (full + overlapping bands for stacked multi-barcode labels)
+        extractMultipleBarcodesFromCanvas(baseCanvas, hints, bucket, true);
+
+        // 2. High-contrast grayscale pass
+        const contrastCanvas = document.createElement('canvas');
+        contrastCanvas.width = w;
+        contrastCanvas.height = h;
+        const contrastCtx = contrastCanvas.getContext('2d');
+        if (contrastCtx) {
+          contrastCtx.drawImage(baseCanvas, 0, 0);
+          const imgData = contrastCtx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const avg = (d[i] + d[i + 1] + d[i + 2]) / 3;
+            const contrastVal = avg > 128 ? Math.min(255, avg * 1.25) : Math.max(0, avg * 0.78);
+            d[i] = contrastVal;
+            d[i + 1] = contrastVal;
+            d[i + 2] = contrastVal;
+          }
+          contrastCtx.putImageData(imgData, 0, 0);
+          extractMultipleBarcodesFromCanvas(contrastCanvas, hints, bucket, true);
+        }
+
+        // 3. Rotations (90°, 180°, 270°) to catch vertical/upside-down labels
+        const sourceForRotation = contrastCanvas.width > 0 ? contrastCanvas : baseCanvas;
+        for (const deg of [90, 180, 270]) {
+          const rotCanvas = document.createElement('canvas');
+          const swap = deg === 90 || deg === 270;
+          rotCanvas.width = swap ? h : w;
+          rotCanvas.height = swap ? w : h;
+          const rotCtx = rotCanvas.getContext('2d');
+          if (!rotCtx) continue;
+          rotCtx.translate(rotCanvas.width / 2, rotCanvas.height / 2);
+          rotCtx.rotate((deg * Math.PI) / 180);
+          rotCtx.drawImage(sourceForRotation, -w / 2, -h / 2);
+          extractMultipleBarcodesFromCanvas(rotCanvas, hints, bucket, deg === 90 || deg === 270);
+        }
+
+        // 4. Native fallback on rotated canvas? Skip for speed; return sorted candidates
+        resolve(Array.from(bucket.values()));
+      } catch {
+        resolve(Array.from(bucket.values()));
+      }
+    };
+    img.onerror = () => resolve([]);
+    img.src = imageUrl;
+  });
+}
+
+/**
+ * Baca SEMUA barcode mentah dari file foto tanpa memfilter terhadap pola SN lama.
+ * Digunakan oleh pembuat pola di menu SN Patterns.
+ */
+export async function scanAllBarcodesFromImageFile(file: File): Promise<RawBarcodeCandidate[]> {
+  if (!file || !file.type.startsWith('image/')) {
+    throw new Error('Berkas yang dipilih bukan gambar yang valid. Pilih file foto JPG, PNG, atau WebP.');
+  }
+
+  const bucket = new Map<string, RawBarcodeCandidate>();
+
+  // A. Native BarcodeDetector (sangat cepat dan akurat untuk multi-barcode di Chrome/Android)
+  const nativeDetector = await createNativeBarcodeDetector();
+  if (nativeDetector) {
+    try {
+      const imageBitmap = await createImageBitmap(file);
+      try {
+        const barcodes = await nativeDetector.detect(imageBitmap);
+        for (const b of barcodes) {
+          upsertRawCandidate(bucket, b.rawValue, b.format);
+        }
+      } finally {
+        if (typeof imageBitmap.close === 'function') {
+          imageBitmap.close();
+        }
+      }
+    } catch {
+      // Lanjut ke jalur ZXing
+    }
+  }
+
+  // B. ZXing multi-barcode + multi-rotation grayscale pass (menjamin label padat & browser non-native tetap terbaca)
+  const imageUrl = URL.createObjectURL(file);
+  try {
+    const canvasCandidates = await scanAllBarcodesWithCanvasPasses(imageUrl);
+    for (const cand of canvasCandidates) {
+      upsertRawCandidate(bucket, cand.rawValue, cand.format);
+    }
+
+    if (bucket.size === 0) {
+      const hints = new Map<ZXingLib.DecodeHintType, unknown>();
+      hints.set(ZXingLib.DecodeHintType.POSSIBLE_FORMATS, FULL_ZXING_FORMATS);
+      hints.set(ZXingLib.DecodeHintType.TRY_HARDER, true);
+      const reader = new BrowserMultiFormatReader(hints);
+      try {
+        const res = await reader.decodeFromImageUrl(imageUrl);
+        upsertRawCandidate(bucket, res?.getText(), formatZxingBarcodeFormat(res?.getBarcodeFormat()));
+      } catch {
+        // Ignore NotFoundException
+      }
+    }
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+
+  const order: Record<RawBarcodeCandidate['hint'], number> = {
+    SN: 0,
+    OTHER: 1,
+    MAC: 2,
+    PIN: 3
+  };
+
+  return Array.from(bucket.values()).sort((a, b) => order[a.hint] - order[b.hint]);
+}
+
+/**
+ * Deteksi cepat seluruh barcode mentah dari frame video kamera aktif (tanpa filter pola lama).
+ */
+export async function scanAllBarcodesFromVideoElement(
+  videoElement: HTMLVideoElement
+): Promise<RawBarcodeCandidate[]> {
+  if (!videoElement || videoElement.readyState < 2) {
+    return [];
+  }
+
+  const bucket = new Map<string, RawBarcodeCandidate>();
+
+  const nativeDetector = await createNativeBarcodeDetector();
+  if (nativeDetector) {
+    try {
+      const barcodes = await nativeDetector.detect(videoElement);
+      for (const b of barcodes) {
+        upsertRawCandidate(bucket, b.rawValue, b.format);
+      }
+    } catch {
+      // Fall through to canvas ZXing pass
+    }
+  }
+
+  if (bucket.size === 0 && videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = videoElement.videoWidth;
+      canvas.height = videoElement.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+        const hints = new Map<ZXingLib.DecodeHintType, unknown>();
+        hints.set(ZXingLib.DecodeHintType.POSSIBLE_FORMATS, FULL_ZXING_FORMATS);
+        hints.set(ZXingLib.DecodeHintType.TRY_HARDER, true);
+        extractMultipleBarcodesFromCanvas(canvas, hints, bucket);
+      }
+    } catch {
+      // Ignore frame capture errors
+    }
+  }
+
+  const order: Record<RawBarcodeCandidate['hint'], number> = {
+    SN: 0,
+    OTHER: 1,
+    MAC: 2,
+    PIN: 3
+  };
+
+  return Array.from(bucket.values()).sort((a, b) => order[a.hint] - order[b.hint]);
+}
+
+/**
+ * Tangkap bingkai video kamera aktif menjadi berkas gambar JPEG agar dapat diproses dengan pipeline resolusi penuh.
+ */
+export async function captureVideoFrameAsFile(videoElement: HTMLVideoElement): Promise<File> {
+  if (!videoElement || videoElement.videoWidth === 0 || videoElement.videoHeight === 0) {
+    throw new Error('Kamera belum siap memotret. Tunggu sebentar lalu coba lagi.');
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = videoElement.videoWidth;
+  canvas.height = videoElement.videoHeight;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Tidak dapat mengambil gambar dari kamera di perangkat ini.');
+  }
+  ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob((result) => resolve(result), 'image/jpeg', 0.92);
+  });
+  if (!blob) {
+    throw new Error('Gagal menyimpan bingkai foto dari kamera.');
+  }
+
+  return new File([blob], `sn-capture-${Date.now()}.jpg`, { type: 'image/jpeg' });
+}
+

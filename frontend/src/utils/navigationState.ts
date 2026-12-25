@@ -71,7 +71,6 @@ const ALL_SETTINGS_FEATURES: FeatureKey[] = [
   'wa_alert_recipients',
   'integration_tickets',
   'users_manage',
-  'sn_patterns',
   'security_audit',
 ];
 
@@ -172,6 +171,16 @@ export function parseNavStateFromUrl(search: string, base: PersistedNavState = D
   } else if (tab === 'checklist') {
     checklistSubTab = parseChecklistSubTab(rawSub) || 'INSPECTION';
   } else if (tab === 'settings') {
+    if (rawSection === 'sn-patterns') {
+      return {
+        tab: 'catalog',
+        reportsSubTab,
+        catalogSubTab: 'kelola',
+        checklistSubTab,
+        settingsSection: null,
+        catalogDetail: null,
+      };
+    }
     settingsSection = rawSection;
   }
 
@@ -317,8 +326,11 @@ export function validateNavStatePermissions(
     : allowedOrder.find((t) => isMainTabAllowed(user, t)) || 'dashboard';
 
   const canManageCatalog = isFeatureEnabled(user, 'catalog_manage');
+  const canManageSnPatterns = isFeatureEnabled(user, 'sn_patterns');
   const catalogSubTab: CatalogSubTabType =
-    state.catalogSubTab === 'kelola' && !canManageCatalog ? 'produk' : state.catalogSubTab;
+    state.catalogSubTab === 'kelola' && !canManageCatalog && !canManageSnPatterns
+      ? 'produk'
+      : state.catalogSubTab;
 
   const canViewReports = isFeatureEnabled(user, 'reports_view');
   const canViewActivity = isFeatureEnabled(user, 'history_view') || isFeatureEnabled(user, 'stock_in_out');
@@ -330,7 +342,9 @@ export function validateNavStatePermissions(
   }
 
   let settingsSection = tab === 'settings' ? state.settingsSection : null;
-  if (settingsSection) {
+  if (settingsSection === 'sn-patterns') {
+    settingsSection = null;
+  } else if (settingsSection) {
     const allowed =
       isFeatureEnabled(user, SETTINGS_SECTION_FEATURE[settingsSection]) ||
       (settingsSection === 'integration' && isAdminOrDev(user.role));

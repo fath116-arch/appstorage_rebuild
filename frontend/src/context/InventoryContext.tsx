@@ -48,6 +48,7 @@ export type RefreshSource = 'initial' | 'manual' | 'auto';
 
 export interface CatalogJumpTarget {
   subTab: CatalogSubTabType;
+  manageSubTab?: 'catalog' | 'sn-patterns';
   boxId?: string;
   produkId?: number;
   conditionTab?: 'all' | 'normal' | 'rusak';

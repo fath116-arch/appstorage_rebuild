@@ -534,15 +534,15 @@
   },
   {
     "id": "u1",
-    "username": "u1",
-    "name": "U1",
-    "email": "u1@t.local",
+    "username": "dev1",
+    "name": "Dev",
+    "email": "d@t.l",
     "role": "developer",
     "department": "IT",
     "phone": "081",
-    "password_hash": "c30d3fbe2d4b03a9b815d9b670272db0caee42acd8ef9073156ebb30e23f5048",
-    "salt": "f4568a201804a26a169c7e3e46d8b612",
+    "password_hash": "7020ea2ce411e24538d42ffd6889c030c27b3cab372d6c6dc30bc31a3c9d2467",
+    "salt": "009d8524607f2410f05cbc10303fea40",
     "status": "ACTIVE",
-    "created_at": "2026-12-24T03:43:52.741Z"
+    "created_at": "2026-12-25T06:23:01.220Z"
   }
 ]

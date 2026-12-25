@@ -6,8 +6,44 @@ import express from 'express';
 import { AuthenticatedRequest, requireAuth, requireFeature } from '../middleware/authMiddleware';
 import { CatalogService } from '../services/catalogService';
 import { ConfirmationService } from '../services/confirmationService';
+import { getPatternsFromDb } from './snPatterns';
 
 const router = express.Router();
+
+async function validateScanSnPatternRule(
+  sumberId: string | undefined,
+  polaId: unknown
+): Promise<{ valid: true; normalizedPola?: string } | { valid: false; message: string }> {
+  if (sumberId !== 'scan_sn') {
+    return { valid: true };
+  }
+  const trimmed = typeof polaId === 'string' ? polaId.trim() : '';
+  if (!trimmed) {
+    return {
+      valid: false,
+      message: 'Produk dengan metode scan_sn wajib memilih pola SN aktif dari menu SN Patterns.'
+    };
+  }
+  try {
+    new RegExp(trimmed, 'i');
+  } catch {
+    return {
+      valid: false,
+      message: 'Format pola SN tidak valid.'
+    };
+  }
+  const patterns = await getPatternsFromDb();
+  const matched = patterns.find(
+    (p) => Boolean(p.aktif) && typeof p.pola_regex === 'string' && p.pola_regex.trim() === trimmed
+  );
+  if (!matched) {
+    return {
+      valid: false,
+      message: 'Pola SN yang dipilih tidak terdaftar atau sedang nonaktif di menu SN Patterns.'
+    };
+  }
+  return { valid: true, normalizedPola: matched.pola_regex.trim() };
+}
 
 // ============================================================================
 // JENIS (Kategori Utama)
@@ -414,6 +450,11 @@ router.post(
         return res.status(400).json({ success: false, message: 'Jenis dan nama produk wajib diisi.' });
       }
 
+      const scanSnCheck = await validateScanSnPatternRule(sumber_id, pola_id);
+      if (!scanSnCheck.valid) {
+        return res.status(400).json({ success: false, message: scanSnCheck.message });
+      }
+
       const created = await CatalogService.createProduk(
         {
           jenis_id: parseInt(String(jenis_id), 10),
@@ -425,7 +466,7 @@ router.post(
           sumber_id,
           mode_stok,
           prefix_id,
-          pola_id,
+          pola_id: scanSnCheck.normalizedPola ?? pola_id,
           roll_length_default: roll_length_default !== undefined && roll_length_default !== null ? Number(roll_length_default) : undefined,
           stok_awal: stok_awal ? parseInt(String(stok_awal), 10) : 0,
           box_id: box_id ? String(box_id) : undefined
@@ -460,6 +501,19 @@ router.put(
         roll_length_default
       } = req.body;
 
+      const shouldValidateScanSn = sumber_id !== undefined || pola_id !== undefined;
+      let normalizedScanSnPola: string | undefined;
+      if (shouldValidateScanSn) {
+        const existingProd = await CatalogService.getProdukById(id);
+        const effectiveSumber = sumber_id ?? existingProd?.sumber_id;
+        const effectivePola = pola_id !== undefined ? pola_id : existingProd?.pola_id;
+        const scanSnCheck = await validateScanSnPatternRule(effectiveSumber, effectivePola);
+        if (!scanSnCheck.valid) {
+          return res.status(400).json({ success: false, message: scanSnCheck.message });
+        }
+        normalizedScanSnPola = scanSnCheck.normalizedPola;
+      }
+
       const updated = await CatalogService.updateProduk(
         id,
         {
@@ -471,7 +525,7 @@ router.put(
           sumber_id,
           mode_stok,
           prefix_id,
-          pola_id,
+          pola_id: normalizedScanSnPola ?? pola_id,
           roll_length_default: roll_length_default !== undefined ? (roll_length_default === null ? null : Number(roll_length_default)) : undefined
         },
         req.user!.id
@@ -519,6 +573,13 @@ router.put(
         }
       }
 
+      const effectiveRuleSumber = sumber_id ?? prod.sumber_id;
+      const effectiveRulePola = pola_id !== undefined ? pola_id : prod.pola_id;
+      const scanSnCheck = await validateScanSnPatternRule(effectiveRuleSumber, effectiveRulePola);
+      if (!scanSnCheck.valid) {
+        return res.status(400).json({ success: false, message: scanSnCheck.message });
+      }
+
       const updated = await CatalogService.updateAturanIdProduk(
         produkId,
         {
@@ -527,7 +588,7 @@ router.put(
           mode_stok,
           roll_length_default: roll_length_default !== undefined && roll_length_default !== null ? Number(roll_length_default) : undefined,
           prefix_id,
-          pola_id,
+          pola_id: scanSnCheck.normalizedPola ?? pola_id,
           alasan
         },
         req.user!.id

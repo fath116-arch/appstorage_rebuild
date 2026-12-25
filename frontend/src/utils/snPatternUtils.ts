@@ -199,3 +199,118 @@ export function normalizeSNString(
 
   return result;
 }
+
+export type PatternTokenMode = 'fixed' | 'digit' | 'upper' | 'alnum';
+
+export interface PatternToken {
+  char: string;
+  mode: PatternTokenMode;
+}
+
+const SIMPLE_SPECIAL_CHARS = new Set(['#', 'A', '?', '*']);
+
+function escapeRegexLiteral(char: string): string {
+  return /[.*+?^${}()|[\]\\-]/.test(char) ? `\\${char}` : char;
+}
+
+/**
+ * 5. Bangun token per karakter dari contoh SN dengan panjang awalan tetap opsional
+ */
+export function buildPatternTokensFromSample(
+  sampleSN: string,
+  fixedPrefixLength: number = 0,
+  dynamicAlnum: boolean = false
+): PatternToken[] {
+  const chars = Array.from(sampleSN.trim());
+  const clampedPrefix = Math.max(0, Math.min(chars.length, Math.floor(fixedPrefixLength)));
+
+  return chars.map((char, index) => {
+    if (index < clampedPrefix) {
+      return { char, mode: 'fixed' };
+    }
+    if (/[0-9]/.test(char)) {
+      return { char, mode: dynamicAlnum ? 'alnum' : 'digit' };
+    }
+    if (/[a-zA-Z]/.test(char)) {
+      return { char, mode: dynamicAlnum ? 'alnum' : 'upper' };
+    }
+    return { char, mode: 'fixed' };
+  });
+}
+
+/**
+ * 6. Deteksi apakah token tetap bentrok dengan simbol format sederhana (#, A, ?, *)
+ *    Contoh: awalan "ALCL" memakai huruf kapital 'A' yang akan berubah menjadi [A-Z] di format sederhana.
+ */
+export function tokensRequireAdvancedRegex(tokens: PatternToken[]): boolean {
+  return tokens.some((token) => token.mode === 'fixed' && SIMPLE_SPECIAL_CHARS.has(token.char));
+}
+
+/**
+ * 7. Ubah daftar token menjadi string format sederhana (#, A, ?, atau karakter tetap)
+ */
+export function tokensToSimplePattern(tokens: PatternToken[]): string {
+  return tokens
+    .map((token) => {
+      if (token.mode === 'digit') return '#';
+      if (token.mode === 'upper') return 'A';
+      if (token.mode === 'alnum') return '?';
+      return token.char;
+    })
+    .join('');
+}
+
+/**
+ * 8. Ubah daftar token menjadi regex presisi (mengunci karakter tetap secara literal termasuk 'A')
+ */
+export function tokensToRegex(tokens: PatternToken[]): string {
+  if (tokens.length === 0) return '^.*$';
+
+  const parts: Array<{ expr: string; count: number; compressible: boolean }> = [];
+  for (const token of tokens) {
+    let expr: string;
+    let compressible = true;
+    if (token.mode === 'digit') {
+      expr = '[0-9]';
+    } else if (token.mode === 'upper') {
+      expr = '[A-Z]';
+    } else if (token.mode === 'alnum') {
+      expr = '[a-zA-Z0-9]';
+    } else {
+      expr = escapeRegexLiteral(token.char);
+      compressible = false;
+    }
+
+    const last = parts[parts.length - 1];
+    if (compressible && last && last.compressible && last.expr === expr) {
+      last.count += 1;
+    } else {
+      parts.push({ expr, count: 1, compressible });
+    }
+  }
+
+  return `^${parts.map((p) => (p.count > 1 ? `${p.expr}{${p.count}}` : p.expr)).join('')}$`;
+}
+
+/**
+ * 9. Ganti mode aturan satu karakter saat pengguna mengklik ubin karakter
+ */
+export function cycleTokenMode(token: PatternToken): PatternToken {
+  const isDigit = /[0-9]/.test(token.char);
+  const isLetter = /[a-zA-Z]/.test(token.char);
+
+  if (isDigit) {
+    const order: PatternTokenMode[] = ['fixed', 'digit', 'alnum'];
+    const nextIdx = (order.indexOf(token.mode) + 1) % order.length;
+    return { ...token, mode: order[nextIdx] };
+  }
+
+  if (isLetter) {
+    const order: PatternTokenMode[] = ['fixed', 'upper', 'alnum'];
+    const nextIdx = (order.indexOf(token.mode) + 1) % order.length;
+    return { ...token, mode: order[nextIdx] };
+  }
+
+  return { ...token, mode: token.mode === 'fixed' ? 'alnum' : 'fixed' };
+}
+

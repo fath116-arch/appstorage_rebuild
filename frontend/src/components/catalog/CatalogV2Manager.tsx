@@ -25,11 +25,15 @@ import {
   AlertTriangle,
   Ruler,
   Package,
-  CheckCircle2
+  CheckCircle2,
+  QrCode,
+  RefreshCw
 } from 'lucide-react';
 import { catalogApi, Jenis, Produk } from '../../services/catalogApi';
 import { ConditionGroupTab, stockApi } from '../../services/stockApi';
 import { api } from '../../services/api';
+import { apiFetch } from '../../services/httpClient';
+import type { SNPattern } from '../../utils/snPatternUtils';
 import { useAuth } from '../../context/AuthContext';
 import { Skeleton } from '../common/Skeleton';
 import { AlertBanner } from '../common/AlertBanner';
@@ -40,6 +44,7 @@ import {
   HeroTabsTrack,
   PageHeroCard
 } from '../common/CardKit';
+import { SlidingTab, SlidingTabsTrack } from '../common/SlidingTabs';
 import { useStaggerIn } from '../../hooks/useStaggerIn';
 import { useHardwareBarcodeScanner } from '../../hooks/useHardwareBarcodeScanner';
 import { useInventory } from '../../context/InventoryContext';
@@ -112,6 +117,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   const canManageCatalog = isFeatureEnabled(user, 'catalog_manage');
   const canImportCatalog = isFeatureEnabled(user, 'catalog_import');
   const canManageStock = isFeatureEnabled(user, 'stock_in_out');
+  const canManageSnPatterns = isFeatureEnabled(user, 'sn_patterns');
 
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'aman' | 'menipis' | 'habis'>('ALL');
   const [isTrashOpen, setIsTrashOpen] = useState(false);
@@ -147,11 +153,18 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   const [selectedBoxIds, setSelectedBoxIds] = useState<string[]>([]);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
 
-  // Modals
+  // Modals & Manage sub-tab
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [isAddJenisOpen, setIsAddJenisOpen] = useState(false);
-  const [isSNPatternsOpen, setIsSNPatternsOpen] = useState(false);
+  const [manageSubTab, setManageSubTab] = useState<'catalog' | 'sn-patterns'>(() =>
+    !canManageCatalog && canManageSnPatterns ? 'sn-patterns' : 'catalog'
+  );
   const [focusManageCategoryId, setFocusManageCategoryId] = useState<number | null>(null);
+
+  // SN Patterns catalog state (single source of truth for scan_sn product selector)
+  const [snPatterns, setSnPatterns] = useState<SNPattern[]>([]);
+  const [snPatternsLoading, setSnPatternsLoading] = useState<boolean>(false);
+  const [snPatternsError, setSnPatternsError] = useState<string | null>(null);
 
   // Edit Produk & Aturan ID Modal
   const [editingProductTarget, setEditingProductTarget] = useState<Produk | null>(null);
@@ -254,9 +267,37 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     }
   }, [showToast]);
 
+  const loadSnPatterns = useCallback(async () => {
+    setSnPatternsLoading(true);
+    setSnPatternsError(null);
+    try {
+      const data = await apiFetch<{ success: boolean; patterns?: SNPattern[] }>('/api/sn-patterns');
+      setSnPatterns(Array.isArray(data.patterns) ? data.patterns : []);
+    } catch (err: unknown) {
+      setSnPatternsError(getErrorMessage(err, 'Daftar pola SN belum bisa dimuat. Coba muat ulang.'));
+    } finally {
+      setSnPatternsLoading(false);
+    }
+  }, []);
+
+  const activeSnPatterns = useMemo(
+    () => snPatterns.filter((p) => Boolean(p.aktif)),
+    [snPatterns]
+  );
+
+  const findActivePatternByRegex = useCallback(
+    (regexStr?: string | null): SNPattern | undefined => {
+      const clean = (regexStr || '').trim();
+      if (!clean) return undefined;
+      return activeSnPatterns.find((p) => (p.pola_regex || '').trim() === clean);
+    },
+    [activeSnPatterns]
+  );
+
   useEffect(() => {
     void loadData();
-  }, [loadData]);
+    void loadSnPatterns();
+  }, [loadData, loadSnPatterns]);
 
   const prevSyncRevisionRef = useRef<number>(syncRevision);
   useEffect(() => {
@@ -266,11 +307,18 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     }
   }, [syncRevision, loadData]);
 
-  // Handle jump target from Dashboard / Navbar search
+  // Handle jump target from Dashboard / Navbar search / SN Patterns redirect
   useEffect(() => {
     if (!catalogJumpTarget) return;
     if (catalogJumpTarget.boxId) {
       setSelectedBoxForContent(catalogJumpTarget.boxId);
+    }
+    if (catalogJumpTarget.manageSubTab) {
+      setManageSubTab(
+        catalogJumpTarget.manageSubTab === 'sn-patterns' && canManageSnPatterns
+          ? 'sn-patterns'
+          : 'catalog'
+      );
     }
     if (catalogJumpTarget.produkId && products.length > 0) {
       const targetProd = products.find((p) => p.id === catalogJumpTarget.produkId);
@@ -291,7 +339,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       setActiveSubTab(catalogJumpTarget.subTab);
     }
     setCatalogJumpTarget(null);
-  }, [catalogJumpTarget, products, setActiveSubTab, setCatalogDetailTarget, setCatalogJumpTarget]);
+  }, [catalogJumpTarget, products, canManageSnPatterns, setActiveSubTab, setCatalogDetailTarget, setCatalogJumpTarget]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -371,6 +419,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     setNewProdStokAwal('0');
     setNewProdBoxId(boxesList[0]?.id || '');
     setIsAddProductOpen(true);
+    void loadSnPatterns();
   };
 
   const handleJenisSelectionInCreate = (jenisIdVal: number) => {
@@ -399,17 +448,26 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     setEditProdModeStok(prod.mode_stok || (prod.sumber_id === 'tanpa_id' ? 'jumlah' : 'per_id'));
     setEditProdRollLen(String(prod.roll_length_default || 1000));
     setEditProdPrefixId(prod.prefix_id || '');
-    setEditProdPolaId(prod.pola_id || '');
+    const initialPola = prod.pola_id || '';
+    if ((prod.sumber_id || 'manual') === 'scan_sn') {
+      const matched = findActivePatternByRegex(initialPola);
+      setEditProdPolaId(matched ? matched.pola_regex.trim() : '');
+    } else {
+      setEditProdPolaId(initialPola);
+    }
     setEditProdPolaIdError(null);
     setEditProdTestSn('');
     setEditProdAlasan('');
     setEditProdConfirmTyped('');
     setEditProdReauthPassword('');
     setEditProdNeedsReauth(false);
+    void loadSnPatterns();
   };
 
   const newProdPolaRef = useRef<HTMLInputElement>(null);
+  const newProdScanPatternRef = useRef<HTMLSelectElement>(null);
   const editProdPolaRef = useRef<HTMLInputElement>(null);
+  const editProdScanPatternRef = useRef<HTMLSelectElement>(null);
   const editProdConfirmRef = useRef<HTMLInputElement>(null);
   const editProdReauthRef = useRef<HTMLInputElement>(null);
 
@@ -436,7 +494,19 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     }
 
     const trimmedPola = newProdPolaId.trim();
-    if (newProdSumberId !== 'tanpa_id' && trimmedPola) {
+    if (newProdSumberId === 'scan_sn') {
+      const matched = findActivePatternByRegex(trimmedPola);
+      if (!trimmedPola || !matched) {
+        const msg =
+          activeSnPatterns.length === 0
+            ? 'Belum ada pola SN aktif. Buat atau aktifkan pola di Catalog → Manage & Settings → SN Patterns terlebih dahulu.'
+            : 'Wajib pilih salah satu pola SN aktif dari menu SN Patterns.';
+        setNewProdPolaIdError(msg);
+        showToast(msg, 'warning');
+        triggerFieldShake(newProdScanPatternRef.current, { focus: true, markInvalid: true });
+        return;
+      }
+    } else if (newProdSumberId !== 'tanpa_id' && trimmedPola) {
       try {
         new RegExp(trimmedPola);
       } catch {
@@ -501,7 +571,19 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     }
 
     const trimmedPola = editProdPolaId.trim();
-    if (editProdSumberId !== 'tanpa_id' && trimmedPola) {
+    if (editProdSumberId === 'scan_sn') {
+      const matched = findActivePatternByRegex(trimmedPola);
+      if (!trimmedPola || !matched) {
+        const msg =
+          activeSnPatterns.length === 0
+            ? 'Belum ada pola SN aktif. Buat atau aktifkan pola di menu SN Patterns terlebih dahulu.'
+            : 'Produk metode scan_sn wajib menggunakan pola SN aktif dari menu SN Patterns. Pilih pola untuk melanjutkan.';
+        setEditProdPolaIdError(msg);
+        showToast(msg, 'warning');
+        triggerFieldShake(editProdScanPatternRef.current, { focus: true, markInvalid: true });
+        return;
+      }
+    } else if (editProdSumberId !== 'tanpa_id' && trimmedPola) {
       try {
         new RegExp(trimmedPola);
       } catch {
@@ -1088,7 +1170,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
               <span>Storage Boxes ({boxesList.length})</span>
             </HeroTab>
 
-            {canManageCatalog && (
+            {(canManageCatalog || canManageSnPatterns) && (
               <HeroTab
                 active={activeSubTab === 'kelola'}
                 onClick={() => {
@@ -1402,75 +1484,126 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       )}
 
       {/* ========================================================================= */}
-      {/* SUBTAB 4: KELOLA & PENGATURAN                                             */}
+      {/* SUBTAB 4: KELOLA & PENGATURAN (DENGAN SUB-TAB SN PATTERNS)                */}
       {/* ========================================================================= */}
-      {activeSubTab === 'kelola' && canManageCatalog && (
-        <CatalogManageTab
-          categories={jenisList}
-          products={products}
-          boxesList={boxesList}
-          canManageCatalog={canManageCatalog}
-          canImportCatalog={canImportCatalog}
-          initialFocusCategoryId={focusManageCategoryId}
-          selectedProductIds={selectedProductIds}
-          onToggleProductSelect={(prodId) => {
-            setSelectedProductIds((prev) =>
-              prev.includes(prodId) ? prev.filter((id) => id !== prodId) : [...prev, prodId]
-            );
-          }}
-          onToggleSelectAllProducts={(filteredIds) => {
-            const allSelected =
-              filteredIds.length > 0 && filteredIds.every((id) => selectedProductIds.includes(id));
-            if (allSelected) {
-              setSelectedProductIds((prev) => prev.filter((id) => !filteredIds.includes(id)));
-            } else {
-              setSelectedProductIds((prev) => Array.from(new Set([...prev, ...filteredIds])));
-            }
-          }}
-          onMoveProductsBulk={handleMoveProductsBulk}
-          onDeleteProductsBulk={handleRequestDeleteProductsBulk}
-          onMoveSingleProduct={openMoveSingleProduct}
-          onEditProductAndIdRule={openEditProductAndIdRule}
-          onDeleteSingleProduct={handleRequestDeleteProduct}
-          onOpenAddCategory={() => setIsAddJenisOpen(true)}
-          onEditCategory={openEditCategory}
-          onDeleteCategory={handleRequestDeleteCategory}
-          selectedCategoryIds={selectedCategoryIds}
-          onToggleCategorySelect={(catId) => {
-            setSelectedCategoryIds((prev) =>
-              prev.includes(catId) ? prev.filter((id) => id !== catId) : [...prev, catId]
-            );
-          }}
-          onToggleSelectAllCategories={() => {
-            if (selectedCategoryIds.length === jenisList.length) {
-              setSelectedCategoryIds([]);
-            } else {
-              setSelectedCategoryIds(jenisList.map((c) => c.id));
-            }
-          }}
-          onDeleteCategoriesBulk={handleRequestDeleteCategoriesBulk}
-          onOpenCreateBox={() => setIsBoxManagerOpen(true)}
-          onOpenBoxContents={(boxId) => setSelectedBoxForContent(boxId)}
-          onDeleteBox={handleRequestDeleteBox}
-          selectedBoxIds={selectedBoxIds}
-          onToggleBoxSelect={(boxId) => {
-            setSelectedBoxIds((prev) =>
-              prev.includes(boxId) ? prev.filter((id) => id !== boxId) : [...prev, boxId]
-            );
-          }}
-          onToggleSelectAllBoxes={() => {
-            if (selectedBoxIds.length === boxesList.length) {
-              setSelectedBoxIds([]);
-            } else {
-              setSelectedBoxIds(boxesList.map((b: any) => b.id));
-            }
-          }}
-          onDeleteBoxesBulk={handleRequestDeleteBoxesBulk}
-          onOpenImportModal={() => setIsImportModalOpen(true)}
-          onOpenSNPatterns={() => setIsSNPatternsOpen(true)}
-          onOpenTrash={() => setIsTrashOpen(true)}
-          trashCount={trashItems?.length || 0}
-        />
+      {activeSubTab === 'kelola' && (canManageCatalog || canManageSnPatterns) && (
+        <div className="space-y-4">
+          {canManageCatalog && canManageSnPatterns && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <SlidingTabsTrack
+                role="tablist"
+                ariaLabel="Panel Manage & Settings"
+                className="inline-flex items-center gap-1 p-1 rounded-full bg-card border border-line-subtle ui-shadow-1"
+              >
+                <SlidingTab
+                  active={manageSubTab === 'catalog'}
+                  ariaPressed={manageSubTab === 'catalog'}
+                  onClick={() => setManageSubTab('catalog')}
+                  highlightClassName="bg-cta ui-shadow-1"
+                  activeClassName="text-on-cta font-semibold"
+                  inactiveClassName="text-fg-sub hover:text-fg"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs whitespace-nowrap"
+                >
+                  <Sliders className="w-3.5 h-3.5" />
+                  <span>Kelola Katalog</span>
+                </SlidingTab>
+                <SlidingTab
+                  active={manageSubTab === 'sn-patterns'}
+                  ariaPressed={manageSubTab === 'sn-patterns'}
+                  onClick={() => setManageSubTab('sn-patterns')}
+                  highlightClassName="bg-cta ui-shadow-1"
+                  activeClassName="text-on-cta font-semibold"
+                  inactiveClassName="text-fg-sub hover:text-fg"
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs whitespace-nowrap"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  <span>SN Patterns</span>
+                </SlidingTab>
+              </SlidingTabsTrack>
+            </div>
+          )}
+
+          {(!canManageCatalog || manageSubTab === 'sn-patterns') && canManageSnPatterns ? (
+            <SNPatternSettingsModal
+              embedded
+              isOpen
+              onClose={() => {
+                if (canManageCatalog) setManageSubTab('catalog');
+              }}
+              onPatternsUpdated={() => {
+                void loadSnPatterns();
+              }}
+            />
+          ) : (
+            canManageCatalog && (
+              <CatalogManageTab
+                categories={jenisList}
+                products={products}
+                boxesList={boxesList}
+                canManageCatalog={canManageCatalog}
+                canImportCatalog={canImportCatalog}
+                initialFocusCategoryId={focusManageCategoryId}
+                selectedProductIds={selectedProductIds}
+                onToggleProductSelect={(prodId) => {
+                  setSelectedProductIds((prev) =>
+                    prev.includes(prodId) ? prev.filter((id) => id !== prodId) : [...prev, prodId]
+                  );
+                }}
+                onToggleSelectAllProducts={(filteredIds) => {
+                  const allSelected =
+                    filteredIds.length > 0 && filteredIds.every((id) => selectedProductIds.includes(id));
+                  if (allSelected) {
+                    setSelectedProductIds((prev) => prev.filter((id) => !filteredIds.includes(id)));
+                  } else {
+                    setSelectedProductIds((prev) => Array.from(new Set([...prev, ...filteredIds])));
+                  }
+                }}
+                onMoveProductsBulk={handleMoveProductsBulk}
+                onDeleteProductsBulk={handleRequestDeleteProductsBulk}
+                onMoveSingleProduct={openMoveSingleProduct}
+                onEditProductAndIdRule={openEditProductAndIdRule}
+                onDeleteSingleProduct={handleRequestDeleteProduct}
+                onOpenAddCategory={() => setIsAddJenisOpen(true)}
+                onEditCategory={openEditCategory}
+                onDeleteCategory={handleRequestDeleteCategory}
+                selectedCategoryIds={selectedCategoryIds}
+                onToggleCategorySelect={(catId) => {
+                  setSelectedCategoryIds((prev) =>
+                    prev.includes(catId) ? prev.filter((id) => id !== catId) : [...prev, catId]
+                  );
+                }}
+                onToggleSelectAllCategories={() => {
+                  if (selectedCategoryIds.length === jenisList.length) {
+                    setSelectedCategoryIds([]);
+                  } else {
+                    setSelectedCategoryIds(jenisList.map((c) => c.id));
+                  }
+                }}
+                onDeleteCategoriesBulk={handleRequestDeleteCategoriesBulk}
+                onOpenCreateBox={() => setIsBoxManagerOpen(true)}
+                onOpenBoxContents={(boxId) => setSelectedBoxForContent(boxId)}
+                onDeleteBox={handleRequestDeleteBox}
+                selectedBoxIds={selectedBoxIds}
+                onToggleBoxSelect={(boxId) => {
+                  setSelectedBoxIds((prev) =>
+                    prev.includes(boxId) ? prev.filter((id) => id !== boxId) : [...prev, boxId]
+                  );
+                }}
+                onToggleSelectAllBoxes={() => {
+                  if (selectedBoxIds.length === boxesList.length) {
+                    setSelectedBoxIds([]);
+                  } else {
+                    setSelectedBoxIds(boxesList.map((b: any) => b.id));
+                  }
+                }}
+                onDeleteBoxesBulk={handleRequestDeleteBoxesBulk}
+                onOpenImportModal={() => setIsImportModalOpen(true)}
+                onOpenTrash={() => setIsTrashOpen(true)}
+                trashCount={trashItems?.length || 0}
+              />
+            )
+          )}
+        </div>
       )}
       </TabSlideView>
 
@@ -1672,6 +1805,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                           if (newProdModeStok !== 'roll_meter') {
                             setNewProdModeStok(mode === 'tanpa_id' ? 'jumlah' : 'per_id');
                           }
+                          if (mode === 'scan_sn' && !findActivePatternByRegex(newProdPolaId)) {
+                            setNewProdPolaId('');
+                            setNewProdTestSn('');
+                          }
                           setNewProdPolaIdError(null);
                         }}
                         className={`p-2 rounded-lg border text-left flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed transition-colors ${
@@ -1707,7 +1844,146 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   </div>
                 )}
 
-                {newProdSumberId !== 'tanpa_id' && (
+                {newProdSumberId === 'scan_sn' && (() => {
+                  const selectedPat = findActivePatternByRegex(newProdPolaId);
+                  return (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label
+                          htmlFor="new-prod-scan-sn-pattern"
+                          className="block font-medium text-fg-sub"
+                        >
+                          Pola SN dari SN Patterns (Wajib) *
+                        </label>
+                        {canManageSnPatterns && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsAddProductOpen(false);
+                              setActiveSubTab('kelola');
+                              setManageSubTab('sn-patterns');
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-accent-text hover:underline cursor-pointer"
+                          >
+                            <QrCode className="w-3.5 h-3.5" />
+                            <span>Kelola di SN Patterns</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {snPatternsError && (
+                        <AlertBanner
+                          variant="danger"
+                          action={
+                            <Button
+                              type="button"
+                              size="xs"
+                              variant="outline"
+                              leftIcon={<RefreshCw className="w-3 h-3" />}
+                              onClick={() => void loadSnPatterns()}
+                            >
+                              Muat Ulang Pola
+                            </Button>
+                          }
+                        >
+                          {snPatternsError}
+                        </AlertBanner>
+                      )}
+
+                      <Select
+                        id="new-prod-scan-sn-pattern"
+                        ref={newProdScanPatternRef}
+                        required
+                        invalid={Boolean(newProdPolaIdError)}
+                        disabled={snPatternsLoading}
+                        value={newProdPolaId}
+                        onChange={(e) => {
+                          setNewProdPolaId(e.target.value);
+                          setNewProdTestSn('');
+                          if (newProdPolaIdError) setNewProdPolaIdError(null);
+                        }}
+                      >
+                        <option value="">
+                          {snPatternsLoading
+                            ? 'Memuat daftar pola SN...'
+                            : activeSnPatterns.length === 0
+                            ? 'Belum ada pola SN aktif di SN Patterns'
+                            : '-- Pilih pola SN dari daftar --'}
+                        </option>
+                        {activeSnPatterns.map((pat) => (
+                          <option key={pat.id} value={pat.pola_regex.trim()}>
+                            {pat.nama} — {pat.pola_sederhana || pat.pola_regex}
+                          </option>
+                        ))}
+                      </Select>
+
+                      {!snPatternsLoading && !snPatternsError && activeSnPatterns.length === 0 && (
+                        <AlertBanner variant="warning">
+                          Belum ada pola SN aktif. Buat atau aktifkan pola di menu{' '}
+                          <strong>Catalog → Manage &amp; Settings → SN Patterns</strong> terlebih dahulu.
+                        </AlertBanner>
+                      )}
+
+                      {newProdPolaIdError && (
+                        <p className="text-xs text-danger font-medium">{newProdPolaIdError}</p>
+                      )}
+
+                      {selectedPat && (
+                        <div className="p-2.5 rounded-xl bg-inset border border-line-subtle space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="text-fg-muted">
+                              Contoh SN:{' '}
+                              <code className="font-mono font-semibold text-fg">
+                                {selectedPat.contoh_sn}
+                              </code>
+                            </span>
+                            <code className="font-mono text-fg-sub">
+                              {selectedPat.pola_regex}
+                            </code>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Input
+                              size="sm"
+                              type="text"
+                              placeholder="Tempel contoh SN untuk menguji pola"
+                              value={newProdTestSn}
+                              onChange={(e) => setNewProdTestSn(e.target.value)}
+                              mono
+                              className="!w-auto flex-1 min-w-0 !text-xs"
+                            />
+                            {newProdTestSn.trim() && (() => {
+                              try {
+                                const ok = new RegExp(selectedPat.pola_regex.trim(), 'i').test(
+                                  newProdTestSn.trim()
+                                );
+                                return (
+                                  <span
+                                    className={`text-xs font-semibold shrink-0 ${
+                                      ok ? 'text-success' : 'text-danger'
+                                    }`}
+                                  >
+                                    {ok ? 'Cocok' : 'Tidak cocok'}
+                                  </span>
+                                );
+                              } catch {
+                                return (
+                                  <span className="text-xs font-semibold text-danger">
+                                    Format pola tidak valid
+                                  </span>
+                                );
+                              }
+                            })()}
+                          </div>
+                          <p className="text-xs text-fg-muted">
+                            Salinan pola ini akan disimpan ke produk saat dibuat sehingga tetap aman jika daftar pola berubah.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {(newProdSumberId === 'otomatis' || newProdSumberId === 'manual') && (
                   <div className="space-y-1.5">
                     <label className="block font-medium text-fg-sub">
                       Pola Validasi ID (Opsional)
@@ -1716,7 +1992,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                       ref={newProdPolaRef}
                       type="text"
                       invalid={Boolean(newProdPolaIdError)}
-                      placeholder={newProdSumberId === 'scan_sn' ? 'Contoh: ^ZTEGD[0-9A-Fa-f]{7}$' : 'Contoh: ^SN[0-9]{8}$'}
+                      placeholder="Contoh: ^SN[0-9]{8}$"
                       value={newProdPolaId}
                       onChange={(e) => {
                         setNewProdPolaId(e.target.value);
@@ -1986,6 +2262,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     if (editProdModeStok !== 'roll_meter') {
                       setEditProdModeStok(next === 'tanpa_id' ? 'jumlah' : 'per_id');
                     }
+                    if (next === 'scan_sn' && !findActivePatternByRegex(editProdPolaId)) {
+                      const fallbackMatch = findActivePatternByRegex(editingProductTarget?.pola_id);
+                      setEditProdPolaId(fallbackMatch ? fallbackMatch.pola_regex.trim() : '');
+                      setEditProdTestSn('');
+                    }
                     setEditProdPolaIdError(null);
                   }}
                 >
@@ -2013,7 +2294,146 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 </div>
               )}
 
-              {editProdSumberId !== 'tanpa_id' && (
+              {editProdSumberId === 'scan_sn' && (() => {
+                const selectedPat = findActivePatternByRegex(editProdPolaId);
+                const legacyRawPola = (editingProductTarget?.pola_id || '').trim();
+                const needsMigration =
+                  editingProductTarget?.sumber_id === 'scan_sn' &&
+                  !findActivePatternByRegex(legacyRawPola);
+                return (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label
+                        htmlFor="edit-prod-scan-sn-pattern"
+                        className="block font-semibold text-fg-label"
+                      >
+                        Pola SN dari SN Patterns (Wajib) *
+                      </label>
+                      {canManageSnPatterns && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingProductTarget(null);
+                            setActiveSubTab('kelola');
+                            setManageSubTab('sn-patterns');
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-accent-text hover:underline cursor-pointer"
+                        >
+                          <QrCode className="w-3.5 h-3.5" />
+                          <span>Kelola di SN Patterns</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {needsMigration && !selectedPat && (
+                      <AlertBanner variant="warning" role="status">
+                        Pola lama{legacyRawPola ? ` (${legacyRawPola})` : ''} belum terdaftar atau sedang nonaktif di SN Patterns. Pilih salah satu pola SN aktif di bawah untuk memigrasikan produk ini.
+                      </AlertBanner>
+                    )}
+
+                    {snPatternsError && (
+                      <AlertBanner
+                        variant="danger"
+                        action={
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            leftIcon={<RefreshCw className="w-3 h-3" />}
+                            onClick={() => void loadSnPatterns()}
+                          >
+                            Muat Ulang Pola
+                          </Button>
+                        }
+                      >
+                        {snPatternsError}
+                      </AlertBanner>
+                    )}
+
+                    <Select
+                      id="edit-prod-scan-sn-pattern"
+                      ref={editProdScanPatternRef}
+                      required
+                      invalid={Boolean(editProdPolaIdError)}
+                      disabled={snPatternsLoading}
+                      value={editProdPolaId}
+                      onChange={(e) => {
+                        setEditProdPolaId(e.target.value);
+                        setEditProdTestSn('');
+                        if (editProdPolaIdError) setEditProdPolaIdError(null);
+                      }}
+                    >
+                      <option value="">
+                        {snPatternsLoading
+                          ? 'Memuat daftar pola SN...'
+                          : activeSnPatterns.length === 0
+                          ? 'Belum ada pola SN aktif di SN Patterns'
+                          : '-- Pilih pola SN dari daftar --'}
+                      </option>
+                      {activeSnPatterns.map((pat) => (
+                        <option key={pat.id} value={pat.pola_regex.trim()}>
+                          {pat.nama} — {pat.pola_sederhana || pat.pola_regex}
+                        </option>
+                      ))}
+                    </Select>
+
+                    {editProdPolaIdError && (
+                      <p className="text-xs text-danger font-medium">{editProdPolaIdError}</p>
+                    )}
+
+                    {selectedPat && (
+                      <div className="p-2.5 rounded-xl bg-inset border border-line-subtle space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="text-fg-muted">
+                            Contoh SN:{' '}
+                            <code className="font-mono font-semibold text-fg">
+                              {selectedPat.contoh_sn}
+                            </code>
+                          </span>
+                          <code className="font-mono text-fg-sub">
+                            {selectedPat.pola_regex}
+                          </code>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            size="sm"
+                            type="text"
+                            placeholder="Tempel contoh SN untuk menguji pola"
+                            value={editProdTestSn}
+                            onChange={(e) => setEditProdTestSn(e.target.value)}
+                            mono
+                            className="!w-auto flex-1 min-w-0 !text-xs"
+                          />
+                          {editProdTestSn.trim() && (() => {
+                            try {
+                              const ok = new RegExp(selectedPat.pola_regex.trim(), 'i').test(
+                                editProdTestSn.trim()
+                              );
+                              return (
+                                <span
+                                  className={`text-xs font-semibold shrink-0 ${
+                                    ok ? 'text-success' : 'text-danger'
+                                  }`}
+                                >
+                                  {ok ? 'Cocok' : 'Tidak cocok'}
+                                </span>
+                              );
+                            } catch {
+                              return (
+                                <span className="text-xs font-semibold text-danger">
+                                  Format pola tidak valid
+                                </span>
+                              );
+                            }
+                          })()}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {(editProdSumberId === 'otomatis' || editProdSumberId === 'manual') && (
                 <div className="space-y-1.5">
                   <label className="block font-semibold text-fg-label">
                     Pola Validasi ID (Opsional)
@@ -2022,7 +2442,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     ref={editProdPolaRef}
                     type="text"
                     invalid={Boolean(editProdPolaIdError)}
-                    placeholder={editProdSumberId === 'scan_sn' ? 'Contoh: ^ZTEGD[0-9A-Fa-f]{7}$' : 'Contoh: ^SN[0-9]{8}$'}
+                    placeholder="Contoh: ^SN[0-9]{8}$"
                     value={editProdPolaId}
                     onChange={(e) => {
                       setEditProdPolaId(e.target.value);
@@ -2523,8 +2943,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           </form>
         </Modal>
       )}
-
-      <SNPatternSettingsModal isOpen={isSNPatternsOpen} onClose={() => setIsSNPatternsOpen(false)} />
 
       <ConfirmDeleteModal target={deleteTarget} onClose={() => setDeleteTarget(null)} />
 

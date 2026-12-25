@@ -85,7 +85,7 @@ const DEFAULT_PATTERNS: SNPatternRecord[] = [
 ];
 
 // Helper: Membaca seluruh pola dari DB / Memory Store
-async function getPatternsFromDb(): Promise<SNPatternRecord[]> {
+export async function getPatternsFromDb(): Promise<SNPatternRecord[]> {
   try {
     const rows = await executeQuery<any>('SELECT nilai FROM pengaturan WHERE kunci = ?', ['SN_PATTERNS']);
     if (rows && rows.length > 0 && rows[0].nilai) {

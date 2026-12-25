@@ -13,7 +13,6 @@ import {
   Cloud,
   Database,
   Lock,
-  QrCode,
   RefreshCw,
   ShieldAlert,
   Users,
@@ -35,7 +34,6 @@ import { TunnelSetupPanel } from './settings/TunnelSetupPanel';
 import { WhatsAppConfigModal } from './WhatsAppConfigModal';
 import { TicketIntegrationHub } from './TicketIntegrationHub';
 import { UserRoleSwitcher } from './UserRoleSwitcher';
-import { SNPatternSettingsModal } from './SNPatternSettingsModal';
 import { SecurityReportModal } from './SecurityReportModal';
 import { IconCircle, PageHeroCard, StatusPill, Tone } from './common/CardKit';
 import { Button } from './common/Button';
@@ -115,15 +113,6 @@ const SETTING_CARDS: SettingCardConfig[] = [
     tone: 'inverse'
   },
   {
-    id: 'sn-patterns',
-    featureKey: 'sn_patterns',
-    title: 'SN Patterns',
-    description: 'Konfigurasi pola identifikasi (#, A, ?, *) dan normalisasi kode batang Nomor Seri (SN) untuk perangkat gudang.',
-    icon: QrCode,
-    metaLabel: 'Barcode SN',
-    tone: 'warning'
-  },
-  {
     id: 'security',
     featureKey: 'security_audit',
     title: 'Security & Trash',
@@ -137,7 +126,21 @@ const SETTING_CARDS: SettingCardConfig[] = [
 
 export const SettingsHub: React.FC = () => {
   const { user } = useAuth();
-  const { activeSettingsSection, setActiveSettingsSection, syncRevision } = useInventory();
+  const {
+    activeSettingsSection,
+    setActiveSettingsSection,
+    setActiveTab,
+    setCatalogJumpTarget,
+    syncRevision
+  } = useInventory();
+
+  useEffect(() => {
+    if (activeSettingsSection === 'sn-patterns') {
+      setActiveSettingsSection(null);
+      setCatalogJumpTarget({ subTab: 'kelola', manageSubTab: 'sn-patterns' });
+      setActiveTab('catalog');
+    }
+  }, [activeSettingsSection, setActiveSettingsSection, setCatalogJumpTarget, setActiveTab]);
 
   const isDeveloper = isDeveloperRole(user?.role);
   const canViewIntegrationLogs = isAdminOrDev(user?.role);
@@ -333,10 +336,6 @@ export const SettingsHub: React.FC = () => {
 
           {activeSettingsSection === 'users' && isFeatureEnabled(user, 'users_manage') && (
             <UserRoleSwitcher embedded isOpen onClose={() => setActiveSettingsSection(null)} />
-          )}
-
-          {activeSettingsSection === 'sn-patterns' && isFeatureEnabled(user, 'sn_patterns') && (
-            <SNPatternSettingsModal embedded isOpen onClose={() => setActiveSettingsSection(null)} />
           )}
 
           {activeSettingsSection === 'security' && isFeatureEnabled(user, 'security_audit') && (

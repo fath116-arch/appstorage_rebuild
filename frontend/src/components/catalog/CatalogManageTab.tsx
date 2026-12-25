@@ -88,7 +88,6 @@ interface CatalogManageTabProps {
   onDeleteBoxesBulk: (boxes: any[]) => void;
   // SN Rules, Import & Recovery (Card 4)
   onOpenImportModal?: () => void;
-  onOpenSNPatterns?: () => void;
   onOpenTrash?: () => void;
   trashCount?: number;
 }
@@ -123,7 +122,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
   onToggleSelectAllBoxes,
   onDeleteBoxesBulk,
   onOpenImportModal,
-  onOpenSNPatterns,
   onOpenTrash,
   trashCount = 0,
 }) => {
@@ -1215,18 +1213,6 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
               className="gap-2"
             >
               Impor Excel / Google Sheets
-            </Button>
-          )}
-
-          {onOpenSNPatterns && (
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={onOpenSNPatterns}
-              leftIcon={<Settings className="w-4 h-4 text-fg-muted" />}
-              className="gap-2"
-            >
-              Aturan Pola Nomor Seri (SN)
             </Button>
           )}
 

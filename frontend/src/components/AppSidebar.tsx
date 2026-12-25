@@ -120,7 +120,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       'wa_alert_recipients',
       'integration_tickets',
       'users_manage',
-      'sn_patterns',
       'security_audit',
     ] as FeatureKey[]
   ).some((fk) => isFeatureEnabled(user, fk));
