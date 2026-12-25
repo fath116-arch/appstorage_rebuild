@@ -65,6 +65,8 @@ export interface ExternalStockProductItem {
   tracking: ExternalTrackingMode;
   modeStok: CanonicalModeStok;
   mode_stok: CanonicalModeStok;
+  sumberId: 'scan_sn' | 'otomatis';
+  sumber_id: 'scan_sn' | 'otomatis';
   prefixId: string | null;
   available: number;
   stok_tersedia: number;
@@ -345,6 +347,8 @@ export async function queryExternalIntegrationStockWithTrace(
       tracking,
       modeStok: canonicalMode,
       mode_stok: canonicalMode,
+      sumberId: p.sumber_id === 'scan_sn' ? 'scan_sn' : 'otomatis',
+      sumber_id: p.sumber_id === 'scan_sn' ? 'scan_sn' : 'otomatis',
       prefixId: p.prefix_id || null,
       available,
       stok_tersedia: Number(p.stok_tersedia || 0),

@@ -1,44 +1,29 @@
 /**
  * Pemindai Foto & Kamera Barcode/SN untuk Pembuat Pola SN
- * Membaca seluruh barcode mentah pada label tanpa memfilter terhadap pola SN lama,
- * lalu menampilkannya sebagai daftar kandidat agar pengguna memilih kode SN yang tepat.
+ * Membuka pop-up Scan QR/Barcode terpadu untuk Kamera Langsung (termasuk Potret & Baca),
+ * lalu menampilkan seluruh barcode mentah tanpa memfilter terhadap pola SN lama.
  */
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Camera,
-  CameraOff,
   Upload,
-  Zap,
-  ZapOff,
-  Volume2,
-  VolumeX,
-  Aperture,
   CheckCircle2,
   X,
   AlertCircle,
-  Loader2,
   Image as ImageIcon
 } from 'lucide-react';
 import {
   RawBarcodeCandidate,
   scanAllBarcodesFromImageFile,
-  scanAllBarcodesFromVideoElement,
-  captureVideoFrameAsFile,
-  startCameraStream,
-  diagnoseCameraError,
-  listVideoInputDevices,
-  getTorchCapability,
-  setTorchEnabled,
-  playScanBeep,
-  VideoInputDeviceOption
+  playScanBeep
 } from '../utils/scannerUtils';
 import { normalizeSNString } from '../utils/snPatternUtils';
 import { getErrorMessage } from '../utils/errorUtils';
 import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
 import { StatusPill, Tone } from './common/CardKit';
-import { Select } from './common/FormControls';
+import { QuickBarcodeScanModal } from './common/QuickBarcodeScanModal';
 
 export interface NormalizationFlags {
   auto_uppercase: boolean;
@@ -57,7 +42,6 @@ interface SNPatternPhotoScannerProps {
 }
 
 const STORAGE_BEEP_KEY = 'fieldops_scanner_beep_enabled';
-const STORAGE_DEVICE_KEY = 'fieldops_scanner_device_id';
 
 function readStoredBeep(): boolean {
   try {
@@ -65,14 +49,6 @@ function readStoredBeep(): boolean {
     return val === null ? true : val !== '0';
   } catch {
     return true;
-  }
-}
-
-function readStoredDeviceId(): string {
-  try {
-    return window.localStorage.getItem(STORAGE_DEVICE_KEY) || '';
-  } catch {
-    return '';
   }
 }
 
@@ -96,30 +72,10 @@ export const SNPatternPhotoScanner: React.FC<SNPatternPhotoScannerProps> = ({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isProcessingPhoto, setIsProcessingPhoto] = useState<boolean>(false);
   const [scanError, setScanError] = useState<string | null>(null);
-
-  const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
-  const [isStartingCamera, setIsStartingCamera] = useState<boolean>(false);
-  const [isCapturingFrame, setIsCapturingFrame] = useState<boolean>(false);
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const [devices, setDevices] = useState<VideoInputDeviceOption[]>([]);
-  const [selectedDeviceId, setSelectedDeviceId] = useState<string>(readStoredDeviceId);
-  const [torchSupported, setTorchSupported] = useState<boolean>(false);
-  const [torchEnabled, setTorchEnabledState] = useState<boolean>(false);
-  const [beepEnabled, setBeepEnabled] = useState<boolean>(readStoredBeep);
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const activeStreamRef = useRef<MediaStream | null>(null);
-  const scanTimerRef = useRef<number | null>(null);
-  const isDetectingFrameRef = useRef<boolean>(false);
-  const torchEnabledRef = useRef<boolean>(false);
-  const beepRef = useRef<boolean>(beepEnabled);
-  const selectedDeviceRef = useRef<string>(selectedDeviceId);
   const previewUrlRef = useRef<string | null>(null);
-
-  torchEnabledRef.current = torchEnabled;
-  beepRef.current = beepEnabled;
-  selectedDeviceRef.current = selectedDeviceId;
 
   const replacePreviewUrl = useCallback((nextUrl: string | null) => {
     if (previewUrlRef.current) {
@@ -129,67 +85,33 @@ export const SNPatternPhotoScanner: React.FC<SNPatternPhotoScannerProps> = ({
     setPreviewUrl(nextUrl);
   }, []);
 
-  const stopCamera = useCallback(() => {
-    if (scanTimerRef.current !== null) {
-      window.clearInterval(scanTimerRef.current);
-      scanTimerRef.current = null;
-    }
-    isDetectingFrameRef.current = false;
-    if (activeStreamRef.current) {
-      if (torchEnabledRef.current) {
-        void setTorchEnabled(activeStreamRef.current, false);
-      }
-      activeStreamRef.current.getTracks().forEach((track) => track.stop());
-      activeStreamRef.current = null;
-    }
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach((track) => track.stop());
-      videoRef.current.srcObject = null;
-    }
-    setTorchSupported(false);
-    setTorchEnabledState(false);
-    setIsCameraActive(false);
-    setIsStartingCamera(false);
-  }, []);
-
   const clearScannerState = useCallback(() => {
-    stopCamera();
+    setIsCameraModalOpen(false);
     replacePreviewUrl(null);
     setCandidates([]);
     setSourceType(null);
     setScanError(null);
-    setCameraError(null);
     if (onClearSelection) {
       onClearSelection();
     }
-  }, [onClearSelection, replacePreviewUrl, stopCamera]);
+  }, [onClearSelection, replacePreviewUrl]);
 
   // Reset saat parent me-reset formulir atau berganti item edit
   const prevResetRef = useRef<number>(resetSignal);
   useEffect(() => {
     if (prevResetRef.current !== resetSignal) {
       prevResetRef.current = resetSignal;
-      stopCamera();
+      setIsCameraModalOpen(false);
       replacePreviewUrl(null);
       setCandidates([]);
       setSourceType(null);
       setScanError(null);
-      setCameraError(null);
     }
-  }, [replacePreviewUrl, resetSignal, stopCamera]);
+  }, [replacePreviewUrl, resetSignal]);
 
-  // Cleanup kamera & preview URL saat unmount
+  // Cleanup preview URL saat unmount
   useEffect(() => {
     return () => {
-      if (scanTimerRef.current !== null) {
-        window.clearInterval(scanTimerRef.current);
-        scanTimerRef.current = null;
-      }
-      if (activeStreamRef.current) {
-        activeStreamRef.current.getTracks().forEach((track) => track.stop());
-        activeStreamRef.current = null;
-      }
       if (previewUrlRef.current) {
         URL.revokeObjectURL(previewUrlRef.current);
         previewUrlRef.current = null;
@@ -211,7 +133,6 @@ export const SNPatternPhotoScanner: React.FC<SNPatternPhotoScannerProps> = ({
       }
 
       setScanError(null);
-      playScanBeep(beepRef.current);
 
       if (found.length === 1) {
         onSelectCandidate(found[0].rawValue, source);
@@ -226,197 +147,52 @@ export const SNPatternPhotoScanner: React.FC<SNPatternPhotoScannerProps> = ({
     [onNotify, onSelectCandidate]
   );
 
-  const processImageFile = useCallback(
-    async (file: File, source: 'photo' | 'camera') => {
-      setScanError(null);
-      setIsProcessingPhoto(true);
-      replacePreviewUrl(URL.createObjectURL(file));
-
-      try {
-        const found = await scanAllBarcodesFromImageFile(file);
-        applyDetectedCandidates(found, source);
-      } catch (err: unknown) {
-        const msg = getErrorMessage(
-          err,
-          'Gagal membaca gambar barcode. Coba pilih file gambar lain yang lebih jelas.'
-        );
-        setCandidates([]);
-        setSourceType(source);
-        setScanError(msg);
-        onNotify?.(msg, 'error');
-      } finally {
-        setIsProcessingPhoto(false);
-      }
-    },
-    [applyDetectedCandidates, onNotify, replacePreviewUrl]
-  );
-
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (isCameraActive) {
-      stopCamera();
-    }
-    await processImageFile(file, 'photo');
-  };
 
-  const startLiveScanLoop = useCallback(() => {
-    if (scanTimerRef.current !== null) {
-      window.clearInterval(scanTimerRef.current);
-    }
-    scanTimerRef.current = window.setInterval(async () => {
-      if (isDetectingFrameRef.current || !videoRef.current || videoRef.current.readyState < 2) {
-        return;
-      }
-      isDetectingFrameRef.current = true;
-      try {
-        const found = await scanAllBarcodesFromVideoElement(videoRef.current);
-        if (found.length > 0) {
-          // Tangkap pratinjau frame sebelum menutup kamera agar pengguna melihat gambar sumbernya
-          try {
-            const snapFile = await captureVideoFrameAsFile(videoRef.current);
-            replacePreviewUrl(URL.createObjectURL(snapFile));
-          } catch {
-            // Tidak menghalangi hasil deteksi jika pratinjau gagal dibuat
-          }
-          stopCamera();
-          applyDetectedCandidates(found, 'camera');
-        }
-      } catch {
-        // Biarkan loop terus mencoba frame berikutnya
-      } finally {
-        isDetectingFrameRef.current = false;
-      }
-    }, 320);
-  }, [applyDetectedCandidates, replacePreviewUrl, stopCamera]);
+    setScanError(null);
+    setIsProcessingPhoto(true);
+    replacePreviewUrl(URL.createObjectURL(file));
 
-  const startCameraWithDevice = useCallback(
-    async (deviceIdOverride?: string) => {
-      setCameraError(null);
-      setScanError(null);
-      setIsStartingCamera(true);
-      setIsCameraActive(true);
-      setTorchEnabledState(false);
-
-      // Tunggu elemen <video> terpasang pada frame berikutnya
-      await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
-
-      try {
-        if (scanTimerRef.current !== null) {
-          window.clearInterval(scanTimerRef.current);
-          scanTimerRef.current = null;
-        }
-        if (activeStreamRef.current) {
-          activeStreamRef.current.getTracks().forEach((track) => track.stop());
-          activeStreamRef.current = null;
-        }
-        if (!videoRef.current) {
-          throw new Error('Elemen tampilan kamera belum siap. Coba tekan tombol kamera lagi.');
-        }
-
-        const targetDevice =
-          deviceIdOverride !== undefined ? deviceIdOverride : selectedDeviceRef.current;
-        const stream = await startCameraStream(videoRef.current, targetDevice || null);
-        activeStreamRef.current = stream;
-
-        setTorchSupported(getTorchCapability(stream));
-        const available = await listVideoInputDevices();
-        setDevices(available);
-
-        const activeTrack = stream.getVideoTracks()[0];
-        const activeSettings = activeTrack?.getSettings?.();
-        if (activeSettings?.deviceId && !targetDevice) {
-          setSelectedDeviceId(activeSettings.deviceId);
-          selectedDeviceRef.current = activeSettings.deviceId;
-        }
-
-        setIsStartingCamera(false);
-        startLiveScanLoop();
-      } catch (err: unknown) {
-        const diag = diagnoseCameraError(err);
-        setCameraError(diag.message);
-        setTorchSupported(false);
-        setTorchEnabledState(false);
-        setIsCameraActive(false);
-        setIsStartingCamera(false);
-        onNotify?.(diag.message, 'error');
-      }
-    },
-    [onNotify, startLiveScanLoop]
-  );
-
-  const handleToggleCamera = async () => {
-    if (isCameraActive) {
-      stopCamera();
-      return;
-    }
-    await startCameraWithDevice();
-  };
-
-  const handleSwitchCamera = async (deviceId: string) => {
-    setSelectedDeviceId(deviceId);
-    selectedDeviceRef.current = deviceId;
     try {
-      if (deviceId) {
-        window.localStorage.setItem(STORAGE_DEVICE_KEY, deviceId);
-      } else {
-        window.localStorage.removeItem(STORAGE_DEVICE_KEY);
+      const found = await scanAllBarcodesFromImageFile(file);
+      if (found.length > 0) {
+        playScanBeep(readStoredBeep());
       }
-    } catch {
-      // Abaikan kegagalan storage browser
-    }
-    if (isCameraActive) {
-      await startCameraWithDevice(deviceId);
-    }
-  };
-
-  const handleToggleTorch = async () => {
-    if (!activeStreamRef.current || !torchSupported) return;
-    const next = !torchEnabled;
-    const ok = await setTorchEnabled(activeStreamRef.current, next);
-    if (ok) {
-      setTorchEnabledState(next);
-    }
-  };
-
-  const handleToggleBeep = () => {
-    setBeepEnabled((prev) => {
-      const next = !prev;
-      beepRef.current = next;
-      try {
-        window.localStorage.setItem(STORAGE_BEEP_KEY, next ? '1' : '0');
-      } catch {
-        // Abaikan kegagalan storage browser
-      }
-      if (next) {
-        playScanBeep(true);
-      }
-      return next;
-    });
-  };
-
-  const handleCaptureSnapshot = async () => {
-    if (!videoRef.current || isCapturingFrame || isProcessingPhoto) return;
-    setIsCapturingFrame(true);
-    try {
-      const file = await captureVideoFrameAsFile(videoRef.current);
-      stopCamera();
-      await processImageFile(file, 'camera');
+      applyDetectedCandidates(found, 'photo');
     } catch (err: unknown) {
-      const msg = getErrorMessage(err, 'Gagal memotret dari kamera. Coba lagi.');
-      setCameraError(msg);
+      const msg = getErrorMessage(
+        err,
+        'Gagal membaca gambar barcode. Coba pilih file gambar lain yang lebih jelas.'
+      );
+      setCandidates([]);
+      setSourceType('photo');
+      setScanError(msg);
       onNotify?.(msg, 'error');
     } finally {
-      setIsCapturingFrame(false);
+      setIsProcessingPhoto(false);
     }
   };
+
+  const handleCameraCandidates = useCallback(
+    (found: RawBarcodeCandidate[], source: 'camera' | 'photo', previewFile?: File) => {
+      if (previewFile) {
+        replacePreviewUrl(URL.createObjectURL(previewFile));
+      } else {
+        replacePreviewUrl(null);
+      }
+      applyDetectedCandidates(found, source);
+    },
+    [applyDetectedCandidates, replacePreviewUrl]
+  );
 
   const hasResultOrPreview = Boolean(previewUrl || candidates.length > 0 || scanError);
 
   return (
     <div className="p-3 bg-inset rounded-[var(--radius-inner)] border border-line space-y-3">
-      {/* Bar Aksi Utama: Upload Foto & Kamera Langsung */}
+      {/* Bar Aksi Utama: Upload Foto & Kamera Langsung (Pop-Up Scan QR/Barcode) */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <div className="space-y-0.5">
           <div className="text-xs font-semibold text-fg flex items-center gap-1.5">
@@ -434,7 +210,7 @@ export const SNPatternPhotoScanner: React.FC<SNPatternPhotoScannerProps> = ({
             type="file"
             accept="image/*"
             className="hidden"
-            onChange={handleFileChange}
+            onChange={(e) => void handleFileChange(e)}
             disabled={disabled || isProcessingPhoto}
           />
           <Button
@@ -450,133 +226,28 @@ export const SNPatternPhotoScanner: React.FC<SNPatternPhotoScannerProps> = ({
           </Button>
           <Button
             type="button"
-            variant={isCameraActive ? 'danger-soft' : 'accent-soft'}
+            variant="accent-soft"
             size="xs"
             disabled={disabled || isProcessingPhoto}
-            onClick={handleToggleCamera}
-            leftIcon={
-              isCameraActive ? (
-                <CameraOff className="w-3.5 h-3.5" />
-              ) : (
-                <Camera className="w-3.5 h-3.5" />
-              )
-            }
+            onClick={() => setIsCameraModalOpen(true)}
+            leftIcon={<Camera className="w-3.5 h-3.5" />}
           >
-            {isCameraActive ? 'Tutup Kamera' : 'Kamera Langsung'}
+            Kamera Langsung
           </Button>
         </div>
       </div>
 
-      {/* Pesan Error Kamera */}
-      {cameraError && (
-        <AlertBanner
-          variant="danger"
-          icon={<AlertCircle className="w-4 h-4" />}
-          action={
-            <IconButton
-              size="xs"
-              aria-label="Tutup pesan kesalahan kamera"
-              onClick={() => setCameraError(null)}
-            >
-              <X className="w-3.5 h-3.5" />
-            </IconButton>
-          }
-        >
-          {cameraError}
-        </AlertBanner>
-      )}
-
-      {/* Panel Kamera Inline */}
-      {isCameraActive && (
-        <div className="space-y-2.5 p-2.5 bg-card rounded-[var(--radius-inner)] border border-line">
-          <div className="relative w-full aspect-video max-h-[260px] bg-elevated rounded-[calc(var(--radius-inner)-0.25rem)] overflow-hidden flex items-center justify-center">
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className="w-full h-full object-cover"
-            />
-            {isStartingCamera && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card/85 text-fg text-xs font-medium">
-                <Loader2 className="w-5 h-5 animate-spin text-accent-text" />
-                <span>Menyiapkan kamera...</span>
-              </div>
-            )}
-            {!isStartingCamera && (
-              <div className="pointer-events-none absolute inset-6 sm:inset-x-16 sm:inset-y-8 border-2 border-accent/80 rounded-[0.75rem]" />
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                type="button"
-                variant="primary"
-                size="xs"
-                loading={isCapturingFrame}
-                disabled={isStartingCamera}
-                onClick={handleCaptureSnapshot}
-                leftIcon={<Aperture className="w-3.5 h-3.5" />}
-              >
-                Potret &amp; Baca
-              </Button>
-              {torchSupported && (
-                <Button
-                  type="button"
-                  variant={torchEnabled ? 'accent-soft' : 'secondary'}
-                  size="xs"
-                  onClick={handleToggleTorch}
-                  leftIcon={
-                    torchEnabled ? (
-                      <Zap className="w-3.5 h-3.5" />
-                    ) : (
-                      <ZapOff className="w-3.5 h-3.5" />
-                    )
-                  }
-                >
-                  {torchEnabled ? 'Flash Aktif' : 'Flash'}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant={beepEnabled ? 'secondary' : 'ghost'}
-                size="xs"
-                onClick={handleToggleBeep}
-                leftIcon={
-                  beepEnabled ? (
-                    <Volume2 className="w-3.5 h-3.5" />
-                  ) : (
-                    <VolumeX className="w-3.5 h-3.5" />
-                  )
-                }
-              >
-                {beepEnabled ? 'Beep On' : 'Beep Off'}
-              </Button>
-            </div>
-
-            {devices.length > 1 && (
-              <div className="w-full sm:w-52">
-                <Select
-                  size="sm"
-                  aria-label="Pilih Kamera"
-                  value={selectedDeviceId}
-                  onChange={(e) => void handleSwitchCamera(e.target.value)}
-                >
-                  {devices.map((dev) => (
-                    <option key={dev.deviceId} value={dev.deviceId}>
-                      {dev.label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            )}
-          </div>
-          <p className="text-xs text-fg-muted">
-            Arahkan label ke dalam kotak. Kamera akan mendeteksi otomatis, atau tekan <strong>Potret &amp; Baca</strong> untuk label dengan banyak barcode.
-          </p>
-        </div>
-      )}
+      {/* Pop-Up Kamera Live Terpadu (sama dengan Scan QR/Barcode Cepat) */}
+      <QuickBarcodeScanModal
+        isOpen={isCameraModalOpen}
+        onClose={() => setIsCameraModalOpen(false)}
+        captureRawMode
+        autoStartCamera
+        showSnapshotButton
+        title="Kamera Live — SN Patterns"
+        subtitle="Arahkan label ke kamera atau tekan Potret & Baca untuk label banyak barcode"
+        onDetectedCandidates={handleCameraCandidates}
+      />
 
       {/* Hasil Pemindaian: Thumbnail + Pesan Status + Daftar Semua Kandidat Barcode */}
       {hasResultOrPreview && (

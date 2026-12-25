@@ -173,7 +173,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   const [editProdKategoriBarang, setEditProdKategoriBarang] = useState<'Alat' | 'Barang Habis Pakai'>('Barang Habis Pakai');
   const [editProdTipeStok, setEditProdTipeStok] = useState('unit');
   const [editProdCatatan, setEditProdCatatan] = useState('');
-  const [editProdSumberId, setEditProdSumberId] = useState<'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id'>('manual');
+  const [editProdSumberId, setEditProdSumberId] = useState<'scan_sn' | 'otomatis'>('otomatis');
   const [editProdModeStok, setEditProdModeStok] = useState<'per_id' | 'jumlah' | 'roll_meter'>('per_id');
   const [editProdRollLen, setEditProdRollLen] = useState('1000');
   const [editProdPrefixId, setEditProdPrefixId] = useState('');
@@ -210,7 +210,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   const [newProdKategori, setNewProdKategori] = useState<'fast_moving' | 'recycle'>('fast_moving');
   const [newProdKategoriBarang, setNewProdKategoriBarang] = useState<'Alat' | 'Barang Habis Pakai'>('Barang Habis Pakai');
   const [newProdTipeStok, setNewProdTipeStok] = useState<string>('unit');
-  const [newProdSumberId, setNewProdSumberId] = useState<'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id'>('manual');
+  const [newProdSumberId, setNewProdSumberId] = useState<'scan_sn' | 'otomatis'>('otomatis');
   const [newProdModeStok, setNewProdModeStok] = useState<'per_id' | 'jumlah' | 'roll_meter'>('per_id');
   const [newProdRollLen, setNewProdRollLen] = useState<string>('1000');
   const [newProdPrefixId, setNewProdPrefixId] = useState('');
@@ -224,7 +224,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
   // Form Buat Jenis
   const [newJenisNama, setNewJenisNama] = useState('');
-  const [newJenisSumberId, setNewJenisSumberId] = useState<'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id'>('manual');
+  const [newJenisSumberId, setNewJenisSumberId] = useState<'scan_sn' | 'otomatis'>('otomatis');
   const [newJenisPrefix, setNewJenisPrefix] = useState('');
 
   // Tier-3 Delete Modal Target
@@ -233,7 +233,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   // Form Edit Kategori (Jenis)
   const [editingJenis, setEditingJenis] = useState<Jenis | null>(null);
   const [editJenisNama, setEditJenisNama] = useState('');
-  const [editJenisSumberId, setEditJenisSumberId] = useState<'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id'>('manual');
+  const [editJenisSumberId, setEditJenisSumberId] = useState<'scan_sn' | 'otomatis'>('otomatis');
   const [editJenisPrefix, setEditJenisPrefix] = useState('');
   const [savingJenis, setSavingJenis] = useState(false);
 
@@ -407,9 +407,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     setNewProdKategori('fast_moving');
     setNewProdKategoriBarang('Barang Habis Pakai');
     setNewProdTipeStok('unit');
-    const inheritedSumber = defaultJenis.sumber_id_bawaan || 'manual';
+    const inheritedSumber: 'scan_sn' | 'otomatis' =
+      defaultJenis.sumber_id_bawaan === 'scan_sn' ? 'scan_sn' : 'otomatis';
     setNewProdSumberId(inheritedSumber);
-    setNewProdModeStok(inheritedSumber === 'tanpa_id' ? 'jumlah' : 'per_id');
+    setNewProdModeStok('per_id');
     setNewProdRollLen('1000');
     setNewProdPrefixId(defaultJenis.prefix_id_bawaan || '');
     setNewProdPolaId('');
@@ -426,10 +427,11 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     setNewProdJenisId(jenisIdVal);
     const j = jenisList.find((item) => item.id === jenisIdVal);
     if (j) {
-      const inheritedSumber = j.sumber_id_bawaan || 'manual';
+      const inheritedSumber: 'scan_sn' | 'otomatis' =
+        j.sumber_id_bawaan === 'scan_sn' ? 'scan_sn' : 'otomatis';
       if (newProdModeStok !== 'roll_meter') {
         setNewProdSumberId(inheritedSumber);
-        setNewProdModeStok(inheritedSumber === 'tanpa_id' ? 'jumlah' : 'per_id');
+        setNewProdModeStok('per_id');
       }
       if (j.prefix_id_bawaan && !newProdPrefixId.trim()) {
         setNewProdPrefixId(j.prefix_id_bawaan);
@@ -444,12 +446,20 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     setEditProdKategoriBarang(prod.kategori_barang || 'Barang Habis Pakai');
     setEditProdTipeStok(prod.tipe_stok || 'unit');
     setEditProdCatatan(prod.catatan || '');
-    setEditProdSumberId(prod.sumber_id || 'manual');
-    setEditProdModeStok(prod.mode_stok || (prod.sumber_id === 'tanpa_id' ? 'jumlah' : 'per_id'));
+    const normalizedMode: 'per_id' | 'roll_meter' =
+      prod.mode_stok === 'roll_meter' ? 'roll_meter' : 'per_id';
+    const normalizedSumber: 'scan_sn' | 'otomatis' =
+      normalizedMode === 'roll_meter'
+        ? 'otomatis'
+        : prod.sumber_id === 'scan_sn'
+        ? 'scan_sn'
+        : 'otomatis';
+    setEditProdSumberId(normalizedSumber);
+    setEditProdModeStok(normalizedMode);
     setEditProdRollLen(String(prod.roll_length_default || 1000));
     setEditProdPrefixId(prod.prefix_id || '');
     const initialPola = prod.pola_id || '';
-    if ((prod.sumber_id || 'manual') === 'scan_sn') {
+    if (normalizedMode !== 'roll_meter') {
       const matched = findActivePatternByRegex(initialPola);
       setEditProdPolaId(matched ? matched.pola_regex.trim() : '');
     } else {
@@ -493,22 +503,25 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       return;
     }
 
+    const isCableMode = newProdModeStok === 'roll_meter';
     const trimmedPola = newProdPolaId.trim();
-    if (newProdSumberId === 'scan_sn') {
+    if (!isCableMode) {
       const matched = findActivePatternByRegex(trimmedPola);
       if (!trimmedPola || !matched) {
         const msg =
           activeSnPatterns.length === 0
-            ? 'Belum ada pola SN aktif. Buat atau aktifkan pola di Catalog → Manage & Settings → SN Patterns terlebih dahulu.'
-            : 'Wajib pilih salah satu pola SN aktif dari menu SN Patterns.';
+            ? 'Belum ada template SN aktif. Buat atau aktifkan template di Catalog → Manage & Settings → SN Patterns terlebih dahulu.'
+            : `Wajib pilih salah satu template aktif dari SN Patterns untuk mode ${
+                newProdSumberId === 'scan_sn' ? 'Scan SN' : 'Auto Generate SN'
+              }.`;
         setNewProdPolaIdError(msg);
         showToast(msg, 'warning');
         triggerFieldShake(newProdScanPatternRef.current, { focus: true, markInvalid: true });
         return;
       }
-    } else if (newProdSumberId !== 'tanpa_id' && trimmedPola) {
+    } else if (trimmedPola) {
       try {
-        new RegExp(trimmedPola);
+        new RegExp(trimmedPola, 'i');
       } catch {
         setNewProdPolaIdError('Format pola validasi ID tidak valid. Periksa kembali penulisan pola Anda.');
         triggerFieldShake(newProdPolaRef.current, { focus: true, markInvalid: true });
@@ -517,7 +530,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     }
     setNewProdPolaIdError(null);
 
-    const isCableMode = newProdModeStok === 'roll_meter';
     const parsedRollLen = Number(newProdRollLen);
     if (isCableMode && (!Number.isFinite(parsedRollLen) || parsedRollLen <= 0)) {
       showToast('Isi panjang standar per roll dengan angka lebih dari 0 meter.', 'warning');
@@ -525,13 +537,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       return;
     }
 
-    const effectiveSumber =
-      isCableMode && newProdSumberId === 'tanpa_id' ? 'otomatis' : newProdSumberId;
-    const effectiveMode: 'per_id' | 'jumlah' | 'roll_meter' = isCableMode
-      ? 'roll_meter'
-      : effectiveSumber === 'tanpa_id'
-      ? 'jumlah'
-      : 'per_id';
+    const effectiveSumber: 'scan_sn' | 'otomatis' = isCableMode ? 'otomatis' : newProdSumberId;
+    const effectiveMode: 'per_id' | 'roll_meter' = isCableMode ? 'roll_meter' : 'per_id';
 
     try {
       await catalogApi.createProduk({
@@ -545,7 +552,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
         mode_stok: effectiveMode,
         roll_length_default: isCableMode ? parsedRollLen : undefined,
         prefix_id: effectiveSumber === 'otomatis' ? newProdPrefixId.trim() || undefined : undefined,
-        pola_id: effectiveSumber !== 'tanpa_id' ? trimmedPola || undefined : undefined,
+        pola_id: trimmedPola || undefined,
         stok_awal: parseInt(newProdStokAwal, 10) || 0,
         box_id: newProdBoxId || undefined
       });
@@ -570,22 +577,25 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       return;
     }
 
+    const isCableMode = editProdModeStok === 'roll_meter';
     const trimmedPola = editProdPolaId.trim();
-    if (editProdSumberId === 'scan_sn') {
+    if (!isCableMode) {
       const matched = findActivePatternByRegex(trimmedPola);
       if (!trimmedPola || !matched) {
         const msg =
           activeSnPatterns.length === 0
-            ? 'Belum ada pola SN aktif. Buat atau aktifkan pola di menu SN Patterns terlebih dahulu.'
-            : 'Produk metode scan_sn wajib menggunakan pola SN aktif dari menu SN Patterns. Pilih pola untuk melanjutkan.';
+            ? 'Belum ada template SN aktif. Buat atau aktifkan template di menu SN Patterns terlebih dahulu.'
+            : `Produk mode ${
+                editProdSumberId === 'scan_sn' ? 'Scan SN' : 'Auto Generate SN'
+              } wajib menggunakan template aktif dari menu SN Patterns.`;
         setEditProdPolaIdError(msg);
         showToast(msg, 'warning');
         triggerFieldShake(editProdScanPatternRef.current, { focus: true, markInvalid: true });
         return;
       }
-    } else if (editProdSumberId !== 'tanpa_id' && trimmedPola) {
+    } else if (trimmedPola) {
       try {
-        new RegExp(trimmedPola);
+        new RegExp(trimmedPola, 'i');
       } catch {
         setEditProdPolaIdError('Format pola validasi ID tidak valid. Periksa kembali penulisan pola Anda.');
         triggerFieldShake(editProdPolaRef.current, { focus: true, markInvalid: true });
@@ -594,7 +604,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     }
     setEditProdPolaIdError(null);
 
-    const isCableMode = editProdModeStok === 'roll_meter';
     const parsedRollLen = Number(editProdRollLen);
     if (isCableMode && (!Number.isFinite(parsedRollLen) || parsedRollLen <= 0)) {
       showToast('Isi panjang standar per roll dengan angka lebih dari 0 meter.', 'warning');
@@ -602,13 +611,8 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
       return;
     }
 
-    const effectiveSumber =
-      isCableMode && editProdSumberId === 'tanpa_id' ? 'otomatis' : editProdSumberId;
-    const effectiveMode: 'per_id' | 'jumlah' | 'roll_meter' = isCableMode
-      ? 'roll_meter'
-      : effectiveSumber === 'tanpa_id'
-      ? 'jumlah'
-      : 'per_id';
+    const effectiveSumber: 'scan_sn' | 'otomatis' = isCableMode ? 'otomatis' : editProdSumberId;
+    const effectiveMode: 'per_id' | 'roll_meter' = isCableMode ? 'roll_meter' : 'per_id';
 
     const ruleChanged =
       effectiveSumber !== editingProductTarget.sumber_id ||
@@ -621,6 +625,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
     setSavingProductEdit(true);
     try {
+      let regenCount = 0;
       if (isLocked && ruleChanged) {
         if (!editProdAlasan.trim()) {
           showToast('Alasan koreksi wajib diisi karena aturan ID sudah terkunci.', 'warning');
@@ -658,16 +663,17 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           return;
         }
 
-        await catalogApi.updateProdukIdRule(editingProductTarget.id, {
+        const ruleUpdated = await catalogApi.updateProdukIdRule(editingProductTarget.id, {
           nama: cleanNama,
           sumber_id: effectiveSumber,
           mode_stok: effectiveMode,
           roll_length_default: isCableMode ? parsedRollLen : undefined,
           prefix_id: effectiveSumber === 'otomatis' ? editProdPrefixId.trim() || undefined : undefined,
-          pola_id: effectiveSumber !== 'tanpa_id' ? trimmedPola || undefined : undefined,
+          pola_id: trimmedPola || undefined,
           alasan: editProdAlasan.trim(),
           confirmation_token: tokenRes.token
         });
+        regenCount = Number(ruleUpdated.regeneratedCount || 0);
 
         await catalogApi.updateProduk(editingProductTarget.id, {
           nama: cleanNama,
@@ -677,7 +683,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           catatan: editProdCatatan.trim() || undefined
         });
       } else {
-        await catalogApi.updateProduk(editingProductTarget.id, {
+        const updatedProd = await catalogApi.updateProduk(editingProductTarget.id, {
           nama: cleanNama,
           kategori: editProdKategori,
           kategori_barang: editProdKategoriBarang,
@@ -690,12 +696,18 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 mode_stok: effectiveMode,
                 roll_length_default: isCableMode ? parsedRollLen : null,
                 prefix_id: effectiveSumber === 'otomatis' ? editProdPrefixId.trim() || undefined : undefined,
-                pola_id: effectiveSumber !== 'tanpa_id' ? trimmedPola || undefined : undefined
+                pola_id: trimmedPola || undefined
               })
         });
+        regenCount = Number(updatedProd.regeneratedCount || 0);
       }
 
-      showToast(`Produk "${cleanNama}" berhasil diperbarui.`, 'success');
+      showToast(
+        regenCount > 0
+          ? `Produk "${cleanNama}" diperbarui dan ${regenCount} SN aktif di gudang telah di-generate ulang.`
+          : `Produk "${cleanNama}" berhasil diperbarui.`,
+        'success'
+      );
       setEditingProductTarget(null);
       await Promise.all([loadData(), refreshData()]);
     } catch (err: unknown) {
@@ -735,7 +747,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   const openEditCategory = (cat: Jenis) => {
     setEditingJenis(cat);
     setEditJenisNama(cat.nama);
-    setEditJenisSumberId(cat.sumber_id_bawaan || 'manual');
+    setEditJenisSumberId(cat.sumber_id_bawaan === 'scan_sn' ? 'scan_sn' : 'otomatis');
     setEditJenisPrefix(cat.prefix_id_bawaan || '');
   };
 
@@ -1737,23 +1749,23 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => setNewProdModeStok(newProdSumberId === 'tanpa_id' ? 'jumlah' : 'per_id')}
+                      onClick={() => setNewProdModeStok('per_id')}
                       className={`p-2 rounded-lg border text-left transition-colors ${
                         newProdModeStok !== 'roll_meter'
                           ? 'border-accent bg-accent-soft text-accent-text font-semibold'
                           : 'border-line bg-surface-nested text-fg-sub hover:bg-hover'
                       }`}
                     >
-                      <span className="block text-xs">Standar (Unit / Qty / SN)</span>
+                      <span className="block text-xs">Standar (Unit Ber-SN)</span>
                       <span className="block text-xs font-normal text-fg-muted">
-                        Per item ber-ID atau stok jumlah bulk
+                        Scan SN pabrik atau Auto Generate SN dari template
                       </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         setNewProdModeStok('roll_meter');
-                        if (newProdSumberId === 'tanpa_id') setNewProdSumberId('otomatis');
+                        setNewProdSumberId('otomatis');
                       }}
                       className={`p-2 rounded-lg border text-left transition-colors ${
                         newProdModeStok === 'roll_meter'
@@ -1790,49 +1802,48 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   </div>
                 )}
 
-                <div>
-                  <span className="font-semibold text-fg-label block mb-1.5">
-                    Aturan Identitas Fisik Item (ID Rule):
-                  </span>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {(['scan_sn', 'otomatis', 'manual', 'tanpa_id'] as const).map((mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        disabled={newProdModeStok === 'roll_meter' && mode === 'tanpa_id'}
-                        onClick={() => {
-                          setNewProdSumberId(mode);
-                          if (newProdModeStok !== 'roll_meter') {
-                            setNewProdModeStok(mode === 'tanpa_id' ? 'jumlah' : 'per_id');
-                          }
-                          if (mode === 'scan_sn' && !findActivePatternByRegex(newProdPolaId)) {
-                            setNewProdPolaId('');
-                            setNewProdTestSn('');
-                          }
-                          setNewProdPolaIdError(null);
-                        }}
-                        className={`p-2 rounded-lg border text-left flex flex-col justify-between disabled:opacity-40 disabled:cursor-not-allowed transition-colors ${
-                          newProdSumberId === mode
-                            ? 'border-accent bg-accent-soft text-accent-text font-semibold'
-                            : 'border-line bg-surface-nested text-fg-sub hover:bg-hover'
-                        }`}
-                      >
-                        <span className="text-xs tracking-wider font-mono">{mode}</span>
-                        <span className="text-xs text-fg-muted mt-1">
-                          {mode === 'scan_sn' && 'Barcode / SN Pabrik'}
-                          {mode === 'otomatis' && 'Auto-generate QR'}
-                          {mode === 'manual' && 'Ketik Bebas'}
-                          {mode === 'tanpa_id' && 'Mode Jumlah'}
-                        </span>
-                      </button>
-                    ))}
+                {newProdModeStok !== 'roll_meter' && (
+                  <div>
+                    <span className="font-semibold text-fg-label block mb-1.5">
+                      Metode Identitas Fisik Item (ID Rule):
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['scan_sn', 'otomatis'] as const).map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => {
+                            setNewProdSumberId(mode);
+                            if (!findActivePatternByRegex(newProdPolaId)) {
+                              setNewProdPolaId('');
+                              setNewProdTestSn('');
+                            }
+                            setNewProdPolaIdError(null);
+                          }}
+                          className={`p-2 rounded-lg border text-left flex flex-col justify-between transition-colors ${
+                            newProdSumberId === mode
+                              ? 'border-accent bg-accent-soft text-accent-text font-semibold'
+                              : 'border-line bg-surface-nested text-fg-sub hover:bg-hover'
+                          }`}
+                        >
+                          <span className="text-xs font-semibold">
+                            {mode === 'scan_sn' ? 'Scan SN' : 'Auto Generate SN'}
+                          </span>
+                          <span className="text-xs font-normal text-fg-muted mt-0.5">
+                            {mode === 'scan_sn'
+                              ? 'Scan barcode / SN fisik pabrik'
+                              : 'Buat SN otomatis dari template SN Patterns'}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {newProdSumberId === 'otomatis' && (
                   <div>
                     <label className="block font-medium text-fg-sub mb-1">
-                      Prefix ID Otomatis (Contoh: {newProdModeStok === 'roll_meter' ? 'CAT6, DC1K' : 'ADP12, CAB'})
+                      SKU / Prefix Produk (Opsional — untuk integrasi API)
                     </label>
                     <Input
                       type="text"
@@ -1844,7 +1855,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   </div>
                 )}
 
-                {newProdSumberId === 'scan_sn' && (() => {
+                {newProdModeStok !== 'roll_meter' && (() => {
                   const selectedPat = findActivePatternByRegex(newProdPolaId);
                   return (
                     <div className="space-y-2">
@@ -1853,7 +1864,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                           htmlFor="new-prod-scan-sn-pattern"
                           className="block font-medium text-fg-sub"
                         >
-                          Pola SN dari SN Patterns (Wajib) *
+                          Template SN Patterns (Wajib) *
                         </label>
                         {canManageSnPatterns && (
                           <button
@@ -1983,16 +1994,16 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   );
                 })()}
 
-                {(newProdSumberId === 'otomatis' || newProdSumberId === 'manual') && (
+                {newProdModeStok === 'roll_meter' && (
                   <div className="space-y-1.5">
                     <label className="block font-medium text-fg-sub">
-                      Pola Validasi ID (Opsional)
+                      Pola Validasi ID Roll (Opsional)
                     </label>
                     <Input
                       ref={newProdPolaRef}
                       type="text"
                       invalid={Boolean(newProdPolaIdError)}
-                      placeholder="Contoh: ^SN[0-9]{8}$"
+                      placeholder="Contoh: ^CAT6-[0-9]{4}$"
                       value={newProdPolaId}
                       onChange={(e) => {
                         setNewProdPolaId(e.target.value);
@@ -2002,31 +2013,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     />
                     {newProdPolaIdError && (
                       <p className="text-xs text-danger font-medium">{newProdPolaIdError}</p>
-                    )}
-                    {newProdPolaId.trim() && (
-                      <div className="flex items-center gap-2 pt-0.5">
-                        <Input
-                          size="sm"
-                          type="text"
-                          placeholder="Tempel contoh SN untuk menguji pola"
-                          value={newProdTestSn}
-                          onChange={(e) => setNewProdTestSn(e.target.value)}
-                          mono
-                          className="!w-auto flex-1 min-w-0 !text-xs"
-                        />
-                        {newProdTestSn.trim() && (() => {
-                          try {
-                            const ok = new RegExp(newProdPolaId.trim(), 'i').test(newProdTestSn.trim());
-                            return (
-                              <span className={`text-xs font-semibold shrink-0 ${ok ? 'text-success' : 'text-danger'}`}>
-                                {ok ? 'Cocok' : 'Tidak cocok'}
-                              </span>
-                            );
-                          } catch {
-                            return <span className="text-xs font-semibold text-danger">Format pola tidak valid</span>;
-                          }
-                        })()}
-                      </div>
                     )}
                   </div>
                 )}
@@ -2204,21 +2190,21 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   <button
                     type="button"
                     disabled={Boolean(editingProductTarget.id_dikunci) && editingProductTarget.mode_stok === 'roll_meter'}
-                    onClick={() => setEditProdModeStok(editProdSumberId === 'tanpa_id' ? 'jumlah' : 'per_id')}
+                    onClick={() => setEditProdModeStok('per_id')}
                     className={`py-1.5 px-2.5 rounded-[var(--radius-inner)] border text-left text-xs disabled:opacity-40 transition-colors ${
                       editProdModeStok !== 'roll_meter'
                         ? 'border-accent bg-accent-soft text-accent-text font-semibold'
                         : 'ui-surface-modal-sub text-fg-sub hover:bg-hover'
                     }`}
                   >
-                    Standar (Ber-ID / Bulk)
+                    Standar (Unit Ber-SN)
                   </button>
                   <button
                     type="button"
                     disabled={Boolean(editingProductTarget.id_dikunci) && editingProductTarget.mode_stok !== 'roll_meter'}
                     onClick={() => {
                       setEditProdModeStok('roll_meter');
-                      if (editProdSumberId === 'tanpa_id') setEditProdSumberId('otomatis');
+                      setEditProdSumberId('otomatis');
                     }}
                     className={`py-1.5 px-2.5 rounded-[var(--radius-inner)] border text-left text-xs flex items-center gap-1 disabled:opacity-40 transition-colors ${
                       editProdModeStok === 'roll_meter'
@@ -2250,39 +2236,34 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 </div>
               )}
 
-              <div>
-                <label className="block font-semibold text-fg-label mb-1">
-                  Sumber ID Item
-                </label>
-                <Select
-                  value={editProdSumberId}
-                  onChange={(e) => {
-                    const next = e.target.value as 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id';
-                    setEditProdSumberId(next);
-                    if (editProdModeStok !== 'roll_meter') {
-                      setEditProdModeStok(next === 'tanpa_id' ? 'jumlah' : 'per_id');
-                    }
-                    if (next === 'scan_sn' && !findActivePatternByRegex(editProdPolaId)) {
-                      const fallbackMatch = findActivePatternByRegex(editingProductTarget?.pola_id);
-                      setEditProdPolaId(fallbackMatch ? fallbackMatch.pola_regex.trim() : '');
-                      setEditProdTestSn('');
-                    }
-                    setEditProdPolaIdError(null);
-                  }}
-                >
-                  <option value="scan_sn">scan_sn (Barcode / SN Pabrik)</option>
-                  <option value="otomatis">otomatis (Generate Nomor Seri Sistem &amp; QR)</option>
-                  <option value="manual">manual (Ketik Manual Pengguna)</option>
-                  {editProdModeStok !== 'roll_meter' && (
-                    <option value="tanpa_id">tanpa_id (Mode Stok Jumlah)</option>
-                  )}
-                </Select>
-              </div>
+              {editProdModeStok !== 'roll_meter' && (
+                <div>
+                  <label className="block font-semibold text-fg-label mb-1">
+                    Metode Identitas SN
+                  </label>
+                  <Select
+                    value={editProdSumberId}
+                    onChange={(e) => {
+                      const next = e.target.value as 'scan_sn' | 'otomatis';
+                      setEditProdSumberId(next);
+                      if (!findActivePatternByRegex(editProdPolaId)) {
+                        const fallbackMatch = findActivePatternByRegex(editingProductTarget?.pola_id);
+                        setEditProdPolaId(fallbackMatch ? fallbackMatch.pola_regex.trim() : '');
+                        setEditProdTestSn('');
+                      }
+                      setEditProdPolaIdError(null);
+                    }}
+                  >
+                    <option value="scan_sn">Scan SN (Barcode / SN Fisik Pabrik)</option>
+                    <option value="otomatis">Auto Generate SN (Template SN Patterns)</option>
+                  </Select>
+                </div>
+              )}
 
               {editProdSumberId === 'otomatis' && (
                 <div>
                   <label className="block font-semibold text-fg-label mb-1">
-                    Prefix ID (Jika otomatis)
+                    SKU / Prefix Produk (Opsional)
                   </label>
                   <Input
                     type="text"
@@ -2294,12 +2275,17 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 </div>
               )}
 
-              {editProdSumberId === 'scan_sn' && (() => {
+              {editProdModeStok !== 'roll_meter' && (() => {
                 const selectedPat = findActivePatternByRegex(editProdPolaId);
                 const legacyRawPola = (editingProductTarget?.pola_id || '').trim();
-                const needsMigration =
-                  editingProductTarget?.sumber_id === 'scan_sn' &&
-                  !findActivePatternByRegex(legacyRawPola);
+                const needsMigration = !findActivePatternByRegex(legacyRawPola);
+                const isTemplateChanged =
+                  editProdSumberId === 'otomatis' &&
+                  editProdPolaId.trim().length > 0 &&
+                  editProdPolaId.trim() !== legacyRawPola;
+                const activeWarehouseCount = Number(
+                  editingProductTarget?.stok_tersedia ?? editingProductTarget?.total_stok ?? 0
+                );
                 return (
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2307,7 +2293,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                         htmlFor="edit-prod-scan-sn-pattern"
                         className="block font-semibold text-fg-label"
                       >
-                        Pola SN dari SN Patterns (Wajib) *
+                        Template SN Patterns (Wajib) *
                       </label>
                       {canManageSnPatterns && (
                         <button
@@ -2327,7 +2313,13 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
                     {needsMigration && !selectedPat && (
                       <AlertBanner variant="warning" role="status">
-                        Pola lama{legacyRawPola ? ` (${legacyRawPola})` : ''} belum terdaftar atau sedang nonaktif di SN Patterns. Pilih salah satu pola SN aktif di bawah untuk memigrasikan produk ini.
+                        Pola lama{legacyRawPola ? ` (${legacyRawPola})` : ''} belum terdaftar atau sedang nonaktif di SN Patterns. Pilih salah satu template aktif di bawah untuk melanjutkan.
+                      </AlertBanner>
+                    )}
+
+                    {isTemplateChanged && activeWarehouseCount > 0 && (
+                      <AlertBanner variant="warning" role="status">
+                        <strong>{activeWarehouseCount} unit aktif</strong> di gudang akan otomatis mendapatkan SN baru sesuai template ini saat disimpan (unit yang sudah keluar atau diarsip tidak berubah).
                       </AlertBanner>
                     )}
 
@@ -2433,16 +2425,16 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 );
               })()}
 
-              {(editProdSumberId === 'otomatis' || editProdSumberId === 'manual') && (
+              {editProdModeStok === 'roll_meter' && (
                 <div className="space-y-1.5">
                   <label className="block font-semibold text-fg-label">
-                    Pola Validasi ID (Opsional)
+                    Pola Validasi ID Roll (Opsional)
                   </label>
                   <Input
                     ref={editProdPolaRef}
                     type="text"
                     invalid={Boolean(editProdPolaIdError)}
-                    placeholder="Contoh: ^SN[0-9]{8}$"
+                    placeholder="Contoh: ^CAT6-[0-9]{4}$"
                     value={editProdPolaId}
                     onChange={(e) => {
                       setEditProdPolaId(e.target.value);
@@ -2452,31 +2444,6 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   />
                   {editProdPolaIdError && (
                     <p className="text-xs text-danger font-medium">{editProdPolaIdError}</p>
-                  )}
-                  {editProdPolaId.trim() && (
-                    <div className="flex items-center gap-2">
-                      <Input
-                        size="sm"
-                        type="text"
-                        placeholder="Tempel contoh SN untuk menguji pola"
-                        value={editProdTestSn}
-                        onChange={(e) => setEditProdTestSn(e.target.value)}
-                        mono
-                        className="!w-auto flex-1 min-w-0 !text-xs"
-                      />
-                      {editProdTestSn.trim() && (() => {
-                        try {
-                          const ok = new RegExp(editProdPolaId.trim(), 'i').test(editProdTestSn.trim());
-                          return (
-                            <span className={`text-xs font-semibold shrink-0 ${ok ? 'text-success' : 'text-danger'}`}>
-                              {ok ? 'Cocok' : 'Tidak cocok'}
-                            </span>
-                          );
-                        } catch {
-                          return <span className="text-xs font-semibold text-danger">Format pola tidak valid</span>;
-                        }
-                      })()}
-                    </div>
                   )}
                 </div>
               )}
@@ -2612,12 +2579,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 </label>
                 <Select
                   value={newJenisSumberId}
-                  onChange={(e) => setNewJenisSumberId(e.target.value as 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id')}
+                  onChange={(e) => setNewJenisSumberId(e.target.value as 'scan_sn' | 'otomatis')}
                 >
-                  <option value="scan_sn">scan_sn (Barcode / Nomor Seri (SN) Pabrik)</option>
-                  <option value="otomatis">otomatis (Generate Nomor Seri Sistem &amp; QR)</option>
-                  <option value="manual">manual (Ketik Manual Pengguna)</option>
-                  <option value="tanpa_id">tanpa_id (Mode Stok Jumlah / Non-SN)</option>
+                  <option value="scan_sn">Scan SN (Barcode / SN Fisik Pabrik)</option>
+                  <option value="otomatis">Auto Generate SN (Template SN Patterns)</option>
                 </Select>
               </div>
 
@@ -2726,12 +2691,10 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                 </label>
                 <Select
                   value={editJenisSumberId}
-                  onChange={(e) => setEditJenisSumberId(e.target.value as 'scan_sn' | 'otomatis' | 'manual' | 'tanpa_id')}
+                  onChange={(e) => setEditJenisSumberId(e.target.value as 'scan_sn' | 'otomatis')}
                 >
-                  <option value="scan_sn">scan_sn (Barcode / Nomor Seri (SN) Pabrik)</option>
-                  <option value="otomatis">otomatis (Generate Nomor Seri Sistem &amp; QR)</option>
-                  <option value="manual">manual (Ketik Manual Pengguna)</option>
-                  <option value="tanpa_id">tanpa_id (Mode Stok Jumlah / Non-SN)</option>
+                  <option value="scan_sn">Scan SN (Barcode / SN Fisik Pabrik)</option>
+                  <option value="otomatis">Auto Generate SN (Template SN Patterns)</option>
                 </Select>
               </div>
 

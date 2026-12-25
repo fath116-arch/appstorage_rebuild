@@ -572,6 +572,13 @@ type PlannedConsumeOp =
       item: LockedSnItemRow;
     }
   | {
+      kind: 'SN_AUTO_FIFO';
+      sku: string;
+      produk: LockedProdukRow;
+      items: LockedSnItemRow[];
+      targetBox: { id: string; kode: string } | null;
+    }
+  | {
       kind: 'ROLL_METER';
       sku: string;
       meters: number;
@@ -780,7 +787,65 @@ async function executeTicketConsumption(
             continue;
           }
 
-          // Strict SN Enforcement: serial-tracked products MUST provide physical SN (kode_id)
+          // Auto Generate SN (`otomatis`): allow SKU + qty consumption by auto-picking active non-Rusak items FIFO
+          if (canonicalProdMode === 'per_id' && String(matchedProduk.sumber_id || '').toLowerCase() === 'otomatis') {
+            if (!Number.isInteger(qty)) {
+              throw new TicketApiError(
+                400,
+                'VALIDATION_ERROR',
+                `SKU "${sku}" menggunakan mode unit Auto Generate SN dan kuantitas wajib bilangan bulat (> 0).`
+              );
+            }
+            const autoItemSql = targetBox
+              ? `SELECT i.*, b.kode AS kode_box, p.nama AS nama_produk, p.mode_stok, p.tipe_stok
+                 FROM item i
+                 JOIN box b ON i.box_id = b.id
+                 JOIN produk p ON i.produk_id = p.id
+                 WHERE i.produk_id = ? AND i.status = 'aktif' AND i.box_id = ?
+                   AND (i.kondisi IS NULL OR LOWER(TRIM(i.kondisi)) != 'rusak')${demoModeSqlPredicate('i', showDemo)}
+                 ORDER BY i.dibuat_pada ASC, i.id ASC
+                 FOR UPDATE OF i`
+              : `SELECT i.*, b.kode AS kode_box, p.nama AS nama_produk, p.mode_stok, p.tipe_stok
+                 FROM item i
+                 JOIN box b ON i.box_id = b.id
+                 JOIN produk p ON i.produk_id = p.id
+                 WHERE i.produk_id = ? AND i.status = 'aktif'
+                   AND (i.kondisi IS NULL OR LOWER(TRIM(i.kondisi)) != 'rusak')${demoModeSqlPredicate('i', showDemo)}
+                 ORDER BY i.dibuat_pada ASC, i.id ASC
+                 FOR UPDATE OF i`;
+            const autoItemParams = targetBox ? [matchedProduk.id, targetBox.id] : [matchedProduk.id];
+            const activePool = (await conn.query(autoItemSql, autoItemParams)) as LockedSnItemRow[];
+            const eligibleItems = (activePool || []).filter(
+              (it) =>
+                !usedSnIds.has(it.id) &&
+                it.status === 'aktif' &&
+                String(it.kondisi || '').trim().toLowerCase() !== 'rusak' &&
+                (!targetBox || it.box_id === targetBox.id)
+            );
+            if (eligibleItems.length < qty) {
+              throw new TicketApiError(
+                409,
+                'OUT_OF_STOCK',
+                targetBox
+                  ? `Stok "${prodName}" di box "${targetBox.kode}" tidak mencukupi! Tersedia: ${eligibleItems.length}, Diminta: ${qty}.`
+                  : `Stok "${prodName}" (${sku}) tidak mencukupi! Tersedia: ${eligibleItems.length}, Diminta: ${qty}.`
+              );
+            }
+            const chosenItems = eligibleItems.slice(0, qty);
+            for (const ci of chosenItems) {
+              usedSnIds.add(ci.id);
+            }
+            plannedOps.push({
+              kind: 'SN_AUTO_FIFO',
+              sku,
+              produk: matchedProduk,
+              items: chosenItems,
+              targetBox
+            });
+            continue;
+          }
+
+          // Strict SN Enforcement: scan_sn serial-tracked products MUST provide physical SN (kode_id)
           if (canonicalProdMode !== 'jumlah') {
             throw new TicketApiError(
               400,
@@ -987,6 +1052,64 @@ async function executeTicketConsumption(
               status: remaining === 0 ? 'OUT_OF_STOCK' : remaining <= 3 ? 'LOW_STOCK' : 'NORMAL'
             });
             if (remaining <= 3) lowStockAlerts.push(itemName);
+          } else if (op.kind === 'SN_AUTO_FIFO') {
+            const boxCodesSet = new Set<string>();
+            const pickedCodes: string[] = [];
+            const detailEntries: ActivityDetailInput[] = [];
+            const prodLabel = op.produk.nama || op.produk.produk_nama || op.sku;
+
+            for (const it of op.items) {
+              await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [it.id]);
+              if (it.kode_box) boxCodesSet.add(it.kode_box);
+              pickedCodes.push(it.kode_id);
+              detailEntries.push({
+                produk_id: op.produk.id,
+                item_id: it.id,
+                kode_id: it.kode_id,
+                nama_snapshot: prodLabel,
+                jumlah: 1,
+                status_sebelum: 'aktif',
+                status_sesudah: 'keluar'
+              });
+            }
+
+            const remaining = await getStockInTx(conn, op.produk.id);
+            const boxSummary = op.targetBox?.kode || Array.from(boxCodesSet).join(', ') || null;
+
+            const act = await ActivityLogService.recordActivity(
+              {
+                aksi: 'barang_keluar',
+                pelaku_id: actorId,
+                actor_id: actorId,
+                actor_nama: cleanTechnician,
+                recorded_by_id: actorId,
+                recorded_by_nama: recordedByNama,
+                tipe_mutasi: 'KELUAR',
+                reference_type: 'EXTERNAL_TICKET',
+                reference_number: cleanTicketId,
+                recipient_destination: `${cleanTechnician} (${cleanSystemName})`,
+                box_asal: boxSummary || undefined,
+                qty_total: op.items.length,
+                is_demo: Number(op.produk.is_demo || 0) === 1 ? 1 : 0,
+                catatan: `${cleanSystemName}: ${cleanTicketTitle} (Auto FIFO: ${pickedCodes.join(', ')})`,
+                details: detailEntries
+              },
+              conn
+            );
+
+            if (act?.idAktivitas) activityIds.push(act.idAktivitas);
+
+            processed.push({
+              sku: op.sku,
+              name: prodLabel,
+              deductedQty: op.items.length,
+              remainingQty: remaining,
+              unit: op.produk.tipe_stok || 'unit',
+              boxKode: boxSummary,
+              itemCodes: pickedCodes,
+              status: remaining === 0 ? 'OUT_OF_STOCK' : remaining <= 3 ? 'LOW_STOCK' : 'NORMAL'
+            });
+            if (remaining <= 3) lowStockAlerts.push(prodLabel);
           } else {
             const usedBoxes = new Set<string>();
             for (const bd of op.boxDeductions) {

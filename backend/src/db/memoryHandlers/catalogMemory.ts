@@ -56,6 +56,16 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
     return { affectedRows: 0 };
   }
 
+  if (upper.startsWith('UPDATE JENIS SET SUMBER_ID_BAWAAN = ? WHERE ID = ?')) {
+    const id = parseInt(String(params[1]), 10);
+    const j = memoryStore.jenis.get(id);
+    if (j) {
+      j.sumber_id_bawaan = String(params[0] || 'otomatis');
+      return { affectedRows: 1 };
+    }
+    return { affectedRows: 0 };
+  }
+
   if (upper.startsWith('UPDATE JENIS SET AKTIF = 0 WHERE ID = ?')) {
     const id = parseInt(String(params[0]), 10);
     const j = memoryStore.jenis.get(id);
@@ -109,6 +119,12 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
     return Array.from(memoryStore.jenis.values())
       .filter(j => (j.aktif === 1 || j.aktif === true) && matchesDemoPartition(j, demoFilter))
       .map(j => ({ id: j.id, nama: j.nama }));
+  }
+
+  if (upper.startsWith('SELECT ID, SUMBER_ID_BAWAAN FROM JENIS WHERE AKTIF = 1')) {
+    return Array.from(memoryStore.jenis.values())
+      .filter(j => j.aktif === 1 || j.aktif === true)
+      .map(j => ({ id: j.id, sumber_id_bawaan: j.sumber_id_bawaan || 'otomatis' }));
   }
 
   // ATRIBUT & ATRIBUT_OPSI
@@ -293,6 +309,28 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
     const p = memoryStore.produk.get(id);
     if (p) {
       p.nama = params[0];
+      return { affectedRows: 1 };
+    }
+    return { affectedRows: 0 };
+  }
+
+  if (upper === 'UPDATE PRODUK SET SUMBER_ID = ? WHERE ID = ?') {
+    const id = parseInt(String(params[1]), 10);
+    const p = memoryStore.produk.get(id);
+    if (p) {
+      p.sumber_id = params[0];
+      return { affectedRows: 1 };
+    }
+    return { affectedRows: 0 };
+  }
+
+  if (upper === 'UPDATE PRODUK SET SUMBER_ID = ?, MODE_STOK = ?, POLA_ID = ? WHERE ID = ?') {
+    const id = parseInt(String(params[3]), 10);
+    const p = memoryStore.produk.get(id);
+    if (p) {
+      p.sumber_id = params[0];
+      p.mode_stok = params[1];
+      p.pola_id = params[2] || null;
       return { affectedRows: 1 };
     }
     return { affectedRows: 0 };
@@ -562,7 +600,8 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
         prefix_id: p.prefix_id || null,
         pola_id: p.pola_id || null,
         roll_length_default: p.roll_length_default ?? null,
-        id_dikunci: Number(p.id_dikunci || 0)
+        id_dikunci: Number(p.id_dikunci || 0),
+        is_demo: Number(p.is_demo || 0)
       }));
   }
 

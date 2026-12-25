@@ -10,18 +10,30 @@ import { getPatternsFromDb } from './snPatterns';
 
 const router = express.Router();
 
-async function validateScanSnPatternRule(
+function normalizeRouteSumberId(raw: unknown, modeStok?: unknown): 'scan_sn' | 'otomatis' {
+  const mode = String(modeStok ?? '').trim().toLowerCase();
+  if (mode === 'roll_meter' || mode === 'roll' || mode === 'kabel' || mode === 'cable') {
+    return 'otomatis';
+  }
+  return String(raw ?? '').trim().toLowerCase() === 'scan_sn' ? 'scan_sn' : 'otomatis';
+}
+
+async function validateActiveSnPatternRule(
   sumberId: string | undefined,
-  polaId: unknown
+  polaId: unknown,
+  modeStok?: unknown
 ): Promise<{ valid: true; normalizedPola?: string } | { valid: false; message: string }> {
-  if (sumberId !== 'scan_sn') {
+  const normalizedMode = String(modeStok ?? '').trim().toLowerCase();
+  if (normalizedMode === 'roll_meter') {
     return { valid: true };
   }
+  const canonicalSumber = normalizeRouteSumberId(sumberId, modeStok);
   const trimmed = typeof polaId === 'string' ? polaId.trim() : '';
   if (!trimmed) {
+    const label = canonicalSumber === 'scan_sn' ? 'Scan SN' : 'Auto Generate SN';
     return {
       valid: false,
-      message: 'Produk dengan metode scan_sn wajib memilih pola SN aktif dari menu SN Patterns.'
+      message: `Produk dengan metode ${label} wajib memilih template aktif dari menu SN Patterns.`
     };
   }
   try {
@@ -80,7 +92,7 @@ router.post(
       }
 
       const created = await CatalogService.createJenis(
-        { nama, sumber_id_bawaan, prefix_id_bawaan, atributs },
+        { nama, sumber_id_bawaan: normalizeRouteSumberId(sumber_id_bawaan), prefix_id_bawaan, atributs },
         req.user!.id
       );
 
@@ -105,7 +117,7 @@ router.put(
 
       const updated = await CatalogService.updateJenis(
         id,
-        { nama, sumber_id_bawaan, prefix_id_bawaan },
+        { nama, sumber_id_bawaan: normalizeRouteSumberId(sumber_id_bawaan), prefix_id_bawaan },
         req.user!.id
       );
 
@@ -450,9 +462,11 @@ router.post(
         return res.status(400).json({ success: false, message: 'Jenis dan nama produk wajib diisi.' });
       }
 
-      const scanSnCheck = await validateScanSnPatternRule(sumber_id, pola_id);
-      if (!scanSnCheck.valid) {
-        return res.status(400).json({ success: false, message: scanSnCheck.message });
+      const effectiveSumber = normalizeRouteSumberId(sumber_id, mode_stok);
+      const effectiveMode = mode_stok === 'roll_meter' ? 'roll_meter' : 'per_id';
+      const patternCheck = await validateActiveSnPatternRule(effectiveSumber, pola_id, effectiveMode);
+      if (!patternCheck.valid) {
+        return res.status(400).json({ success: false, message: patternCheck.message });
       }
 
       const created = await CatalogService.createProduk(
@@ -463,10 +477,10 @@ router.post(
           kategori_barang: kategori_barang === 'Alat' ? 'Alat' : 'Barang Habis Pakai',
           tipe_stok: tipe_stok ? String(tipe_stok) : undefined,
           catatan,
-          sumber_id,
-          mode_stok,
+          sumber_id: effectiveSumber,
+          mode_stok: effectiveMode,
           prefix_id,
-          pola_id: scanSnCheck.normalizedPola ?? pola_id,
+          pola_id: patternCheck.normalizedPola ?? pola_id,
           roll_length_default: roll_length_default !== undefined && roll_length_default !== null ? Number(roll_length_default) : undefined,
           stok_awal: stok_awal ? parseInt(String(stok_awal), 10) : 0,
           box_id: box_id ? String(box_id) : undefined
@@ -501,17 +515,30 @@ router.put(
         roll_length_default
       } = req.body;
 
-      const shouldValidateScanSn = sumber_id !== undefined || pola_id !== undefined;
-      let normalizedScanSnPola: string | undefined;
-      if (shouldValidateScanSn) {
-        const existingProd = await CatalogService.getProdukById(id);
-        const effectiveSumber = sumber_id ?? existingProd?.sumber_id;
+      const shouldValidatePattern = sumber_id !== undefined || pola_id !== undefined || mode_stok !== undefined;
+      let normalizedPatternPola: string | undefined;
+      const existingProd = await CatalogService.getProdukById(id);
+      const effectiveMode = mode_stok === 'roll_meter'
+        ? 'roll_meter'
+        : mode_stok !== undefined
+          ? 'per_id'
+          : existingProd?.mode_stok === 'roll_meter'
+            ? 'roll_meter'
+            : 'per_id';
+      const effectiveSumber = sumber_id !== undefined || mode_stok !== undefined
+        ? normalizeRouteSumberId(sumber_id ?? existingProd?.sumber_id, effectiveMode)
+        : undefined;
+      if (shouldValidatePattern) {
         const effectivePola = pola_id !== undefined ? pola_id : existingProd?.pola_id;
-        const scanSnCheck = await validateScanSnPatternRule(effectiveSumber, effectivePola);
-        if (!scanSnCheck.valid) {
-          return res.status(400).json({ success: false, message: scanSnCheck.message });
+        const patternCheck = await validateActiveSnPatternRule(
+          effectiveSumber ?? existingProd?.sumber_id,
+          effectivePola,
+          effectiveMode
+        );
+        if (!patternCheck.valid) {
+          return res.status(400).json({ success: false, message: patternCheck.message });
         }
-        normalizedScanSnPola = scanSnCheck.normalizedPola;
+        normalizedPatternPola = patternCheck.normalizedPola;
       }
 
       const updated = await CatalogService.updateProduk(
@@ -522,16 +549,25 @@ router.put(
           kategori_barang: kategori_barang === 'Alat' ? 'Alat' : 'Barang Habis Pakai',
           tipe_stok: tipe_stok ? String(tipe_stok) : undefined,
           catatan,
-          sumber_id,
-          mode_stok,
+          sumber_id: effectiveSumber,
+          mode_stok: mode_stok !== undefined ? effectiveMode : undefined,
           prefix_id,
-          pola_id: normalizedScanSnPola ?? pola_id,
+          pola_id: normalizedPatternPola ?? pola_id,
           roll_length_default: roll_length_default !== undefined ? (roll_length_default === null ? null : Number(roll_length_default)) : undefined
         },
         req.user!.id
       );
 
-      return res.json({ success: true, message: 'Produk berhasil diperbarui.', product: updated });
+      const regenCount = Number(updated.regeneratedCount || 0);
+      return res.json({
+        success: true,
+        message:
+          regenCount > 0
+            ? `Produk berhasil diperbarui dan ${regenCount} SN aktif di gudang telah di-generate ulang.`
+            : 'Produk berhasil diperbarui.',
+        product: updated,
+        regeneratedCount: regenCount
+      });
     } catch (err: any) {
       return res.status(400).json({ success: false, message: err.message });
     }
@@ -573,28 +609,44 @@ router.put(
         }
       }
 
-      const effectiveRuleSumber = sumber_id ?? prod.sumber_id;
+      const effectiveRuleMode = mode_stok === 'roll_meter'
+        ? 'roll_meter'
+        : mode_stok !== undefined
+          ? 'per_id'
+          : prod.mode_stok === 'roll_meter'
+            ? 'roll_meter'
+            : 'per_id';
+      const effectiveRuleSumber = normalizeRouteSumberId(sumber_id ?? prod.sumber_id, effectiveRuleMode);
       const effectiveRulePola = pola_id !== undefined ? pola_id : prod.pola_id;
-      const scanSnCheck = await validateScanSnPatternRule(effectiveRuleSumber, effectiveRulePola);
-      if (!scanSnCheck.valid) {
-        return res.status(400).json({ success: false, message: scanSnCheck.message });
+      const patternCheck = await validateActiveSnPatternRule(effectiveRuleSumber, effectiveRulePola, effectiveRuleMode);
+      if (!patternCheck.valid) {
+        return res.status(400).json({ success: false, message: patternCheck.message });
       }
 
       const updated = await CatalogService.updateAturanIdProduk(
         produkId,
         {
           nama: typeof nama === 'string' ? nama : undefined,
-          sumber_id,
-          mode_stok,
+          sumber_id: effectiveRuleSumber,
+          mode_stok: effectiveRuleMode,
           roll_length_default: roll_length_default !== undefined && roll_length_default !== null ? Number(roll_length_default) : undefined,
           prefix_id,
-          pola_id: scanSnCheck.normalizedPola ?? pola_id,
+          pola_id: patternCheck.normalizedPola ?? pola_id,
           alasan
         },
         req.user!.id
       );
 
-      return res.json({ success: true, message: 'Produk & aturan ID berhasil diperbarui.', product: updated });
+      const regenCount = Number(updated.regeneratedCount || 0);
+      return res.json({
+        success: true,
+        message:
+          regenCount > 0
+            ? `Produk & aturan ID berhasil diperbarui. ${regenCount} SN aktif di gudang telah di-generate ulang.`
+            : 'Produk & aturan ID berhasil diperbarui.',
+        product: updated,
+        regeneratedCount: regenCount
+      });
     } catch (err: any) {
       return res.status(400).json({ success: false, message: err.message });
     }

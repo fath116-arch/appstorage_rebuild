@@ -63,6 +63,26 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     return [{ ...b }];
   }
 
+  if (upper.startsWith('SELECT ID, KODE FROM BOX WHERE ID = ?')) {
+    const demoFilter = getDemoPartitionFilter(upper);
+    const b = memoryStore.box.get(params[0]);
+    if (!b || !matchesDemoPartition(b, demoFilter)) return [];
+    if (upper.includes('AKTIF = 1') && b.aktif !== 1 && b.aktif !== true) return [];
+    return [{ id: b.id, kode: b.kode }];
+  }
+
+  if (upper.startsWith('SELECT ID, KODE FROM BOX WHERE AKTIF = 1')) {
+    const demoFilter = getDemoPartitionFilter(upper);
+    const list = Array.from(memoryStore.box.values()).filter(
+      b => (b.aktif === 1 || b.aktif === true) && matchesDemoPartition(b, demoFilter)
+    );
+    if (upper.includes('ORDER BY KODE ASC')) {
+      list.sort((a, b) => String(a.kode).localeCompare(String(b.kode)));
+    }
+    const sliced = upper.includes('LIMIT 1') ? list.slice(0, 1) : list;
+    return sliced.map(b => ({ id: b.id, kode: b.kode }));
+  }
+
   if (upper.startsWith('SELECT * FROM BOX WHERE UPPER(KODE) = ?')) {
     const demoFilter = getDemoPartitionFilter(upper);
     const code = String(params[0]).toUpperCase();
@@ -247,6 +267,15 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     const it = memoryStore.item_v2.get(params[1]);
     if (it) {
       it.box_id = params[0];
+      return { affectedRows: 1 };
+    }
+    return { affectedRows: 0 };
+  }
+
+  if (upper.startsWith('UPDATE ITEM SET KODE_ID = ? WHERE ID = ?')) {
+    const it = memoryStore.item_v2.get(params[1]);
+    if (it) {
+      it.kode_id = String(params[0]);
       return { affectedRows: 1 };
     }
     return { affectedRows: 0 };
@@ -501,8 +530,15 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       let list = Array.from(memoryStore.item_v2.values()).filter(
         i => Number(i.produk_id) === prodId && i.status === 'aktif' && matchesDemoPartition(i, demoFilter)
       );
-      if (upper.includes("KONDISI != 'RUSAK'")) {
-        list = list.filter(i => i.kondisi !== 'Rusak');
+      if (upper.includes("KONDISI != 'RUSAK'") || upper.includes("LOWER(TRIM(I.KONDISI)) != 'RUSAK'")) {
+        list = list.filter(i => String(i.kondisi || '').trim().toLowerCase() !== 'rusak');
+      }
+      if (upper.includes('AND I.BOX_ID = ?')) {
+        const targetBoxId = String(params[1] || '');
+        list = list.filter(i => i.box_id === targetBoxId);
+      }
+      if (upper.includes('ORDER BY I.DIBUAT_PADA ASC') || upper.includes('ORDER BY I.ID ASC')) {
+        list.sort((a, b) => new Date(a.dibuat_pada || 0).getTime() - new Date(b.dibuat_pada || 0).getTime() || String(a.id).localeCompare(String(b.id)));
       }
       return list.map(enrichItem);
     }
@@ -737,6 +773,16 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
         );
       return it ? [{ ...it }] : [];
     }
+    if (upper.includes("WHERE PRODUK_ID = ? AND STATUS = 'AKTIF'")) {
+      const prodId = parseInt(String(params[0]), 10);
+      const list = Array.from(memoryStore.item_v2.values()).filter(
+        i => Number(i.produk_id) === prodId && i.status === 'aktif' && matchesDemoPartition(i, demoFilter)
+      );
+      if (upper.includes('ORDER BY ID ASC')) {
+        list.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+      }
+      return list.map(i => ({ ...i }));
+    }
     return Array.from(memoryStore.item_v2.values()).filter(i => matchesDemoPartition(i, demoFilter));
   }
 
@@ -884,6 +930,13 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
           box_keterangan: b ? b.keterangan : ''
         };
       });
+  }
+
+  if (upper.includes('FROM STOK_JUMLAH') && upper.includes('WHERE JUMLAH > 0')) {
+    const demoFilter = getDemoPartitionFilter(upper);
+    return Array.from(memoryStore.stok_jumlah.values())
+      .filter(s => Number(s.jumlah || 0) > 0 && matchesDemoPartition(s, demoFilter))
+      .map(s => ({ ...s, reserved_qty: s.reserved_qty || 0 }));
   }
 
   if (upper.startsWith('SELECT SJ.*') && upper.includes('FROM STOK_JUMLAH SJ')) {

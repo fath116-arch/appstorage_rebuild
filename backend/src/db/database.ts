@@ -363,6 +363,8 @@ export async function initDatabase(options?: {
     try {
       const { DataConsolidationService } = await import('../services/dataConsolidationService');
       await DataConsolidationService.consolidateAll();
+      const { SnModeMigrationService } = await import('../services/snModeMigrationService');
+      await SnModeMigrationService.migrateLegacyModes();
     } catch (migErr: unknown) {
       console.warn('[FieldOps Database] Warning saat konsolidasi data lokal:', getErrorMessage(migErr));
     }
@@ -403,6 +405,8 @@ export async function initDatabase(options?: {
       try {
         const { DataConsolidationService } = await import('../services/dataConsolidationService');
         await DataConsolidationService.consolidateAll();
+        const { SnModeMigrationService } = await import('../services/snModeMigrationService');
+        await SnModeMigrationService.migrateLegacyModes();
       } catch (migErr: unknown) {
         console.warn('[FieldOps Database] Warning saat konsolidasi data:', getErrorMessage(migErr));
       }
@@ -419,6 +423,8 @@ export async function initDatabase(options?: {
       try {
         const { DataConsolidationService } = await import('../services/dataConsolidationService');
         await DataConsolidationService.consolidateAll();
+        const { SnModeMigrationService } = await import('../services/snModeMigrationService');
+        await SnModeMigrationService.migrateLegacyModes();
       } catch (migErr: unknown) {
         console.warn('[FieldOps Database] Warning saat konsolidasi data lokal:', getErrorMessage(migErr));
       }
@@ -459,6 +465,8 @@ export async function initDatabase(options?: {
     try {
       const { DataConsolidationService } = await import('../services/dataConsolidationService');
       await DataConsolidationService.consolidateAll();
+      const { SnModeMigrationService } = await import('../services/snModeMigrationService');
+      await SnModeMigrationService.migrateLegacyModes();
     } catch (migErr: unknown) {
       console.warn('[FieldOps Database] Warning saat konsolidasi data:', getErrorMessage(migErr));
     }
@@ -475,6 +483,8 @@ export async function initDatabase(options?: {
     try {
       const { DataConsolidationService } = await import('../services/dataConsolidationService');
       await DataConsolidationService.consolidateAll();
+      const { SnModeMigrationService } = await import('../services/snModeMigrationService');
+      await SnModeMigrationService.migrateLegacyModes();
     } catch (migErr: unknown) {
       console.warn('[FieldOps Database] Warning saat konsolidasi data lokal:', getErrorMessage(migErr));
     }

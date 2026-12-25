@@ -496,19 +496,22 @@ export class UniversalBarcodeScanner {
   private onIgnoredCallback?: (filter: ScanResultFilter) => void;
   private activePatterns?: SNPattern[];
   private tipePolaRegex?: string | null;
+  private onRawCandidatesCallback?: (candidates: RawBarcodeCandidate[]) => void;
 
   constructor(
     videoElement: HTMLVideoElement,
     onDetected: (filter: ScanResultFilter) => void,
     onIgnored?: (filter: ScanResultFilter) => void,
     activePatterns?: SNPattern[],
-    tipePolaRegex?: string | null
+    tipePolaRegex?: string | null,
+    onRawCandidates?: (candidates: RawBarcodeCandidate[]) => void
   ) {
     this.videoElement = videoElement;
     this.onDetectedCallback = onDetected;
     this.onIgnoredCallback = onIgnored;
     this.activePatterns = activePatterns;
     this.tipePolaRegex = tipePolaRegex;
+    this.onRawCandidatesCallback = onRawCandidates;
   }
 
   public startScanning() {
@@ -534,6 +537,7 @@ export class UniversalBarcodeScanner {
       }
 
       const frameCandidates: string[] = [];
+      const rawCandidateBucket = new Map<string, RawBarcodeCandidate>();
       let detectedText: string | null = null;
 
       if (nativeDetector) {
@@ -544,8 +548,9 @@ export class UniversalBarcodeScanner {
               if (b.rawValue && !frameCandidates.includes(b.rawValue)) {
                 frameCandidates.push(b.rawValue);
               }
+              upsertRawCandidate(rawCandidateBucket, b.rawValue, b.format);
             }
-            if (this.tipePolaRegex === undefined) {
+            if (!this.onRawCandidatesCallback && this.tipePolaRegex === undefined) {
               for (const b of barcodes) {
                 if (b.rawValue) {
                   const filter = extractSNFromBarcode(b.rawValue, this.activePatterns);
@@ -573,8 +578,29 @@ export class UniversalBarcodeScanner {
           if (zxingText) {
             frameCandidates.push(zxingText);
             detectedText = zxingText;
+            const zxingFormat =
+              result && typeof result.getBarcodeFormat === 'function'
+                ? formatZxingBarcodeFormat(result.getBarcodeFormat())
+                : undefined;
+            upsertRawCandidate(rawCandidateBucket, zxingText, zxingFormat);
           }
         } catch {}
+      }
+
+      if (this.onRawCandidatesCallback) {
+        if (rawCandidateBucket.size > 0) {
+          const order: Record<RawBarcodeCandidate['hint'], number> = {
+            SN: 0,
+            OTHER: 1,
+            MAC: 2,
+            PIN: 3
+          };
+          const list = Array.from(rawCandidateBucket.values()).sort(
+            (a, b) => order[a.hint] - order[b.hint]
+          );
+          this.onRawCandidatesCallback(list);
+        }
+        return;
       }
 
       if (this.tipePolaRegex !== undefined) {
@@ -1184,4 +1210,220 @@ export async function captureVideoFrameAsFile(videoElement: HTMLVideoElement): P
 
   return new File([blob], `sn-capture-${Date.now()}.jpg`, { type: 'image/jpeg' });
 }
+
+export type SmartSNMatchLevel =
+  | 'product_pattern'
+  | 'sn_pattern'
+  | 'heuristic_sn'
+  | 'fallback_raw';
+
+export interface SmartSNCandidate {
+  rawValue: string;
+  cleanValue: string;
+  format?: string;
+  hint: 'SN' | 'MAC' | 'PIN' | 'OTHER';
+  hintLabel: string;
+  matchLevel: SmartSNMatchLevel;
+  matchedPatternName?: string;
+}
+
+export interface SmartSNSelectionOptions {
+  productPolaRegex?: string | null;
+  productName?: string;
+  activePatterns?: SNPattern[];
+  isProductContext?: boolean;
+}
+
+export interface SmartSNSelectionResult {
+  selected: SmartSNCandidate;
+  candidates: SmartSNCandidate[];
+  warningMessage?: string;
+}
+
+function testRegexCaseInsensitive(value: string, regexStr: string): boolean {
+  const trimmed = regexStr.trim();
+  if (!trimmed) return false;
+  try {
+    return new RegExp(trimmed, 'i').test(value);
+  } catch {
+    return false;
+  }
+}
+
+function extractMatchingToken(rawValue: string, regexStr: string): string | null {
+  const cleanedFull = normalizeSNString(rawValue);
+  if (cleanedFull && testRegexCaseInsensitive(cleanedFull, regexStr)) {
+    return cleanedFull;
+  }
+  const tokens = rawValue
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+    .split(/[\s,]+/)
+    .filter(Boolean);
+  for (const tok of tokens) {
+    const stripped = normalizeSNString(tok);
+    if (stripped && testRegexCaseInsensitive(stripped, regexStr)) {
+      return stripped;
+    }
+  }
+  return null;
+}
+
+const MATCH_LEVEL_PRIORITY: Record<SmartSNMatchLevel, number> = {
+  product_pattern: 0,
+  sn_pattern: 1,
+  heuristic_sn: 2,
+  fallback_raw: 3
+};
+
+/**
+ * Pemilih cerdas non-blocking atas seluruh barcode yang terbaca.
+ * Prioritas:
+ * 1) Cocok dengan pola SN produk terpilih (tanpa peringatan)
+ * 2) Cocok dengan salah satu pola aktif di menu SN Patterns
+ * 3) Bukan MAC / PIN / WPA / SSID / D-SN (peringatan beda pola)
+ * 4) Fallback ke kode pertama agar scan tidak pernah terblokir diam-diam
+ */
+export function selectBestSNFromCandidates(
+  rawCandidates: RawBarcodeCandidate[],
+  options?: SmartSNSelectionOptions
+): SmartSNSelectionResult | null {
+  const validRaw = rawCandidates.filter((c) => c.rawValue && c.rawValue.trim().length > 0);
+  if (validRaw.length === 0) return null;
+
+  const productRegex =
+    typeof options?.productPolaRegex === 'string' ? options.productPolaRegex.trim() : '';
+  const patternsList = (
+    options?.activePatterns && options.activePatterns.length > 0
+      ? options.activePatterns
+      : DEFAULT_SN_PATTERNS
+  ).filter((p) => p.aktif !== false && p.pola_regex && p.pola_regex.trim().length > 0);
+
+  const isProductContext = options?.isProductContext ?? Boolean(productRegex);
+  const dsnRegex = /^D-?SN[0-9A-Za-z_-]*$/i;
+
+  const scored: SmartSNCandidate[] = validRaw.map((cand) => {
+    const hintInfo = classifyRawBarcodeHint(cand.rawValue);
+    const defaultClean = normalizeSNString(cand.rawValue) || cand.rawValue.trim();
+
+    // 1. Cek pola SN produk terpilih
+    if (productRegex) {
+      const matchedProductToken = extractMatchingToken(cand.rawValue, productRegex);
+      if (matchedProductToken) {
+        return {
+          rawValue: cand.rawValue,
+          cleanValue: matchedProductToken,
+          format: cand.format,
+          hint: 'SN',
+          hintLabel: 'Cocok Pola Produk',
+          matchLevel: 'product_pattern',
+          matchedPatternName: options?.productName ? `Pola ${options.productName}` : 'Pola Produk'
+        };
+      }
+    }
+
+    // 2. Cek seluruh pola aktif dari menu SN Patterns
+    for (const pat of patternsList) {
+      const normForPat = normalizeSNString(cand.rawValue, {
+        auto_uppercase: pat.auto_uppercase !== false,
+        strip_spaces: pat.strip_spaces !== false,
+        strip_prefixes: pat.strip_prefixes !== false
+      });
+      if (normForPat && testRegexCaseInsensitive(normForPat, pat.pola_regex)) {
+        return {
+          rawValue: cand.rawValue,
+          cleanValue: normForPat,
+          format: cand.format,
+          hint: 'SN',
+          hintLabel: pat.nama,
+          matchLevel: 'sn_pattern',
+          matchedPatternName: pat.nama
+        };
+      }
+      const tokenMatch = extractMatchingToken(cand.rawValue, pat.pola_regex);
+      if (tokenMatch) {
+        const finalClean = normalizeSNString(tokenMatch, {
+          auto_uppercase: pat.auto_uppercase !== false,
+          strip_spaces: pat.strip_spaces !== false,
+          strip_prefixes: pat.strip_prefixes !== false
+        });
+        return {
+          rawValue: cand.rawValue,
+          cleanValue: finalClean || tokenMatch,
+          format: cand.format,
+          hint: 'SN',
+          hintLabel: pat.nama,
+          matchLevel: 'sn_pattern',
+          matchedPatternName: pat.nama
+        };
+      }
+    }
+
+    // 3. Heuristik non-MAC / non-PIN / non-D-SN
+    const isNoise =
+      hintInfo.hint === 'MAC' ||
+      hintInfo.hint === 'PIN' ||
+      dsnRegex.test(defaultClean) ||
+      defaultClean.length < 4;
+
+    if (!isNoise) {
+      return {
+        rawValue: cand.rawValue,
+        cleanValue: defaultClean,
+        format: cand.format,
+        hint: hintInfo.hint,
+        hintLabel: hintInfo.hintLabel,
+        matchLevel: 'heuristic_sn'
+      };
+    }
+
+    // 4. Fallback aman (tidak membuang kode)
+    return {
+      rawValue: cand.rawValue,
+      cleanValue: defaultClean,
+      format: cand.format,
+      hint: hintInfo.hint,
+      hintLabel: hintInfo.hintLabel,
+      matchLevel: 'fallback_raw'
+    };
+  });
+
+  // Deduplikasi berdasarkan cleanValue, simpan prioritas terbaik
+  const deduped = new Map<string, SmartSNCandidate>();
+  for (const item of scored) {
+    const key = item.cleanValue.toUpperCase();
+    const existing = deduped.get(key);
+    if (!existing || MATCH_LEVEL_PRIORITY[item.matchLevel] < MATCH_LEVEL_PRIORITY[existing.matchLevel]) {
+      deduped.set(key, item);
+    }
+  }
+
+  const ordered = Array.from(deduped.values()).sort(
+    (a, b) => MATCH_LEVEL_PRIORITY[a.matchLevel] - MATCH_LEVEL_PRIORITY[b.matchLevel]
+  );
+
+  const selected = ordered[0];
+  let warningMessage: string | undefined;
+
+  if (selected.matchLevel === 'product_pattern') {
+    warningMessage = undefined;
+  } else if (selected.matchLevel === 'sn_pattern') {
+    if (isProductContext && productRegex) {
+      warningMessage = `Barcode "${selected.cleanValue}" cocok dengan pola "${selected.matchedPatternName}", berbeda dari pola produk ini — tetap diterima.`;
+    }
+  } else if (selected.matchLevel === 'heuristic_sn') {
+    warningMessage =
+      isProductContext && productRegex
+        ? `Barcode "${selected.cleanValue}" berbeda dari pola SN produk — tetap diterima. Periksa kembali kode sebelum menyimpan.`
+        : `Barcode "${selected.cleanValue}" belum cocok dengan pola aktif di SN Patterns — tetap diterima.`;
+  } else {
+    warningMessage = `Barcode "${selected.cleanValue}" terlihat seperti ${selected.hintLabel.toLowerCase()}, namun tetap diterima. Pastikan ini memang SN produk.`;
+  }
+
+  return {
+    selected,
+    candidates: ordered,
+    warningMessage
+  };
+}
+
 

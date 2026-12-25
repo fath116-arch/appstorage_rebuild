@@ -11,6 +11,7 @@ import { ConfirmationService } from './confirmationService';
 import { TrashService } from './trashService';
 import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
 import { CableStockService } from './cableStockService';
+import { generateUniqueSNBatch } from '../utils/snGenerator';
 import crypto from 'crypto';
 
 export interface Box {
@@ -659,8 +660,8 @@ export class StockService {
       throw new Error(globalConflict);
     }
 
-    if (prod.pola_id && prod.pola_id.trim().length > 0) {
-      const regex = new RegExp(prod.pola_id.trim());
+    if (prod.sumber_id !== 'scan_sn' && prod.pola_id && prod.pola_id.trim().length > 0) {
+      const regex = new RegExp(prod.pola_id.trim(), 'i');
       if (!regex.test(cleanKode)) {
         throw new Error(
           `Kode ID "${cleanKode}" tidak sesuai pola validasi regex produk ini: ${prod.pola_id}`
@@ -749,12 +750,20 @@ export class StockService {
         throw new Error('Fitur generate N unit otomatis hanya berlaku untuk produk dengan sumber_id = "otomatis".');
       }
 
-      const prefix = (prod.prefix_id || 'ITEM-').trim();
-      const timestamp = Date.now().toString().slice(-6);
-
-      for (let i = 1; i <= input.auto_count; i++) {
-        const autoSeq = String(i).padStart(4, '0');
-        finalKodeIds.push(`${prefix}${timestamp}-${autoSeq}`);
+      if (prod.mode_stok !== 'roll_meter' && prod.pola_id && prod.pola_id.trim().length > 0) {
+        const existingKodeRows = await executeQuery<KodeIdRow>('SELECT kode_id FROM item');
+        const existingCodesSet = new Set<string>();
+        for (const r of existingKodeRows || []) {
+          if (r.kode_id) existingCodesSet.add(String(r.kode_id).trim().toUpperCase());
+        }
+        finalKodeIds = generateUniqueSNBatch(prod.pola_id.trim(), input.auto_count, existingCodesSet, 1);
+      } else {
+        const prefix = (prod.prefix_id || 'ITEM-').trim();
+        const timestamp = Date.now().toString().slice(-6);
+        for (let i = 1; i <= input.auto_count; i++) {
+          const autoSeq = String(i).padStart(4, '0');
+          finalKodeIds.push(`${prefix}${timestamp}-${autoSeq}`);
+        }
       }
     } else if (input.kode_ids && Array.isArray(input.kode_ids) && input.kode_ids.length > 0) {
       const rawList = input.kode_ids.map(s => s.trim()).filter(s => s.length > 0);
@@ -783,8 +792,8 @@ export class StockService {
         throw new Error(`Gagal input massal: ${globalConflict}`);
       }
 
-      if (prod.pola_id && prod.pola_id.trim().length > 0) {
-        const regex = new RegExp(prod.pola_id.trim());
+      if (prod.sumber_id !== 'scan_sn' && prod.pola_id && prod.pola_id.trim().length > 0) {
+        const regex = new RegExp(prod.pola_id.trim(), 'i');
         if (!regex.test(kode)) {
           throw new Error(`Gagal input massal: ID "${kode}" tidak cocok dengan pola regex: ${prod.pola_id}`);
         }

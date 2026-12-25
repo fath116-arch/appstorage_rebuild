@@ -28,10 +28,11 @@ import {
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import { SearchStockItemResult, stockApi } from '../services/stockApi';
-import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
+import { useSmartBarcodeScanner } from '../hooks/useSmartBarcodeScanner';
 import { useHardwareBarcodeScanner } from '../hooks/useHardwareBarcodeScanner';
-import { ScannerCameraControls } from './common/ScannerCameraControls';
-import { extractSNFromBarcode } from '../utils/scannerUtils';
+import { QuickBarcodeScanModal } from './common/QuickBarcodeScanModal';
+import { ScanCandidateBar } from './common/ScanCandidateBar';
+import { RawBarcodeCandidate, SmartSNCandidate } from '../utils/scannerUtils';
 import { getErrorMessage } from '../utils/errorUtils';
 import { getCurrentWibDateTimeLocalInput, getCurrentWibYear, wibLocalInputToUtcIso } from '../utils/timezone';
 import { TransactionAttributionFields } from './stock/TransactionAttributionFields';
@@ -245,11 +246,10 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     });
   }, [cart, showToast]);
 
-  const handleScannedCode = useCallback(async (rawCode: string) => {
-    const filter = extractSNFromBarcode(rawCode);
-    const code = filter.isSN ? filter.cleanValue.trim() : rawCode.trim();
+  const lookupAndAddCode = useCallback(async (cleanCode: string, warningMessage?: string) => {
+    const code = cleanCode.trim();
     if (!code) {
-      const msg = 'SN tidak terbaca. Foto ulang dengan pencahayaan yang cukup.';
+      const msg = 'Barcode tidak terbaca. Foto ulang dengan pencahayaan yang cukup.';
       setScanFeedback({ type: 'error', message: msg });
       showToast(msg, 'error');
       return;
@@ -264,57 +264,83 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
       const target = exact || (matches.length === 1 ? matches[0] : null);
 
       if (!target) {
-        const msg = matches.length === 0
+        const baseMsg = matches.length === 0
           ? `SN "${code}" tidak ditemukan di database stok.`
           : `Ditemukan ${matches.length} kandidat untuk "${code}". Pilih langsung dari daftar di bawah.`;
-        setScanFeedback({ type: matches.length === 0 ? 'error' : 'warning', message: msg });
-        showToast(msg, matches.length === 0 ? 'error' : 'info');
+        const msg = warningMessage ? `${warningMessage} (${baseMsg})` : baseMsg;
+        setScanFeedback({ type: matches.length === 0 ? 'warning' : 'warning', message: msg });
+        showToast(msg, matches.length === 0 ? 'warning' : 'info');
         return;
       }
 
       addPerIdItemToCart(target);
+      if (warningMessage) {
+        setScanFeedback({ type: 'warning', message: `${warningMessage} Item [${target.kode_id}] tetap ditambahkan ke Keranjang Keluar.` });
+        showToast(warningMessage, 'warning');
+      }
     } catch (err: unknown) {
       showToast(getErrorMessage(err), 'error');
     }
   }, [addPerIdItemToCart, showToast]);
 
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
+
   const {
-    videoRef,
-    isCameraActive,
     isPhotoScanning,
-    devices,
-    selectedDeviceId,
-    switchCamera,
-    torchSupported,
-    torchEnabled,
-    toggleTorch,
     beepEnabled,
-    toggleBeep,
-    startCamera,
-    stopCamera,
+    lastCandidates,
+    setLastCandidates,
+    selectedCandidateValue,
+    setSelectedCandidateValue,
+    clearCandidates,
+    evaluateCandidates,
+    evaluateRawCode,
     handlePhotoUpload
-  } = useBarcodeScanner({
-    tipePolaRegex: '',
+  } = useSmartBarcodeScanner({
+    isOpen,
+    isProductContext: false,
     stopOnDetect: true,
-    onCameraStart: () => setScanFeedback(null),
-    onDetected: (filter) => handleScannedCode(filter.cleanValue),
-    onIgnored: () => {
-      setScanFeedback({ type: 'error', message: 'SN tidak terbaca. Foto ulang dengan pencahayaan yang cukup.' });
-    },
-    onCameraError: (diag) => {
-      showToast(diag.message, diag.type === 'insecure' ? 'error' : 'warning');
-      setScanFeedback({ type: 'error', message: diag.message });
+    onSelectResult: (result) => {
+      void lookupAndAddCode(result.selected.cleanValue, result.warningMessage);
     },
     onPhotoStart: () => setScanFeedback(null),
-    onPhotoDetected: (filter) => handleScannedCode(filter.cleanValue),
-    onPhotoError: (msg) => {
+    onScanError: (msg) => {
       showToast(msg, 'error');
       setScanFeedback({ type: 'error', message: msg });
     }
   });
 
+  const handlePopupCandidates = useCallback((candidates: RawBarcodeCandidate[]) => {
+    const result = evaluateCandidates(candidates);
+    if (!result) return;
+    setLastCandidates(result.candidates);
+    setSelectedCandidateValue(result.selected.cleanValue);
+    void lookupAndAddCode(result.selected.cleanValue, result.warningMessage);
+  }, [evaluateCandidates, lookupAndAddCode, setLastCandidates, setSelectedCandidateValue]);
+
+  const handleScannedCode = useCallback(async (rawCode: string) => {
+    const smart = evaluateRawCode(rawCode);
+    if (smart) {
+      setSelectedCandidateValue(smart.selected.cleanValue);
+      await lookupAndAddCode(smart.selected.cleanValue, smart.warningMessage);
+      return;
+    }
+    await lookupAndAddCode(rawCode);
+  }, [evaluateRawCode, lookupAndAddCode, setSelectedCandidateValue]);
+
+  const handleSwitchCandidate = useCallback(async (candidate: SmartSNCandidate) => {
+    setSelectedCandidateValue(candidate.cleanValue);
+    let warning: string | undefined;
+    if (candidate.matchLevel === 'heuristic_sn') {
+      warning = `Barcode "${candidate.cleanValue}" belum cocok dengan pola aktif di SN Patterns — tetap digunakan.`;
+    } else if (candidate.matchLevel === 'fallback_raw') {
+      warning = `Barcode "${candidate.cleanValue}" terlihat seperti ${candidate.hintLabel.toLowerCase()}, namun tetap digunakan.`;
+    }
+    await lookupAndAddCode(candidate.cleanValue, warning);
+  }, [lookupAndAddCode, setSelectedCandidateValue]);
+
   useHardwareBarcodeScanner({
-    enabled: isOpen,
+    enabled: isOpen && !isCameraModalOpen,
     beepOnScan: beepEnabled,
     ignoreInsideInputs: false,
     onScan: (code) => {
@@ -328,7 +354,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
   if (!isOpen) return null;
 
   const handleClose = () => {
-    stopCamera();
+    setIsCameraModalOpen(false);
     onClose();
   };
 
@@ -569,7 +595,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
         });
       }
 
-      stopCamera();
+      setIsCameraModalOpen(false);
       onClose();
     } catch (err: unknown) {
       showToast(getErrorMessage(err), 'error');
@@ -637,47 +663,39 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                   />
                 </label>
 
-                {!isCameraActive ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="xs"
-                    onClick={startCamera}
-                    leftIcon={<Camera className="w-3.5 h-3.5" />}
-                  >
-                    Kamera
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="danger"
-                    size="xs"
-                    onClick={stopCamera}
-                    leftIcon={<X className="w-3.5 h-3.5" />}
-                  >
-                    Matikan
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => {
+                    setScanFeedback(null);
+                    setIsCameraModalOpen(true);
+                  }}
+                  leftIcon={<Camera className="w-3.5 h-3.5" />}
+                >
+                  Kamera Live
+                </Button>
               </div>
             </div>
 
-            {isCameraActive && (
-              <div className="space-y-2">
-                <div className="relative aspect-video bg-black rounded-[0.25rem] overflow-hidden border border-line-strong">
-                  <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
-                </div>
-                <ScannerCameraControls
-                  devices={devices}
-                  selectedDeviceId={selectedDeviceId}
-                  onSelectDevice={(id) => void switchCamera(id)}
-                  torchSupported={torchSupported}
-                  torchEnabled={torchEnabled}
-                  onToggleTorch={() => void toggleTorch()}
-                  beepEnabled={beepEnabled}
-                  onToggleBeep={toggleBeep}
-                />
-              </div>
-            )}
+            <QuickBarcodeScanModal
+              isOpen={isCameraModalOpen}
+              onClose={() => setIsCameraModalOpen(false)}
+              captureRawMode
+              autoStartCamera
+              showSnapshotButton
+              allowHardwareScanner={false}
+              title="Kamera Live — Barang Keluar"
+              subtitle="Arahkan label ke kamera atau tekan Potret & Baca untuk label banyak barcode"
+              onDetectedCandidates={handlePopupCandidates}
+            />
+
+            <ScanCandidateBar
+              candidates={lastCandidates}
+              selectedValue={selectedCandidateValue}
+              onSelect={(cand) => void handleSwitchCandidate(cand)}
+              onDismiss={clearCandidates}
+            />
 
             <div className="relative">
               <Search className="w-4 h-4 text-fg-muted absolute left-3 top-1/2 -translate-y-1/2" />

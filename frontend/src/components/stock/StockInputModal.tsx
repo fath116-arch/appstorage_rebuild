@@ -16,9 +16,11 @@ import { stockApi } from '../../services/stockApi';
 import { catalogApi, Produk } from '../../services/catalogApi';
 import { useInventory } from '../../context/InventoryContext';
 import { useAuth } from '../../context/AuthContext';
-import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
+import { useSmartBarcodeScanner } from '../../hooks/useSmartBarcodeScanner';
 import { useHardwareBarcodeScanner } from '../../hooks/useHardwareBarcodeScanner';
-import { ScannerCameraControls } from '../common/ScannerCameraControls';
+import { QuickBarcodeScanModal } from '../common/QuickBarcodeScanModal';
+import { ScanCandidateBar } from '../common/ScanCandidateBar';
+import { RawBarcodeCandidate, SmartSNCandidate } from '../../utils/scannerUtils';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { getCurrentWibDateTimeLocalInput, getCurrentWibYear, wibLocalInputToUtcIso } from '../../utils/timezone';
 import { TransactionAttributionFields } from './TransactionAttributionFields';
@@ -140,6 +142,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
       setKondisiInput('Baik');
       setCatatanKondisiInput('');
       setCameraErrorNotice(null);
+      setIsCameraModalOpen(false);
       initSelections();
     }
   }, [isOpen, user?.id]);
@@ -160,6 +163,8 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
 
   const handleProductChange = (prodId: number) => {
     setSelectedProductId(prodId);
+    clearCandidates();
+    setCameraErrorNotice(null);
     const p = contextProducts.find((item) => item.id === prodId);
     if (p) {
       applyProductMode(p);
@@ -169,10 +174,15 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
   const isScanSn = currentProduct?.sumber_id === 'scan_sn';
   const productPolaRegex = isScanSn ? (currentProduct?.pola_id || '') : undefined;
 
-  const queueScannedSN = async (cleanSN: string, source: 'camera' | 'photo') => {
+  const queueScannedSN = async (
+    cleanSN: string,
+    source: 'camera' | 'photo',
+    warningMessage?: string,
+    replacePreviousSN?: string | null
+  ) => {
     if (!cleanSN) return;
 
-    if (scannedList.includes(cleanSN)) {
+    if (scannedList.includes(cleanSN) && cleanSN !== replacePreviousSN) {
       showToast(`ID ${cleanSN} sudah ada di antrean scan.`, 'warning');
       return;
     }
@@ -185,62 +195,91 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
         return;
       }
 
-      setScannedList((prev) => [...prev, cleanSN]);
-      showToast(
-        source === 'photo'
-          ? `SN [${cleanSN}] berhasil diekstrak dari foto.`
-          : `[${cleanSN}] berhasil discan dari kamera.`,
-        'success'
-      );
+      setScannedList((prev) => {
+        const filtered = replacePreviousSN ? prev.filter((item) => item !== replacePreviousSN) : prev;
+        return filtered.includes(cleanSN) ? filtered : [...filtered, cleanSN];
+      });
+
+      if (warningMessage) {
+        setCameraErrorNotice(warningMessage);
+        showToast(warningMessage, 'warning');
+      } else {
+        setCameraErrorNotice(null);
+        showToast(
+          source === 'photo'
+            ? `SN [${cleanSN}] berhasil diekstrak dari foto.`
+            : `[${cleanSN}] berhasil discan dari kamera.`,
+          'success'
+        );
+      }
     } catch (err: unknown) {
       showToast(getErrorMessage(err), 'error');
     }
   };
 
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
+
   const {
-    videoRef,
-    isCameraActive,
     isPhotoScanning,
-    devices,
-    selectedDeviceId,
-    switchCamera,
-    torchSupported,
-    torchEnabled,
-    toggleTorch,
     beepEnabled,
-    toggleBeep,
-    startCamera,
-    stopCamera,
+    lastCandidates,
+    setLastCandidates,
+    selectedCandidateValue,
+    setSelectedCandidateValue,
+    clearCandidates,
+    evaluateCandidates,
+    evaluateRawCode,
     handlePhotoUpload
-  } = useBarcodeScanner({
-    tipePolaRegex: productPolaRegex,
-    onCameraStart: () => setCameraErrorNotice(null),
-    onDetected: (filter) => queueScannedSN(filter.cleanValue.trim(), 'camera'),
-    onIgnored: (ignored) => {
-      if (isScanSn) {
-        setCameraErrorNotice('SN tidak terbaca. Foto ulang dengan pencahayaan yang cukup.');
-        showToast('SN tidak terbaca. Foto ulang dengan pencahayaan yang cukup.', 'warning');
-      } else {
-        showToast(`Barcode ${ignored.rawType} (${ignored.cleanValue}) diabaikan. Arahkan kamera ke barcode SN.`, 'warning');
-      }
-    },
-    onCameraError: (diag) => {
-      setCameraErrorNotice(diag.message);
-      showToast(diag.message, diag.type === 'insecure' ? 'error' : 'warning');
+  } = useSmartBarcodeScanner({
+    isOpen,
+    productPolaRegex,
+    productName: currentProduct?.nama,
+    isProductContext: Boolean(currentProduct),
+    onSelectResult: (result, source) => {
+      void queueScannedSN(result.selected.cleanValue, source, result.warningMessage);
     },
     onPhotoStart: () => setCameraErrorNotice(null),
-    onPhotoDetected: (filter) => queueScannedSN(filter.cleanValue.trim(), 'photo'),
-    onPhotoError: (msg) => {
+    onScanError: (msg) => {
       showToast(msg, 'error');
-      setCameraErrorNotice(isScanSn ? msg : `Gagal scan foto: ${msg}`);
+      setCameraErrorNotice(msg);
     }
   });
 
+  const handlePopupCandidates = (candidates: RawBarcodeCandidate[], source: 'camera' | 'photo') => {
+    const result = evaluateCandidates(candidates);
+    if (!result) return;
+    setLastCandidates(result.candidates);
+    setSelectedCandidateValue(result.selected.cleanValue);
+    void queueScannedSN(result.selected.cleanValue, source, result.warningMessage);
+  };
+
+  const handleSwitchCandidate = async (candidate: SmartSNCandidate) => {
+    const previous = selectedCandidateValue;
+    setSelectedCandidateValue(candidate.cleanValue);
+    let warning: string | undefined;
+    if (candidate.matchLevel === 'sn_pattern' && isScanSn && productPolaRegex) {
+      warning = `Barcode "${candidate.cleanValue}" cocok dengan pola "${candidate.matchedPatternName}", berbeda dari pola produk ini — tetap diterima.`;
+    } else if (candidate.matchLevel === 'heuristic_sn') {
+      warning = isScanSn && productPolaRegex
+        ? `Barcode "${candidate.cleanValue}" berbeda dari pola SN produk — tetap diterima. Periksa kembali kode sebelum menyimpan.`
+        : `Barcode "${candidate.cleanValue}" belum cocok dengan pola aktif di SN Patterns — tetap diterima.`;
+    } else if (candidate.matchLevel === 'fallback_raw') {
+      warning = `Barcode "${candidate.cleanValue}" terlihat seperti ${candidate.hintLabel.toLowerCase()}, namun tetap diterima. Pastikan ini memang SN produk.`;
+    }
+    await queueScannedSN(candidate.cleanValue, 'photo', warning, previous);
+  };
+
   useHardwareBarcodeScanner({
-    enabled: isOpen && inputMode === 'single_scan',
+    enabled: isOpen && !isCameraModalOpen && inputMode === 'single_scan',
     beepOnScan: beepEnabled,
     ignoreInsideInputs: false,
     onScan: (code) => {
+      const smart = evaluateRawCode(code);
+      if (smart) {
+        setSelectedCandidateValue(smart.selected.cleanValue);
+        void queueScannedSN(smart.selected.cleanValue, 'camera', smart.warningMessage);
+        return;
+      }
       const cleaned = isScanSn ? code.trim().toUpperCase() : code.trim();
       if (cleaned) {
         void queueScannedSN(cleaned, 'camera');
@@ -251,8 +290,9 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
   if (!isOpen) return null;
 
   const handleAddSingleSN = async () => {
-    const clean = isScanSn ? singleKodeInput.trim().toUpperCase() : singleKodeInput.trim();
-    if (!clean) return;
+    const raw = singleKodeInput.trim();
+    if (!raw) return;
+    const clean = isScanSn ? raw.toUpperCase() : raw;
 
     if (scannedList.includes(clean)) {
       showToast(`ID ${clean} sudah ada di antrean scan.`, 'warning');
@@ -267,22 +307,36 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
         return;
       }
 
+      let patternWarning: string | null = null;
       if (currentProduct?.pola_id) {
         try {
           const regex = isScanSn ? new RegExp(currentProduct.pola_id.trim(), 'i') : new RegExp(currentProduct.pola_id);
           if (!regex.test(clean)) {
-            showToast(`Format ID tidak cocok dengan pola: ${currentProduct.pola_id}`, 'error');
-            return;
+            if (isScanSn) {
+              patternWarning = `ID "${clean}" berbeda dari pola SN produk (${currentProduct.pola_id}) — tetap diterima.`;
+            } else {
+              showToast(`Format ID tidak cocok dengan pola: ${currentProduct.pola_id}`, 'error');
+              return;
+            }
           }
         } catch {
-          showToast(`Pola ID produk tidak valid: ${currentProduct.pola_id}`, 'error');
-          return;
+          if (isScanSn) {
+            patternWarning = `Pola ID produk tidak valid (${currentProduct.pola_id}) — ID "${clean}" tetap diterima.`;
+          } else {
+            showToast(`Pola ID produk tidak valid: ${currentProduct.pola_id}`, 'error');
+            return;
+          }
         }
       }
 
       setScannedList((prev) => [...prev, clean]);
       setSingleKodeInput('');
-      showToast(`${clean} ditambahkan ke antrean scan.`, 'success');
+      if (patternWarning) {
+        setCameraErrorNotice(patternWarning);
+        showToast(patternWarning, 'warning');
+      } else {
+        showToast(`${clean} ditambahkan ke antrean scan.`, 'success');
+      }
     } catch (err: unknown) {
       showToast(getErrorMessage(err), 'error');
     }
@@ -430,7 +484,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
       }
 
       await refreshData();
-      stopCamera();
+      setIsCameraModalOpen(false);
       onClose();
       if (onSuccess) onSuccess();
     } catch (err: unknown) {
@@ -443,7 +497,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
   const examplePoYear = getCurrentWibYear();
 
   const handleCloseModal = () => {
-    stopCamera();
+    setIsCameraModalOpen(false);
     onClose();
   };
 
@@ -613,65 +667,52 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                         />
                       </label>
 
-                      {!isCameraActive ? (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="xs"
-                          onClick={startCamera}
-                          leftIcon={<Camera className="w-3.5 h-3.5" />}
-                          className="!bg-header-chip-bg !text-header-chip-fg border !border-header-chip-border [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!brightness-125 shrink-0"
-                        >
-                          Kamera Live
-                        </Button>
-                      ) : (
-                        <Button
-                          type="button"
-                          variant="danger"
-                          size="xs"
-                          onClick={stopCamera}
-                          leftIcon={<X className="w-3.5 h-3.5" />}
-                          className="shrink-0"
-                        >
-                          Matikan Kamera
-                        </Button>
-                      )}
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="xs"
+                        onClick={() => {
+                          setCameraErrorNotice(null);
+                          setIsCameraModalOpen(true);
+                        }}
+                        leftIcon={<Camera className="w-3.5 h-3.5" />}
+                        className="!bg-header-chip-bg !text-header-chip-fg border !border-header-chip-border [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!brightness-125 shrink-0"
+                      >
+                        Kamera Live
+                      </Button>
                     </div>
                   </div>
 
                   {cameraErrorNotice && (
                     <AlertBanner
-                      variant="danger"
+                      variant={cameraErrorNotice.includes('tetap diterima') ? 'warning' : 'danger'}
+                      onDismiss={() => setCameraErrorNotice(null)}
+                      dismissAriaLabel="Tutup pesan scan"
                       className="px-3 py-2.5 text-xs"
                     >
                       {cameraErrorNotice}
                     </AlertBanner>
                   )}
-
-                  {isCameraActive && (
-                    <div className="space-y-2">
-                      <div className="relative aspect-video bg-black rounded-[0.25rem] overflow-hidden border border-modal-header-border">
-                        <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
-                        <div className="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
-                          <div className="w-full max-w-[280px] sm:max-w-xs h-24 sm:h-28 border-2 border-accent rounded-[0.25rem] relative overflow-hidden bg-accent/10">
-                            <div className="w-full h-0.5 bg-accent absolute top-1/2 -translate-y-1/2" />
-                          </div>
-                        </div>
-                      </div>
-
-                      <ScannerCameraControls
-                        devices={devices}
-                        selectedDeviceId={selectedDeviceId}
-                        onSelectDevice={(id) => void switchCamera(id)}
-                        torchSupported={torchSupported}
-                        torchEnabled={torchEnabled}
-                        onToggleTorch={() => void toggleTorch()}
-                        beepEnabled={beepEnabled}
-                        onToggleBeep={toggleBeep}
-                      />
-                    </div>
-                  )}
                 </div>
+
+                <QuickBarcodeScanModal
+                  isOpen={isCameraModalOpen}
+                  onClose={() => setIsCameraModalOpen(false)}
+                  captureRawMode
+                  autoStartCamera
+                  showSnapshotButton
+                  allowHardwareScanner={false}
+                  title="Kamera Live — Barang Masuk"
+                  subtitle="Arahkan label ke kamera atau tekan Potret & Baca untuk label banyak barcode"
+                  onDetectedCandidates={handlePopupCandidates}
+                />
+
+                <ScanCandidateBar
+                  candidates={lastCandidates}
+                  selectedValue={selectedCandidateValue}
+                  onSelect={(cand) => void handleSwitchCandidate(cand)}
+                  onDismiss={clearCandidates}
+                />
 
                 <div>
                   <label className="block font-semibold text-fg-label mb-1">

@@ -115,6 +115,7 @@ export interface Produk {
   }>;
   status_stok?: 'aman' | 'menipis' | 'habis';
   threshold?: ProductThresholdInfo;
+  regeneratedCount?: number;
 }
 
 export const catalogApi = {
@@ -354,12 +355,15 @@ export const catalogApi = {
       roll_length_default?: number | null;
     }
   ): Promise<Produk> {
-    const data = await apiFetch<{ product: Produk }>(
+    const data = await apiFetch<{ product: Produk; regeneratedCount?: number }>(
       `/api/catalog/products/${id}`,
       { method: 'PUT', body: JSON.stringify(payload) },
       'Produk belum bisa diperbarui. Coba lagi.'
     );
-    return data.product;
+    return {
+      ...data.product,
+      regeneratedCount: data.regeneratedCount ?? data.product?.regeneratedCount ?? 0
+    };
   },
 
   async updateProdukIdRule(
@@ -375,12 +379,15 @@ export const catalogApi = {
       confirmation_token?: string;
     }
   ): Promise<Produk> {
-    const data = await apiFetch<{ product: Produk }>(
+    const data = await apiFetch<{ product: Produk; regeneratedCount?: number }>(
       `/api/catalog/products/${produkId}/id-rule`,
       { method: 'PUT', body: JSON.stringify(payload) },
       'Gagal memperbarui produk dan aturan ID.'
     );
-    return data.product;
+    return {
+      ...data.product,
+      regeneratedCount: data.regeneratedCount ?? data.product?.regeneratedCount ?? 0
+    };
   },
 
   async getTipeStokSuggestions(): Promise<string[]> {

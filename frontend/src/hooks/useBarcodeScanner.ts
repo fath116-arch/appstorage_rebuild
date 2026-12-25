@@ -7,6 +7,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import {
   UniversalBarcodeScanner,
   ScanResultFilter,
+  RawBarcodeCandidate,
   VideoInputDeviceOption,
   startCameraStream,
   diagnoseCameraError,
@@ -33,6 +34,7 @@ export interface UseBarcodeScannerOptions {
   tipePolaRegex?: string | null;
   stopOnDetect?: boolean;
   onDetected: (filter: ScanResultFilter) => void | Promise<void>;
+  onRawCandidates?: (candidates: RawBarcodeCandidate[]) => void | Promise<void>;
   onIgnored?: (filter: ScanResultFilter) => void;
   onCameraStart?: () => void;
   onCameraError?: (diag: CameraErrorDiagnostics) => void;
@@ -173,7 +175,16 @@ export function useBarcodeScanner(options: UseBarcodeScannerOptions) {
           optionsRef.current.onIgnored?.(ignored);
         },
         opts.activePatterns,
-        opts.tipePolaRegex
+        opts.tipePolaRegex,
+        opts.onRawCandidates
+          ? (candidates) => {
+              playScanBeep(beepRef.current);
+              if (optionsRef.current.stopOnDetect) {
+                stopCamera();
+              }
+              void optionsRef.current.onRawCandidates?.(candidates);
+            }
+          : undefined
       );
 
       scannerRef.current.startScanning();

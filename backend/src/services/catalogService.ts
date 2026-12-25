@@ -4,12 +4,15 @@
  * serta ringkasan stok per kondisi (Jumlah Total, Baru/Normal, Rusak).
  */
 
+import crypto from 'crypto';
 import { executeQuery, runTransaction } from '../db/database';
 import { ActivityLogService } from './activityLogService';
 import { TrashService } from './trashService';
 import { ThresholdResolution, WhatsappAlertService } from './whatsappAlertService';
 import { CableStockService, type CableSummary } from './cableStockService';
 import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
+import { generateUniqueSNBatch } from '../utils/snGenerator';
+import type { DbTxConnection } from '../db/database';
 
 export interface AtributOpsi {
   id: number;
@@ -115,6 +118,7 @@ export interface Produk {
   riwayat_terakhir?: ProductHistoryEntry[];
   status_stok?: 'aman' | 'menipis' | 'habis';
   threshold?: ThresholdResolution;
+  regeneratedCount?: number;
 }
 
 interface PhysicalCountRow {
@@ -152,6 +156,17 @@ export function normalizeModeStok(
     return 'jumlah';
   }
   return 'per_id';
+}
+
+function normalizeSumberIdCanonical(
+  rawSumber?: unknown,
+  modeStok?: unknown
+): 'scan_sn' | 'otomatis' {
+  const mode = String(modeStok ?? '').trim().toLowerCase();
+  if (mode === 'roll_meter' || mode === 'roll' || mode === 'kabel' || mode === 'cable') {
+    return 'otomatis';
+  }
+  return String(rawSumber ?? '').trim().toLowerCase() === 'scan_sn' ? 'scan_sn' : 'otomatis';
 }
 
 export class CatalogService {
@@ -340,7 +355,7 @@ export class CatalogService {
     }>;
   }, userId: string): Promise<Jenis> {
     const cleanNama = input.nama.trim();
-    const sumberId = input.sumber_id_bawaan || 'manual';
+    const sumberId = normalizeSumberIdCanonical(input.sumber_id_bawaan);
     const prefixId = input.prefix_id_bawaan ? input.prefix_id_bawaan.trim() : null;
     const demoFlag = await getActiveDemoFlag();
 
@@ -447,7 +462,7 @@ export class CatalogService {
     const prefix = input.prefix_id_bawaan ? input.prefix_id_bawaan.trim() : null;
     await executeQuery(
       `UPDATE jenis SET nama = ?, sumber_id_bawaan = ?, prefix_id_bawaan = ? WHERE id = ?`,
-      [cleanNama, input.sumber_id_bawaan || 'manual', prefix || null, id]
+      [cleanNama, normalizeSumberIdCanonical(input.sumber_id_bawaan), prefix || null, id]
     );
 
     await ActivityLogService.recordActivity({
@@ -1307,19 +1322,12 @@ export class CatalogService {
       throw new Error(`Produk dengan nama "${cleanNama}" sudah ada di kategori ini.`);
     }
 
-    const sumberId = input.sumber_id || (input.mode_stok === 'roll_meter' ? 'otomatis' : input.mode_stok === 'jumlah' ? 'tanpa_id' : 'scan_sn');
-    const modeStok: 'per_id' | 'jumlah' | 'roll_meter' =
-      input.mode_stok === 'roll_meter'
-        ? 'roll_meter'
-        : sumberId === 'tanpa_id'
-        ? 'jumlah'
-        : 'per_id';
+    const modeStok: 'per_id' | 'roll_meter' =
+      input.mode_stok === 'roll_meter' ? 'roll_meter' : 'per_id';
+    const sumberId: 'scan_sn' | 'otomatis' = normalizeSumberIdCanonical(input.sumber_id, modeStok);
 
     let rollLengthDefault: number | null = null;
     if (modeStok === 'roll_meter') {
-      if (sumberId === 'tanpa_id') {
-        throw new Error('Mode stok Roll (meter) membutuhkan ID roll (gunakan Otomatis, Manual, atau Scan SN).');
-      }
       const parsedLen = Number(input.roll_length_default);
       if (!Number.isFinite(parsedLen) || parsedLen <= 0) {
         throw new Error('Panjang per roll standar (meter) wajib lebih besar dari 0 untuk mode Roll (meter).');
@@ -1332,7 +1340,7 @@ export class CatalogService {
     const stokAwal = Math.max(0, parseInt(String(input.stok_awal || 0), 10));
 
     let targetBox: { id: string; kode: string } | null = null;
-    if (stokAwal > 0 && modeStok === 'jumlah') {
+    if (stokAwal > 0 && modeStok === 'per_id' && sumberId === 'otomatis' && rawPolaId) {
       if (input.box_id) {
         const rows = await executeQuery<{ id: string; kode: string }>(
           `SELECT id, kode FROM box WHERE id = ? AND aktif = 1${demoModeSqlPredicate(undefined, showDemo)}`,
@@ -1396,11 +1404,21 @@ export class CatalogService {
         catatan: `Menambahkan Produk baru: "${cleanNama}" (${kategoriBarang}, Mode: ${modeStok}, Satuan: ${tipeStok}${stokAwal > 0 ? `, Stok Awal: ${stokAwal} ${tipeStok}` : ''})`
       }, conn);
 
-      if (stokAwal > 0 && modeStok === 'jumlah' && targetBox) {
-        await conn.query(
-          `INSERT INTO stok_jumlah (produk_id, box_id, jumlah, is_demo) VALUES (?, ?, ?, ?)`,
-          [createdId, targetBox.id, stokAwal, demoFlag]
-        );
+      if (stokAwal > 0 && modeStok === 'per_id' && sumberId === 'otomatis' && rawPolaId && targetBox) {
+        const allKodeRows = (await conn.query('SELECT kode_id FROM item')) as Array<{ kode_id: string }>;
+        const existingCodesSet = new Set<string>();
+        for (const r of allKodeRows || []) {
+          if (r.kode_id) existingCodesSet.add(String(r.kode_id).trim().toUpperCase());
+        }
+        const generatedCodes = generateUniqueSNBatch(rawPolaId, stokAwal, existingCodesSet, 1);
+        for (const kode of generatedCodes) {
+          const itemId = `item-init-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+          await conn.query(
+            `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, is_demo)
+             VALUES (?, ?, ?, ?, 'aktif', 'Baik', ?, ?)`,
+            [itemId, kode, createdId, targetBox.id, 'Saldo awal otomatis saat pendaftaran produk', demoFlag]
+          );
+        }
         await conn.query('UPDATE produk SET id_dikunci = 1 WHERE id = ?', [createdId]);
 
         await ActivityLogService.recordActivity({
@@ -1411,20 +1429,18 @@ export class CatalogService {
           reference_number: `SALDO-AWAL-PRD-${createdId}`,
           recipient_destination: targetBox.kode,
           box_tujuan: targetBox.kode,
-          qty_total: stokAwal,
+          qty_total: generatedCodes.length,
           is_demo: demoFlag,
-          catatan: `Saldo awal saat pendaftaran produk baru "${cleanNama}" (${stokAwal} ${tipeStok})`,
-          details: [
-            {
-              produk_id: createdId,
-              item_id: null,
-              kode_id: null,
-              nama_snapshot: cleanNama,
-              jumlah: stokAwal,
-              status_sebelum: null,
-              status_sesudah: 'aktif'
-            }
-          ]
+          catatan: `Saldo awal otomatis saat pendaftaran produk baru "${cleanNama}" (${generatedCodes.length} ${tipeStok})`,
+          details: generatedCodes.map((kode) => ({
+            produk_id: createdId,
+            item_id: null,
+            kode_id: kode,
+            nama_snapshot: cleanNama,
+            jumlah: 1,
+            status_sebelum: null,
+            status_sesudah: 'aktif'
+          }))
         }, conn);
       }
 
@@ -1433,6 +1449,63 @@ export class CatalogService {
 
     const created = await this.getProdukById(prodId);
     return created!;
+  }
+
+  private static async regenerateActiveItemsForProduk(
+    conn: DbTxConnection,
+    params: {
+      produkId: number;
+      prodName: string;
+      oldPola: string | null;
+      newPola: string;
+      userId: string;
+      demoFlag: 0 | 1;
+    }
+  ): Promise<number> {
+    const activeItems = (await conn.query(
+      `SELECT id, kode_id FROM item WHERE produk_id = ? AND status = 'aktif' ORDER BY id ASC FOR UPDATE`,
+      [params.produkId]
+    )) as Array<{ id: string; kode_id: string }>;
+
+    if (!activeItems || activeItems.length === 0) {
+      return 0;
+    }
+
+    const allKodeRows = (await conn.query('SELECT kode_id FROM item')) as Array<{ kode_id: string }>;
+    const existingCodesSet = new Set<string>();
+    for (const r of allKodeRows || []) {
+      if (r.kode_id) existingCodesSet.add(String(r.kode_id).trim().toUpperCase());
+    }
+
+    const newCodes = generateUniqueSNBatch(params.newPola, activeItems.length, existingCodesSet, 1);
+    const samplePairs: string[] = [];
+
+    for (let i = 0; i < activeItems.length; i += 1) {
+      const it = activeItems[i];
+      const nextCode = newCodes[i];
+      if (!nextCode) continue;
+      await conn.query('UPDATE item SET kode_id = ? WHERE id = ?', [nextCode, it.id]);
+      if (samplePairs.length < 10) {
+        samplePairs.push(`${it.kode_id} -> ${nextCode}`);
+      }
+    }
+
+    const sampleSuffix =
+      activeItems.length > samplePairs.length
+        ? `, ... (+${activeItems.length - samplePairs.length} unit lainnya)`
+        : '';
+
+    await ActivityLogService.recordActivity(
+      {
+        aksi: 'regenerasi_sn_otomatis',
+        pelaku_id: params.userId,
+        is_demo: params.demoFlag,
+        catatan: `Regenerasi ${activeItems.length} SN aktif produk "${params.prodName}" (pola: "${params.oldPola || '-'}" -> "${params.newPola}"). Contoh: ${samplePairs.join(', ')}${sampleSuffix}`
+      },
+      conn
+    );
+
+    return activeItems.length;
   }
 
   static async updateProduk(id: number, input: {
@@ -1468,30 +1541,33 @@ export class CatalogService {
       input.roll_length_default !== undefined;
 
     if (hasIdRuleInput && existing.id_dikunci) {
-      const requestedSumber = input.sumber_id || existing.sumber_id;
-      const requestedMode =
+      const requestedMode: 'per_id' | 'jumlah' | 'roll_meter' =
         input.mode_stok === 'roll_meter'
           ? 'roll_meter'
-          : requestedSumber === 'tanpa_id'
-          ? 'jumlah'
-          : input.mode_stok || existing.mode_stok;
-      if (requestedSumber !== existing.sumber_id || requestedMode !== existing.mode_stok) {
+          : input.mode_stok !== undefined
+            ? 'per_id'
+            : existing.mode_stok;
+      const requestedSumber = normalizeSumberIdCanonical(input.sumber_id ?? existing.sumber_id, requestedMode);
+      const existingCanonSumber = normalizeSumberIdCanonical(existing.sumber_id, existing.mode_stok);
+      if (requestedSumber !== existingCanonSumber || requestedMode !== existing.mode_stok) {
         throw new Error('Sumber ID / mode stok sudah dikunci karena sudah ada stok. Gunakan Koreksi Aturan ID.');
       }
     }
 
+    const demoFlag = await getActiveDemoFlag();
+    let regeneratedCount = 0;
+
     if (hasIdRuleInput) {
-      const nextSumber = input.sumber_id || existing.sumber_id;
       const nextMode: 'per_id' | 'jumlah' | 'roll_meter' =
-        input.mode_stok === 'roll_meter'
-          ? 'roll_meter'
-          : nextSumber === 'tanpa_id'
-          ? 'jumlah'
-          : 'per_id';
+        input.mode_stok === 'roll_meter' ? 'roll_meter' : 'per_id';
+      const nextSumber: 'scan_sn' | 'otomatis' = normalizeSumberIdCanonical(
+        input.sumber_id ?? existing.sumber_id,
+        nextMode
+      );
       const rawPola = input.pola_id !== undefined ? (input.pola_id ? String(input.pola_id).trim() : null) : existing.pola_id || null;
       if (rawPola) {
         try {
-          new RegExp(rawPola);
+          new RegExp(rawPola, 'i');
         } catch {
           throw new Error(`Pola Regex "${rawPola}" tidak valid.`);
         }
@@ -1507,11 +1583,30 @@ export class CatalogService {
         nextRollLen = null;
       }
       const nextPrefix = input.prefix_id !== undefined ? (input.prefix_id ? String(input.prefix_id).trim() : null) : existing.prefix_id || null;
+      const oldPolaTrimmed = (existing.pola_id || '').trim();
+      const newPolaTrimmed = (rawPola || '').trim();
+      const shouldRegenerate =
+        nextSumber === 'otomatis' &&
+        nextMode !== 'roll_meter' &&
+        Boolean(newPolaTrimmed) &&
+        newPolaTrimmed !== oldPolaTrimmed;
 
-      await executeQuery(
-        `UPDATE produk SET nama = ?, kategori = ?, kategori_barang = ?, tipe_stok = ?, catatan = ?, sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ?, roll_length_default = ? WHERE id = ?`,
-        [cleanNama, input.kategori, kategoriBarang, tipeStok, input.catatan || null, nextSumber, nextMode, nextPrefix, rawPola, nextRollLen, id]
-      );
+      await runTransaction(async (conn) => {
+        await conn.query(
+          `UPDATE produk SET nama = ?, kategori = ?, kategori_barang = ?, tipe_stok = ?, catatan = ?, sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ?, roll_length_default = ? WHERE id = ?`,
+          [cleanNama, input.kategori, kategoriBarang, tipeStok, input.catatan || null, nextSumber, nextMode, nextPrefix, rawPola, nextRollLen, id]
+        );
+        if (shouldRegenerate) {
+          regeneratedCount = await this.regenerateActiveItemsForProduk(conn, {
+            produkId: id,
+            prodName: cleanNama,
+            oldPola: oldPolaTrimmed || null,
+            newPola: newPolaTrimmed,
+            userId,
+            demoFlag
+          });
+        }
+      });
     } else {
       await executeQuery(
         `UPDATE produk SET nama = ?, kategori = ?, kategori_barang = ?, tipe_stok = ?, catatan = ? WHERE id = ?`,
@@ -1519,16 +1614,15 @@ export class CatalogService {
       );
     }
 
-    const demoFlag = await getActiveDemoFlag();
     await ActivityLogService.recordActivity({
       aksi: 'ubah_produk',
       pelaku_id: userId,
       is_demo: demoFlag,
-      catatan: `Memperbarui Produk #${id} ("${cleanNama}", ${kategoriBarang}, Satuan: ${tipeStok})`
+      catatan: `Memperbarui Produk #${id} ("${cleanNama}", ${kategoriBarang}, Satuan: ${tipeStok}${regeneratedCount > 0 ? `, Regenerasi ${regeneratedCount} SN aktif` : ''})`
     });
 
     const updated = await this.getProdukById(id);
-    return updated!;
+    return { ...updated!, regeneratedCount };
   }
 
   /**
@@ -1577,13 +1671,12 @@ export class CatalogService {
     const targetModeStok: 'per_id' | 'jumlah' | 'roll_meter' =
       input.mode_stok === 'roll_meter'
         ? 'roll_meter'
-        : input.mode_stok === 'per_id' || input.mode_stok === 'jumlah'
-        ? (input.sumber_id === 'tanpa_id' ? 'jumlah' : 'per_id')
-        : existing.mode_stok === 'roll_meter'
-        ? 'roll_meter'
-        : input.sumber_id === 'tanpa_id'
-        ? 'jumlah'
-        : 'per_id';
+        : input.mode_stok === 'per_id'
+          ? 'per_id'
+          : existing.mode_stok === 'roll_meter'
+            ? 'roll_meter'
+            : 'per_id';
+    const canonicalSumberId: 'scan_sn' | 'otomatis' = normalizeSumberIdCanonical(input.sumber_id, targetModeStok);
 
     const isRollBoundaryCross =
       Boolean(existing.id_dikunci) &&
@@ -1597,9 +1690,6 @@ export class CatalogService {
 
     let rollLengthDefault: number | null = existing.roll_length_default ?? null;
     if (targetModeStok === 'roll_meter') {
-      if (input.sumber_id === 'tanpa_id') {
-        throw new Error('Mode stok Roll (meter) membutuhkan ID roll (gunakan Otomatis, Manual, atau Scan SN).');
-      }
       const candidateLen =
         input.roll_length_default !== undefined ? Number(input.roll_length_default) : Number(existing.roll_length_default);
       if (!Number.isFinite(candidateLen) || candidateLen <= 0) {
@@ -1610,6 +1700,16 @@ export class CatalogService {
       rollLengthDefault = null;
     }
 
+    const oldPolaTrimmed = (existing.pola_id || '').trim();
+    const newPolaTrimmed = input.pola_id ? input.pola_id.trim() : '';
+    const shouldRegenerate =
+      canonicalSumberId === 'otomatis' &&
+      targetModeStok !== 'roll_meter' &&
+      Boolean(newPolaTrimmed) &&
+      newPolaTrimmed !== oldPolaTrimmed;
+
+    let regeneratedCount = 0;
+
     await runTransaction(async (conn) => {
       if (nextNama !== existing.nama) {
         await conn.query('UPDATE produk SET nama = ? WHERE id = ?', [nextNama, produkId]);
@@ -1618,26 +1718,37 @@ export class CatalogService {
       await conn.query(
         `UPDATE produk SET sumber_id = ?, mode_stok = ?, prefix_id = ?, pola_id = ?, roll_length_default = ? WHERE id = ?`,
         [
-          input.sumber_id,
+          canonicalSumberId,
           targetModeStok,
           input.prefix_id ? input.prefix_id.trim() : null,
-          input.pola_id ? input.pola_id.trim() : null,
+          newPolaTrimmed || null,
           rollLengthDefault,
           produkId
         ]
       );
+
+      if (shouldRegenerate) {
+        regeneratedCount = await this.regenerateActiveItemsForProduk(conn, {
+          produkId,
+          prodName: nextNama,
+          oldPola: oldPolaTrimmed || null,
+          newPola: newPolaTrimmed,
+          userId,
+          demoFlag
+        });
+      }
 
       const renameNote = nextNama !== existing.nama ? `Nama: "${existing.nama}" -> "${nextNama}", ` : '';
       await ActivityLogService.recordActivity({
         aksi: 'koreksi_aturan_id',
         pelaku_id: userId,
         is_demo: demoFlag,
-        catatan: `Koreksi Produk & Aturan ID "${nextNama}" (${renameNote}Sumber: ${existing.sumber_id} -> ${input.sumber_id}, Mode: ${targetModeStok}): ${input.alasan}`
+        catatan: `Koreksi Produk & Aturan ID "${nextNama}" (${renameNote}Sumber: ${existing.sumber_id} -> ${canonicalSumberId}, Mode: ${targetModeStok}${regeneratedCount > 0 ? `, Regenerasi ${regeneratedCount} SN aktif` : ''}): ${input.alasan}`
       }, conn);
     });
 
     const updated = await this.getProdukById(produkId);
-    return updated!;
+    return { ...updated!, regeneratedCount };
   }
 
   static async getTipeStokSuggestions(): Promise<string[]> {
