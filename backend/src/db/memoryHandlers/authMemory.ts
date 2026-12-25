@@ -347,8 +347,12 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
   if (upper.startsWith('SELECT') && upper.includes('FROM TRANSAKSI')) {
     if (upper.includes('WHERE ID_AKTIVITAS LIKE ?')) {
       const prefix = String(params[0]).replace('%', '');
-      const list = Array.from(memoryStore.transaksi_v2.values()).filter(t => t.id_aktivitas.startsWith(prefix));
-      list.sort((a, b) => b.id_aktivitas.localeCompare(a.id_aktivitas));
+      const list = Array.from(memoryStore.transaksi_v2.values()).filter(t => String(t.id_aktivitas || '').startsWith(prefix));
+      list.sort((a, b) => {
+        const aId = String(a.id_aktivitas || '');
+        const bId = String(b.id_aktivitas || '');
+        return (bId.length - aId.length) || bId.localeCompare(aId);
+      });
       return list.slice(0, 1);
     }
 

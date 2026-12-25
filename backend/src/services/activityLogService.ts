@@ -6,7 +6,7 @@
  */
 
 import crypto from 'crypto';
-import { DbTxConnection, executeQuery, runTransaction } from '../db/database';
+import { DbTxConnection, executeQuery, getDbRuntimeStatus, runTransaction } from '../db/database';
 import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
 import { canActOnBehalf } from '../utils/permissions';
 import {
@@ -252,28 +252,68 @@ function mapMutasiToLegacyType(tipeMutasi: string, aksi: string): 'IN' | 'OUT' |
   return 'SYSTEM';
 }
 
+const MAX_ACTIVITY_ID_RETRIES = 10;
+
+function isDuplicateActivityIdError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { code?: unknown; errno?: unknown; constraint?: unknown; message?: unknown; detail?: unknown };
+  const code = String(e.code || '').toUpperCase();
+  const errno = Number(e.errno || 0);
+  const constraint = String(e.constraint || '').toLowerCase();
+  const message = String(e.message || '').toLowerCase();
+  const detail = String(e.detail || '').toLowerCase();
+
+  const isUniqueViolation =
+    code === '23505' ||
+    code === 'ER_DUP_ENTRY' ||
+    errno === 1062 ||
+    message.includes('unique constraint') ||
+    message.includes('duplicate key') ||
+    message.includes('duplicate entry');
+
+  if (!isUniqueViolation) return false;
+  return (
+    constraint.includes('id_aktivitas') ||
+    message.includes('id_aktivitas') ||
+    message.includes('transaksi_id_aktivitas_key') ||
+    detail.includes('id_aktivitas')
+  );
+}
+
+function parseActivitySequence(idAktivitas: string): number {
+  const parts = idAktivitas.split('-');
+  const parsed = parseInt(parts[2] || '', 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
 export class ActivityLogService {
   /**
-   * Menghasilkan ID Aktivitas unik format AKT-YYYYMMDD-NNNN berdasarkan tanggal kalender WIB
+   * Menghasilkan ID Aktivitas unik format AKT-YYYYMMDD-NNNN berdasarkan tanggal kalender WIB.
+   * Wajib menerima koneksi transaksi (conn) saat dipanggil dari dalam runTransaction agar
+   * baris yang belum di-commit pada transaksi yang sama ikut terbaca (terutama di PostgreSQL).
    */
-  static async generateActivityId(): Promise<string> {
+  static async generateActivityId(conn?: DbTxConnection, minSeq = 1): Promise<string> {
     const wibDate = getWibCompactDate(new Date());
     const prefix = `AKT-${wibDate}-`;
+    const dbStatus = getDbRuntimeStatus();
 
-    const rows = await executeQuery<ActivityIdRow>(
-      `SELECT id_aktivitas FROM transaksi
+    if (conn && dbStatus.isSqlDbActive && dbStatus.activeDriver === 'postgres') {
+      // Serialisasi per tanggal WIB dalam lingkup transaksi; otomatis dilepas saat COMMIT/ROLLBACK.
+      await conn.query('SELECT pg_advisory_xact_lock(hashtext(CAST(? AS TEXT)))', [prefix]);
+    }
+
+    const sql = `SELECT id_aktivitas FROM transaksi
        WHERE id_aktivitas LIKE ?
-       ORDER BY id_aktivitas DESC LIMIT 1`,
-      [`${prefix}%`]
-    );
+       ORDER BY LENGTH(id_aktivitas) DESC, id_aktivitas DESC LIMIT 1`;
+    const rows = conn
+      ? await conn.query<ActivityIdRow[]>(sql, [`${prefix}%`])
+      : await executeQuery<ActivityIdRow>(sql, [`${prefix}%`]);
 
-    let nextSeq = 1;
+    let nextSeq = Math.max(1, minSeq);
     if (rows && rows.length > 0 && rows[0].id_aktivitas) {
-      const lastId = rows[0].id_aktivitas;
-      const parts = lastId.split('-');
-      const lastSeq = parseInt(parts[2], 10);
-      if (!isNaN(lastSeq)) {
-        nextSeq = lastSeq + 1;
+      const lastSeq = parseActivitySequence(String(rows[0].id_aktivitas));
+      if (lastSeq > 0) {
+        nextSeq = Math.max(nextSeq, lastSeq + 1);
       }
     }
 
@@ -353,56 +393,96 @@ export class ActivityLogService {
           : await getActiveDemoFlag();
 
     const runner = async (c: DbTxConnection) => {
-      const idAktivitas = await this.generateActivityId();
+      const dbStatus = getDbRuntimeStatus();
+      const useSavepoint = dbStatus.isSqlDbActive && (dbStatus.activeDriver === 'postgres' || dbStatus.activeDriver === 'mariadb');
       const transaksiId = `tx-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
 
-      await c.query(
-        `INSERT INTO transaksi (
-           id, id_aktivitas, aksi, pelaku_id, actor_id, actor_nama,
-           recorded_by_id, recorded_by_nama, is_on_behalf, on_behalf_reason,
-           penyetuju_id, correction_of_id, reference_type, reference_number,
-           recipient_destination, qty_total, tipe_mutasi,
-           box_asal, box_tujuan, catatan,
-           source, external_ref, cable_produk_id, on_behalf_of_user_id,
-           tx_status, stok_minus, deficit_meters, requested_meters, active_ticket_key,
-           is_demo, waktu, occurred_at, recorded_at
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          transaksiId,
-          idAktivitas,
-          input.aksi,
-          actorId,
-          actorId,
-          actorName,
-          recordedById,
-          recordedByName || recordedById,
-          isOnBehalf ? 1 : 0,
-          isOnBehalf ? input.on_behalf_reason!.trim() : null,
-          input.penyetuju_id || null,
-          input.correction_of_id || null,
-          input.reference_type || input.aksi.toUpperCase(),
-          input.reference_number || idAktivitas,
-          input.recipient_destination || input.box_tujuan || input.box_asal || null,
-          qtyTotal,
-          tipeMutasi,
-          input.box_asal || null,
-          input.box_tujuan || null,
-          input.catatan || null,
-          input.source || null,
-          input.external_ref || null,
-          input.cable_produk_id || null,
-          input.on_behalf_of_user_id || null,
-          input.tx_status || 'AKTIF',
-          input.stok_minus ? 1 : 0,
-          Number(input.deficit_meters || 0),
-          input.requested_meters !== undefined && input.requested_meters !== null ? Number(input.requested_meters) : null,
-          input.active_ticket_key || null,
-          activeDemoFlag,
-          waktuSql,
-          occurredSql,
-          nowUtcSql
-        ]
-      );
+      let idAktivitas = '';
+      let minSeq = 1;
+      let inserted = false;
+
+      for (let attempt = 0; attempt < MAX_ACTIVITY_ID_RETRIES; attempt += 1) {
+        idAktivitas = await this.generateActivityId(c, minSeq);
+        const savepointName = `sp_tx_akt_${attempt}`;
+
+        if (useSavepoint) {
+          await c.query(`SAVEPOINT ${savepointName}`);
+        }
+
+        try {
+          await c.query(
+            `INSERT INTO transaksi (
+               id, id_aktivitas, aksi, pelaku_id, actor_id, actor_nama,
+               recorded_by_id, recorded_by_nama, is_on_behalf, on_behalf_reason,
+               penyetuju_id, correction_of_id, reference_type, reference_number,
+               recipient_destination, qty_total, tipe_mutasi,
+               box_asal, box_tujuan, catatan,
+               source, external_ref, cable_produk_id, on_behalf_of_user_id,
+               tx_status, stok_minus, deficit_meters, requested_meters, active_ticket_key,
+               is_demo, waktu, occurred_at, recorded_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              transaksiId,
+              idAktivitas,
+              input.aksi,
+              actorId,
+              actorId,
+              actorName,
+              recordedById,
+              recordedByName || recordedById,
+              isOnBehalf ? 1 : 0,
+              isOnBehalf ? input.on_behalf_reason!.trim() : null,
+              input.penyetuju_id || null,
+              input.correction_of_id || null,
+              input.reference_type || input.aksi.toUpperCase(),
+              input.reference_number || idAktivitas,
+              input.recipient_destination || input.box_tujuan || input.box_asal || null,
+              qtyTotal,
+              tipeMutasi,
+              input.box_asal || null,
+              input.box_tujuan || null,
+              input.catatan || null,
+              input.source || null,
+              input.external_ref || null,
+              input.cable_produk_id || null,
+              input.on_behalf_of_user_id || null,
+              input.tx_status || 'AKTIF',
+              input.stok_minus ? 1 : 0,
+              Number(input.deficit_meters || 0),
+              input.requested_meters !== undefined && input.requested_meters !== null ? Number(input.requested_meters) : null,
+              input.active_ticket_key || null,
+              activeDemoFlag,
+              waktuSql,
+              occurredSql,
+              nowUtcSql
+            ]
+          );
+
+          if (useSavepoint) {
+            await c.query(`RELEASE SAVEPOINT ${savepointName}`);
+          }
+          inserted = true;
+          break;
+        } catch (err: unknown) {
+          if (useSavepoint) {
+            try {
+              await c.query(`ROLLBACK TO SAVEPOINT ${savepointName}`);
+              await c.query(`RELEASE SAVEPOINT ${savepointName}`);
+            } catch {
+              // Abaikan jika koneksi/transaksi sudah terputus agar error asli tetap diteruskan
+            }
+          }
+          if (isDuplicateActivityIdError(err) && attempt + 1 < MAX_ACTIVITY_ID_RETRIES) {
+            minSeq = Math.max(minSeq + 1, parseActivitySequence(idAktivitas) + 1);
+            continue;
+          }
+          throw err;
+        }
+      }
+
+      if (!inserted) {
+        throw new Error('Gagal menghasilkan ID Aktivitas unik setelah beberapa percobaan.');
+      }
 
       if (input.details && input.details.length > 0) {
         for (const d of input.details) {
