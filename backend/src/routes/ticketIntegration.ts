@@ -691,7 +691,7 @@ async function executeTicketConsumption(
              FROM item i
              JOIN box b ON i.box_id = b.id
              JOIN produk p ON i.produk_id = p.id
-             WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
+             WHERE TRIM(UPPER(i.kode_id)) = TRIM(UPPER(?))${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
              FOR UPDATE OF i`,
             [sku]
           )) as LockedSnItemRow[];
@@ -742,10 +742,15 @@ async function executeTicketConsumption(
             `SELECT p.id, p.nama, p.nama as produk_nama, p.prefix_id, p.mode_stok, p.sumber_id, p.roll_length_default, p.is_demo, p.tipe_stok
              FROM produk p
              WHERE p.aktif = 1${demoModeSqlPredicate('p', showDemo)}
-               AND (UPPER(p.prefix_id) = UPPER(?) OR CONCAT('PROD-', p.id) = UPPER(?) OR UPPER(p.nama) = UPPER(?))
+               AND (
+                 TRIM(UPPER(p.prefix_id)) = TRIM(UPPER(?))
+                 OR CONCAT('PROD-', p.id) = TRIM(UPPER(?))
+                 OR CONCAT('', p.id) = TRIM(?)
+                 OR TRIM(UPPER(p.nama)) = TRIM(UPPER(?))
+               )
              LIMIT 1
              FOR UPDATE`,
-            [sku, sku, sku]
+            [sku, sku, sku, sku]
           )) as LockedProdukRow[];
 
           const matchedProduk = produkRows?.[0];
@@ -1410,7 +1415,7 @@ async function executeTicketRefund(
            FROM item i
            JOIN box b ON i.box_id = b.id
            JOIN produk p ON i.produk_id = p.id
-           WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
+           WHERE TRIM(UPPER(i.kode_id)) = TRIM(UPPER(?))${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
            FOR UPDATE OF i`,
           [sku]
         )) as LockedSnItemRow[];
@@ -1443,13 +1448,18 @@ async function executeTicketRefund(
 
         // 2. Match product SKU
         const produkRows = (await conn.query(
-          `SELECT p.id, p.nama, p.nama as produk_nama, p.prefix_id, p.mode_stok, p.roll_length_default, p.is_demo, p.tipe_stok
+          `SELECT p.id, p.nama, p.nama as produk_nama, p.prefix_id, p.mode_stok, p.sumber_id, p.roll_length_default, p.is_demo, p.tipe_stok
            FROM produk p
            WHERE p.aktif = 1${demoModeSqlPredicate('p', showDemo)}
-             AND (UPPER(p.prefix_id) = UPPER(?) OR CONCAT('PROD-', p.id) = UPPER(?) OR UPPER(p.nama) = UPPER(?))
+             AND (
+               TRIM(UPPER(p.prefix_id)) = TRIM(UPPER(?))
+               OR CONCAT('PROD-', p.id) = TRIM(UPPER(?))
+               OR CONCAT('', p.id) = TRIM(?)
+               OR TRIM(UPPER(p.nama)) = TRIM(UPPER(?))
+             )
            LIMIT 1
            FOR UPDATE`,
-          [sku, sku, sku]
+          [sku, sku, sku, sku]
         )) as LockedProdukRow[];
 
         const matchedProduk = produkRows?.[0];
@@ -1499,7 +1509,7 @@ async function executeTicketRefund(
                FROM item i
                JOIN box b ON i.box_id = b.id
                JOIN produk p ON i.produk_id = p.id
-               WHERE UPPER(i.kode_id) = UPPER(?)${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
+               WHERE TRIM(UPPER(i.kode_id)) = TRIM(UPPER(?))${demoModeSqlPredicate('i', showDemo)}${demoModeSqlPredicate('p', showDemo)}
                FOR UPDATE OF i`,
               [snCode]
             )) as LockedSnItemRow[];

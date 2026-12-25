@@ -58,10 +58,36 @@ function isHttpsRequest(req: express.Request): boolean {
   return forwardedProto === 'https';
 }
 
+function isCrossSiteIframeRequest(req: express.Request): boolean {
+  const secFetchDest = String(req.headers['sec-fetch-dest'] || '').trim().toLowerCase();
+  const secFetchSite = String(req.headers['sec-fetch-site'] || '').trim().toLowerCase();
+  if (secFetchDest === 'iframe') return true;
+  if (secFetchSite === 'cross-site') return true;
+
+  const referer = typeof req.headers.referer === 'string' ? req.headers.referer.trim() : '';
+  const requestHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (referer && requestHost) {
+    try {
+      const refHost = new URL(referer).host.toLowerCase();
+      if (refHost && refHost !== requestHost) return true;
+    } catch {
+      // Abaikan referer tidak valid
+    }
+  }
+  return false;
+}
+
 function getCookieSecurityAttrs(req: express.Request): string {
-  return isHttpsRequest(req)
+  if (!isHttpsRequest(req)) {
+    return 'HttpOnly; SameSite=Lax';
+  }
+  // Safari macOS dapat mengkarantina cookie CHIPS (Partitioned) saat navigasi first-party & popup Simpan Sandi.
+  return isCrossSiteIframeRequest(req)
     ? 'HttpOnly; Secure; SameSite=None; Partitioned'
-    : 'HttpOnly; SameSite=Lax';
+    : 'HttpOnly; Secure; SameSite=Lax';
 }
 
 function buildSessionCookieHeaders(
@@ -89,11 +115,23 @@ function buildSessionCookieHeaders(
 
 function clearSessionCookieHeaders(req: express.Request): string[] {
   const attrs = getCookieSecurityAttrs(req);
-  return [
+  const cookies = [
     `fieldops_access=; Path=/; ${attrs}; Max-Age=0`,
     `fieldops_refresh=; Path=/; ${attrs}; Max-Age=0`,
     `fieldops_session=; Path=/; ${attrs}; Max-Age=0`
   ];
+  // Saat HTTPS, bersihkan juga varian atribut lain agar sisa cookie lama tidak saling bentrok di Safari
+  if (isHttpsRequest(req)) {
+    const altAttrs = attrs.includes('Partitioned')
+      ? 'HttpOnly; Secure; SameSite=Lax'
+      : 'HttpOnly; Secure; SameSite=None; Partitioned';
+    cookies.push(
+      `fieldops_access=; Path=/; ${altAttrs}; Max-Age=0`,
+      `fieldops_refresh=; Path=/; ${altAttrs}; Max-Age=0`,
+      `fieldops_session=; Path=/; ${altAttrs}; Max-Age=0`
+    );
+  }
+  return cookies;
 }
 
 /**

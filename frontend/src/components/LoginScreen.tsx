@@ -203,7 +203,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
         )}
 
         {/* Form */}
-        <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
+        <form ref={formRef} method="post" onSubmit={handleSubmit} className="space-y-4">
           <FormField
             label="Username"
             required
@@ -215,7 +215,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                 <Input
                   id={id}
                   ref={usernameRef}
+                  name="username"
                   type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   required
                   value={username}
                   onChange={(e) => {
@@ -237,7 +242,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                   <Mail className="w-4 h-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <Input
                     id={id}
+                    name="email"
                     type="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Contoh: nama@perusahaan.com (opsional)"
@@ -277,7 +286,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                 <Input
                   id={id}
                   ref={passwordRef}
+                  name="password"
                   type="password"
+                  autoComplete={mode === 'forgot' ? 'new-password' : 'current-password'}
                   required
                   value={password}
                   onChange={(e) => {
@@ -304,7 +315,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                   <Input
                     id={id}
                     ref={confirmPasswordRef}
+                    name="confirm-password"
                     type="password"
+                    autoComplete="new-password"
                     required
                     value={confirmPassword}
                     onChange={(e) => {

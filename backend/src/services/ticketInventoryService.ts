@@ -157,6 +157,33 @@ export function detectUnknownQueryParams(
   return Object.keys(query).filter((k) => !knownKeys.has(k));
 }
 
+export function parseExternalTrackingFilter(raw?: string | string[] | null): Set<ExternalTrackingMode> | null {
+  const parts = (Array.isArray(raw) ? raw : raw ? [raw] : [])
+    .flatMap(entry => String(entry).split(','))
+    .map(tok => tok.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (parts.length === 0 || parts.includes('all') || parts.includes('semua')) {
+    return null;
+  }
+
+  const modes = new Set<ExternalTrackingMode>();
+  for (const tok of parts) {
+    if (tok === 'standard' || tok === 'standar') {
+      modes.add('serial');
+      modes.add('quantity');
+    } else if (tok === 'serial' || tok === 'per_id' || tok === 'sn') {
+      modes.add('serial');
+    } else if (tok === 'quantity' || tok === 'qty' || tok === 'jumlah' || tok === 'tanpa_id' || tok === 'otomatis' || tok === 'auto' || tok === 'auto_sn') {
+      modes.add('quantity');
+    } else if (tok === 'roll_meter' || tok === 'roll' || tok === 'kabel' || tok === 'cable') {
+      modes.add('roll_meter');
+    }
+  }
+
+  return modes.size > 0 ? modes : null;
+}
+
 export function parseExternalModeFilter(raw?: string | string[] | null): Set<CanonicalModeStok> | null {
   const parts = (Array.isArray(raw) ? raw : raw ? [raw] : [])
     .flatMap(entry => String(entry).split(','))
@@ -174,8 +201,9 @@ export function parseExternalModeFilter(raw?: string | string[] | null): Set<Can
       modes.add('jumlah');
     } else if (tok === 'serial' || tok === 'per_id' || tok === 'sn') {
       modes.add('per_id');
-    } else if (tok === 'quantity' || tok === 'qty' || tok === 'jumlah' || tok === 'tanpa_id') {
+    } else if (tok === 'quantity' || tok === 'qty' || tok === 'jumlah' || tok === 'tanpa_id' || tok === 'otomatis' || tok === 'auto' || tok === 'auto_sn') {
       modes.add('jumlah');
+      modes.add('per_id');
     } else if (tok === 'roll_meter' || tok === 'roll' || tok === 'kabel' || tok === 'cable') {
       modes.add('roll_meter');
     }
@@ -233,7 +261,7 @@ export async function queryExternalIntegrationStockWithTrace(
     }
   }
 
-  const allowedModes = parseExternalModeFilter(options.trackingRaw);
+  const allowedTracking = parseExternalTrackingFilter(options.trackingRaw);
   const rawTrackingArr = Array.isArray(options.trackingRaw)
     ? options.trackingRaw
     : options.trackingRaw
@@ -244,7 +272,7 @@ export async function queryExternalIntegrationStockWithTrace(
     .map(tok => tok.trim().toLowerCase())
     .filter(Boolean);
   const hasExplicitAllMode = rawTrackingTokens.includes('all') || rawTrackingTokens.includes('semua');
-  if (rawTrackingTokens.length > 0 && !hasExplicitAllMode && !allowedModes) {
+  if (rawTrackingTokens.length > 0 && !hasExplicitAllMode && !allowedTracking) {
     warnings.push(
       `Nilai parameter tracking/mode_stok tidak dikenali (${rawTrackingTokens.join(', ')}), saat ini diabaikan dan menampilkan semua mode.`
     );
@@ -285,7 +313,7 @@ export async function queryExternalIntegrationStockWithTrace(
     jenis_id: options.jenisId && Number.isFinite(options.jenisId) ? options.jenisId : undefined,
     kategori: options.kategori || undefined,
     kategori_barang: options.kategoriBarang || undefined,
-    mode_stok: allowedModes ? Array.from(allowedModes) : undefined,
+    mode_stok: undefined,
     status: options.stockStatus && options.stockStatus.toUpperCase() !== 'ALL' ? options.stockStatus : undefined
   };
 
@@ -299,14 +327,21 @@ export async function queryExternalIntegrationStockWithTrace(
   for (const p of prods) {
     const prodId = Number(p.id);
     const canonicalMode = normalizeModeStok(p.mode_stok, p.sumber_id);
-    if (allowedModes && !allowedModes.has(canonicalMode)) {
+    const isCable = canonicalMode === 'roll_meter';
+    const isAutoSn = !isCable && String(p.sumber_id || '').trim().toLowerCase() === 'otomatis';
+    const tracking: ExternalTrackingMode = isCable
+      ? 'roll_meter'
+      : (canonicalMode === 'jumlah' || isAutoSn)
+        ? 'quantity'
+        : 'serial';
+
+    if (allowedTracking && !allowedTracking.has(tracking)) {
       continue;
     }
     afterModeCount++;
 
     const sku = p.prefix_id && p.prefix_id.trim() ? p.prefix_id.trim() : `PROD-${prodId}`;
     const allSnForProduk = snByProduk.get(prodId) || [];
-    const isCable = canonicalMode === 'roll_meter';
     const available =
       isCable && p.cable_summary
         ? Number(p.cable_summary.total_meter || 0)
@@ -316,12 +351,6 @@ export async function queryExternalIntegrationStockWithTrace(
       continue;
     }
     afterInStockCount++;
-
-    const tracking: ExternalTrackingMode = isCable
-      ? 'roll_meter'
-      : canonicalMode === 'jumlah'
-        ? 'quantity'
-        : 'serial';
 
     const boxes: ExternalStockBoxItem[] = (p.sebaran_box || []).map(sb => ({
       boxKode: sb.box_kode,
@@ -378,12 +407,12 @@ export async function queryExternalIntegrationStockWithTrace(
 
     if (skuFilter) {
       const matchesSku =
-        row.sku.toUpperCase() === skuFilter ||
+        row.sku.trim().toUpperCase() === skuFilter ||
         `PROD-${prodId}` === skuFilter ||
         String(prodId) === skuFilter ||
         (p.prefix_id && p.prefix_id.trim().toUpperCase() === skuFilter) ||
         p.nama.trim().toUpperCase() === skuFilter ||
-        allSnForProduk.some(s => s.kodeId.toUpperCase() === skuFilter);
+        allSnForProduk.some(s => s.kodeId.trim().toUpperCase() === skuFilter);
       if (!matchesSku) continue;
     }
     afterSkuCount++;
@@ -424,11 +453,53 @@ export async function queryExternalIntegrationStockWithTrace(
     if (prods.length === 0) {
       emptyReason = 'Tidak ada produk aktif yang cocok dengan filter katalog (jenisId/kategori/mode_stok/status/partisi demo).';
     } else if (afterModeCount === 0) {
-      emptyReason = `Seluruh ${prods.length} produk tersaring oleh filter mode_stok (${Array.from(allowedModes || []).join(', ')}).`;
+      emptyReason = `Seluruh ${prods.length} produk tersaring oleh filter tracking (${Array.from(allowedTracking || []).join(', ')}).`;
     } else if (afterInStockCount === 0) {
       emptyReason = `Seluruh ${afterModeCount} produk memiliki stok tersedia <= 0 (inStockOnly=true).`;
     } else if (afterSkuCount === 0) {
-      emptyReason = `Filter SKU "${skuFilter}" tidak cocok dengan produk atau SN aktif mana pun.`;
+      let diagNote = '';
+      try {
+        const diagRows = await executeQuery<{
+          kode_id: string;
+          status: string | null;
+          kondisi: string | null;
+          is_demo: number | null;
+          roll_status: string | null;
+          produk_nama: string | null;
+          produk_aktif: number | null;
+          produk_is_demo: number | null;
+          box_kode: string | null;
+          box_is_demo: number | null;
+        }>(
+          `SELECT i.kode_id, i.status, i.kondisi, COALESCE(i.is_demo, 0) AS is_demo, i.roll_status,
+                  p.nama AS produk_nama, COALESCE(p.aktif, 0) AS produk_aktif, COALESCE(p.is_demo, 0) AS produk_is_demo,
+                  b.kode AS box_kode, COALESCE(b.is_demo, 0) AS box_is_demo
+           FROM item i
+           LEFT JOIN produk p ON i.produk_id = p.id
+           LEFT JOIN box b ON i.box_id = b.id
+           WHERE TRIM(UPPER(i.kode_id)) = TRIM(UPPER(?))
+           LIMIT 3`,
+          [skuFilter]
+        );
+        if (diagRows && diagRows.length > 0) {
+          const d = diagRows[0];
+          const reasons: string[] = [];
+          const activeDemo = showDemo ? 1 : 0;
+          if (String(d.status || '').trim().toLowerCase() !== 'aktif') reasons.push(`status="${d.status || '-'}"`);
+          if (String(d.kondisi || '').trim().toLowerCase() === 'rusak') reasons.push(`kondisi="${d.kondisi}"`);
+          if (Number(d.produk_aktif || 0) !== 1) reasons.push('produk nonaktif');
+          if (Number(d.is_demo || 0) !== activeDemo) reasons.push(`partisi item is_demo=${Number(d.is_demo || 0)} (aktif=${activeDemo})`);
+          if (d.box_kode && Number(d.box_is_demo || 0) !== activeDemo) reasons.push(`partisi box is_demo=${Number(d.box_is_demo || 0)} (aktif=${activeDemo})`);
+          if (!d.box_kode) reasons.push('box tidak ditemukan');
+          if (d.roll_status && !['UTUH', 'TERBUKA'].includes(String(d.roll_status).trim().toUpperCase())) {
+            reasons.push(`roll_status="${d.roll_status}"`);
+          }
+          diagNote = ` (Ditemukan di tabel item pada produk "${d.produk_nama || '-'}", alasan tersaring: ${reasons.length > 0 ? reasons.join(', ') : 'cek filter katalog/inStockOnly/tracking'})`;
+        }
+      } catch {
+        diagNote = '';
+      }
+      emptyReason = `Filter SKU "${skuFilter}" tidak cocok dengan produk atau SN aktif mana pun.${diagNote}`;
     } else if (total === 0 && search) {
       emptyReason = `Kata kunci "${search}" tidak cocok dengan nama, SKU, box, atau SN (${afterSkuCount} produk sebelum filter kata kunci).`;
     } else if (total > 0 && offset >= total) {
@@ -452,7 +523,7 @@ export async function queryExternalIntegrationStockWithTrace(
     effectiveFilters: {
       search: search || null,
       sku: skuFilter || null,
-      allowedModes: allowedModes ? Array.from(allowedModes) : 'all',
+      allowedModes: allowedTracking ? Array.from(allowedTracking) : 'all',
       jenisId: catalogFilters.jenis_id ?? null,
       kategori: catalogFilters.kategori ?? null,
       kategoriBarang: catalogFilters.kategori_barang ?? null,

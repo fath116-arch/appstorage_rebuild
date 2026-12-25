@@ -5,7 +5,12 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api, UserProfile } from '../services/api';
-import { attemptSessionRefresh } from '../services/httpClient';
+import {
+  attemptSessionRefresh,
+  clearSessionAuthenticatedMarker,
+  isWithinPostLoginGraceWindow,
+  markSessionAuthenticated
+} from '../services/httpClient';
 import { normalizeRole } from '../utils/permissions';
 import { getErrorMessage } from '../utils/errorUtils';
 
@@ -59,6 +64,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const forceSignedOut = useCallback((message?: string) => {
+    clearSessionAuthenticatedMarker();
     syncSessionFlag(false);
     setUser(null);
     if (message) {
@@ -70,9 +76,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await api.getMe();
       if (res.success && res.user) {
+        markSessionAuthenticated();
         syncSessionFlag(true);
         setUser(sanitizeUser(res.user));
       } else {
+        clearSessionAuthenticatedMarker();
         syncSessionFlag(false);
         setUser(null);
         if (res.reason) {
@@ -80,6 +88,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       }
     } catch {
+      clearSessionAuthenticatedMarker();
       syncSessionFlag(false);
       setUser(null);
     }
@@ -89,7 +98,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const handleExpired = (event: Event) => {
       const custom = event as CustomEvent<{ message?: string }>;
-      forceSignedOut(custom.detail?.message || 'Sesi Anda telah berakhir. Silakan masuk kembali.');
+      const expiredMsg = custom.detail?.message || 'Sesi Anda telah berakhir. Silakan masuk kembali.';
+
+      // Pada Safari macOS, pop-up Simpan Sandi dapat memicu kegagalan cookie sesaat tepat setelah login.
+      if (isWithinPostLoginGraceWindow()) {
+        void (async () => {
+          try {
+            const check = await api.getMe();
+            if (check.success && check.user) {
+              markSessionAuthenticated();
+              syncSessionFlag(true);
+              setUser(sanitizeUser(check.user));
+              return;
+            }
+          } catch {
+            // Lanjutkan sign-out bila verifikasi gagal
+          }
+          forceSignedOut(expiredMsg);
+        })();
+        return;
+      }
+
+      forceSignedOut(expiredMsg);
     };
     window.addEventListener('fieldops:session-expired', handleExpired);
     return () => window.removeEventListener('fieldops:session-expired', handleExpired);
@@ -115,10 +145,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!isMounted) return;
 
         if (res.success && res.user) {
+          markSessionAuthenticated();
           syncSessionFlag(true);
           setSessionNotice(null);
           setUser(sanitizeUser(res.user));
         } else {
+          clearSessionAuthenticatedMarker();
           syncSessionFlag(false);
           setUser(null);
           if (hadSession && res.reason) {
@@ -127,6 +159,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       } catch {
         if (isMounted) {
+          clearSessionAuthenticatedMarker();
           syncSessionFlag(false);
           setUser(null);
         }
@@ -146,6 +179,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSessionNotice(null);
       const res = await api.login(username, passwordAttempt);
       if (res.success && res.user) {
+        markSessionAuthenticated();
         syncSessionFlag(true);
         setUser(sanitizeUser(res.user));
         return { success: true };
@@ -160,6 +194,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       await api.logout();
     } finally {
+      clearSessionAuthenticatedMarker();
       syncSessionFlag(false);
       setSessionNotice(null);
       setUser(null);

@@ -47,6 +47,20 @@ function dispatchSessionExpired(message?: string): void {
   );
 }
 
+let lastAuthenticatedAtMs = 0;
+
+export function markSessionAuthenticated(): void {
+  lastAuthenticatedAtMs = Date.now();
+}
+
+export function clearSessionAuthenticatedMarker(): void {
+  lastAuthenticatedAtMs = 0;
+}
+
+export function isWithinPostLoginGraceWindow(windowMs = 6000): boolean {
+  return lastAuthenticatedAtMs > 0 && Date.now() - lastAuthenticatedAtMs < windowMs;
+}
+
 let inflightRefresh: Promise<{ ok: boolean; message?: string }> | null = null;
 
 /**
@@ -119,6 +133,15 @@ export async function requestJson<T = Record<string, unknown>>(
 
   // Bila access token 15 menit kedaluwarsa, coba rotasi refresh token sekali secara otomatis
   if (res.status === 401 && !skipAuth && !skipRefresh && !isAuthEndpoint(url)) {
+    if (isWithinPostLoginGraceWindow()) {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      res = await performFetch();
+      if (res.ok) {
+        const retryOkData = (await res.json().catch(() => ({}))) as T;
+        return { ok: true, status: res.status, data: retryOkData };
+      }
+    }
+
     const refreshResult = await attemptSessionRefresh();
     if (refreshResult.ok) {
       res = await performFetch();

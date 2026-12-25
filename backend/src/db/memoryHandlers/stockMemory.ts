@@ -410,6 +410,29 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     return { affectedRows: 0 };
   }
 
+  if (upper.includes('FROM ITEM I') && upper.includes('LEFT JOIN PRODUK P') && upper.includes('WHERE TRIM(UPPER(I.KODE_ID)) = TRIM(UPPER(?))')) {
+    const target = String(params[0] || '').trim().toUpperCase();
+    const matches = Array.from(memoryStore.item_v2.values()).filter(
+      i => String(i.kode_id || '').trim().toUpperCase() === target
+    );
+    return matches.slice(0, 3).map(i => {
+      const p = memoryStore.produk.get(Number(i.produk_id));
+      const b = memoryStore.box.get(i.box_id);
+      return {
+        kode_id: i.kode_id,
+        status: i.status ?? null,
+        kondisi: i.kondisi ?? null,
+        is_demo: Number(i.is_demo || 0),
+        roll_status: i.roll_status ?? null,
+        produk_nama: p ? p.nama : null,
+        produk_aktif: p ? (p.aktif === 1 || p.aktif === true ? 1 : 0) : 0,
+        produk_is_demo: p ? Number(p.is_demo || 0) : 0,
+        box_kode: b ? b.kode : null,
+        box_is_demo: b ? Number(b.is_demo || 0) : 0
+      };
+    });
+  }
+
   if (upper.startsWith('SELECT I.*') && upper.includes('FROM ITEM I')) {
     const demoFilter = getDemoPartitionFilter(upper);
     const enrichItem = (match: any) => {
@@ -445,12 +468,16 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       return [enrichItem(match)];
     }
 
-    if (upper.includes('WHERE UPPER(I.KODE_ID) = UPPER(?)') || upper.includes('WHERE I.ID = ?')) {
-      const target = String(params[0]).toUpperCase();
+    if (
+      upper.includes('WHERE UPPER(I.KODE_ID) = UPPER(?)') ||
+      upper.includes('WHERE TRIM(UPPER(I.KODE_ID)) = TRIM(UPPER(?))') ||
+      upper.includes('WHERE I.ID = ?')
+    ) {
+      const target = String(params[0] || '').trim().toUpperCase();
       const match = upper.includes('WHERE I.ID = ?')
         ? memoryStore.item_v2.get(params[0])
         : Array.from(memoryStore.item_v2.values()).find(
-            i => matchesDemoPartition(i, demoFilter) && i.kode_id.toUpperCase() === target
+            i => matchesDemoPartition(i, demoFilter) && String(i.kode_id || '').trim().toUpperCase() === target
           );
       if (!match || !matchesDemoPartition(match, demoFilter)) return [];
       return [enrichItem(match)];

@@ -2738,7 +2738,7 @@ $data = json_decode($response, true);
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <CardInset className="p-3 space-y-1">
                   <div className="text-fg-muted font-medium">Waktu &amp; Durasi</div>
-                  <div className="font-mono text-fg">{formatWibDateTime(selectedLog.createdAt)} WIB</div>
+                  <div className="font-mono text-fg">{formatWibDateTime(selectedLog.createdAt)}</div>
                   <div className="font-mono text-fg-sub">
                     {selectedLog.durationMs !== null ? `${selectedLog.durationMs} ms` : '-'}
                   </div>

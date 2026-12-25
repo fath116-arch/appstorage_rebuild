@@ -484,6 +484,7 @@ export function handleCatalogMemoryQuery(cleanSql: string, upper: string, params
     const matchProd =
       activeProds.find(p => (p.prefix_id || '').trim().toUpperCase() === q) ||
       activeProds.find(p => `PROD-${p.id}` === q) ||
+      activeProds.find(p => String(p.id) === q) ||
       activeProds.find(p => (p.nama || '').trim().toUpperCase() === q);
 
     if (!matchProd) return [];
