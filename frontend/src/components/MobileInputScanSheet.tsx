@@ -20,6 +20,7 @@ import { isFeatureEnabled } from '../utils/permissions';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
 import { AlertBanner } from './common/AlertBanner';
 import { Button, IconButton } from './common/Button';
+import { ScannerCameraControls } from './common/ScannerCameraControls';
 
 interface MobileInputScanSheetProps {
   isOpen: boolean;
@@ -87,6 +88,14 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
     videoRef,
     isCameraActive,
     isPhotoScanning,
+    devices,
+    selectedDeviceId,
+    switchCamera,
+    torchSupported,
+    torchEnabled,
+    toggleTorch,
+    beepEnabled,
+    toggleBeep,
     startCamera,
     stopCamera,
     handlePhotoUpload
@@ -290,12 +299,23 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                   </AlertBanner>
                 )}
 
-                <div className={isCameraActive ? 'block' : 'hidden'}>
+                <div className={isCameraActive ? 'space-y-2' : 'hidden'}>
                   <video
                     ref={videoRef}
                     className="w-full h-44 object-cover rounded-[0.25rem] bg-black border border-line"
                     playsInline
                     muted
+                  />
+                  <ScannerCameraControls
+                    devices={devices}
+                    selectedDeviceId={selectedDeviceId}
+                    onSelectDevice={(id) => void switchCamera(id)}
+                    torchSupported={torchSupported}
+                    torchEnabled={torchEnabled}
+                    onToggleTorch={() => void toggleTorch()}
+                    beepEnabled={beepEnabled}
+                    onToggleBeep={toggleBeep}
+                    compact
                   />
                 </div>
               </div>

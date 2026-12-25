@@ -1,7 +1,7 @@
 /**
  * ProductSummaryTable.tsx
  * Tabel ringkas daftar produk di layar Catalog (tab Products)
- * - Desktop/Tablet (>= 768px): 5 kolom (Nama Produk, Jumlah Total, Normal, Rusak, Aksi ⋮)
+ * - Desktop/Tablet (>= 768px): 6 kolom (Nama Produk, Jumlah Total, Normal, Terpakai, Rusak, Aksi ⋮)
  * - Mobile (< 768px): 3 kolom (Produk, Total, Kondisi / Aksi) tanpa scroll horizontal
  */
 
@@ -20,7 +20,7 @@ import { ConditionGroupTab } from '../../services/stockApi';
 import { IconButton } from '../common/Button';
 
 const PRODUCT_TABLE_GRID =
-  'grid grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_44px] items-center gap-2.5 md:gap-4 px-4 sm:px-5';
+  'grid grid-cols-[minmax(0,1fr)_auto_auto] md:grid-cols-[minmax(0,2fr)_1fr_0.9fr_0.9fr_0.9fr_44px] items-center gap-2.5 md:gap-4 px-4 sm:px-5';
 
 export const ProductTableHeader: React.FC = () => {
   return (
@@ -38,6 +38,9 @@ export const ProductTableHeader: React.FC = () => {
       </div>
       <div role="columnheader" className="hidden md:block text-right whitespace-nowrap">
         Normal
+      </div>
+      <div role="columnheader" className="hidden md:block text-right whitespace-nowrap">
+        Terpakai
       </div>
       <div role="columnheader" className="hidden md:block text-right whitespace-nowrap">
         Rusak
@@ -105,6 +108,7 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
   const normalVal = Number(
     produk.stok_baru_normal ?? (isCable ? activeRolls : produk.stok_tersedia ?? produk.total_stok ?? 0)
   );
+  const terpakaiVal = Number(produk.stok_terpakai ?? produk.stok_per_kondisi?.terpakai ?? 0);
   const rusakVal = Number(produk.stok_rusak ?? 0);
   const hasAnyAction = canEdit || canMove || canDelete;
 
@@ -229,7 +233,26 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
           </button>
         </div>
 
-        {/* Kolom 4 (Desktop/Tablet): Rusak */}
+        {/* Kolom 4 (Desktop/Tablet): Terpakai */}
+        <div className="hidden md:block text-right">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenDetailTab('terpakai');
+            }}
+            aria-label={`Lihat rincian stok Terpakai ${produk.nama}: ${terpakaiVal.toLocaleString('id-ID')} ${unitLabel}`}
+            title={`Lihat rincian stok Terpakai ${produk.nama}`}
+            className={`inline-flex items-center justify-end gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono tabular-nums text-xs sm:text-sm font-semibold transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+              terpakaiVal > 0 ? 'text-warning' : 'text-fg-muted'
+            }`}
+          >
+            <span className="sr-only">Terpakai </span>
+            <span>{terpakaiVal.toLocaleString('id-ID')}</span>
+          </button>
+        </div>
+
+        {/* Kolom 5 (Desktop/Tablet): Rusak */}
         <div className="hidden md:block text-right">
           <button
             type="button"
@@ -250,15 +273,22 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
           </button>
         </div>
 
-        {/* Kolom 5 (Desktop) / Kolom 3 (Mobile): Ringkasan Kondisi (Mobile) + Menu Aksi ⋮ */}
+        {/* Kolom 6 (Desktop) / Kolom 3 (Mobile): Ringkasan Kondisi (Mobile) + Menu Aksi ⋮ */}
         <div className="flex items-center justify-end gap-1.5 shrink-0">
-          {/* Mobile: Normal & Rusak ditumpuk ringkas, hanya tampil, tidak bisa diklik */}
+          {/* Mobile: Normal, Terpakai & Rusak ditumpuk ringkas */}
           <div
             onClick={(e) => e.stopPropagation()}
             className="md:hidden text-right font-mono tabular-nums text-xs leading-snug select-none"
           >
             <div className="font-medium text-success whitespace-nowrap">
               Normal {normalVal.toLocaleString('id-ID')}
+            </div>
+            <div
+              className={`font-medium whitespace-nowrap ${
+                terpakaiVal > 0 ? 'text-warning' : 'text-fg-muted'
+              }`}
+            >
+              Terpakai {terpakaiVal.toLocaleString('id-ID')}
             </div>
             <div
               className={`font-medium whitespace-nowrap ${

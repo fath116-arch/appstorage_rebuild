@@ -25,8 +25,29 @@ router.get(
         'attachment; filename="Template_Impor_Katalog_FieldOps.xlsx"'
       );
       return res.send(buffer);
-    } catch (err: any) {
-      return res.status(500).json({ success: false, message: err.message });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Gagal membuat template Excel.';
+      return res.status(500).json({ success: false, message });
+    }
+  }
+);
+
+router.get(
+  '/template/csv',
+  requireAuth,
+  requireFeature('catalog_import'),
+  (_req, res) => {
+    try {
+      const csvContent = ImportService.generateCsvTemplate();
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename="Template_Impor_Katalog_FieldOps.csv"'
+      );
+      return res.send(csvContent);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Gagal membuat template CSV.';
+      return res.status(500).json({ success: false, message });
     }
   }
 );

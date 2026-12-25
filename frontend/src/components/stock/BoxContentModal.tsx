@@ -16,7 +16,7 @@ import {
   CheckSquare,
   Square
 } from 'lucide-react';
-import { stockApi, Box, BoxContentsResponse, BoxContentItem } from '../../services/stockApi';
+import { stockApi, Box, BoxContentsResponse, BoxContentItem, ItemCondition } from '../../services/stockApi';
 import { catalogApi, Produk } from '../../services/catalogApi';
 import { useAuth } from '../../context/AuthContext';
 import { useInventory } from '../../context/InventoryContext';
@@ -91,7 +91,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
 
   // State Ubah Kondisi Item
   const [editingConditionItem, setEditingConditionItem] = useState<BoxContentItem | null>(null);
-  const [newKondisi, setNewKondisi] = useState<'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak'>('Baik');
+  const [newKondisi, setNewKondisi] = useState<ItemCondition>('Baik');
   const [catatanKondisiInput, setCatatanKondisiInput] = useState<string>('');
 
   const loadContents = useCallback(async () => {
@@ -624,7 +624,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                               const badgeColor =
                                 kondisi === 'Baru'
                                   ? 'bg-info-soft text-info border-info-line'
-                                  : kondisi === 'Perlu Perbaikan'
+                                  : kondisi === 'Terpakai' || kondisi === 'Perlu Perbaikan'
                                   ? 'bg-warning-soft text-warning border-warning-line'
                                   : kondisi === 'Rusak'
                                   ? 'bg-danger-soft text-danger border-danger-line'
@@ -997,11 +997,12 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                       size="sm"
                       required
                       value={newKondisi}
-                      onChange={e => setNewKondisi(e.target.value as 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak')}
+                      onChange={e => setNewKondisi(e.target.value as ItemCondition)}
                       className="font-semibold"
                     >
                       <option value="Baru">Baru</option>
                       <option value="Baik">Baik</option>
+                      <option value="Terpakai">Terpakai</option>
                       <option value="Perlu Perbaikan">Perlu Perbaikan</option>
                       <option value="Rusak">Rusak (Tidak Tersedia untuk Dipakai)</option>
                     </Select>

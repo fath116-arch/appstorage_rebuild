@@ -12,7 +12,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeftRight,
   ClipboardCheck,
-  FileSpreadsheet,
+  Download,
   Home,
   LucideIcon,
   Moon,
@@ -50,6 +50,7 @@ export interface AppSidebarProps {
   onOpenGoLive: () => void;
   onOpenMobileAccess: () => void;
   onOpenLabelPrint?: () => void;
+  onOpenExportMenu?: () => void;
 }
 
 interface SidebarMenuItem {
@@ -86,11 +87,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   onOpenGoLive,
   onOpenMobileAccess,
   onOpenLabelPrint,
+  onOpenExportMenu,
 }) => {
   const {
     activeTab,
     setActiveTab,
-    products,
     lowOrOutCount,
     refreshData,
     syncStatus,
@@ -123,16 +124,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       'security_audit',
     ] as FeatureKey[]
   ).some((fk) => isFeatureEnabled(user, fk));
-
-  const handleExportExcelQuick = useCallback(async () => {
-    try {
-      const { exportProductsToExcel } = await import('../utils/excelExporter');
-      exportProductsToExcel(products);
-      showToast('File Excel katalog inventaris (.xlsx) sedang diunduh.', 'success');
-    } catch (e: unknown) {
-      showToast('Ekspor Excel belum bisa dimuat: ' + getErrorMessage(e), 'error');
-    }
-  }, [products, showToast]);
 
   const handleRefresh = useCallback(async () => {
     try {
@@ -273,15 +264,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       onAction: () => onOpenLabelPrint?.(),
     },
     {
-      id: 'excel',
-      label: 'Catalog Excel Export',
-      description: 'Unduh katalog stok ke berkas .xlsx',
-      icon: FileSpreadsheet,
+      id: 'export',
+      label: 'Export Data',
+      description: 'Pilih data & format (.pdf, .csv, .xlsx, .ods)',
+      icon: Download,
       iconColorClass: 'text-fg-muted',
       visible: canExportReports,
-      onAction: () => {
-        void handleExportExcelQuick();
-      },
+      onAction: () => onOpenExportMenu?.(),
     },
     {
       id: 'mobile',

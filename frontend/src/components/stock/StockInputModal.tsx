@@ -17,6 +17,8 @@ import { catalogApi, Produk } from '../../services/catalogApi';
 import { useInventory } from '../../context/InventoryContext';
 import { useAuth } from '../../context/AuthContext';
 import { useBarcodeScanner } from '../../hooks/useBarcodeScanner';
+import { useHardwareBarcodeScanner } from '../../hooks/useHardwareBarcodeScanner';
+import { ScannerCameraControls } from '../common/ScannerCameraControls';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { getCurrentWibDateTimeLocalInput, getCurrentWibYear, wibLocalInputToUtcIso } from '../../utils/timezone';
 import { TransactionAttributionFields } from './TransactionAttributionFields';
@@ -56,6 +58,8 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
   const [rollCountInput, setRollCountInput] = useState<string>('1');
   const [rollLengthInput, setRollLengthInput] = useState<string>('1000');
   const [customRollCodes, setCustomRollCodes] = useState<string>('');
+  const [kondisiInput, setKondisiInput] = useState<'Baik' | 'Terpakai' | 'Rusak'>('Baik');
+  const [catatanKondisiInput, setCatatanKondisiInput] = useState<string>('');
   const [catatanInput, setCatatanInput] = useState<string>('');
   const [cameraErrorNotice, setCameraErrorNotice] = useState<string | null>(null);
 
@@ -133,6 +137,8 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
       setSingleKodeInput('');
       setRollCountInput('1');
       setCustomRollCodes('');
+      setKondisiInput('Baik');
+      setCatatanKondisiInput('');
       setCameraErrorNotice(null);
       initSelections();
     }
@@ -195,6 +201,14 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
     videoRef,
     isCameraActive,
     isPhotoScanning,
+    devices,
+    selectedDeviceId,
+    switchCamera,
+    torchSupported,
+    torchEnabled,
+    toggleTorch,
+    beepEnabled,
+    toggleBeep,
     startCamera,
     stopCamera,
     handlePhotoUpload
@@ -219,6 +233,18 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
     onPhotoError: (msg) => {
       showToast(msg, 'error');
       setCameraErrorNotice(isScanSn ? msg : `Gagal scan foto: ${msg}`);
+    }
+  });
+
+  useHardwareBarcodeScanner({
+    enabled: isOpen && inputMode === 'single_scan',
+    beepOnScan: beepEnabled,
+    ignoreInsideInputs: false,
+    onScan: (code) => {
+      const cleaned = isScanSn ? code.trim().toUpperCase() : code.trim();
+      if (cleaned) {
+        void queueScannedSN(cleaned, 'camera');
+      }
     }
   });
 
@@ -304,9 +330,15 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
           finalSNs.push(typedTrimmed);
         }
 
+        const conditionPayload = {
+          kondisi: kondisiInput,
+          catatan_kondisi: catatanKondisiInput.trim() || undefined
+        };
+
         if (finalSNs.length === 1) {
           const res = await stockApi.inputSingleStock({
             ...attribution,
+            ...conditionPayload,
             produk_id: Number(selectedProductId),
             box_id: selectedBoxId,
             kode_id: finalSNs[0],
@@ -316,6 +348,7 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
         } else {
           const res = await stockApi.inputBulkStock({
             ...attribution,
+            ...conditionPayload,
             produk_id: Number(selectedProductId),
             box_id: selectedBoxId,
             kode_ids: finalSNs,
@@ -337,6 +370,8 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
           produk_id: Number(selectedProductId),
           box_id: selectedBoxId,
           auto_count: count,
+          kondisi: kondisiInput,
+          catatan_kondisi: catatanKondisiInput.trim() || undefined,
           catatan: catatanInput.trim() || undefined
         });
         showToast(res.message, 'success');
@@ -354,6 +389,8 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
           produk_id: Number(selectedProductId),
           box_id: selectedBoxId,
           jumlah: qty,
+          kondisi: kondisiInput,
+          catatan_kondisi: catatanKondisiInput.trim() || undefined,
           catatan: catatanInput.trim() || undefined
         });
         showToast(res.message, 'success');
@@ -385,6 +422,8 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
           roll_count: parsedRollCount,
           roll_length_meters: parsedRollLength,
           kode_ids: parsedCustomCodes.length > 0 ? parsedCustomCodes : undefined,
+          kondisi: kondisiInput,
+          catatan_kondisi: catatanKondisiInput.trim() || undefined,
           catatan: catatanInput.trim() || undefined
         });
         showToast(res.message, 'success');
@@ -610,13 +649,26 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                   )}
 
                   {isCameraActive && (
-                    <div className="relative aspect-video bg-black rounded-[0.25rem] overflow-hidden border border-modal-header-border">
-                      <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
-                      <div className="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
-                        <div className="w-full max-w-[280px] sm:max-w-xs h-24 sm:h-28 border-2 border-accent rounded-[0.25rem] relative overflow-hidden bg-accent/10">
-                          <div className="w-full h-0.5 bg-accent absolute top-1/2 -translate-y-1/2" />
+                    <div className="space-y-2">
+                      <div className="relative aspect-video bg-black rounded-[0.25rem] overflow-hidden border border-modal-header-border">
+                        <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
+                        <div className="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+                          <div className="w-full max-w-[280px] sm:max-w-xs h-24 sm:h-28 border-2 border-accent rounded-[0.25rem] relative overflow-hidden bg-accent/10">
+                            <div className="w-full h-0.5 bg-accent absolute top-1/2 -translate-y-1/2" />
+                          </div>
                         </div>
                       </div>
+
+                      <ScannerCameraControls
+                        devices={devices}
+                        selectedDeviceId={selectedDeviceId}
+                        onSelectDevice={(id) => void switchCamera(id)}
+                        torchSupported={torchSupported}
+                        torchEnabled={torchEnabled}
+                        onToggleTorch={() => void toggleTorch()}
+                        beepEnabled={beepEnabled}
+                        onToggleBeep={toggleBeep}
+                      />
                     </div>
                   )}
                 </div>
@@ -822,6 +874,50 @@ export const StockInputModal: React.FC<StockInputModalProps> = ({
                 </div>
               </div>
             )}
+
+            {/* Kondisi Barang Masuk */}
+            <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-line-subtle space-y-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <label className="block font-semibold text-fg-label">
+                    Kondisi Barang Masuk *
+                  </label>
+                  <span className="text-xs text-fg-muted">
+                    Pilih Normal, Terpakai, atau Rusak saat barang dicatat masuk.
+                  </span>
+                </div>
+                <Segmented<'Baik' | 'Terpakai' | 'Rusak'>
+                  surface="inset"
+                  size="xs"
+                  ariaLabel="Kondisi barang masuk"
+                  value={kondisiInput}
+                  onChange={setKondisiInput}
+                  items={[
+                    { value: 'Baik', label: 'Normal' },
+                    { value: 'Terpakai', label: 'Terpakai' },
+                    { value: 'Rusak', label: 'Rusak' }
+                  ]}
+                />
+              </div>
+
+              {(kondisiInput === 'Terpakai' || kondisiInput === 'Rusak') && (
+                <div>
+                  <label className="block font-semibold text-fg-label mb-1">
+                    Catatan Kondisi ({kondisiInput}) — Opsional
+                  </label>
+                  <Input
+                    type="text"
+                    placeholder={
+                      kondisiInput === 'Rusak'
+                        ? 'Contoh: Adaptor mati / port LAN tidak berfungsi'
+                        : 'Contoh: Bekas proyek cluster A, siap pakai ulang'
+                    }
+                    value={catatanKondisiInput}
+                    onChange={(e) => setCatatanKondisiInput(e.target.value)}
+                  />
+                </div>
+              )}
+            </div>
 
             {/* Attribution & WIB Time */}
             <TransactionAttributionFields

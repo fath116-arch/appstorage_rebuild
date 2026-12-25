@@ -66,6 +66,7 @@ export interface CableRollSummary {
 export interface ProductStockBreakdown {
   baru: number;
   baik: number;
+  terpakai?: number;
   perlu_perbaikan: number;
   rusak: number;
 }
@@ -96,6 +97,7 @@ export interface Produk {
   stok_tersedia?: number;
   stok_dipesan?: number;
   stok_baru_normal?: number;
+  stok_terpakai?: number;
   stok_rusak?: number;
   stok_per_kondisi?: ProductStockBreakdown;
   cable_summary?: CableRollSummary | null;
@@ -387,7 +389,11 @@ export const catalogApi = {
     return data.suggestions || ['unit', 'roll', 'meter', 'pcs', 'box', 'set'];
   },
 
-  async updateItemCondition(itemId: string, kondisi: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak', catatan_kondisi?: string): Promise<Record<string, unknown>> {
+  async updateItemCondition(
+    itemId: string,
+    kondisi: 'Baru' | 'Baik' | 'Terpakai' | 'Perlu Perbaikan' | 'Rusak',
+    catatan_kondisi?: string
+  ): Promise<Record<string, unknown>> {
     return apiFetch(
       `/api/stock/items/${encodeURIComponent(itemId)}/condition`,
       { method: 'PUT', body: JSON.stringify({ kondisi, catatan_kondisi }) },
@@ -454,6 +460,27 @@ export const catalogApi = {
     window.URL.revokeObjectURL(url);
   },
 
+  async downloadCsvImportTemplate(): Promise<void> {
+    const res = await fetch('/api/import/template/csv', {
+      method: 'GET',
+      credentials: 'include',
+      headers: { 'X-Requested-With': 'FieldOps' }
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData?.message || 'Template CSV belum bisa diunduh. Coba lagi.');
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Template_Impor_Katalog_FieldOps.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  },
+
   async previewImport(payload: {
     sourceType: 'file' | 'google_sheet';
     fileBase64?: string;
@@ -482,6 +509,8 @@ export const catalogApi = {
       rollLengthDefault?: number | null;
       kodeBox: string | null;
       stokAwal: number;
+      kondisi?: 'Baru' | 'Baik' | 'Terpakai' | 'Perlu Perbaikan' | 'Rusak';
+      catatanKondisi?: string | null;
       serialNumbers: string[];
       rowState: 'new' | 'existing_add_stock' | 'skip' | 'error';
       messages: string[];

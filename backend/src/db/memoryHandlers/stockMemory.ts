@@ -306,6 +306,29 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       return { affectedRows: 0 };
     }
     if (upper.includes('STATUS = "KELUAR"') || upper.includes("STATUS = 'KELUAR'")) {
+      if (upper.includes('KONDISI = ?, CATATAN_KONDISI = ?')) {
+        const it = memoryStore.item_v2.get(params[2]);
+        if (it) {
+          it.status = 'keluar';
+          if (params[0]) it.kondisi = params[0];
+          if (params[1] !== undefined) it.catatan_kondisi = params[1] || null;
+          it.reserved_for_request_id = null;
+          it.reserved_for_user_id = null;
+          return { affectedRows: 1 };
+        }
+        return { affectedRows: 0 };
+      }
+      if (upper.includes('KONDISI = ?')) {
+        const it = memoryStore.item_v2.get(params[1]);
+        if (it) {
+          it.status = 'keluar';
+          if (params[0]) it.kondisi = params[0];
+          it.reserved_for_request_id = null;
+          it.reserved_for_user_id = null;
+          return { affectedRows: 1 };
+        }
+        return { affectedRows: 0 };
+      }
       const it = memoryStore.item_v2.get(params[0]);
       if (it) {
         it.status = 'keluar';
@@ -496,6 +519,8 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       }
       if (upper.includes("KONDISI IN ('BARU', 'BAIK')")) {
         list = list.filter(i => i.kondisi === 'Baru' || i.kondisi === 'Baik' || !i.kondisi);
+      } else if (upper.includes("KONDISI = 'TERPAKAI'")) {
+        list = list.filter(i => i.kondisi === 'Terpakai');
       } else if (upper.includes("KONDISI = 'RUSAK'")) {
         list = list.filter(i => i.kondisi === 'Rusak');
       }
@@ -595,6 +620,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     let rollTerbuka = 0;
     let rollHabis = 0;
     let rollRusak = 0;
+    let rollTerpakai = 0;
     let rollBaruNormal = 0;
     let baru = 0;
     let baik = 0;
@@ -615,6 +641,8 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
         if (k === 'Baru') {
           baru++;
           rollBaruNormal++;
+        } else if (k === 'Terpakai') {
+          rollTerpakai++;
         } else if (k === 'Perlu Perbaikan') {
           perluPerbaikan++;
         } else {
@@ -629,6 +657,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       roll_terbuka: rollTerbuka,
       roll_habis: rollHabis,
       roll_rusak: rollRusak,
+      roll_terpakai: rollTerpakai,
       roll_baru_normal: rollBaruNormal,
       baru,
       baik,
@@ -661,12 +690,14 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     );
     const total = items.length;
     let rusak = 0;
+    let terpakai = 0;
     let baru = 0;
     let baik = 0;
     let perlu_perbaikan = 0;
     for (const it of items) {
       const k = it.kondisi || 'Baik';
       if (k === 'Rusak') rusak++;
+      else if (k === 'Terpakai') terpakai++;
       else if (k === 'Baru') baru++;
       else if (k === 'Perlu Perbaikan') perlu_perbaikan++;
       else baik++;
@@ -674,7 +705,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     const count = upper.includes("KONDISI != 'RUSAK'")
       ? items.filter(i => (i.kondisi || 'Baik') !== 'Rusak').length
       : total;
-    return [{ total, rusak, baru, baik, perlu_perbaikan, baru_normal: baru + baik, dipesan: 0, count }];
+    return [{ total, rusak, terpakai, baru, baik, perlu_perbaikan, baru_normal: baru + baik, dipesan: 0, count }];
   }
 
   if (upper.startsWith('SELECT') && upper.includes('FROM ITEM')) {
@@ -686,7 +717,12 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       );
       return it ? [{ ...it }] : [];
     }
-    if (params.length > 0 && (upper.includes('WHERE ID = ?') || upper.includes('WHERE ID = ? OR KODE_ID = ?'))) {
+    if (
+      params.length > 0 &&
+      (upper.includes('WHERE ID = ?') ||
+        upper.includes('WHERE ID = ? OR KODE_ID = ?') ||
+        upper.includes('WHERE (ID = ? OR KODE_ID = ?)'))
+    ) {
       const target = String(params[0]).toLowerCase();
       const target2 = params[1] ? String(params[1]).toLowerCase() : target;
       const byId = memoryStore.item_v2.get(params[0]);

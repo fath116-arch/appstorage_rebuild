@@ -46,6 +46,7 @@ export interface Jenis {
 export interface ProductStockBreakdown {
   baru: number;
   baik: number;
+  terpakai: number;
   perlu_perbaikan: number;
   rusak: number;
 }
@@ -54,6 +55,7 @@ export interface ProductStockSummary {
   stok_tersedia: number;
   stok_dipesan: number;
   stok_baru_normal: number;
+  stok_terpakai: number;
   stok_rusak: number;
   stok_total: number;
   stok_per_kondisi: ProductStockBreakdown;
@@ -105,6 +107,7 @@ export interface Produk {
   stok_tersedia?: number;
   stok_dipesan?: number;
   stok_baru_normal?: number;
+  stok_terpakai?: number;
   stok_rusak?: number;
   stok_per_kondisi?: ProductStockBreakdown;
   cable_summary?: CableSummary | null;
@@ -117,6 +120,7 @@ export interface Produk {
 interface PhysicalCountRow {
   total?: number | string;
   rusak?: number | string;
+  terpakai?: number | string;
   baru?: number | string;
   baik?: number | string;
   perlu_perbaikan?: number | string;
@@ -179,6 +183,7 @@ export class CatalogService {
         roll_terbuka?: number | string;
         roll_habis?: number | string;
         roll_rusak?: number | string;
+        roll_terpakai?: number | string;
         roll_baru_normal?: number | string;
         baru?: number | string;
         baik?: number | string;
@@ -190,6 +195,7 @@ export class CatalogService {
            SUM(CASE WHEN (kondisi IS NULL OR kondisi != 'Rusak') AND roll_status = 'TERBUKA' AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_terbuka,
            SUM(CASE WHEN (kondisi IS NULL OR kondisi != 'Rusak') AND (roll_status = 'HABIS' OR COALESCE(length_remaining, 0) <= 0) THEN 1 ELSE 0 END) as roll_habis,
            SUM(CASE WHEN kondisi = 'Rusak' THEN 1 ELSE 0 END) as roll_rusak,
+           SUM(CASE WHEN kondisi = 'Terpakai' AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_terpakai,
            SUM(CASE WHEN (kondisi IS NULL OR kondisi IN ('Baru', 'Baik')) AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as roll_baru_normal,
            SUM(CASE WHEN kondisi = 'Baru' AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as baru,
            SUM(CASE WHEN (kondisi = 'Baik' OR kondisi IS NULL) AND roll_status IN ('UTUH', 'TERBUKA') AND COALESCE(length_remaining, 0) > 0 THEN 1 ELSE 0 END) as baik,
@@ -204,18 +210,21 @@ export class CatalogService {
       const rollTerbuka = Number(row.roll_terbuka || 0);
       const activeRolls = rollUtuh + rollTerbuka;
       const countRusak = Number(row.roll_rusak || 0);
+      const countTerpakai = Number(row.roll_terpakai || 0);
       const countBaruNormal = Number(row.roll_baru_normal ?? (Number(row.baru || 0) + Number(row.baik || 0)));
-      const countPerluPerbaikan = Number(row.perlu_perbaikan ?? Math.max(0, activeRolls - countBaruNormal));
+      const countPerluPerbaikan = Number(row.perlu_perbaikan ?? Math.max(0, activeRolls - countBaruNormal - countTerpakai));
 
       return {
         stok_tersedia: activeRolls,
         stok_dipesan: 0,
         stok_baru_normal: countBaruNormal,
+        stok_terpakai: countTerpakai,
         stok_rusak: countRusak,
         stok_total: activeRolls + countRusak,
         stok_per_kondisi: {
           baru: Number(row.baru || 0),
           baik: Number(row.baik ?? countBaruNormal),
+          terpakai: countTerpakai,
           perlu_perbaikan: countPerluPerbaikan,
           rusak: countRusak
         }
@@ -226,6 +235,7 @@ export class CatalogService {
       `SELECT
          COUNT(id) as total,
          SUM(CASE WHEN kondisi = 'Rusak' THEN 1 ELSE 0 END) as rusak,
+         SUM(CASE WHEN kondisi = 'Terpakai' THEN 1 ELSE 0 END) as terpakai,
          SUM(CASE WHEN kondisi = 'Baru' THEN 1 ELSE 0 END) as baru,
          SUM(CASE WHEN kondisi = 'Baik' OR kondisi IS NULL THEN 1 ELSE 0 END) as baik,
          SUM(CASE WHEN kondisi = 'Perlu Perbaikan' THEN 1 ELSE 0 END) as perlu_perbaikan,
@@ -243,6 +253,7 @@ export class CatalogService {
     const row = physicalRows[0] || {};
     const countPhysicalTotal = Number(row.total || 0);
     const countRusakItem = Number(row.rusak || 0);
+    const countTerpakaiItem = Number(row.terpakai || 0);
     const countBaruItem = Number(row.baru || 0);
     const countBaikItem = Number(row.baik || 0);
     const countPerluPerbaikanItem = Number(row.perlu_perbaikan || 0);
@@ -266,11 +277,13 @@ export class CatalogService {
       stok_tersedia: stokTersedia,
       stok_dipesan: stokDipesan,
       stok_baru_normal: stokBaruNormal,
+      stok_terpakai: countTerpakaiItem,
       stok_rusak: countRusakItem,
       stok_total: stokTersedia + stokDipesan + countRusakItem,
       stok_per_kondisi: {
         baru: countBaruItem,
         baik: countBaikItem + countSjAvailable,
+        terpakai: countTerpakaiItem,
         perlu_perbaikan: countPerluPerbaikanItem,
         rusak: countRusakItem
       }
@@ -1124,6 +1137,7 @@ export class CatalogService {
       p.stok_tersedia = summary.stok_tersedia;
       p.stok_dipesan = summary.stok_dipesan;
       p.stok_baru_normal = summary.stok_baru_normal;
+      p.stok_terpakai = summary.stok_terpakai;
       p.stok_rusak = summary.stok_rusak;
       p.stok_total = summary.stok_total;
       p.total_stok = Number(summary.stok_tersedia.toFixed(2));
@@ -1220,6 +1234,7 @@ export class CatalogService {
     prod.stok_tersedia = summary.stok_tersedia;
     prod.stok_dipesan = summary.stok_dipesan;
     prod.stok_baru_normal = summary.stok_baru_normal;
+    prod.stok_terpakai = summary.stok_terpakai;
     prod.stok_rusak = summary.stok_rusak;
     prod.stok_total = summary.stok_total;
     prod.total_stok = Number(summary.stok_tersedia.toFixed(2));

@@ -23,13 +23,27 @@ export interface Box {
   total_item?: number;
 }
 
+export type ItemCondition = 'Baru' | 'Baik' | 'Terpakai' | 'Perlu Perbaikan' | 'Rusak';
+
+export function normalizeItemCondition(raw?: unknown): ItemCondition | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const clean = String(raw).trim().toLowerCase().replace(/[_-]+/g, ' ');
+  if (!clean) return undefined;
+  if (clean === 'baru') return 'Baru';
+  if (clean === 'baik' || clean === 'normal') return 'Baik';
+  if (clean === 'terpakai' || clean === 'bekas' || clean === 'dipakai' || clean === 'used') return 'Terpakai';
+  if (clean === 'perlu perbaikan' || clean === 'perbaikan' || clean === 'servis') return 'Perlu Perbaikan';
+  if (clean === 'rusak' || clean === 'broken' || clean === 'damaged') return 'Rusak';
+  return undefined;
+}
+
 export interface ItemFisik {
   id: string;
   kode_id: string;
   produk_id: number;
   box_id: string;
   status: 'aktif' | 'dipesan' | 'keluar';
-  kondisi?: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+  kondisi?: ItemCondition;
   catatan_kondisi?: string | null;
   reserved_for_user_id?: string | null;
   dibuat_pada: string;
@@ -617,7 +631,7 @@ export class StockService {
     box_id: string;
     kode_id: string;
     user_id: string;
-    kondisi?: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+    kondisi?: ItemCondition | string;
     catatan_kondisi?: string;
     catatan?: string;
   }) {
@@ -654,7 +668,7 @@ export class StockService {
       }
     }
 
-    const kondisiItem = input.kondisi || 'Baik';
+    const kondisiItem: ItemCondition = normalizeItemCondition(input.kondisi) || 'Baik';
     const catatanKondisi = input.catatan_kondisi ? input.catatan_kondisi.trim() : null;
 
     return await runTransaction(async (conn) => {
@@ -686,7 +700,7 @@ export class StockService {
         qty_total: 1,
         box_tujuan: box.kode,
         is_demo: demoFlag,
-        catatan: input.catatan || `Input stok item fisik ber-ID (${cleanKode}) di ${box.kode}`,
+        catatan: input.catatan || `Input stok item fisik ber-ID (${cleanKode}) di ${box.kode} [Kondisi: ${kondisiItem}]`,
         details: [
           {
             produk_id: input.produk_id,
@@ -717,6 +731,8 @@ export class StockService {
     kode_ids?: string[];
     auto_count?: number;
     user_id: string;
+    kondisi?: ItemCondition | string;
+    catatan_kondisi?: string;
     catatan?: string;
     confirmation_token?: string;
   }) {
@@ -784,6 +800,9 @@ export class StockService {
       );
     }
 
+    const kondisiItem: ItemCondition = normalizeItemCondition(input.kondisi) || 'Baik';
+    const catatanKondisi = input.catatan_kondisi ? input.catatan_kondisi.trim() : null;
+
     return await runTransaction(async (conn) => {
       const namaSnapshot = prod.nama;
       const detailsPayload: ActivityDetailInput[] = [];
@@ -791,8 +810,8 @@ export class StockService {
       for (const kode of finalKodeIds) {
         const itemId = `item-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
         await conn.query(
-          `INSERT INTO item (id, kode_id, produk_id, box_id, status, is_demo) VALUES (?, ?, ?, ?, 'aktif', ?)`,
-          [itemId, kode, input.produk_id, input.box_id, demoFlag]
+          `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, is_demo) VALUES (?, ?, ?, ?, 'aktif', ?, ?, ?)`,
+          [itemId, kode, input.produk_id, input.box_id, kondisiItem, catatanKondisi, demoFlag]
         );
 
         detailsPayload.push({
@@ -825,7 +844,7 @@ export class StockService {
         qty_total: finalKodeIds.length,
         box_tujuan: box.kode,
         is_demo: demoFlag,
-        catatan: input.catatan || `Input stok massal ${finalKodeIds.length} unit di ${box.kode}`,
+        catatan: input.catatan || `Input stok massal ${finalKodeIds.length} unit di ${box.kode} [Kondisi: ${kondisiItem}]`,
         details: detailsPayload
       }, conn);
 
@@ -845,6 +864,8 @@ export class StockService {
     box_id: string;
     jumlah: number;
     user_id: string;
+    kondisi?: ItemCondition | string;
+    catatan_kondisi?: string;
     catatan?: string;
   }) {
     if (!input.jumlah || input.jumlah <= 0) {
@@ -898,7 +919,11 @@ export class StockService {
         qty_total: input.jumlah,
         box_tujuan: box.kode,
         is_demo: demoFlag,
-        catatan: input.catatan || `Input stok jumlah +${input.jumlah} unit di ${box.kode}`,
+        catatan: (() => {
+          const cond = normalizeItemCondition(input.kondisi);
+          const condSuffix = cond ? ` [Kondisi: ${cond}${input.catatan_kondisi?.trim() ? ` - ${input.catatan_kondisi.trim()}` : ''}]` : '';
+          return `${input.catatan || `Input stok jumlah +${input.jumlah} unit di ${box.kode}`}${condSuffix}`;
+        })(),
         details: [
           {
             produk_id: input.produk_id,
@@ -931,7 +956,7 @@ export class StockService {
     produkId: number,
     options?: {
       excludeRusak?: boolean;
-      conditionGroup?: 'all' | 'normal' | 'rusak';
+      conditionGroup?: 'all' | 'normal' | 'terpakai' | 'rusak';
       status?: string;
       search?: string;
       includeExhausted?: boolean;
@@ -943,6 +968,7 @@ export class StockService {
     counts: {
       total: number;
       baru_normal: number;
+      terpakai: number;
       perlu_perbaikan: number;
       rusak: number;
       baru: number;
@@ -992,12 +1018,14 @@ export class StockService {
 
     let countBaru = 0;
     let countBaik = 0;
+    let countTerpakai = 0;
     let countPerluPerbaikan = 0;
     let countRusak = 0;
 
     for (const it of activeWarehouseItems) {
       const k = it.kondisi || 'Baik';
       if (k === 'Rusak') countRusak++;
+      else if (k === 'Terpakai') countTerpakai++;
       else if (k === 'Baru') countBaru++;
       else if (k === 'Perlu Perbaikan') countPerluPerbaikan++;
       else countBaik++;
@@ -1006,6 +1034,7 @@ export class StockService {
     const counts = {
       total: activeWarehouseItems.length + sjAvailableTotal + sjReservedTotal,
       baru_normal: countBaru + countBaik + sjAvailableTotal,
+      terpakai: countTerpakai,
       perlu_perbaikan: countPerluPerbaikan,
       rusak: countRusak,
       baru: countBaru,
@@ -1017,6 +1046,7 @@ export class StockService {
       const k = it.kondisi || 'Baik';
       if (options?.excludeRusak && k === 'Rusak') return false;
       if (group === 'normal') return k === 'Baru' || k === 'Baik';
+      if (group === 'terpakai') return k === 'Terpakai';
       if (group === 'rusak') return k === 'Rusak';
       return true;
     });
@@ -1043,7 +1073,7 @@ export class StockService {
     const offset = (page - 1) * limit;
     const pagedItems = filtered.slice(offset, offset + limit);
 
-    const visibleStokJumlah = group === 'rusak'
+    const visibleStokJumlah = group === 'rusak' || group === 'terpakai'
       ? []
       : options?.search && options.search.trim().length > 0
       ? stokJumlahAll.filter(sj => String(sj.box_kode || '').toLowerCase().includes(options.search!.trim().toLowerCase()))
@@ -1074,6 +1104,8 @@ export class StockService {
     boxId?: string;
     jumlah?: number;
     userId: string;
+    kondisi?: ItemCondition | string;
+    catatan_kondisi?: string;
     catatan?: string;
     confirmationToken?: string;
   }) {
@@ -1112,10 +1144,19 @@ export class StockService {
       }
 
       const targetItem = item;
+      const outCondition = normalizeItemCondition(input.kondisi);
+      const outCondNote = input.catatan_kondisi ? input.catatan_kondisi.trim() : null;
       return await runTransaction(async (conn) => {
-        await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [targetItem.id]);
+        if (outCondition && outCondNote !== null) {
+          await conn.query("UPDATE item SET status = 'keluar', kondisi = ?, catatan_kondisi = ? WHERE id = ?", [outCondition, outCondNote, targetItem.id]);
+        } else if (outCondition) {
+          await conn.query("UPDATE item SET status = 'keluar', kondisi = ? WHERE id = ?", [outCondition, targetItem.id]);
+        } else {
+          await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [targetItem.id]);
+        }
 
         const namaSnapshot = targetItem.nama_produk;
+        const condSuffix = outCondition ? ` [Kondisi Keluar: ${outCondition}${outCondNote ? ` - ${outCondNote}` : ''}]` : '';
 
         const txLog = await ActivityLogService.recordActivity({
           aksi: 'barang_keluar',
@@ -1134,7 +1175,7 @@ export class StockService {
           qty_total: 1,
           box_asal: targetItem.kode_box,
           is_demo: demoFlag,
-          catatan: input.catatan || `Barang keluar item ber-ID (${targetItem.kode_id})`,
+          catatan: `${input.catatan || `Barang keluar item ber-ID (${targetItem.kode_id})`}${condSuffix}`,
           details: [
             {
               produk_id: targetItem.produk_id,
@@ -1231,7 +1272,11 @@ export class StockService {
           qty_total: outQty,
           box_asal: box.kode,
           is_demo: demoFlag,
-          catatan: input.catatan || `Pengurangan stok jumlah -${outQty} unit di ${box.kode}`,
+          catatan: (() => {
+            const cond = normalizeItemCondition(input.kondisi);
+            const condSuffix = cond ? ` [Kondisi Keluar: ${cond}${input.catatan_kondisi?.trim() ? ` - ${input.catatan_kondisi.trim()}` : ''}]` : '';
+            return `${input.catatan || `Pengurangan stok jumlah -${outQty} unit di ${box.kode}`}${condSuffix}`;
+          })(),
           details: [
             {
               produk_id: input.produkId,
@@ -1261,8 +1306,10 @@ export class StockService {
    * Barang Keluar Massal / Keranjang Keluar (mendukung item ber-ID, stok jumlah, dan kabel meter FIFO)
    */
   static async barangKeluarBulk(input: StockAttributionInput & {
-    items: Array<{ kodeId?: string; itemId?: string; produkId?: number; boxId?: string; jumlah?: number }>;
+    items: Array<{ kodeId?: string; itemId?: string; produkId?: number; boxId?: string; jumlah?: number; kondisi?: ItemCondition | string; catatanKondisi?: string }>;
     userId: string;
+    kondisi?: ItemCondition | string;
+    catatan_kondisi?: string;
     catatan?: string;
     confirmationToken?: string;
   }) {
@@ -1425,8 +1472,16 @@ export class StockService {
         }
       }
 
+      const batchOutCondition = normalizeItemCondition(input.kondisi);
+      const batchOutCondNote = input.catatan_kondisi ? input.catatan_kondisi.trim() : null;
       for (const item of validatedIdItems) {
-        await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [item.id]);
+        if (batchOutCondition && batchOutCondNote !== null) {
+          await conn.query("UPDATE item SET status = 'keluar', kondisi = ?, catatan_kondisi = ? WHERE id = ?", [batchOutCondition, batchOutCondNote, item.id]);
+        } else if (batchOutCondition) {
+          await conn.query("UPDATE item SET status = 'keluar', kondisi = ? WHERE id = ?", [batchOutCondition, item.id]);
+        } else {
+          await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [item.id]);
+        }
         if (item.kode_box) boxCodes.add(item.kode_box);
 
         detailsPayload.push({
@@ -1527,7 +1582,7 @@ export class StockService {
     userId: string;
     confirmProductMatched: boolean;
     catatan?: string;
-    kondisi?: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+    kondisi?: ItemCondition;
     catatanKondisi?: string;
   }) {
     const cleanKode = input.kodeId.trim();
@@ -1625,11 +1680,11 @@ export class StockService {
   }
 
   /**
-   * Mengubah Kondisi Item Fisik Ber-ID (Baru, Baik, Perlu Perbaikan, Rusak) & Catatan Kondisi
+   * Mengubah Kondisi Item Fisik Ber-ID (Baru, Baik, Terpakai, Perlu Perbaikan, Rusak) & Catatan Kondisi
    */
   static async updateKondisiItem(input: {
     itemId: string;
-    kondisi: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+    kondisi: ItemCondition;
     catatanKondisi?: string;
     userId: string;
   }) {

@@ -58,9 +58,10 @@ interface ProductStockDetailScreenProps {
   onParentRefresh: () => Promise<void>;
 }
 
-const CONDITION_OPTIONS: Array<'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak'> = [
+const CONDITION_OPTIONS: Array<'Baru' | 'Baik' | 'Terpakai' | 'Perlu Perbaikan' | 'Rusak'> = [
   'Baru',
   'Baik',
+  'Terpakai',
   'Perlu Perbaikan',
   'Rusak'
 ];
@@ -69,6 +70,8 @@ function getConditionDotClass(kondisi?: string): string {
   switch (kondisi) {
     case 'Baru':
       return 'bg-info-solid';
+    case 'Terpakai':
+      return 'bg-amber-500';
     case 'Perlu Perbaikan':
       return 'bg-amber-500';
     case 'Rusak':
@@ -110,7 +113,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
 
   // Inline condition editor
   const [editingItem, setEditingItem] = useState<ProdukStockItemRecord | null>(null);
-  const [editKondisi, setEditKondisi] = useState<'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak'>('Baik');
+  const [editKondisi, setEditKondisi] = useState<'Baru' | 'Baik' | 'Terpakai' | 'Perlu Perbaikan' | 'Rusak'>('Baik');
   const [editCatatanKondisi, setEditCatatanKondisi] = useState('');
   const [savingCondition, setSavingCondition] = useState(false);
 
@@ -202,6 +205,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
   const counts = responseData?.counts || {
     total: Number(produk.stok_total ?? produk.total_stok ?? 0),
     baru_normal: Number(produk.stok_baru_normal ?? 0),
+    terpakai: Number(produk.stok_terpakai ?? produk.stok_per_kondisi?.terpakai ?? 0),
     perlu_perbaikan: Number(produk.stok_per_kondisi?.perlu_perbaikan ?? 0),
     rusak: Number(produk.stok_rusak ?? 0),
     baru: Number(produk.stok_per_kondisi?.baru ?? 0),
@@ -366,6 +370,12 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
       label: 'New / Good',
       count: counts.baru_normal,
       accent: 'text-success'
+    },
+    {
+      id: 'terpakai',
+      label: 'Terpakai',
+      count: counts.terpakai ?? 0,
+      accent: 'text-warning'
     },
     {
       id: 'rusak',
@@ -534,7 +544,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
           />
 
           <div className="text-xs text-fg-muted py-2">
-            New / Good hanya kondisi <strong>Baru</strong> ({counts.baru}) &amp; <strong>Baik</strong> ({counts.baik})
+            New / Good hanya kondisi <strong>Baru</strong> ({counts.baru}) &amp; <strong>Baik</strong> ({counts.baik}) · <strong>Terpakai</strong> ({counts.terpakai ?? 0})
             {counts.perlu_perbaikan > 0 && ` · Perlu Perbaikan (${counts.perlu_perbaikan}) ada di All Stock`}
           </div>
         </div>
@@ -907,6 +917,8 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 description={
                   activeTab === 'rusak'
                     ? 'Mode stok jumlah tidak melacak item rusak satuan. Cek tab Baru / Normal atau Jumlah Total.'
+                    : activeTab === 'terpakai'
+                    ? 'Mode stok jumlah tidak melacak item terpakai satuan. Cek tab Baru / Normal atau Jumlah Total.'
                     : 'Belum ada stok jumlah tersimpan di Storage Box untuk produk ini.'
                 }
               />

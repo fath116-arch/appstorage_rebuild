@@ -29,6 +29,8 @@ import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
 import { SearchStockItemResult, stockApi } from '../services/stockApi';
 import { useBarcodeScanner } from '../hooks/useBarcodeScanner';
+import { useHardwareBarcodeScanner } from '../hooks/useHardwareBarcodeScanner';
+import { ScannerCameraControls } from './common/ScannerCameraControls';
 import { extractSNFromBarcode } from '../utils/scannerUtils';
 import { getErrorMessage } from '../utils/errorUtils';
 import { getCurrentWibDateTimeLocalInput, getCurrentWibYear, wibLocalInputToUtcIso } from '../utils/timezone';
@@ -98,6 +100,8 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
   // Metadata & Attribution
   const [referenceNumber, setReferenceNumber] = useState<string>('');
   const [recipientDestination, setRecipientDestination] = useState<string>('');
+  const [outKondisi, setOutKondisi] = useState<'Baik' | 'Terpakai' | 'Rusak'>('Baik');
+  const [outCatatanKondisi, setOutCatatanKondisi] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [actorId, setActorId] = useState<string>('');
   const [onBehalfReason, setOnBehalfReason] = useState<string>('');
@@ -146,6 +150,8 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     setScanFeedback(null);
     setReferenceNumber(`TCK-${year}-${Math.floor(1000 + Math.random() * 9000)}`);
     setRecipientDestination('');
+    setOutKondisi('Baik');
+    setOutCatatanKondisi('');
     setNotes('');
     setActorId(user?.id || '');
     setOnBehalfReason('');
@@ -276,6 +282,14 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     videoRef,
     isCameraActive,
     isPhotoScanning,
+    devices,
+    selectedDeviceId,
+    switchCamera,
+    torchSupported,
+    torchEnabled,
+    toggleTorch,
+    beepEnabled,
+    toggleBeep,
     startCamera,
     stopCamera,
     handlePhotoUpload
@@ -296,6 +310,18 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
     onPhotoError: (msg) => {
       showToast(msg, 'error');
       setScanFeedback({ type: 'error', message: msg });
+    }
+  });
+
+  useHardwareBarcodeScanner({
+    enabled: isOpen,
+    beepOnScan: beepEnabled,
+    ignoreInsideInputs: false,
+    onScan: (code) => {
+      const cleaned = code.trim();
+      if (cleaned) {
+        void handleScannedCode(cleaned);
+      }
     }
   });
 
@@ -455,6 +481,14 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
       let anyAlert = false;
       const messages: string[] = [];
 
+      const conditionLabel = outKondisi === 'Baik' ? 'Normal' : outKondisi;
+      const mergedNote = [
+        notes.trim(),
+        outKondisi !== 'Baik'
+          ? `[Kondisi: ${conditionLabel}${outCatatanKondisi.trim() ? ` — ${outCatatanKondisi.trim()}` : ''}]`
+          : ''
+      ].filter(Boolean).join(' ') || undefined;
+
       if (standardEntries.length > 0) {
         const payloadItems = standardEntries.map((c) =>
           c.kind === 'per_id'
@@ -468,6 +502,8 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
           occurred_at: occurredIso,
           reference_number: referenceNumber.trim() || undefined,
           recipient_destination: recipientDestination.trim() || 'Pekerjaan Lapangan',
+          kondisi: outKondisi,
+          catatan_kondisi: outCatatanKondisi.trim() || undefined,
           catatan: notes.trim() || undefined
         });
         if (res.activityId) lastActivityId = res.activityId;
@@ -484,7 +520,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
           occurred_at: occurredIso,
           reference_number: referenceNumber.trim() || undefined,
           recipient_destination: recipientDestination.trim() || 'Pekerjaan Lapangan',
-          catatan: notes.trim() || undefined
+          catatan: mergedNote
         });
         if (res.id_aktivitas) lastActivityId = res.id_aktivitas;
         if (res.stok_minus) {
@@ -506,7 +542,7 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
           occurred_at: occurredIso,
           reference_number: referenceNumber.trim() || undefined,
           recipient_destination: recipientDestination.trim() || 'Pekerjaan Lapangan',
-          catatan: notes.trim() || undefined
+          catatan: mergedNote
         });
         if (res.activityId) lastActivityId = res.activityId;
         messages.push(res.message || `Pengeluaran ${cr.jumlah} roll utuh ${cr.namaProduk} berhasil dicatat.`);
@@ -626,8 +662,20 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
             </div>
 
             {isCameraActive && (
-              <div className="relative aspect-video bg-black rounded-[0.25rem] overflow-hidden border border-line-strong">
-                <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
+              <div className="space-y-2">
+                <div className="relative aspect-video bg-black rounded-[0.25rem] overflow-hidden border border-line-strong">
+                  <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
+                </div>
+                <ScannerCameraControls
+                  devices={devices}
+                  selectedDeviceId={selectedDeviceId}
+                  onSelectDevice={(id) => void switchCamera(id)}
+                  torchSupported={torchSupported}
+                  torchEnabled={torchEnabled}
+                  onToggleTorch={() => void toggleTorch()}
+                  beepEnabled={beepEnabled}
+                  onToggleBeep={toggleBeep}
+                />
               </div>
             )}
 
@@ -1035,6 +1083,50 @@ export const StockInOutModal: React.FC<StockInOutModalProps> = ({
                 placeholder="Contoh: Pelanggan Cluster A / ODP Sektor 2"
               />
             </div>
+          </div>
+
+          {/* Kondisi Barang Keluar */}
+          <div className="p-3 ui-surface-modal-sub rounded-[var(--radius-inner)] border border-line-subtle space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <label className="block font-semibold text-fg-label">
+                  Kondisi Barang Keluar *
+                </label>
+                <span className="text-xs text-fg-muted">
+                  Tentukan kondisi barang saat dikeluarkan (Normal / Terpakai / Rusak).
+                </span>
+              </div>
+              <Segmented<'Baik' | 'Terpakai' | 'Rusak'>
+                surface="inset"
+                size="xs"
+                ariaLabel="Kondisi barang keluar"
+                value={outKondisi}
+                onChange={setOutKondisi}
+                items={[
+                  { value: 'Baik', label: 'Normal' },
+                  { value: 'Terpakai', label: 'Terpakai' },
+                  { value: 'Rusak', label: 'Rusak' }
+                ]}
+              />
+            </div>
+
+            {(outKondisi === 'Terpakai' || outKondisi === 'Rusak') && (
+              <div>
+                <label className="block font-semibold text-fg-label mb-1">
+                  Catatan Kondisi ({outKondisi}) — Opsional
+                </label>
+                <Input
+                  type="text"
+                  placeholder={
+                    outKondisi === 'Rusak'
+                      ? 'Contoh: Dikeluarkan untuk servis / RMA vendor'
+                      : 'Contoh: Unit terpakai dipasang ulang ke pelanggan'
+                  }
+                  value={outCatatanKondisi}
+                  onChange={(e) => setOutCatatanKondisi(e.target.value)}
+                />
+              </div>
+            )}
           </div>
 
           <div>

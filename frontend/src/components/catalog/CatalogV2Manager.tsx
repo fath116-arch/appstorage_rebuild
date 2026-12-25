@@ -20,6 +20,8 @@ import {
   Trash2,
   Pencil,
   FileSpreadsheet,
+  Upload,
+  RotateCcw,
   AlertTriangle,
   Ruler,
   Package,
@@ -39,6 +41,7 @@ import {
   PageHeroCard
 } from '../common/CardKit';
 import { useStaggerIn } from '../../hooks/useStaggerIn';
+import { useHardwareBarcodeScanner } from '../../hooks/useHardwareBarcodeScanner';
 import { useInventory } from '../../context/InventoryContext';
 import { isFeatureEnabled } from '../../utils/permissions';
 import { getErrorMessage } from '../../utils/errorUtils';
@@ -113,6 +116,19 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'aman' | 'menipis' | 'habis'>('ALL');
   const [isTrashOpen, setIsTrashOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importModalMode, setImportModalMode] = useState<'xlsx' | 'csv'>('xlsx');
+
+  useHardwareBarcodeScanner({
+    enabled: !isImportModalOpen && !isTrashOpen,
+    onScan: (code) => {
+      const cleaned = code.trim();
+      if (!cleaned) return;
+      setGlobalSearchQuery(cleaned);
+      setActiveSubTab('produk');
+      setCatalogDetailTarget(null);
+      showToast(`Barcode terdeteksi: ${cleaned}`, 'info');
+    }
+  });
 
   const [jenisList, setJenisList] = useState<Jenis[]>([]);
   const [products, setProducts] = useState<Produk[]>([]);
@@ -842,12 +858,13 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
     const unitLabel = isCable ? 'Roll' : prod.tipe_stok || 'Unit';
     const totalVal = Number(prod.stok_total ?? prod.total_stok ?? 0);
     const normalVal = Number(prod.stok_baru_normal ?? totalVal);
+    const terpakaiVal = Number(prod.stok_terpakai ?? prod.stok_per_kondisi?.terpakai ?? 0);
     const rusakVal = Number(prod.stok_rusak ?? 0);
 
     return (
       <div className="bg-inset p-3 sm:p-4 border-t border-line-subtle space-y-3">
-        {/* 3 Clickable Condition Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+        {/* 4 Clickable Condition Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
           {/* Card 1: Jumlah Total */}
           <button
             type="button"
@@ -894,7 +911,29 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             </div>
           </button>
 
-          {/* Card 3: Rusak */}
+          {/* Card 3: Terpakai */}
+          <button
+            type="button"
+            onClick={() => openProductDetailScreen(prod, 'terpakai')}
+            className="text-left p-3.5 rounded-[1rem] bg-elevated border border-line hover:border-warning-line ui-shadow-1 ui-card-interactive flex flex-col justify-between gap-2 group"
+          >
+            <div className="flex items-center justify-between w-full">
+              <span className="text-xs font-semibold text-warning">
+                Terpakai
+              </span>
+              <RotateCcw className="w-4 h-4 text-warning" />
+            </div>
+            <div>
+              <div className="text-2xl font-semibold font-mono tabular-nums text-warning">
+                {terpakaiVal} <span className="text-xs font-normal text-fg-muted">{unitLabel}</span>
+              </div>
+              <div className="text-xs text-fg-muted mt-0.5">
+                Masuk Total, terpisah dari Normal/Rusak · Klik rincian
+              </div>
+            </div>
+          </button>
+
+          {/* Card 4: Rusak */}
           <button
             type="button"
             onClick={() => openProductDetailScreen(prod, 'rusak')}
@@ -1016,7 +1055,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           </>
         }
         title="Katalog Barang"
-        subtitle="Klik produk untuk melihat stok Total, Baru/Normal, dan Rusak, lengkap dengan daftar barang fisik dan lokasi Storage Box."
+        subtitle="Klik produk untuk melihat stok Total, Baru/Normal, Terpakai, dan Rusak, lengkap dengan daftar barang fisik dan lokasi Storage Box."
         tabs={
           <HeroTabsTrack ariaLabel="Catalog sub-menu">
             <HeroTab
@@ -1066,15 +1105,32 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           (canImportCatalog || canManageStock || canManageCatalog) ? (
             <>
               {canImportCatalog && (
-                <Button
-                  variant="accent-soft"
-                  size="md"
-                  onClick={() => setIsImportModalOpen(true)}
-                  leftIcon={<FileSpreadsheet className="w-4 h-4" />}
-                  className="min-h-[40px] !px-3.5 shrink-0"
-                >
-                  Impor Excel
-                </Button>
+                <>
+                  <Button
+                    variant="accent-soft"
+                    size="md"
+                    onClick={() => {
+                      setImportModalMode('csv');
+                      setIsImportModalOpen(true);
+                    }}
+                    leftIcon={<Upload className="w-4 h-4" />}
+                    className="min-h-[40px] !px-3.5 shrink-0"
+                  >
+                    Impor CSV
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="md"
+                    onClick={() => {
+                      setImportModalMode('xlsx');
+                      setIsImportModalOpen(true);
+                    }}
+                    leftIcon={<FileSpreadsheet className="w-4 h-4" />}
+                    className="min-h-[40px] !px-3.5 shrink-0"
+                  >
+                    Impor Excel
+                  </Button>
+                </>
               )}
 
               {(canManageStock || canManageCatalog) && (
@@ -2474,6 +2530,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
 
       <CatalogImportModal
         isOpen={isImportModalOpen}
+        initialMode={importModalMode}
         onClose={() => setIsImportModalOpen(false)}
         onImported={async () => {
           await Promise.all([loadData(), refreshData()]);

@@ -7,8 +7,9 @@ import crypto from 'crypto';
 import ExcelJS from 'exceljs';
 import { executeQuery, runTransaction } from '../db/database';
 import { ActivityDetailInput, ActivityLogService } from './activityLogService';
-import { StockService } from './stockService';
+import { ItemCondition, normalizeItemCondition, StockService } from './stockService';
 import { demoModeSqlPredicate, getActiveDemoFlag, isDemoModeEnabled } from '../utils/demoMode';
+import { sanitizeFormulaInput } from '../utils/security';
 
 export type ImportConflictMode = 'add_stock_only' | 'skip_existing';
 
@@ -26,6 +27,8 @@ export interface ParsedImportRow {
   polaId: string | null;
   kodeBox: string | null;
   stokAwal: number;
+  kondisi?: ItemCondition;
+  catatanKondisi?: string | null;
   serialNumbers: string[];
   rowState: 'new' | 'existing_add_stock' | 'skip' | 'error';
   messages: string[];
@@ -92,7 +95,12 @@ const HEADER_ALIASES: Record<string, string> = {
   serial_number: 'serialNumbers',
   serial_numbers: 'serialNumbers',
   daftar_sn: 'serialNumbers',
-  sn: 'serialNumbers'
+  sn: 'serialNumbers',
+  kondisi: 'kondisi',
+  condition: 'kondisi',
+  status_kondisi: 'kondisi',
+  catatan_kondisi: 'catatanKondisi',
+  keterangan_kondisi: 'catatanKondisi'
 };
 
 function normalizeHeaderKey(raw: string): string {
@@ -222,6 +230,29 @@ function slugPrefix(text: string): string {
   return cleaned.slice(0, 8) || 'ITEM';
 }
 
+function escapeCsvCell(value: unknown): string {
+  const sanitized = sanitizeFormulaInput(value);
+  if (sanitized.includes(',') || sanitized.includes('"') || sanitized.includes('\n') || sanitized.includes('\r')) {
+    return `"${sanitized.replace(/"/g, '""')}"`;
+  }
+  return sanitized;
+}
+
+function normalizeImportKondisi(raw: string): { value: ItemCondition; error?: string } {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return { value: 'Baik' };
+  const lower = trimmed.toLowerCase().replace(/[\s-]+/g, '_');
+  if (lower === 'normal' || lower === 'baik' || lower === 'good') return { value: 'Baik' };
+  if (lower === 'baru' || lower === 'new') return { value: 'Baru' };
+  if (lower === 'terpakai' || lower === 'used' || lower === 'bekas') return { value: 'Terpakai' };
+  if (lower === 'perlu_perbaikan' || lower === 'repair') return { value: 'Perlu Perbaikan' };
+  if (lower === 'rusak' || lower === 'broken' || lower === 'damaged') return { value: 'Rusak' };
+  return {
+    value: 'Baik',
+    error: `Kondisi "${trimmed}" tidak valid. Gunakan: Normal, Terpakai, atau Rusak.`
+  };
+}
+
 export class ImportService {
   /**
    * Generate official .xlsx template with Data_Barang + Panduan_Isi sheets (v1.4.0 Produk-Only)
@@ -248,6 +279,8 @@ export class ImportService {
       { header: 'Pola_ID', key: 'pola_id', width: 22 },
       { header: 'Kode_Box', key: 'kode_box', width: 14 },
       { header: 'Stok_Awal', key: 'stok_awal', width: 12 },
+      { header: 'Kondisi', key: 'kondisi', width: 14 },
+      { header: 'Catatan_Kondisi', key: 'catatan_kondisi', width: 28 },
       { header: 'Daftar_Serial_Number', key: 'daftar_sn', width: 42 }
     ];
 
@@ -274,6 +307,8 @@ export class ImportService {
       pola_id: '^SN-MTK-\\d{3,}$',
       kode_box: 'BOX-A-01',
       stok_awal: 2,
+      kondisi: 'Normal',
+      catatan_kondisi: '',
       daftar_sn: 'SN-MTK-001, SN-MTK-002'
     });
 
@@ -290,6 +325,8 @@ export class ImportService {
       pola_id: '',
       kode_box: 'BOX-KBL-01',
       stok_awal: 2,
+      kondisi: 'Terpakai',
+      catatan_kondisi: 'Sisa proyek area timur',
       daftar_sn: ''
     });
 
@@ -306,6 +343,8 @@ export class ImportService {
       pola_id: '',
       kode_box: 'BOX-A-02',
       stok_awal: 50,
+      kondisi: 'Normal',
+      catatan_kondisi: '',
       daftar_sn: ''
     });
 
@@ -332,6 +371,8 @@ export class ImportService {
       ['Pola_ID', 'Opsional', 'Pola validasi Regex Serial Number khusus produk ini (contoh: ^SN-MTK-\\d{3,}$).'],
       ['Kode_Box', 'Jika stok > 0', 'Kode Box penyimpanan produk ini (misal BOX-A-01). Box baru otomatis dibuat jika belum ada.'],
       ['Stok_Awal', 'Opsional', 'Angka bulat >= 0 (unit/pcs atau jumlah roll untuk kabel roll_meter).'],
+      ['Kondisi', 'Opsional', 'Isi: "Normal", "Terpakai", atau "Rusak" (bawaan: Normal).'],
+      ['Catatan_Kondisi', 'Opsional', 'Catatan singkat terkait kondisi barang (mis. sisa proyek / port LAN rusak).'],
       ['Daftar_Serial_Number', 'Khusus Per-ID', 'Daftar SN dipisahkan koma (,) atau titik koma (;) untuk Sumber_ID scan_sn / manual.']
     ];
     for (const r of guideRows) {
@@ -340,6 +381,86 @@ export class ImportService {
 
     const arrayBuffer = await workbook.xlsx.writeBuffer();
     return Buffer.from(arrayBuffer as ArrayBuffer);
+  }
+
+  /**
+   * Generate official .csv template protected against formula injection (CWE-1236)
+   */
+  static generateCsvTemplate(): string {
+    const headers = [
+      'Kategori',
+      'Produk',
+      'Kategori_Barang',
+      'Perputaran',
+      'Satuan',
+      'Mode_Stok',
+      'Panjang_Roll_Meter',
+      'Sumber_ID',
+      'Prefix_ID',
+      'Pola_ID',
+      'Kode_Box',
+      'Stok_Awal',
+      'Kondisi',
+      'Catatan_Kondisi',
+      'Daftar_Serial_Number'
+    ];
+
+    const sampleRows = [
+      [
+        'Router & Switch',
+        'MikroTik RB750Gr3',
+        'Alat',
+        'recycle',
+        'unit',
+        'per_id',
+        '',
+        'scan_sn',
+        'MTK-750',
+        '^SN-MTK-\\d{3,}$',
+        'BOX-A-01',
+        2,
+        'Normal',
+        '',
+        'SN-MTK-001, SN-MTK-002'
+      ],
+      [
+        'Kabel Fiber',
+        'Dropcore 1 Core Precon 1000m',
+        'Barang Habis Pakai',
+        'fast_moving',
+        'meter',
+        'roll_meter',
+        1000,
+        'otomatis',
+        'DC-1C',
+        '',
+        'BOX-KBL-01',
+        1,
+        'Terpakai',
+        'Sisa instalasi lapangan',
+        ''
+      ],
+      [
+        'ONT & Modem',
+        'ONT ZTE F609',
+        'Alat',
+        'recycle',
+        'unit',
+        'per_id',
+        '',
+        'manual',
+        'ZTE-F609',
+        '',
+        'BOX-R-01',
+        1,
+        'Rusak',
+        'Adaptor mati total',
+        'ZTE-RUSAK-001'
+      ]
+    ];
+
+    const lines = [headers, ...sampleRows].map(row => row.map(escapeCsvCell).join(','));
+    return `\uFEFF${lines.join('\r\n')}\r\n`;
   }
 
   private static async extractRawTable(input: {
@@ -509,6 +630,13 @@ export class ImportService {
         stokAwal = 0;
       }
 
+      const rawKondisi = getVal('kondisi');
+      const parsedKondisi = normalizeImportKondisi(rawKondisi);
+      if (parsedKondisi.error) {
+        messages.push(parsedKondisi.error);
+      }
+      const catatanKondisi = getVal('catatanKondisi') ? getVal('catatanKondisi').slice(0, 240) : null;
+
       const rawSerials = getVal('serialNumbers');
       const serialNumbers = rawSerials
         ? rawSerials
@@ -633,6 +761,8 @@ export class ImportService {
         polaId,
         kodeBox,
         stokAwal,
+        kondisi: parsedKondisi.value,
+        catatanKondisi,
         serialNumbers,
         rowState,
         messages
@@ -858,6 +988,8 @@ export class ImportService {
               }
             }
 
+            const rowKondisi = normalizeItemCondition(row.kondisi) ?? 'Baik';
+            const rowCatatanKondisi = row.catatanKondisi ? String(row.catatanKondisi).trim().slice(0, 240) : null;
             const cableLen = effectiveMode === 'roll_meter' ? (row.rollLengthDefault || prodMeta.roll_length_default || 1000) : null;
             for (const kodeSn of serialsToInsert) {
               const dup = await conn.query('SELECT id FROM item WHERE UPPER(kode_id) = UPPER(?)', [kodeSn]);
@@ -868,14 +1000,14 @@ export class ImportService {
               if (effectiveMode === 'roll_meter' && cableLen) {
                 await conn.query(
                   `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, is_demo)
-                   VALUES (?, ?, ?, ?, 'aktif', 'Baik', NULL, ?, ?, 'UTUH', ?)`,
-                  [itemId, kodeSn, produkId, box.id, cableLen, cableLen, demoFlag]
+                   VALUES (?, ?, ?, ?, 'aktif', ?, ?, ?, ?, 'UTUH', ?)`,
+                  [itemId, kodeSn, produkId, box.id, rowKondisi, rowCatatanKondisi, cableLen, cableLen, demoFlag]
                 );
               } else {
                 await conn.query(
                   `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, is_demo)
-                   VALUES (?, ?, ?, ?, 'aktif', 'Baik', NULL, ?)`,
-                  [itemId, kodeSn, produkId, box.id, demoFlag]
+                   VALUES (?, ?, ?, ?, 'aktif', ?, ?, ?)`,
+                  [itemId, kodeSn, produkId, box.id, rowKondisi, rowCatatanKondisi, demoFlag]
                 );
               }
               addedStockUnits++;

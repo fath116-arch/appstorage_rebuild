@@ -40,7 +40,14 @@ router.get('/products/:id/items', requireAuth, async (req, res) => {
     }
     const excludeRusak = req.query.exclude_rusak === 'true';
     const rawGroup = String(req.query.condition_group || 'all').toLowerCase();
-    const conditionGroup = rawGroup === 'normal' ? 'normal' : rawGroup === 'rusak' ? 'rusak' : 'all';
+    const conditionGroup =
+      rawGroup === 'normal'
+        ? 'normal'
+        : rawGroup === 'terpakai'
+        ? 'terpakai'
+        : rawGroup === 'rusak'
+        ? 'rusak'
+        : 'all';
     const status = req.query.status ? String(req.query.status) : undefined;
     const search = req.query.search ? String(req.query.search) : undefined;
     const includeExhausted = req.query.include_exhausted === 'true';
@@ -124,6 +131,8 @@ router.post(
         box_id,
         kode_ids,
         auto_count,
+        kondisi,
+        catatan_kondisi,
         catatan,
         confirmation_token,
         actor_id,
@@ -150,6 +159,8 @@ router.post(
         occurredAt: occurred_at ? String(occurred_at) : undefined,
         referenceNumber: reference_number ? String(reference_number) : undefined,
         recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
+        kondisi,
+        catatan_kondisi,
         catatan,
         confirmation_token
       });
@@ -171,6 +182,8 @@ router.post(
         produk_id,
         box_id,
         jumlah,
+        kondisi,
+        catatan_kondisi,
         catatan,
         actor_id,
         on_behalf_reason,
@@ -195,6 +208,8 @@ router.post(
         occurredAt: occurred_at ? String(occurred_at) : undefined,
         referenceNumber: reference_number ? String(reference_number) : undefined,
         recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
+        kondisi,
+        catatan_kondisi,
         catatan
       });
 
@@ -217,6 +232,8 @@ router.post(
         produk_id,
         box_id,
         jumlah,
+        kondisi,
+        catatan_kondisi,
         catatan,
         confirmation_token,
         actor_id,
@@ -240,6 +257,8 @@ router.post(
         occurredAt: occurred_at ? String(occurred_at) : undefined,
         referenceNumber: reference_number ? String(reference_number) : undefined,
         recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
+        kondisi: kondisi ? String(kondisi) : undefined,
+        catatan_kondisi: catatan_kondisi ? String(catatan_kondisi) : undefined,
         catatan: catatan ? String(catatan) : undefined,
         confirmationToken: confirmation_token ? String(confirmation_token) : undefined
       });
@@ -258,6 +277,8 @@ router.post(
     try {
       const {
         items,
+        kondisi,
+        catatan_kondisi,
         catatan,
         confirmation_token,
         actor_id,
@@ -275,7 +296,9 @@ router.post(
         itemId: e.itemId || e.item_id,
         produkId: e.produkId || e.produk_id ? Number(e.produkId || e.produk_id) : undefined,
         boxId: e.boxId || e.box_id,
-        jumlah: e.jumlah !== undefined ? Number(e.jumlah) : undefined
+        jumlah: e.jumlah !== undefined ? Number(e.jumlah) : undefined,
+        kondisi: e.kondisi ? String(e.kondisi) : undefined,
+        catatanKondisi: e.catatan_kondisi || e.catatanKondisi
       }));
 
       const result = await StockService.barangKeluarBulk({
@@ -289,6 +312,8 @@ router.post(
         occurredAt: occurred_at ? String(occurred_at) : undefined,
         referenceNumber: reference_number ? String(reference_number) : undefined,
         recipientDestination: recipient_destination ? String(recipient_destination) : undefined,
+        kondisi: kondisi ? String(kondisi) : undefined,
+        catatan_kondisi: catatan_kondisi ? String(catatan_kondisi) : undefined,
         catatan: catatan ? String(catatan) : undefined,
         confirmationToken: confirmation_token ? String(confirmation_token) : undefined
       });
@@ -363,8 +388,8 @@ router.put(
     try {
       const itemId = String(req.params.id);
       const { kondisi, catatan_kondisi } = req.body;
-      if (!kondisi || !['Baru', 'Baik', 'Perlu Perbaikan', 'Rusak'].includes(kondisi)) {
-        return res.status(400).json({ success: false, message: 'Pilihan kondisi item wajib "Baru", "Baik", "Perlu Perbaikan", atau "Rusak".' });
+      if (!kondisi || !['Baru', 'Baik', 'Terpakai', 'Perlu Perbaikan', 'Rusak'].includes(kondisi)) {
+        return res.status(400).json({ success: false, message: 'Pilihan kondisi item wajib "Baru", "Baik", "Terpakai", "Perlu Perbaikan", atau "Rusak".' });
       }
 
       const result = await StockService.updateKondisiItem({
@@ -642,6 +667,8 @@ router.post(
         roll_length_meters,
         roll_length,
         kode_ids,
+        kondisi,
+        catatan_kondisi,
         catatan,
         actor_id,
         on_behalf_reason,
@@ -670,6 +697,8 @@ router.post(
         recordedByRole: req.user!.role,
         onBehalfReason: on_behalf_reason ? String(on_behalf_reason) : undefined,
         occurredAt: occurred_at ? String(occurred_at) : undefined,
+        kondisi,
+        catatanKondisi: catatan_kondisi ? String(catatan_kondisi) : undefined,
         catatan: catatan ? String(catatan) : undefined
       });
       return res.status(201).json(result);

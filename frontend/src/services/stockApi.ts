@@ -6,7 +6,8 @@ import { apiFetch } from './httpClient';
 import { CableRollSummary, Produk } from './catalogApi';
 
 export type CableRollStatus = 'UTUH' | 'TERBUKA' | 'HABIS';
-export type ConditionGroupTab = 'all' | 'normal' | 'rusak';
+export type ItemCondition = 'Baru' | 'Baik' | 'Terpakai' | 'Perlu Perbaikan' | 'Rusak';
+export type ConditionGroupTab = 'all' | 'normal' | 'terpakai' | 'rusak';
 
 export interface Box {
   id: string;
@@ -27,7 +28,7 @@ export interface BoxContentItem {
   dibuat_pada: string;
   nama_produk: string;
   jenis_nama?: string;
-  kondisi?: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+  kondisi?: ItemCondition;
   catatan_kondisi?: string | null;
   mode_stok?: 'per_id' | 'jumlah' | 'roll_meter';
   roll_length_default?: number | null;
@@ -110,7 +111,7 @@ export interface ProdukStockItemRecord {
   box_kode?: string;
   box_keterangan?: string | null;
   status: 'aktif' | 'dipesan' | 'keluar' | string;
-  kondisi?: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+  kondisi?: ItemCondition;
   catatan_kondisi?: string | null;
   dibuat_pada: string;
   length_initial?: number | null;
@@ -134,6 +135,7 @@ export interface ProdukItemsResponse {
   counts: {
     total: number;
     baru_normal: number;
+    terpakai: number;
     perlu_perbaikan: number;
     rusak: number;
     baru: number;
@@ -370,6 +372,8 @@ export const stockApi = {
     box_id: string;
     kode_ids?: string[];
     auto_count?: number;
+    kondisi?: ItemCondition;
+    catatan_kondisi?: string;
     catatan?: string;
     confirmation_token?: string;
   }) {
@@ -384,6 +388,8 @@ export const stockApi = {
     produk_id: number;
     box_id: string;
     jumlah: number;
+    kondisi?: ItemCondition;
+    catatan_kondisi?: string;
     catatan?: string;
   }) {
     return apiFetch<{ success: boolean; message: string; activityId?: string }>(
@@ -399,6 +405,8 @@ export const stockApi = {
     produk_id?: number;
     box_id?: string;
     jumlah?: number;
+    kondisi?: ItemCondition;
+    catatan_kondisi?: string;
     catatan?: string;
     confirmation_token?: string;
   }) {
@@ -423,6 +431,8 @@ export const stockApi = {
       boxId?: string;
       jumlah?: number;
     }>;
+    kondisi?: ItemCondition;
+    catatan_kondisi?: string;
     catatan?: string;
     confirmation_token?: string;
   }) {
@@ -454,7 +464,7 @@ export const stockApi = {
     kode_id: string;
     target_box_id: string;
     confirm_product_matched: boolean;
-    kondisi?: 'Baru' | 'Baik' | 'Perlu Perbaikan' | 'Rusak';
+    kondisi?: ItemCondition;
     catatan_kondisi?: string;
     catatan?: string;
   }) {
@@ -521,6 +531,8 @@ export const stockApi = {
       roll_count?: number;
       roll_length_meters?: number;
       kode_ids?: string[];
+      kondisi?: ItemCondition;
+      catatan_kondisi?: string;
       catatan?: string;
     }
   ): Promise<{

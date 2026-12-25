@@ -44,6 +44,7 @@ const UserRoleSwitcher = lazy(() => import('./components/UserRoleSwitcher').then
 const GoLiveModal = lazy(() => import('./components/GoLiveModal').then(m => ({ default: m.GoLiveModal })));
 const MobileAccessModal = lazy(() => import('./components/MobileAccessModal').then(m => ({ default: m.MobileAccessModal })));
 const BatchLabelPrintModal = lazy(() => import('./components/BatchLabelPrintModal').then(m => ({ default: m.BatchLabelPrintModal })));
+const ExportMenuModal = lazy(() => import('./components/ExportMenuModal').then(m => ({ default: m.ExportMenuModal })));
 
 const SIDEBAR_STORAGE_KEY = 'fieldops_sidebar_expanded';
 
@@ -104,6 +105,7 @@ const AppContent: React.FC = () => {
   const [isGoLiveOpen, setIsGoLiveOpen] = useState(false);
   const [isMobileAccessOpen, setIsMobileAccessOpen] = useState(false);
   const [isLabelPrintOpen, setIsLabelPrintOpen] = useState(false);
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
 
   const [isPrintOpen, setIsPrintOpen] = useState(false);
   const [printData, setPrintData] = useState<PrintDocumentData | null>(null);
@@ -281,6 +283,7 @@ const AppContent: React.FC = () => {
         onOpenGoLive={() => setIsGoLiveOpen(true)}
         onOpenMobileAccess={() => setIsMobileAccessOpen(true)}
         onOpenLabelPrint={() => setIsLabelPrintOpen(true)}
+        onOpenExportMenu={() => setIsExportMenuOpen(true)}
       />
 
       {/* Bidang Utama: di Desktop/Tablet tanpa transform; di Mobile didorong ke kanan (push) saat sidebar terbuka */}
@@ -497,6 +500,15 @@ const AppContent: React.FC = () => {
           <BatchLabelPrintModal
             isOpen={isLabelPrintOpen}
             onClose={() => setIsLabelPrintOpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {isExportMenuOpen && isFeatureEnabled(user, 'reports_export') && (
+        <Suspense fallback={<ModalSkeleton />}>
+          <ExportMenuModal
+            isOpen={isExportMenuOpen}
+            onClose={() => setIsExportMenuOpen(false)}
           />
         </Suspense>
       )}

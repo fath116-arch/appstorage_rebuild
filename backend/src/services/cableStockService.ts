@@ -406,6 +406,8 @@ export class CableStockService {
     occurredAt?: string;
     referenceNumber?: string;
     recipientDestination?: string;
+    kondisi?: 'Baru' | 'Baik' | 'Terpakai' | 'Perlu Perbaikan' | 'Rusak';
+    catatanKondisi?: string;
     catatan?: string;
   }) {
     const produk = await CatalogService.getProdukById(input.produkId);
@@ -476,13 +478,18 @@ export class CableStockService {
 
         const isDemoProduk = activeDemoFlag;
         const batchTs = Date.now();
+        const allowedKondisi = ['Baru', 'Baik', 'Terpakai', 'Perlu Perbaikan', 'Rusak'] as const;
+        const rollKondisi = input.kondisi && (allowedKondisi as readonly string[]).includes(input.kondisi)
+          ? input.kondisi
+          : 'Baik';
+        const rollCatatanKondisi = input.catatanKondisi ? input.catatanKondisi.trim() : null;
         for (let idx = 0; idx < finalCodes.length; idx++) {
           const kode = finalCodes[idx];
           const itemId = `item-${batchTs}-${String(idx).padStart(3, '0')}-${crypto.randomBytes(3).toString('hex')}`;
           await conn.query(
             `INSERT INTO item (id, kode_id, produk_id, box_id, status, kondisi, catatan_kondisi, length_initial, length_remaining, roll_status, opened_at, is_demo)
-             VALUES (?, ?, ?, ?, 'aktif', 'Baik', NULL, ?, ?, 'UTUH', NULL, ?)`,
-            [itemId, kode, produk.id, box.id, rollLength, rollLength, isDemoProduk]
+             VALUES (?, ?, ?, ?, 'aktif', ?, ?, ?, ?, 'UTUH', NULL, ?)`,
+            [itemId, kode, produk.id, box.id, rollKondisi, rollCatatanKondisi, rollLength, rollLength, isDemoProduk]
           );
 
           createdRolls.push({
@@ -492,7 +499,7 @@ export class CableStockService {
             box_id: box.id,
             box_kode: box.kode,
             status: 'aktif',
-            kondisi: 'Baik',
+            kondisi: rollKondisi,
             length_initial: rollLength,
             length_remaining: rollLength,
             roll_status: 'UTUH',

@@ -20,6 +20,172 @@ export interface ScanResultFilter {
   allRawCandidates?: string[];
 }
 
+export interface VideoInputDeviceOption {
+  deviceId: string;
+  label: string;
+}
+
+const FULL_ZXING_FORMATS: BarcodeFormat[] = [
+  BarcodeFormat.CODE_128,
+  BarcodeFormat.CODE_39,
+  BarcodeFormat.CODE_93,
+  BarcodeFormat.CODABAR,
+  BarcodeFormat.EAN_13,
+  BarcodeFormat.EAN_8,
+  BarcodeFormat.UPC_A,
+  BarcodeFormat.UPC_E,
+  BarcodeFormat.ITF,
+  BarcodeFormat.QR_CODE,
+  BarcodeFormat.DATA_MATRIX
+];
+
+const DESIRED_NATIVE_FORMATS: string[] = [
+  'code_128',
+  'code_39',
+  'code_93',
+  'codabar',
+  'ean_13',
+  'ean_8',
+  'upc_a',
+  'upc_e',
+  'itf',
+  'qr_code',
+  'data_matrix'
+];
+
+interface BarcodeDetectorLike {
+  detect: (source: ImageBitmapSource) => Promise<Array<{ rawValue?: string }>>;
+}
+
+interface BarcodeDetectorConstructorLike {
+  new (options?: { formats?: string[] }): BarcodeDetectorLike;
+  getSupportedFormats?: () => Promise<string[]>;
+}
+
+let cachedNativeFormats: string[] | null = null;
+
+async function createNativeBarcodeDetector(): Promise<BarcodeDetectorLike | null> {
+  if (typeof window === 'undefined' || !('BarcodeDetector' in window)) {
+    return null;
+  }
+  const DetectorCtor = (window as unknown as { BarcodeDetector?: BarcodeDetectorConstructorLike }).BarcodeDetector;
+  if (!DetectorCtor) return null;
+
+  try {
+    if (!cachedNativeFormats) {
+      if (typeof DetectorCtor.getSupportedFormats === 'function') {
+        const supported = await DetectorCtor.getSupportedFormats();
+        const filtered = DESIRED_NATIVE_FORMATS.filter((fmt) => supported.includes(fmt));
+        cachedNativeFormats = filtered.length > 0 ? filtered : DESIRED_NATIVE_FORMATS;
+      } else {
+        cachedNativeFormats = DESIRED_NATIVE_FORMATS;
+      }
+    }
+    return new DetectorCtor({ formats: cachedNativeFormats });
+  } catch {
+    try {
+      return new DetectorCtor();
+    } catch {
+      return null;
+    }
+  }
+}
+
+let sharedAudioCtx: AudioContext | null = null;
+
+/**
+ * Play a short crisp confirmation beep via Web Audio API and subtle vibration on supported devices.
+ */
+export function playScanBeep(enabled: boolean = true): void {
+  if (!enabled || typeof window === 'undefined') return;
+
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (AudioCtx) {
+      if (!sharedAudioCtx) {
+        sharedAudioCtx = new AudioCtx();
+      }
+      if (sharedAudioCtx.state === 'suspended') {
+        void sharedAudioCtx.resume();
+      }
+      const oscillator = sharedAudioCtx.createOscillator();
+      const gain = sharedAudioCtx.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(1046.5, sharedAudioCtx.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(1318.5, sharedAudioCtx.currentTime + 0.06);
+      gain.gain.setValueAtTime(0.001, sharedAudioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.14, sharedAudioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, sharedAudioCtx.currentTime + 0.11);
+      oscillator.connect(gain);
+      gain.connect(sharedAudioCtx.destination);
+      oscillator.start(sharedAudioCtx.currentTime);
+      oscillator.stop(sharedAudioCtx.currentTime + 0.12);
+    }
+  } catch {
+    // Ignore audio context autoplay restrictions silently
+  }
+
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(40);
+    }
+  } catch {
+    // Ignore vibration unsupported silently
+  }
+}
+
+/**
+ * Enumerate available video input cameras for lens/device switcher.
+ */
+export async function listVideoInputDevices(): Promise<VideoInputDeviceOption[]> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) {
+    return [];
+  }
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return devices
+      .filter((d) => d.kind === 'videoinput')
+      .map((d, index) => ({
+        deviceId: d.deviceId,
+        label: d.label?.trim() || `Kamera ${index + 1}`
+      }));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Detect whether the active video track supports torch (flashlight).
+ */
+export function getTorchCapability(stream: MediaStream | null): boolean {
+  if (!stream) return false;
+  const track = stream.getVideoTracks()[0];
+  if (!track || typeof track.getCapabilities !== 'function') return false;
+  try {
+    const caps = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+    return Boolean(caps.torch);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Toggle flashlight (torch) on the active camera video track.
+ */
+export async function setTorchEnabled(stream: MediaStream | null, enabled: boolean): Promise<boolean> {
+  if (!stream) return false;
+  const track = stream.getVideoTracks()[0];
+  if (!track || typeof track.applyConstraints !== 'function') return false;
+  try {
+    await track.applyConstraints({
+      advanced: [{ torch: enabled } as MediaTrackConstraintSet]
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Deteksi kandidat MAC Address (prefix MAC, format XX:XX:XX:XX:XX:XX / XX-XX-..., atau 12 karakter hex mentah)
  */
@@ -241,9 +407,12 @@ export function diagnoseCameraError(err: any): { type: 'insecure' | 'denied' | '
 }
 
 /**
- * 3. Setup Kamera Stream dengan Constraint Ideal & Fallback (Eksperimental)
+ * 3. Setup Kamera Stream dengan Constraint Ideal, Pilihan Device ID & Fallback
  */
-export async function startCameraStream(videoElement: HTMLVideoElement): Promise<MediaStream> {
+export async function startCameraStream(
+  videoElement: HTMLVideoElement,
+  deviceId?: string | null
+): Promise<MediaStream> {
   if (videoElement.srcObject) {
     const oldStream = videoElement.srcObject as MediaStream;
     oldStream.getTracks().forEach(track => track.stop());
@@ -260,19 +429,26 @@ export async function startCameraStream(videoElement: HTMLVideoElement): Promise
   }
 
   let stream: MediaStream | null = null;
-
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: {
+  const videoTargetConstraint: MediaTrackConstraints = deviceId
+    ? {
+        deviceId: { exact: deviceId },
+        width: { ideal: 1920, min: 640 },
+        height: { ideal: 1080, min: 480 }
+      }
+    : {
         facingMode: { ideal: 'environment' },
         width: { ideal: 1920, min: 1280 },
         height: { ideal: 1080, min: 720 }
-      }
-    });
+      };
+
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: videoTargetConstraint });
   } catch {
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } }
+        video: deviceId
+          ? { deviceId: { ideal: deviceId } }
+          : { facingMode: { ideal: 'environment' } }
       });
     } catch {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -287,12 +463,16 @@ export async function startCameraStream(videoElement: HTMLVideoElement): Promise
   try {
     const track = stream.getVideoTracks()[0];
     if (track && 'applyConstraints' in track) {
-      const caps = (track.getCapabilities ? track.getCapabilities() : {}) as any;
+      const caps = (track.getCapabilities ? track.getCapabilities() : {}) as MediaTrackCapabilities & { focusMode?: string[] };
       if (caps.focusMode && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
-        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] } as any);
+        await track.applyConstraints({
+          advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet]
+        });
       }
     }
-  } catch {}
+  } catch {
+    // Focus constraint optional across browsers
+  }
 
   return stream;
 }
@@ -329,31 +509,17 @@ export class UniversalBarcodeScanner {
     this.isScanning = true;
 
     const hints = new Map();
-    const formats = [
-      BarcodeFormat.CODE_128,
-      BarcodeFormat.CODE_39,
-      BarcodeFormat.EAN_13,
-      BarcodeFormat.EAN_8,
-      BarcodeFormat.QR_CODE,
-      BarcodeFormat.DATA_MATRIX,
-      BarcodeFormat.UPC_A,
-      BarcodeFormat.ITF
-    ];
-    hints.set(ZXingLib.DecodeHintType.POSSIBLE_FORMATS, formats);
+    hints.set(ZXingLib.DecodeHintType.POSSIBLE_FORMATS, FULL_ZXING_FORMATS);
     hints.set(ZXingLib.DecodeHintType.TRY_HARDER, true);
 
     this.zxingReader = new BrowserMultiFormatReader(hints);
 
-    let nativeDetector: any = null;
-    if ('BarcodeDetector' in window) {
-      try {
-        nativeDetector = new (window as any).BarcodeDetector({
-          formats: ['code_128', 'code_39', 'ean_13', 'ean_8', 'qr_code', 'data_matrix', 'upc_a', 'itf']
-        });
-      } catch {
-        nativeDetector = null;
+    let nativeDetector: BarcodeDetectorLike | null = null;
+    void createNativeBarcodeDetector().then((det) => {
+      if (this.isScanning) {
+        nativeDetector = det;
       }
-    }
+    });
 
     this.scanInterval = window.setInterval(async () => {
       if (!this.isScanning || !this.videoElement || this.videoElement.readyState < 2) {
@@ -474,12 +640,10 @@ export async function scanBarcodeFromImageFile(
   console.log('[ScannerDebug] Processing primary photo scan:', file.name, 'Size:', file.size);
   const rawCandidates: string[] = [];
 
-  // A. Native BarcodeDetector
-  if ('BarcodeDetector' in window) {
+  // A. Native BarcodeDetector (supports full supported 1D & 2D formats)
+  const nativeDetector = await createNativeBarcodeDetector();
+  if (nativeDetector) {
     try {
-      const nativeDetector = new (window as any).BarcodeDetector({
-        formats: ['code_128', 'code_39', 'ean_13', 'ean_8', 'qr_code', 'data_matrix', 'upc_a', 'itf']
-      });
       const imageBitmap = await createImageBitmap(file);
       const barcodes = await nativeDetector.detect(imageBitmap);
 
@@ -490,23 +654,16 @@ export async function scanBarcodeFromImageFile(
           }
         }
       }
-    } catch {}
+    } catch {
+      // Fall through to ZXing
+    }
   }
 
   // B. Fallback Canvas & ZXing
   const imageUrl = URL.createObjectURL(file);
   try {
     const hints = new Map();
-    hints.set(ZXingLib.DecodeHintType.POSSIBLE_FORMATS, [
-      BarcodeFormat.CODE_128,
-      BarcodeFormat.CODE_39,
-      BarcodeFormat.EAN_13,
-      BarcodeFormat.EAN_8,
-      BarcodeFormat.QR_CODE,
-      BarcodeFormat.DATA_MATRIX,
-      BarcodeFormat.UPC_A,
-      BarcodeFormat.ITF
-    ]);
+    hints.set(ZXingLib.DecodeHintType.POSSIBLE_FORMATS, FULL_ZXING_FORMATS);
     hints.set(ZXingLib.DecodeHintType.TRY_HARDER, true);
 
     const zxingReader = new BrowserMultiFormatReader(hints);
@@ -603,12 +760,7 @@ async function preprocessCanvasAndScanAll(imageUrl: string): Promise<string[]> {
 
         const processedUrl = canvas.toDataURL('image/jpeg', 0.9);
         const hints = new Map();
-        hints.set(ZXingLib.DecodeHintType.POSSIBLE_FORMATS, [
-          BarcodeFormat.CODE_128,
-          BarcodeFormat.CODE_39,
-          BarcodeFormat.EAN_13,
-          BarcodeFormat.QR_CODE
-        ]);
+        hints.set(ZXingLib.DecodeHintType.POSSIBLE_FORMATS, FULL_ZXING_FORMATS);
         hints.set(ZXingLib.DecodeHintType.TRY_HARDER, true);
 
         const reader = new BrowserMultiFormatReader(hints);

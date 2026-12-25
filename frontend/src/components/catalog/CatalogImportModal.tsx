@@ -26,6 +26,7 @@ import { Segmented } from '../common/Tabs';
 
 interface CatalogImportModalProps {
   isOpen: boolean;
+  initialMode?: 'xlsx' | 'csv';
   onClose: () => void;
   onImported: () => Promise<void> | void;
 }
@@ -34,6 +35,7 @@ type ImportPreviewData = Awaited<ReturnType<typeof catalogApi.previewImport>>;
 
 export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
   isOpen,
+  initialMode = 'xlsx',
   onClose,
   onImported
 }) => {
@@ -47,11 +49,14 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
 
   const [previewData, setPreviewData] = useState<ImportPreviewData | null>(null);
   const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+  const [downloadingCsvTemplate, setDownloadingCsvTemplate] = useState(false);
   const [validating, setValidating] = useState(false);
   const [committing, setCommitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const isCsvMode = initialMode === 'csv';
 
   const resetAllAndClose = () => {
     setPreviewData(null);
@@ -73,6 +78,21 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
       showToast(msg, 'error');
     } finally {
       setDownloadingTemplate(false);
+    }
+  };
+
+  const handleDownloadCsvTemplate = async () => {
+    setDownloadingCsvTemplate(true);
+    setErrorMsg(null);
+    try {
+      await catalogApi.downloadCsvImportTemplate();
+      showToast('Template CSV (.csv) berhasil diunduh.', 'success');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Template CSV belum bisa diunduh. Coba lagi.';
+      setErrorMsg(msg);
+      showToast(msg, 'error');
+    } finally {
+      setDownloadingCsvTemplate(false);
     }
   };
 
@@ -197,10 +217,12 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
           </div>
           <div>
             <h3 id="catalog-import-modal-title" className="font-semibold text-fg text-base sm:text-lg">
-              Impor Katalog, Box &amp; Stok Awal (Excel / Google Spreadsheet)
+              {isCsvMode
+                ? 'Impor CSV Katalog & Stok Awal'
+                : 'Impor Katalog, Box & Stok Awal (Excel / CSV / Google Spreadsheet)'}
             </h3>
             <p className="text-xs text-fg-muted mt-0.5">
-              Buat kategori, produk, aturan ID, Storage Box, dan stok awal secara massal menggunakan format standar FieldOps IT.
+              Buat kategori, produk, aturan ID, kondisi barang (Normal / Terpakai / Rusak), Storage Box, dan stok awal secara massal.
             </p>
           </div>
         </div>
@@ -208,7 +230,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
 
       <ModalBody className="space-y-4 text-xs">
         {/* Step 1: Unduh Template */}
-        <div className="p-3.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-line-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 rounded-[var(--radius-inner)] ui-surface-modal-sub border border-line-subtle flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="font-semibold text-fg flex items-center gap-1.5">
               <span className="inline-flex items-center justify-center w-5 h-5 rounded-[0.25rem] bg-inset border border-line text-fg-label font-mono text-xs font-semibold">
@@ -217,20 +239,33 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
               <span>Unduh Template Resmi Terlebih Dahulu</span>
             </div>
             <p className="text-fg-muted leading-relaxed">
-              Template berisi sheet <strong>Data_Barang</strong> (kolom standar produk, mode stok <code>per_id</code>/<code>jumlah</code>/<code>roll_meter</code>, <strong>Pola_ID</strong>) dan sheet <strong>Panduan_Isi</strong>. Isi <strong>satu baris per produk</strong> lengkap dengan <code>Daftar_Serial_Number</code> bila ber-ID, lalu unggah Excel/CSV atau tautkan Google Sheets.
+              Template mencakup kolom standar produk, <code>Mode_Stok</code> (<code>per_id</code>/<code>jumlah</code>/<code>roll_meter</code>), <code>Kondisi</code> (<code>Normal</code>/<code>Terpakai</code>/<code>Rusak</code>), <code>Catatan_Kondisi</code>, dan <code>Daftar_Serial_Number</code>.
             </p>
           </div>
 
-          <Button
-            variant="outline"
-            size="md"
-            loading={downloadingTemplate}
-            onClick={handleDownloadTemplate}
-            leftIcon={<Download className="w-4 h-4" />}
-            className="shrink-0"
-          >
-            {downloadingTemplate ? 'Mengunduh...' : 'Unduh Template Excel (.xlsx)'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button
+              variant={isCsvMode ? 'accent-soft' : 'outline'}
+              size="md"
+              loading={downloadingCsvTemplate}
+              onClick={handleDownloadCsvTemplate}
+              leftIcon={<Download className="w-4 h-4" />}
+              className="shrink-0"
+            >
+              {downloadingCsvTemplate ? 'Mengunduh...' : 'Template CSV (.csv)'}
+            </Button>
+
+            <Button
+              variant={isCsvMode ? 'outline' : 'accent-soft'}
+              size="md"
+              loading={downloadingTemplate}
+              onClick={handleDownloadTemplate}
+              leftIcon={<Download className="w-4 h-4" />}
+              className="shrink-0"
+            >
+              {downloadingTemplate ? 'Mengunduh...' : 'Template Excel (.xlsx)'}
+            </Button>
+          </div>
         </div>
 
         {/* Step 2: Pilih Sumber & Mode Konflik */}
@@ -274,7 +309,11 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
             <div className="p-3 rounded-[0.25rem] border border-dashed border-line bg-inset flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="font-semibold text-fg-label">
-                    {selectedFile ? selectedFile.name : 'Pilih berkas Excel (.xlsx) atau CSV (.csv)'}
+                    {selectedFile
+                      ? selectedFile.name
+                      : isCsvMode
+                      ? 'Pilih berkas CSV (.csv) atau Excel (.xlsx)'
+                      : 'Pilih berkas Excel (.xlsx) atau CSV (.csv)'}
                   </div>
                   <div className="text-xs text-fg-muted">
                     {selectedFile
@@ -286,7 +325,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".xlsx,.csv"
+                    accept={isCsvMode ? '.csv,.xlsx' : '.xlsx,.csv'}
                     onChange={handleFileChange}
                     className="hidden"
                   />
@@ -416,6 +455,7 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                       <Th>Produk &amp; Mode</Th>
                       <Th>Aturan ID</Th>
                       <Th>Box</Th>
+                      <Th>Kondisi</Th>
                       <Th align="right">Stok Awal</Th>
                       <Th>Catatan Validasi</Th>
                     </Tr>
@@ -474,6 +514,24 @@ export const CatalogImportModal: React.FC<CatalogImportModalProps> = ({
                           </Td>
                           <Td mono className="font-semibold text-fg-label">
                             {row.kodeBox || '-'}
+                          </Td>
+                          <Td nowrap>
+                            <span
+                              className={`font-semibold ${
+                                row.kondisi === 'Rusak'
+                                  ? 'text-danger'
+                                  : row.kondisi === 'Terpakai' || row.kondisi === 'Perlu Perbaikan'
+                                  ? 'text-warning'
+                                  : 'text-success'
+                              }`}
+                            >
+                              {row.kondisi === 'Baik' || !row.kondisi ? 'Normal' : row.kondisi}
+                            </span>
+                            {row.catatanKondisi && (
+                              <span className="block text-xs text-fg-muted truncate max-w-[140px]" title={row.catatanKondisi}>
+                                {row.catatanKondisi}
+                              </span>
+                            )}
                           </Td>
                           <Td align="right" mono className="font-semibold text-fg">
                             {row.stokAwal}

@@ -17,6 +17,7 @@ import {
   ClipboardCheck,
   Settings,
   Search,
+  ScanBarcode,
   X,
   Box as BoxIcon,
   Menu,
@@ -35,6 +36,7 @@ import { IconButton } from './common/Button';
 import { StatusPill } from './common/CardKit';
 import { DataSyncStatus } from './common/DataSyncStatus';
 import { EmptyState } from './common/EmptyState';
+import { QuickBarcodeScanModal } from './common/QuickBarcodeScanModal';
 
 export interface NavbarProps {
   isMobileSidebarOpen: boolean;
@@ -96,6 +98,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     products,
     boxes,
     transactions,
+    showToast,
   } = useInventory();
 
   const { user, logout } = useAuth();
@@ -108,7 +111,29 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [isQuickScanOpen, setIsQuickScanOpen] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  const handleGlobalScanDetected = (rawCode: string) => {
+    const clean = rawCode.trim();
+    if (!clean) return;
+    setGlobalSearchQuery(clean);
+    const matchedBox = boxes.find(
+      (b) =>
+        String(b.kode || '').toLowerCase() === clean.toLowerCase() ||
+        String(b.id || '').toLowerCase() === clean.toLowerCase()
+    );
+    if (matchedBox) {
+      setCatalogJumpTarget({ subTab: 'boxes', boxId: matchedBox.id });
+      showToast(`Box ${matchedBox.kode} ditemukan. Membuka Catalog...`, 'success');
+    } else {
+      setCatalogJumpTarget({ subTab: 'produk' });
+      showToast(`Barcode "${clean}" diterapkan ke pencarian Catalog.`, 'success');
+    }
+    setActiveTab('catalog');
+    setSearchFocused(false);
+    setMobileSearchOpen(false);
+  };
 
   const closeAllDropdowns = () => {
     setUserDropdownOpen(false);
@@ -442,21 +467,32 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 placeholder="Cari produk, box, nomor seri (SN), transaksi..."
                 aria-label="Pencarian Global FieldOps IT"
-                className="w-full pl-9 pr-8 py-1.5 min-h-[36px] text-base md:text-xs bg-track/90 border border-line dark:border-line/50 rounded-full text-fg placeholder:text-fg-muted focus:bg-card dark:focus:bg-hover focus:outline-hidden focus:border-accent-strong dark:focus:border-accent transition-colors ui-shadow-1"
+                className="w-full pl-9 pr-16 py-1.5 min-h-[36px] text-base md:text-xs bg-track/90 border border-line dark:border-line/50 rounded-full text-fg placeholder:text-fg-muted focus:bg-card dark:focus:bg-hover focus:outline-hidden focus:border-accent-strong dark:focus:border-accent transition-colors ui-shadow-1"
               />
-              {globalSearchQuery && (
+              <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                {globalSearchQuery && (
+                  <IconButton
+                    size="xs"
+                    onClick={() => {
+                      setGlobalSearchQuery('');
+                      setSearchFocused(false);
+                    }}
+                    aria-label="Hapus pencarian global"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </IconButton>
+                )}
                 <IconButton
                   size="xs"
-                  onClick={() => {
-                    setGlobalSearchQuery('');
-                    setSearchFocused(false);
-                  }}
-                  aria-label="Hapus pencarian global"
-                  className="absolute right-2 top-1/2 -translate-y-1/2"
+                  variant="ghost"
+                  onClick={() => setIsQuickScanOpen(true)}
+                  aria-label="Scan barcode di pencarian Catalog"
+                  title="Scan Barcode / QR"
+                  className="text-accent-text hover:bg-accent-soft"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <ScanBarcode className="w-4 h-4" />
                 </IconButton>
-              )}
+              </div>
             </div>
 
             {showQuickDropdown && renderQuickResultsDropdown()}
@@ -638,23 +674,40 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setSearchFocused(true);
                 }}
                 placeholder="Cari produk, box, nomor seri (SN), atau aktivitas..."
-                className="w-full pl-9 pr-9 py-2.5 min-h-[44px] text-base bg-control border border-line dark:border-line/50 rounded-full text-fg placeholder:text-fg-muted focus:outline-hidden focus:border-accent-strong dark:focus:border-accent ui-shadow-1"
+                className="w-full pl-9 pr-20 py-2.5 min-h-[44px] text-base bg-control border border-line dark:border-line/50 rounded-full text-fg placeholder:text-fg-muted focus:outline-hidden focus:border-accent-strong dark:focus:border-accent ui-shadow-1"
               />
-              {globalSearchQuery && (
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                {globalSearchQuery && (
+                  <IconButton
+                    size="xs"
+                    onClick={() => setGlobalSearchQuery('')}
+                    aria-label="Hapus kata kunci pencarian"
+                  >
+                    <X className="w-4 h-4" />
+                  </IconButton>
+                )}
                 <IconButton
                   size="xs"
-                  onClick={() => setGlobalSearchQuery('')}
-                  aria-label="Hapus kata kunci pencarian"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2"
+                  variant="ghost"
+                  onClick={() => setIsQuickScanOpen(true)}
+                  aria-label="Scan barcode di pencarian Catalog"
+                  title="Scan Barcode / QR"
+                  className="text-accent-text hover:bg-accent-soft min-w-[36px] min-h-[36px]"
                 >
-                  <X className="w-4 h-4" />
+                  <ScanBarcode className="w-4 h-4" />
                 </IconButton>
-              )}
+              </div>
             </div>
             {globalSearchQuery.trim().length > 0 && renderQuickResultsDropdown()}
           </div>
         )}
       </div>
+
+      <QuickBarcodeScanModal
+        isOpen={isQuickScanOpen}
+        onClose={() => setIsQuickScanOpen(false)}
+        onDetected={handleGlobalScanDetected}
+      />
     </header>
   );
 };
