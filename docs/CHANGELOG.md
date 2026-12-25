@@ -4,6 +4,11 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🔧 [Belum Dirilis] — Aktor Integrasi API Key Tanpa Validasi Tabel `users` - 2026-12-25
+### Diubah
+- **`POST /api/integrasi/ticket/pemakaian-kabel` & `DELETE .../:ticket_id`** (`backend/src/routes/cableTicketIntegration.ts`): field `user` tidak lagi divalidasi ke tabel `users` (kode `USER_NOT_FOUND` dihapus). Aktor riwayat stok kini **nama API Key** (aplikasi pemanggil), sedangkan `user` disimpan sebagai label pengguna asli di `recipient_destination`, `recorded_by_nama` (`<API Key> -> <user>`), dan `technician_name` log integrasi. `user` kosong tetap `400 VALIDATION_ERROR`.
+- `docs/INTEGRASI_TIKET.md` dan tes `v1310CableRollMeter.test.ts` diperbarui. `POST /api/tickets/consume` tidak berubah (sudah tidak memvalidasi tabel `users`).
+
 ## 📱 [Belum Dirilis] — Perbaikan Tampilan Mobile Bag Check - 2026-12-23
 ### Diubah
 - **`Bag Check` (`frontend/src/components/ChecklistView.tsx`)** *(navbar, `MobileBottomNav`, dan notch tidak diubah)*:

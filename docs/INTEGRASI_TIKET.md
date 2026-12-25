@@ -212,7 +212,7 @@ Rute ini mendukung pembacaan **seluruh barang standar (`serial`/`quantity`) maup
    - Mendukung parameter opsional `?include_all=true` atau `?mode_stok=standard|per_id|jumlah|all` bila aplikasi eksternal ingin membaca barang standar melalui endpoint ini.
 3. **`POST /api/integrasi/ticket/pemakaian-kabel`** *(Scope: `tickets.consume`)*
    - Body: `{ "ticket_id": "TCK-9910", "jenis_kabel": "CBL-DC2C", "meter": 85.5, "user": "teknisi1", "catatan": "Opsional" }`. (`jenis_kabel` menerima `prefix_id`, `PROD-<id>`, atau `produk.nama`).
-   - `user` divalidasi terhadap user aktif (`id` / `username` / `email` / `name`); bila tidak ditemukan mengembalikan `HTTP 400 USER_NOT_FOUND`.
+   - **Aktor = aplikasi pemanggil.** Riwayat stok mencatat aktor sebagai **nama API Key** (mis. "Aplikasi Tiket"). Field `user` adalah **label pengguna asli** dari aplikasi eksternal (wajib, maks. 128 karakter) dan **tidak divalidasi ke tabel `users`**, sehingga tidak perlu membuat akun di FieldOps. Label ini tersimpan di `recipient_destination`, `recorded_by_nama` (`<nama API Key> -> <user>`), dan `technician_name` pada log integrasi. `user` kosong mengembalikan `HTTP 400 VALIDATION_ERROR`.
    - Jika `(ticket_id, jenis_kabel)` sudah aktif dengan **meter sama** → mengembalikan `HTTP 200` `{ ok: true, idempotent: true, duplicate: true, updated: false }` tanpa memotong ulang.
    - Jika `(ticket_id, jenis_kabel)` sudah aktif dengan **meter berbeda** → server membatalkan potongan lama ke roll asal (`tx_status = 'DIBATALKAN'`) dan memotong ulang sesuai meter baru secara atomik, mengembalikan `HTTP 200` `{ ok: true, updated: true }`.
    - Pemakaian baru mengembalikan `HTTP 201` dengan rincian `deductions`, `stok_minus`, `deficit_meters`, dan `summary_after`.
@@ -236,7 +236,7 @@ Setiap respons gagal selalu mengembalikan format JSON terstruktur:
 | Kode HTTP | `code` Semantik | `retryable` | Penyebab Umum & Tindakan |
 | :--- | :--- | :--- | :--- |
 | **`200 OK` / `201 Created`** | — | — | Sukses (`ok: true`), pemakaian kabel baru (`201` pada `/pemakaian-kabel`), retry idempoten (`duplicate: true`), atau pembaruan meter (`updated: true`). |
-| **`400 Bad Request`** | `VALIDATION_ERROR`, `SERIAL_REQUIRED`, `SERIAL_QUANTITY_INVALID`, `USER_NOT_FOUND`, `INVALID_BOX`, `INVALID_CONDITION` | `false` | `ticketId`/field wajib kosong, varian `serial` dikirim tanpa SN fisik (`SERIAL_REQUIRED`), `quantity !== 1` pada SN fisik (`SERIAL_QUANTITY_INVALID`), `user` tidak ditemukan/nonaktif (`USER_NOT_FOUND`), `boxKode` tidak aktif, atau `condition` invalid. |
+| **`400 Bad Request`** | `VALIDATION_ERROR`, `SERIAL_REQUIRED`, `SERIAL_QUANTITY_INVALID`, `INVALID_BOX`, `INVALID_CONDITION` | `false` | `ticketId`/field wajib kosong, varian `serial` dikirim tanpa SN fisik (`SERIAL_REQUIRED`), `quantity !== 1` pada SN fisik (`SERIAL_QUANTITY_INVALID`), `boxKode` tidak aktif, atau `condition` invalid. |
 | **`401 Unauthorized`** | `UNAUTHORIZED` | `false` | Header `X-API-Key` / `Authorization: Bearer` kosong, salah, dihapus, `NONAKTIF`, atau melewati `expires_at`. |
 | **`403 Forbidden`** | `FORBIDDEN` | `false` | API Key aktif tetapi tidak memiliki scope `inventory.read`, `tickets.consume`, atau `tickets.refund`. |
 | **`404 Not Found`** | `SKU_NOT_FOUND`, `NOT_FOUND` | `false` | `sku` / `jenis_kabel` atau Serial Number tidak terdaftar/nonaktif, atau transaksi tiket kabel aktif tidak ditemukan saat pembatalan (`DELETE`). |

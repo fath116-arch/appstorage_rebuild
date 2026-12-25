@@ -646,7 +646,7 @@ async function runTests() {
       ticket_id: `BAD-USR-${suffix}`,
       jenis_kabel: `C12-${suffix}`,
       meter: 10,
-      user: 'user_yang_tidak_ada_di_db',
+      user: '',
     });
 
     const batchTargetId = `batch:${[add8.rolls[0].id, add8.rolls[2].id].sort().join(',')}`;
@@ -664,10 +664,10 @@ async function runTests() {
         techBatchAdjust.status === 403 &&
         badKeyRes.status === 401 &&
         badUserRes.status === 400 &&
-        badUserRes.data?.code === 'USER_NOT_FOUND' &&
+        badUserRes.data?.code === 'VALIDATION_ERROR' &&
         adminBatchRes.status === 200 &&
         adminBatchRes.data?.adjusted_count === 2,
-      'RBAC & validasi lulus (Teknisi 403, Key palsu 401, User nonaktif 400 USER_NOT_FOUND, Batch 2 roll Admin + Tier-2 lulus)'
+      'RBAC & validasi lulus (Teknisi 403, Key palsu 401, User kosong 400 VALIDATION_ERROR; user bebas-label tidak divalidasi ke tabel users, Batch 2 roll Admin + Tier-2 lulus)'
     );
 
     // =========================================================================

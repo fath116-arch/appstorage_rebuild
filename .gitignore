@@ -8,3 +8,6 @@ coverage/
 !.env.example
 backups/
 frontend/dev-dist/
+# Postman
+postman/
+.postman/

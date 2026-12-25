@@ -57,15 +57,6 @@ interface CableProdukRow {
   jenis_nama?: string;
 }
 
-interface UserLookupRow {
-  id: string;
-  username: string;
-  name: string;
-  email?: string;
-  role: string;
-  status: string;
-}
-
 const router = express.Router();
 const SHA256_HEX_REGEX = /^[a-f0-9]{64}$/i;
 
@@ -353,21 +344,14 @@ async function resolveCableProduk(jenisKabel: string): Promise<CableProdukRow | 
   );
 }
 
-async function resolveUserActor(identifier: string): Promise<UserLookupRow | null> {
-  const clean = String(identifier || '').trim();
-  if (!clean) return null;
-  const qLower = clean.toLowerCase();
-  const users = await executeQuery<UserLookupRow>('SELECT id, username, name, email, role, status FROM users');
-  const activeUsers = (Array.isArray(users) ? users : []).filter(
-    (u) => String(u.status || '').toUpperCase() === 'ACTIVE'
-  );
-  return (
-    activeUsers.find((u) => String(u.id).toLowerCase() === qLower) ||
-    activeUsers.find((u) => String(u.username || '').toLowerCase().trim() === qLower) ||
-    activeUsers.find((u) => String(u.email || '').toLowerCase().trim() === qLower) ||
-    activeUsers.find((u) => String(u.name || '').toLowerCase().trim() === qLower) ||
-    null
-  );
+/**
+ * Aktor sistem untuk panggilan integrasi API Key: id = id API Key, nama = nama API Key.
+ * Pengguna asli aplikasi eksternal hanya disimpan sebagai label (tanpa validasi tabel users).
+ */
+function buildIntegrationActor(keyRecord?: { id?: string | number | null; name?: string | null; system_name?: string | null } | null) {
+  const id = String(keyRecord?.id || 'system').slice(0, 36);
+  const name = String(keyRecord?.name || keyRecord?.system_name || 'Ticket Webhook').slice(0, 128);
+  return { id, name, role: 'INTEGRASI' };
 }
 
 async function handleUnifiedIntegrationStockRead(req: express.Request, res: express.Response) {
@@ -774,21 +758,10 @@ router.post('/pemakaian-kabel', async (req, res) => {
       return res.status(400).json({ ok: false, code: 'VALIDATION_ERROR', message: msg });
     }
 
-    const actorUser = await resolveUserActor(userIdent);
-    if (!actorUser) {
-      const msg = `Pengguna/teknisi "${userIdent}" tidak ditemukan atau tidak aktif di sistem.`;
-      await logIntegrationEvent({
-        eventType: 'CONSUME_FAILED',
-        httpStatus: 400,
-        ticketId,
-        systemName: auth.keyRecord?.system_name,
-        technicianName: userIdent,
-        apiKeyId: auth.keyRecord?.id,
-        apiKeyName: auth.keyRecord?.name,
-        message: msg
-      });
-      return res.status(400).json({ ok: false, code: 'USER_NOT_FOUND', message: msg });
-    }
+    // v1.5.x: aktor = aplikasi pemanggil (nama API Key). Nilai `user` hanya label pengguna asli
+    // dari aplikasi eksternal dan TIDAK divalidasi ke tabel users.
+    const actorUser = buildIntegrationActor(auth.keyRecord);
+    const userLabel = userIdent.slice(0, 128);
 
     const result = await withProdukLock(produk.id, async () => {
       const existing = await CableStockService.findActiveTicketTransaction(ticketId, produk.id);
@@ -832,15 +805,15 @@ router.post('/pemakaian-kabel', async (req, res) => {
               actorId: actorUser.id,
               actorName: actorUser.name,
               recordedById: actorUser.id,
-              recordedByName: `${auth.keyRecord?.name || 'Ticket Webhook'} -> ${actorUser.name}`,
+              recordedByName: `${actorUser.name} -> ${userLabel}`,
               recordedByRole: actorUser.role,
               source: 'TICKET',
               externalRef: ticketId,
-              recipientDestination: actorUser.name,
+              recipientDestination: userLabel,
               catatan:
                 typeof rawCatatan === 'string' && rawCatatan.trim()
                   ? rawCatatan.trim()
-                  : `Pembaruan pemakaian kabel tiket #${ticketId} (${meterNum} m) oleh ${actorUser.name}`,
+                  : `Pembaruan pemakaian kabel tiket #${ticketId} (${meterNum} m) oleh ${userLabel} via ${actorUser.name}`,
               skipWaAlert: true
             },
             { conn, _skipLock: true }
@@ -886,15 +859,15 @@ router.post('/pemakaian-kabel', async (req, res) => {
           actorId: actorUser.id,
           actorName: actorUser.name,
           recordedById: actorUser.id,
-          recordedByName: `${auth.keyRecord?.name || 'Ticket Webhook'} -> ${actorUser.name}`,
+          recordedByName: `${actorUser.name} -> ${userLabel}`,
           recordedByRole: actorUser.role,
           source: 'TICKET',
           externalRef: ticketId,
-          recipientDestination: actorUser.name,
+          recipientDestination: userLabel,
           catatan:
             typeof rawCatatan === 'string' && rawCatatan.trim()
               ? rawCatatan.trim()
-              : `Pemakaian kabel tiket #${ticketId} (${meterNum} m) oleh ${actorUser.name}`,
+              : `Pemakaian kabel tiket #${ticketId} (${meterNum} m) oleh ${userLabel} via ${actorUser.name}`,
           skipWaAlert: true
         },
         { _skipLock: true }
@@ -934,7 +907,7 @@ router.post('/pemakaian-kabel', async (req, res) => {
       httpStatus: result!.httpStatus,
       ticketId,
       systemName: auth.keyRecord?.system_name,
-      technicianName: actorUser.name,
+      technicianName: userLabel,
       apiKeyId: auth.keyRecord?.id,
       apiKeyName: auth.keyRecord?.name,
       actorName: actorUser.name,
@@ -1028,11 +1001,8 @@ router.delete('/pemakaian-kabel/:ticket_id', async (req, res) => {
       });
     }
 
-    let actorUserId = matching[0].actor_id || matching[0].pelaku_id || 'system';
-    if (userIdent) {
-      const resolved = await resolveUserActor(userIdent);
-      if (resolved) actorUserId = resolved.id;
-    }
+    // Aktor pembatalan = aplikasi pemanggil (API Key); `user` hanya label, tidak divalidasi ke tabel users.
+    const actorUserId = buildIntegrationActor(auth.keyRecord).id;
 
     const revertedList = [];
     for (const tx of matching) {
