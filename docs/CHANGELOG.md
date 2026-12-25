@@ -6,6 +6,8 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 
 ## 🔧 [Belum Dirilis] — Aktor Integrasi API Key Tanpa Validasi Tabel `users` - 2026-12-25
 ### Diubah
+- Seluruh request integrasi yang terautentikasi API Key kini mencatat **Nama Aplikasi / Kunci sebagai aktor** pada log integrasi, termasuk ketika request membawa sesi akun; aktivitas pengelolaan API Key tetap mencatat akun FieldOps.
+- Logger otomatis hanya mencatat request dari jalur integrasi eksternal (`WEBHOOK`); request API internal seperti navigasi menu dan `GET /api/tickets/keys` tidak lagi masuk ke log API.
 - **`POST /api/integrasi/ticket/pemakaian-kabel` & `DELETE .../:ticket_id`** (`backend/src/routes/cableTicketIntegration.ts`): field `user` tidak lagi divalidasi ke tabel `users` (kode `USER_NOT_FOUND` dihapus). Aktor riwayat stok kini **nama API Key** (aplikasi pemanggil), sedangkan `user` disimpan sebagai label pengguna asli di `recipient_destination`, `recorded_by_nama` (`<API Key> -> <user>`), dan `technician_name` log integrasi. `user` kosong tetap `400 VALIDATION_ERROR`.
 - `docs/INTEGRASI_TIKET.md` dan tes `v1310CableRollMeter.test.ts` diperbarui. `POST /api/tickets/consume` tidak berubah (sudah tidak memvalidasi tabel `users`).
 
@@ -22,7 +24,7 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
 ## 🔧 [Belum Dirilis] — Upgrade Logging API & Integrasi Tiket (`ticket_integration_logs`) - 2026-12-23
 - **Tahap (a) Request Logger & Error Handler**:
   - Migrasi aditif non-destruktif `23_v142_integration_log_upgrade.sql` menambah kolom `request_id`, `level`, `method`, `path`, `query_json`, `client_info`, `duration_ms`, `data_source`, `empty_reason`, `debug_json`, dan `error_stack` pada `ticket_integration_logs` beserta paritas `legacyMemory.ts` (tanpa sistem log kedua).
-  - `integrationLogService.ts` (single writer dengan konteks `AsyncLocalStorage`, sanitasi token/API key/cookie/password, retensi otomatis 14 hari & batas 10.000 baris, non-blocking) serta middleware `requestLogger.ts` (`X-Request-Id`, logging 401/403/404/400 JSON rusak/500 stack trace, dan log `ERROR` `DB_FALLBACK` beserta penyebabnya saat fallback memori aktif).
+  - `integrationLogService.ts` (single writer dengan konteks `AsyncLocalStorage`, sanitasi token/API key/cookie/password, retensi otomatis 14 hari & batas 10.000 baris, non-blocking) serta middleware `requestLogger.ts` (`X-Request-Id`, pencatatan otomatis dibatasi ke jalur integrasi eksternal agar aktivitas API internal tidak mencemari log integrasi, logging 401/403/404/400 JSON rusak/500 stack trace pada jalur tersebut, dan log `ERROR` `DB_FALLBACK` beserta penyebabnya saat fallback memori aktif).
 - **Tahap (b) Trace Pencarian & Peringatan Endpoint Baca**:
   - `queryExternalIntegrationStockWithTrace()` melacak filter efektif, sumber data aktif, nama field respons, alasan hasil kosong, serta `stageCounts`/`sqlDebug` (hanya bila `LOG_DEBUG=true`).
   - Rute `/api/tickets/stock` dan `/api/integrasi/ticket/{stock,barang,produk,jenis-kabel}` mencatat parameter tak dikenal, Temuan #2 (`tracking`), #3 (`jenisId` non-angka), dan #5 (`search`/`sku` diabaikan tanpa `include_all=true`) sebagai `WARN`, serta kegagalan `catch (500)` sebagai `ERROR` tanpa mengubah perilaku bisnis atau kontrak API.

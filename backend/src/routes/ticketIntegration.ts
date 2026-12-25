@@ -281,7 +281,7 @@ async function recordTicketIntegrationLog(input: RecordTicketLogInput): Promise<
     technicianName: input.technicianName,
     apiKeyId: input.apiKeyId,
     apiKeyName: input.apiKeyName,
-    actorName: input.actorName,
+    actorName: input.actorName ?? (input.source === 'WEBHOOK' ? input.apiKeyName : null),
     activityId: input.activityId,
     items: input.items,
     message: input.message,
@@ -344,6 +344,8 @@ async function authenticateApiKey(
       error: 'API Key tidak valid atau telah dicabut.'
     };
   }
+
+  res.locals.integrationActorName = matched.name || matched.system_name || null;
 
   const demoEnabled = await isDemoModeEnabled();
   if (Number(matched.is_demo || 0) !== (demoEnabled ? 1 : 0)) {

@@ -10,6 +10,7 @@ import { SessionService } from '../services/sessionService';
 import { CatalogService } from '../services/catalogService';
 import { StockService } from '../services/stockService';
 import { authenticate } from '../middleware/authMiddleware';
+import { attachRequestContext } from '../middleware/requestLogger';
 import ticketRouter from '../routes/ticketIntegration';
 import catalogRouter from '../routes/catalog';
 import stockRouter from '../routes/stock';
@@ -46,6 +47,7 @@ async function runTests() {
   await initDatabase({ forceMemory: true });
 
   const app = express();
+  app.use(attachRequestContext);
   app.use(express.json());
   app.use(authenticate);
   app.use('/api/tickets', ticketRouter);
@@ -93,7 +95,10 @@ async function runTests() {
       '127.0.0.1',
       'test-agent'
     );
-    const adminBearer = { Authorization: `Bearer ${devSess.accessToken}` };
+    const adminBearer = {
+      Authorization: `Bearer ${devSess.accessToken}`,
+      'X-Device-Id': devSess.deviceId
+    };
 
     // 1. Seed 2 boxes, Non-SN bulk product, and Physical SN product
     console.log('[1] Seed Katalog & 2 Storage Box:');
@@ -170,6 +175,16 @@ async function runTests() {
     });
     assert(createNoRefund.status === 201, 'API Key tanpa scope tickets.refund berhasil dibuat');
     const noRefundToken = createNoRefund.data.apiKey as string;
+    const listedKeys = await httpReq(baseUrl, 'GET', '/api/tickets/keys', adminBearer);
+    const logsAfterListingKeys = await httpReq(baseUrl, 'GET', '/api/tickets/logs?limit=1000', adminBearer);
+    const listingLogs = Array.isArray(logsAfterListingKeys.data?.logs)
+      ? logsAfterListingKeys.data.logs as Array<Record<string, unknown>>
+      : [];
+    assert(
+      listedKeys.status === 200 &&
+        !listingLogs.some(log => log.method === 'GET' && log.path === '/api/tickets/keys'),
+      'GET /api/tickets/keys dari menu internal tidak ditambahkan ke log API'
+    );
 
     // 3. GET /api/tickets/stock?includeSn=true & limit=1000
     console.log('\n[3] GET /api/tickets/stock (?includeSn=true & limit up to 1000):');
@@ -288,7 +303,11 @@ async function runTests() {
       baseUrl,
       'POST',
       '/api/tickets/consume',
-      { 'X-API-Key': fullToken },
+      {
+        'X-API-Key': fullToken,
+        Cookie: `fieldops_access=${devSess.accessToken}`,
+        'X-Device-Id': devSess.deviceId
+      },
       {
         ticketId: ticketIdConsume,
         ticketTitle: 'Pakai Kabel dari Box B & SN1 dari Box A',
@@ -306,6 +325,18 @@ async function runTests() {
         consumeBoxRes.data?.processedItems?.find((p: any) => p.sku === `BLK-${suffix}`)?.boxKode === boxB.kode &&
         consumeBoxRes.data?.processedItems?.find((p: any) => p.sku === `BLK-${suffix}`)?.remainingQty === 9,
       'POST /api/tickets/consume memotong tepat dari Box B (total bulk 12->9) & SN1 di Box A'
+    );
+    const consumeLogsResponse = await httpReq(baseUrl, 'GET', '/api/tickets/logs?limit=1000', adminBearer);
+    const consumeLogs = Array.isArray(consumeLogsResponse.data?.logs)
+      ? consumeLogsResponse.data.logs as Array<Record<string, unknown>>
+      : [];
+    const consumeIntegrationLog = consumeLogs.find(
+      log => log.ticketId === ticketIdConsume && log.eventType === 'CONSUME_SUCCESS'
+    );
+    assert(
+      consumeIntegrationLog?.apiKeyName === `FullKey-${suffix}` &&
+        consumeIntegrationLog.actorName === `FullKey-${suffix}`,
+      'Log konsumsi mencatat nama API Key/aplikasi sebagai aktor, bukan akun pembuat key'
     );
 
     const checkBoxBStock = await httpReq(

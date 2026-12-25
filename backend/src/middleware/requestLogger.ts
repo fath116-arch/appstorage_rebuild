@@ -52,17 +52,12 @@ export function attachRequestContext(req: Request, res: Response, next: NextFunc
       return;
     }
 
-    const status = res.statusCode;
-    // Hindari spam saat admin/developer memuat ulang halaman log dalam mode normal
-    if (
-      cleanPath === '/api/tickets/logs' &&
-      req.method.toUpperCase() === 'GET' &&
-      status < 400 &&
-      !isLogDebugEnabled()
-    ) {
+    const source = inferSourceForPath(cleanPath);
+    if (source !== 'WEBHOOK') {
       return;
     }
 
+    const status = res.statusCode;
     const durationMs = Math.max(0, Date.now() - startMs);
     const explicitLevel = res.locals.integrationLogLevel as IntegrationLogLevel | undefined;
     const explicitEvent = res.locals.integrationLogEvent as IntegrationLogEventType | undefined;
@@ -82,6 +77,8 @@ export function attachRequestContext(req: Request, res: Response, next: NextFunc
         : null;
 
     const authReq = req as AuthenticatedRequest;
+    const integrationActorName =
+      typeof res.locals.integrationActorName === 'string' ? res.locals.integrationActorName : null;
     const eventType: IntegrationLogEventType | string =
       explicitEvent ||
       (status === 404
@@ -99,7 +96,7 @@ export function attachRequestContext(req: Request, res: Response, next: NextFunc
 
     void recordIntegrationLog({
       eventType,
-      source: inferSourceForPath(cleanPath),
+      source,
       level: explicitLevel,
       httpStatus: status,
       requestId,
@@ -109,7 +106,7 @@ export function attachRequestContext(req: Request, res: Response, next: NextFunc
       clientInfo,
       durationMs,
       dataSource: getActiveDataSourceName(),
-      actorName: authReq.user?.name || null,
+      actorName: integrationActorName || authReq.user?.name || null,
       emptyReason,
       debugInfo,
       errorStack,

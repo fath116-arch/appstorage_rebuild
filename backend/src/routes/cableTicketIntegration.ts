@@ -154,6 +154,8 @@ async function authenticateIntegrationKey(
     };
   }
 
+  res.locals.integrationActorName = matched.name || matched.system_name || null;
+
   const demoEnabled = await isDemoModeEnabled();
   if (Number(matched.is_demo || 0) !== (demoEnabled ? 1 : 0)) {
     return {

@@ -288,6 +288,8 @@ export async function recordIntegrationLog(input: RecordIntegrationLogInput): Pr
       ? redactSensitiveString(String(input.errorStack)).slice(0, MAX_STACK_CHARS)
       : null;
     const itemsJson = input.items ? safeJsonStringify(input.items, MAX_JSON_CHARS) : null;
+    const actorName =
+      input.source === 'WEBHOOK' && input.apiKeyName ? input.apiKeyName : input.actorName;
 
     await executeQuery(
       `INSERT INTO ticket_integration_logs
@@ -304,7 +306,7 @@ export async function recordIntegrationLog(input: RecordIntegrationLogInput): Pr
         input.technicianName ? String(input.technicianName).slice(0, 128) : null,
         input.apiKeyId ? String(input.apiKeyId).slice(0, 64) : null,
         input.apiKeyName ? String(input.apiKeyName).slice(0, 128) : null,
-        input.actorName ? String(input.actorName).slice(0, 128) : null,
+        actorName ? String(actorName).slice(0, 128) : null,
         input.activityId ? String(input.activityId).slice(0, 64) : null,
         itemsJson,
         cleanMessage,

@@ -25,6 +25,7 @@ import { CatalogService } from '../services/catalogService';
 import { StockService } from '../services/stockService';
 import { CableStockService, toCm } from '../services/cableStockService';
 import { BagService } from '../services/bagService';
+import { recordIntegrationLog } from '../services/integrationLogService';
 import { WhatsappAlertService } from '../services/whatsappAlertService';
 import { ActivityLogService } from '../services/activityLogService';
 import type { WhatsAppProvider } from '../integrations/whatsapp/provider';
@@ -130,7 +131,11 @@ async function runTests() {
         '127.0.0.1',
         'test-agent'
       );
-      return { Authorization: `Bearer ${sess.accessToken}` };
+      return {
+        Authorization: `Bearer ${sess.accessToken}`,
+        'X-Device-Id': sess.deviceId,
+        Cookie: `fieldops_access=${sess.accessToken}`
+      };
     };
 
     const devBearer = await makeAuthHeader(seedUsers[0]);
@@ -151,7 +156,11 @@ async function runTests() {
       rateLimitPerMin: 500,
     });
     const apiKey = String(createKeyRes.data?.apiKey || '');
-    const apiHeaders = { 'X-API-Key': apiKey };
+    const apiHeaders = {
+      'X-API-Key': apiKey,
+      'X-Device-Id': devBearer['X-Device-Id'],
+      Cookie: devBearer.Cookie
+    };
     assert(createKeyRes.status === 201 && apiKey.startsWith('fops_'), 'API Key integrasi dibuat oleh Developer');
 
     // Helper create cable product directly (v1.4.0 Produk-Only)
@@ -470,6 +479,13 @@ async function runTests() {
       meter: 120.5,
       user: seedUsers[2].username,
     });
+    const cableLogsResponse = await httpReq(baseUrl, 'GET', '/api/tickets/logs?limit=1000', devBearer);
+    const cableLogs = Array.isArray(cableLogsResponse.data?.logs)
+      ? cableLogsResponse.data.logs as Array<Record<string, unknown>>
+      : [];
+    const consumeCableLog = cableLogs.find(
+      log => log.ticketId === tckCableId && log.eventType === 'CONSUME_SUCCESS'
+    );
     const postDup = await httpReq(baseUrl, 'POST', '/api/integrasi/ticket/pemakaian-kabel', apiHeaders, {
       ticket_id: tckCableId,
       jenis_kabel: `C12-${suffix}`,
@@ -519,6 +535,30 @@ async function runTests() {
     assert(
       postFirst.status === 201 && postFirst.data?.meters_recorded === 120.5,
       `POST /api/integrasi/ticket/pemakaian-kabel first status=${postFirst.status}, recorded=${postFirst.data?.meters_recorded}`
+    );
+    assert(
+      consumeCableLog?.apiKeyName === `CableTicketKey-${suffix}` &&
+        consumeCableLog.actorName === `CableTicketKey-${suffix}`,
+      'Log API kabel memakai nama aplikasi API Key sebagai aktor meski request juga membawa sesi akun'
+    );
+    const conflictingActorLogId = `ACTOR-OVERRIDE-${suffix}`;
+    await recordIntegrationLog({
+      eventType: 'API_REQUEST',
+      source: 'WEBHOOK',
+      httpStatus: 200,
+      ticketId: conflictingActorLogId,
+      apiKeyName: `CableTicketKey-${suffix}`,
+      actorName: seedUsers[0].name,
+      message: 'Regression test for API Key actor precedence'
+    });
+    const logsWithActorOverride = await httpReq(baseUrl, 'GET', '/api/tickets/logs?limit=1000', devBearer);
+    const overrideLogs = Array.isArray(logsWithActorOverride.data?.logs)
+      ? logsWithActorOverride.data.logs as Array<Record<string, unknown>>
+      : [];
+    const actorOverrideLog = overrideLogs.find(log => log.ticketId === conflictingActorLogId);
+    assert(
+      actorOverrideLog?.actorName === `CableTicketKey-${suffix}`,
+      'Log Webhook selalu mengutamakan nama aplikasi API Key daripada aktor sesi login'
     );
     assert(
       postDup.status === 200 && postDup.data?.idempotent === true && postDup.data?.duplicate === true,
