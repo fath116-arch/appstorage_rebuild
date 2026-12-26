@@ -41,6 +41,8 @@ const DEFAULT_GATEWAY_1: WaGatewayConfig = {
   apiUrl: 'https://api.fonnte.com/send',
   apiToken: '',
   maskedToken: '',
+  webhookAuthMode: 'bearer',
+  webhookHeaderName: 'X-API-Key',
 };
 
 const DEFAULT_GATEWAY_2: WaGatewayConfig = {
@@ -51,6 +53,8 @@ const DEFAULT_GATEWAY_2: WaGatewayConfig = {
   apiUrl: 'https://api.fonnte.com/send',
   apiToken: '',
   maskedToken: '',
+  webhookAuthMode: 'bearer',
+  webhookHeaderName: 'X-API-Key',
 };
 
 export const WaConfigTab: React.FC<WaConfigTabProps> = ({
@@ -491,22 +495,84 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                       type="url"
                       value={gw.apiUrl}
                       onChange={(e) => handleGatewayPatch(gwId, { apiUrl: e.target.value })}
-                      placeholder="https://api.fonnte.com/send"
+                      placeholder={
+                        gw.provider === 'webhook'
+                          ? 'https://wa-gateway.domain-anda.com/send'
+                          : gw.provider === 'wablas'
+                            ? 'https://domain.wablas.com/api/send-message'
+                            : 'https://api.fonnte.com/send'
+                      }
                     />
                   </div>
 
-                  <div>
-                    <label className="block font-semibold text-fg-label mb-1">
-                      Token / Secret Gateway {idx + 1}
-                    </label>
-                    <PasswordInput
-                      size="sm"
-                      mono
-                      placeholder={gw.maskedToken || `Masukkan token Gateway ${idx + 1}...`}
-                      value={gw.apiToken}
-                      onChange={(e) => handleGatewayPatch(gwId, { apiToken: e.target.value })}
-                    />
-                  </div>
+                  {gw.provider === 'webhook' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block font-semibold text-fg-label mb-1">
+                          Format Header Auth
+                        </label>
+                        <Select
+                          size="sm"
+                          value={gw.webhookAuthMode || 'bearer'}
+                          onChange={(e) =>
+                            handleGatewayPatch(gwId, {
+                              webhookAuthMode: e.target.value as 'bearer' | 'raw' | 'x-api-key' | 'none'
+                            })
+                          }
+                        >
+                          <option value="bearer">Authorization: Bearer</option>
+                          <option value="raw">Authorization: Token</option>
+                          <option value="x-api-key">Header Kustom / X-API-Key</option>
+                          <option value="none">Tanpa Header Auth</option>
+                        </Select>
+                      </div>
+                      {(gw.webhookAuthMode || 'bearer') === 'x-api-key' && (
+                        <div>
+                          <label className="block font-semibold text-fg-label mb-1">
+                            Nama Header
+                          </label>
+                          <Input
+                            size="sm"
+                            mono
+                            type="text"
+                            value={gw.webhookHeaderName || 'X-API-Key'}
+                            onChange={(e) => handleGatewayPatch(gwId, { webhookHeaderName: e.target.value })}
+                            placeholder="X-API-Key"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {(gw.provider !== 'webhook' || (gw.webhookAuthMode || 'bearer') !== 'none') && (
+                    <div>
+                      <label className="block font-semibold text-fg-label mb-1">
+                        Token / Secret Gateway {idx + 1}
+                      </label>
+                      <PasswordInput
+                        size="sm"
+                        mono
+                        placeholder={gw.maskedToken || `Masukkan token Gateway ${idx + 1}...`}
+                        value={gw.apiToken}
+                        onChange={(e) => handleGatewayPatch(gwId, { apiToken: e.target.value })}
+                      />
+                    </div>
+                  )}
+
+                  {gw.provider === 'webhook' && (
+                    <div className="rounded-[0.65rem] border border-line-subtle bg-inset p-2.5 text-xs text-fg-muted space-y-1">
+                      <div className="font-semibold text-fg-label">
+                        Format payload JSON keluar (POST)
+                      </div>
+                      <div className="font-mono break-words">
+                        to, target, phone, message, text, source, typing, typingDurationSeconds, typingWpm
+                      </div>
+                      <div>
+                        Kegagalan dikenali otomatis jika HTTP bukan 2xx atau JSON berisi{' '}
+                        <span className="font-mono">status/success/ok: false</span>.
+                      </div>
+                    </div>
+                  )}
 
                   {onTestGateway && (
                     <div className="pt-1 flex justify-end">

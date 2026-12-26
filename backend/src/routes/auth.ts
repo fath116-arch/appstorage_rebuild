@@ -804,8 +804,8 @@ router.post('/reset-password/request', otpRequestRateLimiter, async (req: expres
       username: typeof username === 'string' ? username : '',
       requestIp: clientIp
     });
-    return res.status(200).json({
-      success: true,
+    return res.status(result.statusCode || 200).json({
+      success: result.success,
       message: result.message
     });
   } catch (err: unknown) {

@@ -207,11 +207,11 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
     if (result.success) {
       setTestResult(`✓ ${result.message}`);
       showToast(result.message, 'success');
-      whatsappService.getLogs().then(setLogs);
     } else {
       setTestResult(`✗ ${result.message}`);
       showToast(result.message, 'error');
     }
+    whatsappService.getLogs().then(setLogs);
   };
 
   const handleTestGateway = async (gatewayId: 'gateway1' | 'gateway2') => {
@@ -225,11 +225,11 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
     if (result.success) {
       setTestResult(`✓ ${result.message}`);
       showToast(result.message, 'success');
-      whatsappService.getLogs().then(setLogs);
     } else {
       setTestResult(`✗ ${result.message}`);
       showToast(result.message, 'error');
     }
+    whatsappService.getLogs().then(setLogs);
   };
 
   const handleDispatchConsolidatedAlert = async () => {

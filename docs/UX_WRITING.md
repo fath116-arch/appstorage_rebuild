@@ -72,7 +72,8 @@ Pesan bawaan dari jaringan dan status server ada di `src/services/httpClient.ts`
 
 ## Pesan keamanan & pemulihan kata sandi (OTP WhatsApp)
 
-- **Respons seragam (anti-enumerasi)**: Pada permintaan kode verifikasi, selalu tampilkan pesan netral *"Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sudah dikirim."* tanpa membocorkan status terdaftarnya username, kekosongan nomor WA, kuota, ataupun gangguan gateway.
+- **Respons seragam (anti-enumerasi)**: Pada permintaan kode verifikasi saat gateway siap, selalu tampilkan pesan netral *"Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sedang dikirim ke WhatsApp Anda."* tanpa membocorkan status terdaftarnya username, kekosongan nomor WA, ataupun kuota.
+- **Pesan gangguan gateway netral**: Bila gateway WhatsApp belum dikonfigurasi atau sedang gangguan (diperiksa sebelum mengecek username), tampilkan *"Layanan pengiriman WhatsApp sedang mengalami gangguan atau belum dikonfigurasi. Silakan coba beberapa saat lagi atau hubungi Admin/Developer."* tanpa memulai hitung mundur 60 detik; detail teknis hanya dicatat di **Delivery Logs**.
 - **Galat verifikasi netral**: Bila kode salah, kedaluwarsa, hangus (5 salah), atau kuota habis, tampilkan satu pesan umum: *"Kode verifikasi tidak valid, sudah kedaluwarsa, atau batas percobaan telah tercapai. Silakan minta kode baru."*
 - **Istilah baku tambahan**: gunakan **"Nomor WhatsApp"** (bukan "No HP/WA opsional") dan **"Kode Verifikasi WhatsApp (6 Digit)"**.
 

@@ -55,14 +55,19 @@ export function normalizeWaRecipientSlots(
   return result;
 }
 
+export type WaWebhookAuthMode = 'bearer' | 'raw' | 'x-api-key' | 'none';
+
 export interface WaGatewayConfig {
   id: 'gateway1' | 'gateway2';
   name: string;
+  label?: string;
   provider: 'fonnte' | 'wablas' | 'webhook';
   enabled: boolean;
   apiUrl: string;
   apiToken: string;
   maskedToken?: string;
+  webhookAuthMode?: WaWebhookAuthMode;
+  webhookHeaderName?: string;
 }
 
 export interface WhatsAppConfigData {

@@ -4,6 +4,23 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 📲 [Belum Dirilis] — Antrean Simulasi Ketikan WhatsApp 60–84 KPM, Perbaikan OTP Gagal, & Webhook Kustom - 2026-12-26
+### Ditambah
+- **Antrean Pengiriman Latar Belakang & Simulasi Ketikan Manusia (60–84 KPM)** (`backend/src/integrations/whatsapp/typingQueue.ts`):
+  - Seluruh pesan WhatsApp keluar (OTP lupa sandi, notifikasi keamanan perubahan sandi, pengajuan pembelian, alert stok konsolidasi, dan alert stok kabel) kini diantrekan berurutan (FIFO) di latar belakang dengan kecepatan ketik manusia acak **60–84 kata per menit** serta jeda alami antar pesan 2–4 detik.
+  - Untuk **Fonnte**, server meneruskan parameter native `typing: true` dan `duration` sesuai estimasi detik ketik; untuk **Wablas** dan **Webhook kustom**, antrean menunggu durasi ketik sebelum mengirim HTTP request dan tetap menyertakan metadata `typing`, `typingDurationSeconds`, serta `typingWpm` di JSON payload.
+  - Durasi dibatasi aman (minimal 2 detik; maks 45 detik untuk OTP agar tetap jauh di bawah masa berlaku 5 menit, maks 60 detik untuk ringkasan stok panjang).
+- **Dukungan Webhook Kustom Lengkap (`fonnte.ts`, `WaConfigTab.tsx`)**:
+  - Menambahkan pilihan **Format Header Auth** (`Authorization: Bearer`, `Authorization: Token`, header kustom / `X-API-Key`, atau `Tanpa Header Auth`), nama header kustom, serta panduan struktur payload JSON keluar (`to`, `target`, `phone`, `message`, `text`, `source`, `typing`, `typingDurationSeconds`, `typingWpm`).
+  - Endpoint URL Webhook kustom divalidasi (`http:`/`https:`, memblokir alamat loopback, privat, dan metadata lokal).
+
+### Diperbaiki
+- **Penanganan Gagal Kirim OTP & Sukses Palsu Gateway WhatsApp**:
+  - `FonnteProvider` kini memeriksa isi JSON respons (tidak lagi hanya `response.ok`), sehingga HTTP 200 dengan `status: false` (Fonnte/Wablas) atau `status/success/ok: false` (Webhook) dikenali akurat sebagai `FAILED`.
+  - Menambahkan pemeriksaan kesiapan & kesehatan gateway (`checkGatewayReadiness`) **sebelum** memeriksa username pada `POST /api/auth/reset-password/request`. Bila gateway mati, belum terkonfigurasi, atau baru mengalami gangguan, API mengembalikan `503` dengan pesan gangguan netral (anti-enumerasi) dan `LoginScreen.tsx` menampilkan pesan error tanpa memulai hitung mundur 60 detik.
+  - Seluruh pengiriman OTP, notifikasi keamanan, uji koneksi, dan uji per gateway kini tersimpan di tabel `wa_delivery_logs` dengan transisi status **DIANTREKAN (`COOLDOWN_QUEUED`) → BERHASIL / GAGAL / SIMULASI** beserta respons teknis gateway; kode OTP 6 digit otomatis disamarkan (`******`).
+  - `sendTestMessage` dan `sendTestGateway` kini mengembalikan status keberhasilan yang sebenarnya (tidak lagi selalu `success: true`) dan **Delivery Logs** langsung disegarkan baik saat uji berhasil maupun gagal.
+
 ## 🔐 [Belum Dirilis] — Lupa Kata Sandi OTP WhatsApp, Ikon Mata Sandi, & Perbaikan Login Iframe/Safari - 2026-12-26
 ### Ditambah
 - **Reset Kata Sandi Berbasis OTP WhatsApp 6 Digit (`25_password_reset_otp.sql`, `PasswordResetService`)**:

@@ -23,7 +23,7 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
             Riwayat Log Pengiriman WhatsApp
           </h3>
           <p className="text-fg-muted text-xs">
-            Catatan pengiriman riil via Fonnte Gateway beserta pemicu dan status pengiriman.
+            Catatan antrean simulasi ketik (60–84 KPM) dan hasil respons gateway (Fonnte, Wablas, Webhook kustom). Kode OTP otomatis disamarkan.
           </p>
         </div>
         <Button
@@ -68,10 +68,10 @@ export const WaLogsTab: React.FC<WaLogsTabProps> = ({ logs, onRefreshLogs }) => 
                 <Td className="max-w-xs truncate" title={lg.recipients}>
                   {lg.recipients}
                 </Td>
-                <Td className="max-w-md font-sans text-fg-sub">
+                <Td className="max-w-md font-sans text-fg-sub space-y-1">
                   <div>{lg.message_snippet}</div>
                   {lg.fonnte_response && (
-                    <div className="text-xs text-fg-muted font-mono italic">
+                    <div className="text-xs text-fg-muted font-mono break-words">
                       Gateway: {lg.fonnte_response}
                     </div>
                   )}

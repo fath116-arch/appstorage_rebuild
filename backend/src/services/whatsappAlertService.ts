@@ -10,7 +10,14 @@
 
 import { executeQuery, memoryStore } from '../db/database';
 import { FonnteProvider, WaGatewayProviderType } from '../integrations/whatsapp/fonnte';
-import { WhatsAppProvider } from '../integrations/whatsapp/provider';
+import { SendMessageOptions, WaWebhookAuthMode, WhatsAppProvider } from '../integrations/whatsapp/provider';
+import {
+  calculateTypingSimulation,
+  defaultSleep,
+  redactOtpInMessage,
+  validateExternalWebhookUrl,
+  whatsappDeliveryQueue
+} from '../integrations/whatsapp/typingQueue';
 import {
   ConsolidatedAlertEntry,
   formatCableStockAlertMessage,
@@ -29,11 +36,14 @@ export type WaGatewayMode = 'failover' | 'parallel';
 export interface WaGatewayConfig {
   id: WaGatewayId;
   label: string;
+  name?: string;
   enabled: boolean;
   provider: WaGatewayProviderType;
   apiUrl: string;
   apiToken: string;
   maskedToken?: string;
+  webhookAuthMode?: WaWebhookAuthMode;
+  webhookHeaderName?: string;
 }
 
 export interface WaRecipientSlot {
@@ -219,6 +229,8 @@ let localWaConfig: WaConfigData = {
 const localThresholds = new Map<string, WaThresholdRow>();
 const localAlertStatuses = new Map<string, { current: string; lastSent: string | null; pending: boolean }>();
 const localLogs: WaDeliveryLogRecord[] = [];
+const GATEWAY_OUTAGE_TTL_MS = 5 * 60 * 1000;
+let lastGatewayFailure: { atMs: number; details: string } | null = null;
 
 function maskToken(token?: string): string {
   return token ? `${token.slice(0, 4)}••••••••` : 'Belum diisi';
@@ -227,6 +239,16 @@ function maskToken(token?: string): string {
 function normalizeProviderType(val?: string | null): WaGatewayProviderType {
   if (val === 'wablas' || val === 'webhook') return val;
   return 'fonnte';
+}
+
+function normalizeWebhookAuthMode(val?: string | null): WaWebhookAuthMode {
+  if (val === 'raw' || val === 'x-api-key' || val === 'none') return val;
+  return 'bearer';
+}
+
+function normalizeWebhookHeaderName(val?: string | null): string {
+  const cleaned = typeof val === 'string' ? val.trim().slice(0, 60) : '';
+  return cleaned && /^[A-Za-z0-9-]+$/.test(cleaned) ? cleaned : 'X-API-Key';
 }
 
 function normalizeGatewayMode(val?: string | null): WaGatewayMode {
@@ -242,22 +264,41 @@ function normalizeGateways(
   const raw1 = rawGateways?.gateway1 || {};
   const raw2 = rawGateways?.gateway2 || {};
 
+  const label1 =
+    typeof raw1.label === 'string' && raw1.label.trim()
+      ? raw1.label.trim().slice(0, 60)
+      : typeof raw1.name === 'string' && raw1.name.trim()
+        ? raw1.name.trim().slice(0, 60)
+        : defaults.gateway1.label;
+  const label2 =
+    typeof raw2.label === 'string' && raw2.label.trim()
+      ? raw2.label.trim().slice(0, 60)
+      : typeof raw2.name === 'string' && raw2.name.trim()
+        ? raw2.name.trim().slice(0, 60)
+        : defaults.gateway2.label;
+
   const gw1: WaGatewayConfig = {
     id: 'gateway1',
-    label: typeof raw1.label === 'string' && raw1.label.trim() ? raw1.label.trim().slice(0, 60) : defaults.gateway1.label,
+    label: label1,
+    name: label1,
     enabled: raw1.enabled !== undefined ? Boolean(raw1.enabled) : defaults.gateway1.enabled,
     provider: normalizeProviderType(raw1.provider),
     apiUrl: typeof raw1.apiUrl === 'string' && raw1.apiUrl.trim() ? raw1.apiUrl.trim() : defaults.gateway1.apiUrl,
-    apiToken: typeof raw1.apiToken === 'string' ? raw1.apiToken.trim() : defaults.gateway1.apiToken
+    apiToken: typeof raw1.apiToken === 'string' ? raw1.apiToken.trim() : defaults.gateway1.apiToken,
+    webhookAuthMode: normalizeWebhookAuthMode(raw1.webhookAuthMode),
+    webhookHeaderName: normalizeWebhookHeaderName(raw1.webhookHeaderName)
   };
 
   const gw2: WaGatewayConfig = {
     id: 'gateway2',
-    label: typeof raw2.label === 'string' && raw2.label.trim() ? raw2.label.trim().slice(0, 60) : defaults.gateway2.label,
+    label: label2,
+    name: label2,
     enabled: raw2.enabled !== undefined ? Boolean(raw2.enabled) : defaults.gateway2.enabled,
     provider: normalizeProviderType(raw2.provider),
     apiUrl: typeof raw2.apiUrl === 'string' && raw2.apiUrl.trim() ? raw2.apiUrl.trim() : defaults.gateway2.apiUrl,
-    apiToken: typeof raw2.apiToken === 'string' ? raw2.apiToken.trim() : defaults.gateway2.apiToken
+    apiToken: typeof raw2.apiToken === 'string' ? raw2.apiToken.trim() : defaults.gateway2.apiToken,
+    webhookAuthMode: normalizeWebhookAuthMode(raw2.webhookAuthMode),
+    webhookHeaderName: normalizeWebhookHeaderName(raw2.webhookHeaderName)
   };
 
   return { gateway1: gw1, gateway2: gw2 };
@@ -506,16 +547,100 @@ export class WhatsappAlertService {
   }
 
   /**
+   * Reset status gangguan gateway (mis. saat Developer menyimpan konfigurasi baru atau dalam pengujian)
+   */
+  static clearRecentGatewayFailure(): void {
+    lastGatewayFailure = null;
+  }
+
+  /**
+   * Catat kegagalan atau keberhasilan gateway untuk deteksi gangguan OTP netral tanpa membocorkan username
+   */
+  private static recordGatewayHealth(success: boolean, details: string): void {
+    if (success) {
+      lastGatewayFailure = null;
+    } else {
+      lastGatewayFailure = {
+        atMs: Date.now(),
+        details: details.slice(0, 350)
+      };
+    }
+  }
+
+  /**
+   * Cek kesiapan Gateway WhatsApp aktif sebelum memproses permintaan OTP.
+   * Tidak memeriksa data akun agar aman dari enumerasi username.
+   */
+  static async checkGatewayReadiness(): Promise<{
+    ready: boolean;
+    reason?: 'NO_ACTIVE_GATEWAY' | 'MISSING_CONFIG' | 'RECENT_OUTAGE';
+    technicalDetails?: string;
+  }> {
+    const internal = await this.getInternalConfig();
+    const activeGateways = [internal.gateways.gateway1, internal.gateways.gateway2].filter((g) => g.enabled);
+
+    if (activeGateways.length === 0) {
+      return {
+        ready: false,
+        reason: 'NO_ACTIVE_GATEWAY',
+        technicalDetails: 'Kedua Gateway WhatsApp (Gateway 1 & Gateway 2) sedang dimatikan (OFF).'
+      };
+    }
+
+    const configErrors: string[] = [];
+    let hasUsableGateway = false;
+
+    for (const gw of activeGateways) {
+      const urlCheck = validateExternalWebhookUrl(gw.apiUrl);
+      if (!urlCheck.valid) {
+        configErrors.push(`[${gw.label}] ${urlCheck.reason || 'URL endpoint tidak valid.'}`);
+        continue;
+      }
+      if (gw.provider !== 'webhook' && !gw.apiToken) {
+        configErrors.push(`[${gw.label}] Token API ${gw.provider.toUpperCase()} belum dikonfigurasi.`);
+        continue;
+      }
+      hasUsableGateway = true;
+    }
+
+    if (!hasUsableGateway) {
+      return {
+        ready: false,
+        reason: 'MISSING_CONFIG',
+        technicalDetails: configErrors.join(' | ') || 'Tidak ada Gateway WhatsApp aktif dengan konfigurasi valid.'
+      };
+    }
+
+    if (lastGatewayFailure && Date.now() - lastGatewayFailure.atMs < GATEWAY_OUTAGE_TTL_MS) {
+      return {
+        ready: false,
+        reason: 'RECENT_OUTAGE',
+        technicalDetails: `Gangguan gateway terdeteksi sebelumnya: ${lastGatewayFailure.details}`
+      };
+    }
+
+    return { ready: true };
+  }
+
+  private static createProviderForGateway(gw: WaGatewayConfig): FonnteProvider {
+    return new FonnteProvider(gw.apiUrl, gw.apiToken, gw.provider, {
+      webhookAuthMode: gw.webhookAuthMode,
+      webhookHeaderName: gw.webhookHeaderName
+    });
+  }
+
+  /**
    * Eksekusi pengiriman via Gateway 1 & Gateway 2 sesuai mode (Failover atau Paralel)
    */
   static async dispatchThroughGateways(
     target: string,
     message: string,
     configOverride?: { gatewayMode: WaGatewayMode; gateways: { gateway1: WaGatewayConfig; gateway2: WaGatewayConfig } },
-    customProvider?: WhatsAppProvider
+    customProvider?: WhatsAppProvider,
+    sendOptions?: SendMessageOptions & { waitNonNativeTypingMs?: number; sleepFn?: (ms: number) => Promise<void> }
   ): Promise<{ success: boolean; details: string; hasAnyToken: boolean; usedGateway: string | null }> {
     if (customProvider) {
-      const res = await customProvider.sendMessage(target, message);
+      const res = await customProvider.sendMessage(target, message, sendOptions);
       return {
         success: res.success,
         details: res.details,
@@ -528,21 +653,30 @@ export class WhatsappAlertService {
     const activeGateways = [internal.gateways.gateway1, internal.gateways.gateway2].filter((g) => g.enabled);
 
     if (activeGateways.length === 0) {
+      const details = 'Kedua Gateway WhatsApp (Gateway 1 & Gateway 2) sedang dimatikan (OFF).';
+      this.recordGatewayHealth(false, details);
       return {
         success: false,
-        details: 'Kedua Gateway WhatsApp (Gateway 1 & Gateway 2) sedang dimatikan (OFF).',
+        details,
         hasAnyToken: false,
         usedGateway: null
       };
     }
 
     const hasAnyToken = activeGateways.some((g) => Boolean(g.apiToken) || g.provider === 'webhook');
+    const waitMs = Math.max(0, sendOptions?.waitNonNativeTypingMs ?? 0);
+    const sleepFn = sendOptions?.sleepFn ?? defaultSleep;
 
     if (internal.gatewayMode === 'parallel') {
+      const hasAnyNonNative = activeGateways.some((g) => g.provider !== 'fonnte');
+      if (hasAnyNonNative && waitMs > 0) {
+        await sleepFn(waitMs);
+      }
+
       const settled = await Promise.allSettled(
         activeGateways.map(async (gw) => {
-          const provider = new FonnteProvider(gw.apiUrl, gw.apiToken, gw.provider);
-          const res = await provider.sendMessage(target, message);
+          const provider = this.createProviderForGateway(gw);
+          const res = await provider.sendMessage(target, message, sendOptions);
           return { gw, res };
         })
       );
@@ -563,9 +697,11 @@ export class WhatsappAlertService {
         }
       }
 
+      const finalDetails = detailsList.join(' | ');
+      this.recordGatewayHealth(anySuccess, finalDetails);
       return {
         success: anySuccess,
-        details: detailsList.join(' | '),
+        details: finalDetails,
         hasAnyToken,
         usedGateway: succeededGateways.length > 0 ? succeededGateways.join('+') : null
       };
@@ -573,15 +709,28 @@ export class WhatsappAlertService {
 
     // Mode Failover Otomatis: coba Gateway aktif #1, jika gagal lanjut ke #2
     const attemptLogs: string[] = [];
+    let waitedForTyping = false;
+
     for (const gw of activeGateways) {
-      const provider = new FonnteProvider(gw.apiUrl, gw.apiToken, gw.provider);
+      // Untuk provider non-Fonnte (Wablas / Webhook), lakukan jeda ketikan di antrean backend sekali saja
+      if (!waitedForTyping && gw.provider !== 'fonnte' && waitMs > 0) {
+        await sleepFn(waitMs);
+        waitedForTyping = true;
+      }
+
+      const provider = this.createProviderForGateway(gw);
       try {
-        const res = await provider.sendMessage(target, message);
+        const res = await provider.sendMessage(target, message, sendOptions);
         attemptLogs.push(`[${gw.label}] ${res.details}`);
+        if (res.usedNativeTyping) {
+          waitedForTyping = true;
+        }
         if (res.success) {
+          const finalDetails = attemptLogs.join(' -> Failover -> ');
+          this.recordGatewayHealth(true, finalDetails);
           return {
             success: true,
-            details: attemptLogs.join(' -> Failover -> '),
+            details: finalDetails,
             hasAnyToken,
             usedGateway: gw.id
           };
@@ -591,44 +740,154 @@ export class WhatsappAlertService {
       }
     }
 
+    const finalDetails = attemptLogs.join(' -> Failover -> ');
+    this.recordGatewayHealth(false, finalDetails);
     return {
       success: false,
-      details: attemptLogs.join(' -> Failover -> '),
+      details: finalDetails,
       hasAnyToken,
       usedGateway: null
     };
   }
 
   /**
-   * Pengiriman pesan langsung satu penerima (mis. OTP / notifikasi keamanan)
-   * selalu mencoba Gateway 1 (Utama) terlebih dahulu lalu failover ke Gateway 2 (Cadangan).
+   * Memasukkan pesan WhatsApp ke antrean FIFO latar belakang dengan simulasi ketikan 60-84 KPM.
+   * Langsung menulis log awal berstatus COOLDOWN_QUEUED lalu memperbarui status saat selesai.
    */
-  static async sendDirectFailoverMessage(
-    target: string,
-    message: string
-  ): Promise<{ success: boolean; details: string; usedGateway: string | null }> {
-    const internal = await this.getInternalConfig();
-    const res = await this.dispatchThroughGateways(target, message, {
-      gatewayMode: 'failover',
-      gateways: internal.gateways
+  static async enqueueMessageDelivery(params: {
+    target: string;
+    message: string;
+    triggerType: string;
+    operatorId?: string;
+    isOtp?: boolean;
+    forceFailover?: boolean;
+    summaryCounts?: Record<string, unknown>;
+    configOverride?: { gatewayMode: WaGatewayMode; gateways: { gateway1: WaGatewayConfig; gateway2: WaGatewayConfig } };
+    customProvider?: WhatsAppProvider;
+    sleepFn?: (ms: number) => Promise<void>;
+  }): Promise<{
+    logId: string;
+    queuePosition: number;
+    wpm: number;
+    durationSeconds: number;
+    log: WaDeliveryLogRecord;
+  }> {
+    const plan = calculateTypingSimulation(params.message, { isOtp: params.isOtp });
+    const safeSnippet = redactOtpInMessage(params.message).slice(0, 180);
+    const queuedMeta = {
+      ...(params.summaryCounts || {}),
+      typingWpm: plan.wpm,
+      typingDurationSeconds: plan.durationSeconds,
+      wordCount: plan.wordCount
+    };
+
+    const logRecord = await this.recordExternalDeliveryLog({
+      trigger_type: params.triggerType,
+      recipients: params.target,
+      message_snippet: safeSnippet,
+      summary_counts: JSON.stringify(queuedMeta),
+      fonnte_status: 'COOLDOWN_QUEUED',
+      fonnte_response: `Diantrekan · simulasi ketik ${plan.wpm} KPM (~${plan.durationSeconds} dtk, ${plan.wordCount} kata)`,
+      operator_id: params.operatorId || 'system'
     });
+
+    const queuePosition = whatsappDeliveryQueue.enqueue({
+      id: logRecord.id,
+      label: `${params.triggerType}:${params.target}`,
+      run: async () => {
+        const internal = params.configOverride || (await this.getInternalConfig());
+        const effectiveConfig = params.forceFailover
+          ? { gatewayMode: 'failover' as WaGatewayMode, gateways: internal.gateways }
+          : internal;
+
+        const dispatchRes = await this.dispatchThroughGateways(
+          params.target,
+          params.message,
+          effectiveConfig,
+          params.customProvider,
+          {
+            typing: true,
+            typingDurationSeconds: plan.durationSeconds,
+            typingWpm: plan.wpm,
+            isOtp: params.isOtp,
+            waitNonNativeTypingMs: plan.durationMs,
+            sleepFn: params.sleepFn
+          }
+        );
+
+        const nextStatus: WaDeliveryLogRecord['fonnte_status'] = dispatchRes.success
+          ? 'SUCCESS'
+          : dispatchRes.hasAnyToken
+            ? 'FAILED'
+            : 'SIMULATED';
+
+        await this.updateDeliveryLog(logRecord.id, {
+          fonnte_status: nextStatus,
+          fonnte_response: `${dispatchRes.details} [Ketik ${plan.wpm} KPM / ${plan.durationSeconds} dtk]`,
+          summary_counts: JSON.stringify({
+            ...queuedMeta,
+            usedGateway: dispatchRes.usedGateway
+          })
+        });
+      }
+    });
+
     return {
-      success: res.success,
-      details: res.details,
-      usedGateway: res.usedGateway
+      logId: logRecord.id,
+      queuePosition,
+      wpm: plan.wpm,
+      durationSeconds: plan.durationSeconds,
+      log: logRecord
     };
   }
 
   /**
-   * Catat log pengiriman dari layanan notifikasi eksternal
+   * Pengiriman pesan langsung satu penerima (mis. OTP / notifikasi keamanan)
+   * selalu diantrekan dengan simulasi ketikan 60-84 KPM dan mencoba Gateway 1 lalu failover ke Gateway 2.
    */
-  static async recordExternalDeliveryLog(entry: Omit<WaDeliveryLogRecord, 'id' | 'sent_at'>): Promise<void> {
+  static async sendDirectFailoverMessage(
+    target: string,
+    message: string,
+    options?: {
+      triggerType?: string;
+      operatorId?: string;
+      isOtp?: boolean;
+      summaryCounts?: Record<string, unknown>;
+    }
+  ): Promise<{ success: boolean; details: string; usedGateway: string | null; queued?: boolean; logId?: string }> {
+    const queued = await this.enqueueMessageDelivery({
+      target,
+      message,
+      triggerType: options?.triggerType || (options?.isOtp ? 'OTP_RESET_SANDI' : 'SECURITY_NOTIFICATION'),
+      operatorId: options?.operatorId || 'system',
+      isOtp: options?.isOtp,
+      forceFailover: true,
+      summaryCounts: options?.summaryCounts
+    });
+
+    return {
+      success: true,
+      queued: true,
+      logId: queued.logId,
+      details: `Diantrekan (#${queued.queuePosition}) dengan simulasi ketik ${queued.wpm} KPM (~${queued.durationSeconds} dtk).`,
+      usedGateway: null
+    };
+  }
+
+  /**
+   * Catat log pengiriman ke memori dan database (dengan penyamaran kode OTP otomatis).
+   */
+  static async recordExternalDeliveryLog(entry: Omit<WaDeliveryLogRecord, 'id' | 'sent_at'>): Promise<WaDeliveryLogRecord> {
     const logRecord: WaDeliveryLogRecord = {
       id: `walog_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       sent_at: new Date().toISOString(),
-      ...entry
+      ...entry,
+      message_snippet: redactOtpInMessage(entry.message_snippet)
     };
     localLogs.unshift(logRecord);
+    if (localLogs.length > 200) {
+      localLogs.length = 200;
+    }
     try {
       await executeQuery(
         `INSERT INTO wa_delivery_logs (id, trigger_type, recipients, message_snippet, summary_counts, fonnte_status, fonnte_response, operator_id)
@@ -644,6 +903,46 @@ export class WhatsappAlertService {
           logRecord.operator_id || 'system'
         ]
       );
+    } catch {
+      // Non-fatal in memory mode
+    }
+    return logRecord;
+  }
+
+  /**
+   * Perbarui status log pengiriman saat pekerjaan antrean latar belakang selesai.
+   */
+  static async updateDeliveryLog(
+    id: string,
+    patch: Partial<Pick<WaDeliveryLogRecord, 'fonnte_status' | 'fonnte_response' | 'summary_counts'>>
+  ): Promise<void> {
+    const idx = localLogs.findIndex((item) => item.id === id);
+    if (idx !== -1) {
+      localLogs[idx] = {
+        ...localLogs[idx],
+        ...patch
+      };
+    }
+
+    const fields: string[] = [];
+    const values: Array<string | null> = [];
+    if (patch.fonnte_status !== undefined) {
+      fields.push('fonnte_status = ?');
+      values.push(patch.fonnte_status);
+    }
+    if (patch.fonnte_response !== undefined) {
+      fields.push('fonnte_response = ?');
+      values.push(patch.fonnte_response || null);
+    }
+    if (patch.summary_counts !== undefined) {
+      fields.push('summary_counts = ?');
+      values.push(patch.summary_counts || null);
+    }
+    if (fields.length === 0) return;
+
+    values.push(id);
+    try {
+      await executeQuery(`UPDATE wa_delivery_logs SET ${fields.join(', ')} WHERE id = ?`, values);
     } catch {
       // Non-fatal in memory mode
     }
@@ -713,24 +1012,58 @@ export class WhatsappAlertService {
             ? payload.apiToken.trim()
             : currentGw1.apiToken;
 
+      const label1 =
+        inGw1?.label && inGw1.label.trim()
+          ? inGw1.label.trim().slice(0, 60)
+          : inGw1?.name && inGw1.name.trim()
+            ? inGw1.name.trim().slice(0, 60)
+            : currentGw1.label;
+      const label2 =
+        inGw2?.label && inGw2.label.trim()
+          ? inGw2.label.trim().slice(0, 60)
+          : inGw2?.name && inGw2.name.trim()
+            ? inGw2.name.trim().slice(0, 60)
+            : currentGw2.label;
+
       nextGateways = {
         gateway1: {
           id: 'gateway1',
-          label: inGw1?.label && inGw1.label.trim() ? inGw1.label.trim().slice(0, 60) : currentGw1.label,
+          label: label1,
+          name: label1,
           enabled: inGw1?.enabled !== undefined ? Boolean(inGw1.enabled) : currentGw1.enabled,
           provider: inGw1?.provider !== undefined ? normalizeProviderType(inGw1.provider) : currentGw1.provider,
           apiUrl: resolvedGw1Url,
-          apiToken: resolvedGw1Token
+          apiToken: resolvedGw1Token,
+          webhookAuthMode:
+            inGw1?.webhookAuthMode !== undefined
+              ? normalizeWebhookAuthMode(inGw1.webhookAuthMode)
+              : normalizeWebhookAuthMode(currentGw1.webhookAuthMode),
+          webhookHeaderName:
+            inGw1?.webhookHeaderName !== undefined
+              ? normalizeWebhookHeaderName(inGw1.webhookHeaderName)
+              : normalizeWebhookHeaderName(currentGw1.webhookHeaderName)
         },
         gateway2: {
           id: 'gateway2',
-          label: inGw2?.label && inGw2.label.trim() ? inGw2.label.trim().slice(0, 60) : currentGw2.label,
+          label: label2,
+          name: label2,
           enabled: inGw2?.enabled !== undefined ? Boolean(inGw2.enabled) : currentGw2.enabled,
           provider: inGw2?.provider !== undefined ? normalizeProviderType(inGw2.provider) : currentGw2.provider,
           apiUrl: inGw2?.apiUrl && inGw2.apiUrl.trim() ? inGw2.apiUrl.trim() : currentGw2.apiUrl,
-          apiToken: inGw2?.apiToken && inGw2.apiToken.trim() ? inGw2.apiToken.trim() : currentGw2.apiToken
+          apiToken: inGw2?.apiToken && inGw2.apiToken.trim() ? inGw2.apiToken.trim() : currentGw2.apiToken,
+          webhookAuthMode:
+            inGw2?.webhookAuthMode !== undefined
+              ? normalizeWebhookAuthMode(inGw2.webhookAuthMode)
+              : normalizeWebhookAuthMode(currentGw2.webhookAuthMode),
+          webhookHeaderName:
+            inGw2?.webhookHeaderName !== undefined
+              ? normalizeWebhookHeaderName(inGw2.webhookHeaderName)
+              : normalizeWebhookHeaderName(currentGw2.webhookHeaderName)
         }
       };
+
+      // Reset flag gangguan saat Developer menyimpan konfigurasi gateway baru
+      this.clearRecentGatewayFailure();
     }
 
     const merged: WaConfigData = {
@@ -1271,46 +1604,48 @@ export class WhatsappAlertService {
     }
 
     const targetStr = uniqueRecipients.join(',');
-    const dispatchRes = await this.dispatchThroughGateways(targetStr, formattedMessage, config, options?.provider);
-    const sendSuccess = dispatchRes.success;
-    const fonnteResponse = dispatchRes.details;
+    let logRecord: WaDeliveryLogRecord;
+    let responseMessage: string;
 
-    const logRecord: WaDeliveryLogRecord = {
-      id: `walog_${Date.now()}`,
-      sent_at: new Date().toISOString(),
-      trigger_type: options?.triggerSource || 'CONSOLIDATED_ALERT',
-      recipients: uniqueRecipients.join(', '),
-      message_snippet: formattedMessage.slice(0, 160) + '...',
-      summary_counts: JSON.stringify({
-        habis: evaluation.outOfStock.length,
-        menipis: evaluation.lowStock.length,
-        dini: evaluation.earlyWarning.length,
-        usedGateway: dispatchRes.usedGateway
-      }),
-      fonnte_status: sendSuccess ? 'SUCCESS' : (dispatchRes.hasAnyToken ? 'FAILED' : 'SIMULATED'),
-      fonnte_response: fonnteResponse,
-      operator_id: options?.operator?.id || 'system'
-    };
-
-    localLogs.unshift(logRecord);
+    if (options?.provider) {
+      const dispatchRes = await this.dispatchThroughGateways(targetStr, formattedMessage, config, options.provider);
+      logRecord = await this.recordExternalDeliveryLog({
+        trigger_type: options?.triggerSource || 'CONSOLIDATED_ALERT',
+        recipients: uniqueRecipients.join(', '),
+        message_snippet: formattedMessage.slice(0, 160) + '...',
+        summary_counts: JSON.stringify({
+          habis: evaluation.outOfStock.length,
+          menipis: evaluation.lowStock.length,
+          dini: evaluation.earlyWarning.length,
+          usedGateway: dispatchRes.usedGateway
+        }),
+        fonnte_status: dispatchRes.success ? 'SUCCESS' : (dispatchRes.hasAnyToken ? 'FAILED' : 'SIMULATED'),
+        fonnte_response: dispatchRes.details,
+        operator_id: options?.operator?.id || 'system'
+      });
+      responseMessage = dispatchRes.success
+        ? `Berhasil mengirim pesan ringkasan alert ke ${uniqueRecipients.length} target unik.`
+        : `Pengiriman ringkasan alert gagal: ${dispatchRes.details}`;
+    } else {
+      const queued = await this.enqueueMessageDelivery({
+        target: targetStr,
+        message: formattedMessage,
+        triggerType: options?.triggerSource || 'CONSOLIDATED_ALERT',
+        operatorId: options?.operator?.id || 'system',
+        configOverride: config,
+        summaryCounts: {
+          habis: evaluation.outOfStock.length,
+          menipis: evaluation.lowStock.length,
+          dini: evaluation.earlyWarning.length
+        }
+      });
+      logRecord = queued.log;
+      responseMessage = `Ringkasan alert diantrekan (#${queued.queuePosition}) ke ${uniqueRecipients.length} target unik dengan simulasi ketik ${queued.wpm} KPM (~${queued.durationSeconds} dtk).`;
+    }
 
     localWaConfig.lastSentAt = new Date().toISOString();
     try {
       await executeQuery("UPDATE wa_config SET last_sent_at = CURRENT_TIMESTAMP WHERE id = 'main'");
-      await executeQuery(
-        `INSERT INTO wa_delivery_logs (id, trigger_type, recipients, message_snippet, summary_counts, fonnte_status, fonnte_response, operator_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          logRecord.id,
-          logRecord.trigger_type,
-          logRecord.recipients,
-          logRecord.message_snippet,
-          logRecord.summary_counts,
-          logRecord.fonnte_status,
-          logRecord.fonnte_response,
-          logRecord.operator_id
-        ]
-      );
     } catch {
       // Memory store fallback
     }
@@ -1324,7 +1659,7 @@ export class WhatsappAlertService {
 
     return {
       sent: true,
-      message: `Berhasil mengirim pesan ringkasan alert ke ${uniqueRecipients.length} target unik.`,
+      message: responseMessage,
       log: logRecord
     };
   }
@@ -1456,29 +1791,46 @@ export class WhatsappAlertService {
     });
 
     const targetStr = uniqueRecipients.join(',');
-    const dispatchRes = await this.dispatchThroughGateways(targetStr, messageText, config, opts?.customProvider);
+    let logRecord: WaDeliveryLogRecord;
 
-    const logRecord: WaDeliveryLogRecord = {
-      id: `walog_cbl_${Date.now()}`,
-      sent_at: new Date().toISOString(),
-      trigger_type: isMinus ? 'CABLE_STOK_MINUS' : 'CABLE_LOW_STOCK',
-      recipients: uniqueRecipients.join(', '),
-      message_snippet: messageText.slice(0, 180),
-      summary_counts: JSON.stringify({
-        produkId,
-        rollUtuh: breakdown.rollUtuh,
-        rollTerbuka: breakdown.rollTerbuka,
-        totalMeter,
-        stokMinus: isMinus,
-        deficitMeters: opts?.deficitMeters || 0,
-        usedGateway: dispatchRes.usedGateway
-      }),
-      fonnte_status: dispatchRes.success ? 'SUCCESS' : (dispatchRes.hasAnyToken ? 'FAILED' : 'SIMULATED'),
-      fonnte_response: dispatchRes.details,
-      operator_id: 'system'
-    };
+    if (opts?.customProvider) {
+      const dispatchRes = await this.dispatchThroughGateways(targetStr, messageText, config, opts.customProvider);
+      logRecord = await this.recordExternalDeliveryLog({
+        trigger_type: isMinus ? 'CABLE_STOK_MINUS' : 'CABLE_LOW_STOCK',
+        recipients: uniqueRecipients.join(', '),
+        message_snippet: messageText.slice(0, 180),
+        summary_counts: JSON.stringify({
+          produkId,
+          rollUtuh: breakdown.rollUtuh,
+          rollTerbuka: breakdown.rollTerbuka,
+          totalMeter,
+          stokMinus: isMinus,
+          deficitMeters: opts?.deficitMeters || 0,
+          usedGateway: dispatchRes.usedGateway
+        }),
+        fonnte_status: dispatchRes.success ? 'SUCCESS' : (dispatchRes.hasAnyToken ? 'FAILED' : 'SIMULATED'),
+        fonnte_response: dispatchRes.details,
+        operator_id: 'system'
+      });
+    } else {
+      const queued = await this.enqueueMessageDelivery({
+        target: targetStr,
+        message: messageText,
+        triggerType: isMinus ? 'CABLE_STOK_MINUS' : 'CABLE_LOW_STOCK',
+        operatorId: 'system',
+        configOverride: config,
+        summaryCounts: {
+          produkId,
+          rollUtuh: breakdown.rollUtuh,
+          rollTerbuka: breakdown.rollTerbuka,
+          totalMeter,
+          stokMinus: isMinus,
+          deficitMeters: opts?.deficitMeters || 0
+        }
+      });
+      logRecord = queued.log;
+    }
 
-    localLogs.unshift(logRecord);
     localWaConfig.lastSentAt = new Date().toISOString();
     localAlertStatuses.set(`produk_${produkId}`, {
       current: isMinus ? 'HABIS' : computedStatus,
@@ -1488,20 +1840,6 @@ export class WhatsappAlertService {
 
     try {
       await executeQuery("UPDATE wa_config SET last_sent_at = CURRENT_TIMESTAMP WHERE id = 'main'");
-      await executeQuery(
-        `INSERT INTO wa_delivery_logs (id, trigger_type, recipients, message_snippet, summary_counts, fonnte_status, fonnte_response, operator_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          logRecord.id,
-          logRecord.trigger_type,
-          logRecord.recipients,
-          logRecord.message_snippet,
-          logRecord.summary_counts,
-          logRecord.fonnte_status,
-          logRecord.fonnte_response,
-          logRecord.operator_id
-        ]
-      );
     } catch {
       // Memory store fallback
     }
@@ -1546,7 +1884,12 @@ export class WhatsappAlertService {
 
     const targetStr = targets.join(',');
     const testMessage = formatTestConnectionMessage(targetStr);
-    const result = await this.dispatchThroughGateways(targetStr, testMessage, config, customProvider);
+    const typingPlan = calculateTypingSimulation(testMessage, { maxDurationSeconds: 6 });
+    const result = await this.dispatchThroughGateways(targetStr, testMessage, config, customProvider, {
+      typing: true,
+      typingDurationSeconds: typingPlan.durationSeconds,
+      typingWpm: typingPlan.wpm
+    });
 
     localWaConfig.lastSentAt = new Date().toISOString();
     try {
@@ -1555,24 +1898,27 @@ export class WhatsappAlertService {
       // Memory store fallback
     }
 
-    const logRecord: WaDeliveryLogRecord = {
-      id: `walog_test_${Date.now()}`,
-      sent_at: new Date().toISOString(),
+    await this.recordExternalDeliveryLog({
       trigger_type: 'TEST_MESSAGE',
       recipients: targetStr,
       message_snippet: testMessage.slice(0, 120),
+      summary_counts: JSON.stringify({
+        usedGateway: result.usedGateway,
+        typingWpm: typingPlan.wpm,
+        typingDurationSeconds: typingPlan.durationSeconds
+      }),
       fonnte_status: result.success ? 'SUCCESS' : (result.hasAnyToken ? 'FAILED' : 'SIMULATED'),
       fonnte_response: result.details,
       operator_id: operator?.id || 'manual'
-    };
-
-    localLogs.unshift(logRecord);
+    });
 
     return {
-      success: true,
+      success: result.success,
       message: result.success
-        ? `Uji koneksi WhatsApp berhasil dikirim ke ${targets.length} penerima!`
-        : `Pesan uji dikirim dalam mode simulasi backend (${result.details}).`,
+        ? `Uji koneksi WhatsApp berhasil dikirim ke ${targets.length} penerima (simulasi ketik ${typingPlan.wpm} KPM)!`
+        : result.hasAnyToken
+          ? `Uji koneksi WhatsApp gagal: ${result.details}`
+          : `Gateway belum dikonfigurasi (${result.details}).`,
       details: result.details
     };
   }
@@ -1602,15 +1948,29 @@ export class WhatsappAlertService {
 
     const targetStr = targets.join(',');
     const testMessage = `[UJI ${gw.label.toUpperCase()}] ${formatTestConnectionMessage(targetStr)}`;
-    const provider = customProvider || new FonnteProvider(gw.apiUrl, gw.apiToken, gw.provider);
-    const res = await provider.sendMessage(targetStr, testMessage);
+    const typingPlan = calculateTypingSimulation(testMessage, { maxDurationSeconds: 6 });
+    const provider = customProvider || this.createProviderForGateway(gw);
+    const res = await provider.sendMessage(targetStr, testMessage, {
+      typing: true,
+      typingDurationSeconds: typingPlan.durationSeconds,
+      typingWpm: typingPlan.wpm
+    });
+
+    if (res.success) {
+      this.recordGatewayHealth(true, res.details);
+    }
 
     await this.recordExternalDeliveryLog({
       trigger_type: gatewayId === 'gateway1' ? 'TEST_GATEWAY_1' : 'TEST_GATEWAY_2',
       recipients: targetStr,
       message_snippet: testMessage.slice(0, 140),
-      summary_counts: JSON.stringify({ gatewayId, provider: gw.provider }),
-      fonnte_status: res.success ? 'SUCCESS' : (gw.apiToken ? 'FAILED' : 'SIMULATED'),
+      summary_counts: JSON.stringify({
+        gatewayId,
+        provider: gw.provider,
+        typingWpm: typingPlan.wpm,
+        typingDurationSeconds: typingPlan.durationSeconds
+      }),
+      fonnte_status: res.success ? 'SUCCESS' : (gw.apiToken || gw.provider === 'webhook' ? 'FAILED' : 'SIMULATED'),
       fonnte_response: `[${gw.label}] ${res.details}`,
       operator_id: operator.id
     });
@@ -1619,8 +1979,8 @@ export class WhatsappAlertService {
       success: res.success,
       gatewayId,
       message: res.success
-        ? `${gw.label} berhasil mengirim pesan uji ke ${targets.length} penerima.`
-        : `Uji ${gw.label} selesai (${res.details}).`,
+        ? `${gw.label} berhasil mengirim pesan uji ke ${targets.length} penerima (simulasi ketik ${typingPlan.wpm} KPM).`
+        : `Uji ${gw.label} gagal: ${res.details}`,
       details: res.details
     };
   }

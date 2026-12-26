@@ -36,7 +36,10 @@ const OTP_PBKDF2_ITERATIONS = 100000;
 const OTP_KEY_LENGTH = 32;
 
 export const UNIFORM_OTP_REQUEST_MESSAGE =
-  'Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sudah dikirim.';
+  'Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sedang dikirim ke WhatsApp Anda.';
+
+export const GATEWAY_UNAVAILABLE_MESSAGE =
+  'Layanan pengiriman WhatsApp sedang mengalami gangguan atau belum dikonfigurasi. Silakan coba beberapa saat lagi atau hubungi Admin/Developer.';
 
 export const UNIFORM_OTP_VERIFY_ERROR_MESSAGE =
   'Kode verifikasi tidak valid, sudah kedaluwarsa, atau batas percobaan telah tercapai. Silakan minta kode baru.';
@@ -102,10 +105,29 @@ export class PasswordResetService {
   static async requestOtp(params: {
     username: string;
     requestIp?: string | null;
-  }): Promise<{ success: boolean; message: string }> {
+  }): Promise<{ success: boolean; statusCode: number; message: string }> {
     const cleanUsername = String(params.username || '').trim();
     if (!cleanUsername) {
-      return { success: true, message: UNIFORM_OTP_REQUEST_MESSAGE };
+      return { success: true, statusCode: 200, message: UNIFORM_OTP_REQUEST_MESSAGE };
+    }
+
+    // Periksa kesiapan Gateway WhatsApp SEBELUM mengecek username (cegah enumerasi akun)
+    const readiness = await WhatsappAlertService.checkGatewayReadiness();
+    if (!readiness.ready) {
+      await WhatsappAlertService.recordExternalDeliveryLog({
+        trigger_type: 'OTP_RESET_SANDI',
+        recipients: '-',
+        message_snippet: 'Permintaan kode verifikasi reset kata sandi ditahan karena gateway belum siap.',
+        summary_counts: JSON.stringify({ reason: readiness.reason || 'GATEWAY_UNAVAILABLE' }),
+        fonnte_status: 'FAILED',
+        fonnte_response: readiness.technicalDetails || 'Gateway WhatsApp tidak aktif atau mengalami gangguan.',
+        operator_id: 'system'
+      });
+      return {
+        success: false,
+        statusCode: 503,
+        message: GATEWAY_UNAVAILABLE_MESSAGE
+      };
     }
 
     const users = await executeQuery<ResetUserRow>(
@@ -116,12 +138,12 @@ export class PasswordResetService {
 
     // Tetap kembalikan pesan seragam bila username tidak ditemukan atau akun nonaktif
     if (!targetUser || targetUser.status === 'SUSPENDED' || targetUser.status === 'REJECTED') {
-      return { success: true, message: UNIFORM_OTP_REQUEST_MESSAGE };
+      return { success: true, statusCode: 200, message: UNIFORM_OTP_REQUEST_MESSAGE };
     }
 
     const destinationPhone = normalizeWhatsAppPhone(targetUser.phone);
     if (!destinationPhone) {
-      return { success: true, message: UNIFORM_OTP_REQUEST_MESSAGE };
+      return { success: true, statusCode: 200, message: UNIFORM_OTP_REQUEST_MESSAGE };
     }
 
     const nowMs = Date.now();
@@ -190,26 +212,28 @@ export class PasswordResetService {
     });
 
     if (!generated.allowed || !generated.otpCode) {
-      return { success: true, message: UNIFORM_OTP_REQUEST_MESSAGE };
+      return { success: true, statusCode: 200, message: UNIFORM_OTP_REQUEST_MESSAGE };
     }
 
-    // Kirim kode OTP hanya ke nomor tersimpan via Gateway 1 -> failover Gateway 2
-    // Bila gateway gangguan, tetap kembalikan pesan umum tanpa membocorkan kode atau status gateway
+    // Antrekan kode OTP ke nomor tersimpan via Gateway 1 -> failover Gateway 2 (simulasi ketik 60-84 KPM)
+    // Kode OTP otomatis disamarkan pada Delivery Logs
     try {
       const message = formatPasswordResetOtpMessage({
         username: targetUser.username,
         otpCode: generated.otpCode,
         expiryMinutes: OTP_EXPIRY_MINUTES
       });
-      const delivery = await WhatsappAlertService.sendDirectFailoverMessage(destinationPhone, message);
-      if (!delivery.success) {
-        console.warn('[PasswordReset] Pengiriman OTP WhatsApp tidak berhasil (gateway failover gagal).');
-      }
+      await WhatsappAlertService.sendDirectFailoverMessage(destinationPhone, message, {
+        triggerType: 'OTP_RESET_SANDI',
+        operatorId: targetUser.id,
+        isOtp: true,
+        summaryCounts: { expiryMinutes: OTP_EXPIRY_MINUTES }
+      });
     } catch (err: unknown) {
-      console.warn('[PasswordReset] Kesalahan saat mengirim OTP WhatsApp:', getErrorMessage(err));
+      console.warn('[PasswordReset] Kesalahan saat mengantrekan OTP WhatsApp:', getErrorMessage(err));
     }
 
-    return { success: true, message: UNIFORM_OTP_REQUEST_MESSAGE };
+    return { success: true, statusCode: 200, message: UNIFORM_OTP_REQUEST_MESSAGE };
   }
 
   /**
@@ -375,16 +399,20 @@ export class PasswordResetService {
       // Non-blocking audit log
     }
 
-    // Kirim notifikasi keamanan ke WhatsApp pemilik akun (Gateway 1 -> failover Gateway 2)
+    // Antrekan notifikasi keamanan ke WhatsApp pemilik akun (Gateway 1 -> failover Gateway 2)
     const ownerPhone = normalizeWhatsAppPhone(targetUser.phone);
     if (ownerPhone) {
       try {
         const notifMessage = formatPasswordChangedNotificationMessage({
           username: targetUser.username
         });
-        await WhatsappAlertService.sendDirectFailoverMessage(ownerPhone, notifMessage);
+        await WhatsappAlertService.sendDirectFailoverMessage(ownerPhone, notifMessage, {
+          triggerType: 'PASSWORD_CHANGED_NOTICE',
+          operatorId: targetUser.id,
+          isOtp: false
+        });
       } catch (err: unknown) {
-        console.warn('[PasswordReset] Gagal mengirim notifikasi perubahan sandi WA:', getErrorMessage(err));
+        console.warn('[PasswordReset] Gagal mengantrekan notifikasi perubahan sandi WA:', getErrorMessage(err));
       }
     }
 

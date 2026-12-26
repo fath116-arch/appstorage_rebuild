@@ -86,34 +86,21 @@ export class NotificationService {
         alasan: input.alasan
       });
 
-      Promise.allSettled(
-        targets.map(target =>
-          WhatsappAlertService.dispatchThroughGateways(target, message, deliveryCfg)
-        )
-      )
-        .then(async results => {
-          const allOk = results.every(r => r.status === 'fulfilled' && r.value.success);
-          const hasToken = results.some(r => r.status === 'fulfilled' && r.value.hasAnyToken);
-          const details = results
-            .map(r => (r.status === 'fulfilled' ? r.value.details : String(r.reason)))
-            .join(' | ');
-          await WhatsappAlertService.recordExternalDeliveryLog({
-            trigger_type: 'PURCHASE_REQUEST',
-            recipients: targets.join(', '),
-            message_snippet: message.slice(0, 160),
-            summary_counts: JSON.stringify({ requestId: input.requestId, jumlah: input.jumlah }),
-            fonnte_status: allOk ? 'SUCCESS' : (hasToken ? 'FAILED' : 'SIMULATED'),
-            fonnte_response: details,
-            operator_id: input.pemohonId
-          });
-        })
-        .catch(err => {
-          console.warn('[NotificationService] Peringatan pengiriman WA pembelian non-fatal:', err.message);
+      for (const target of targets) {
+        await WhatsappAlertService.enqueueMessageDelivery({
+          target,
+          message,
+          triggerType: 'PURCHASE_REQUEST',
+          operatorId: input.pemohonId,
+          configOverride: deliveryCfg,
+          summaryCounts: { requestId: input.requestId, jumlah: input.jumlah }
         });
+      }
 
       return { attempted: true, targetsCount: targets.length };
-    } catch (err: any) {
-      console.warn('[NotificationService] Gagal memicu notifikasi WA pembelian (non-fatal):', err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn('[NotificationService] Gagal memicu notifikasi WA pembelian (non-fatal):', msg);
       return { attempted: false, targetsCount: 0 };
     }
   }
@@ -148,21 +135,21 @@ export class NotificationService {
         alasan: input.alasan
       });
 
-      Promise.allSettled(
-        targets.map(target =>
-          WhatsappAlertService.dispatchThroughGateways(target, message, deliveryCfg)
-        )
-      )
-        .then(results => {
-          console.log(`[NotificationService] Alert permohonan #${input.requestId} terkirim ke ${results.length} target.`);
-        })
-        .catch(err => {
-          console.warn('[NotificationService] Peringatan pengiriman WA non-fatal:', err.message);
+      for (const target of targets) {
+        await WhatsappAlertService.enqueueMessageDelivery({
+          target,
+          message,
+          triggerType: 'NEW_REQUEST',
+          operatorId: input.pemohonId,
+          configOverride: deliveryCfg,
+          summaryCounts: { requestId: input.requestId, jumlah: input.jumlah }
         });
+      }
 
       return { attempted: true, targetsCount: targets.length };
-    } catch (err: any) {
-      console.warn('[NotificationService] Gagal memicu notifikasi WA (non-fatal):', err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn('[NotificationService] Gagal memicu notifikasi WA (non-fatal):', msg);
       return { attempted: false, targetsCount: 0 };
     }
   }

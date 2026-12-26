@@ -82,12 +82,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     setIsRequestingOtp(true);
     try {
       const result = await api.requestPasswordResetOtp(cleanUsername);
-      setSuccessMsg(
-        result.message ||
-          'Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sudah dikirim.'
-      );
-      setOtpCooldown(60);
-      otpRef.current?.focus();
+      if (result.success) {
+        setSuccessMsg(
+          result.message ||
+            'Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sedang dikirim ke WhatsApp Anda.'
+        );
+        setOtpCooldown(60);
+        otpRef.current?.focus();
+      } else {
+        setErrorMsg(
+          result.message ||
+            'Layanan pengiriman WhatsApp sedang mengalami gangguan atau belum dikonfigurasi. Silakan coba lagi.'
+        );
+      }
     } catch (err: unknown) {
       setErrorMsg(getErrorMessage(err) || 'Permintaan kode verifikasi belum berhasil. Coba lagi.');
     } finally {

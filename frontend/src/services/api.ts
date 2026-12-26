@@ -301,12 +301,19 @@ export const api = {
   },
 
   async requestPasswordResetOtp(username: string): Promise<{ success: boolean; message: string }> {
-    const { data } = await requestJson<BasicResponse>('/api/auth/reset-password/request', {
+    const { ok, data } = await requestJson<BasicResponse>('/api/auth/reset-password/request', {
       method: 'POST',
       skipAuth: true,
       body: JSON.stringify({ username })
     });
-    return data;
+    return {
+      success: ok && data.success !== false,
+      message:
+        data.message ||
+        (ok
+          ? 'Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sedang dikirim ke WhatsApp Anda.'
+          : 'Layanan pengiriman WhatsApp sedang mengalami gangguan. Silakan coba lagi.')
+    };
   },
 
   async resetPassword(data: {

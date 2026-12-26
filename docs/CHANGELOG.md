@@ -4,6 +4,21 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 📲 [Belum Dirilis] — Antrean Simulasi Ketikan WhatsApp 60–84 KPM, Perbaikan OTP Gagal, & Webhook Kustom - 2026-12-26
+### Ditambah
+- **Antrean Pengiriman Latar Belakang & Simulasi Ketikan Manusia (60–84 KPM)** (`backend/src/integrations/whatsapp/typingQueue.ts`):
+  - Seluruh pesan WhatsApp keluar (OTP, notifikasi perubahan sandi, pengajuan pembelian, alert stok konsolidasi, dan alert kabel) kini diantrekan berurutan (FIFO) di latar belakang dengan kecepatan ketik acak **60–84 KPM** dan jeda antar pesan 2–4 detik.
+  - **Fonnte** memakai parameter native `typing: true` + `duration`; **Wablas** dan **Webhook kustom** menerapkan jeda antrean backend sekaligus metadata JSON `typing`, `typingDurationSeconds`, dan `typingWpm`.
+- **Dukungan Webhook Kustom Lengkap (`fonnte.ts`, `WaConfigTab.tsx`)**:
+  - Pilihan format header autentikasi (`Bearer`, `Token`, header kustom / `X-API-Key`, `Tanpa Auth`), panduan payload JSON keluar, dan validasi URL tujuan (menolak alamat loopback, privat, dan metadata lokal).
+
+### Diperbaiki
+- **Penanganan Gagal Kirim OTP & Sukses Palsu Gateway**:
+  - Respons HTTP 200 dengan `status: false` (Fonnte/Wablas) atau `status/success/ok: false` (Webhook) kini dikenali akurat sebagai `FAILED`.
+  - `POST /api/auth/reset-password/request` memeriksa kesiapan & kesehatan gateway sebelum memeriksa username (`503` gangguan netral bila belum siap/bermasalah, anti-enumerasi); `LoginScreen.tsx` menampilkan banner error tanpa memulai cooldown 60 detik.
+  - Seluruh log OTP, notifikasi keamanan, dan uji koneksi tercatat di `wa_delivery_logs` (`DIANTREKAN` → `BERHASIL`/`GAGAL`/`SIMULASI`) dengan respons teknis gateway dan kode OTP disamarkan (`******`).
+  - `sendTestMessage` dan `sendTestGateway` mengembalikan status sebenarnya dan `WhatsAppConfigModal.tsx` menyegarkan log baik saat sukses maupun gagal.
+
 ## 🔐 [Belum Dirilis] — Lupa Kata Sandi OTP WhatsApp, Ikon Mata Sandi, & Perbaikan Login Iframe/Safari - 2026-12-26
 ### Ditambah
 - **Reset Kata Sandi Berbasis OTP WhatsApp 6 Digit (`25_password_reset_otp.sql`, `PasswordResetService`)**:
