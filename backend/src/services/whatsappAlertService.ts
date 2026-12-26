@@ -600,6 +600,26 @@ export class WhatsappAlertService {
   }
 
   /**
+   * Pengiriman pesan langsung satu penerima (mis. OTP / notifikasi keamanan)
+   * selalu mencoba Gateway 1 (Utama) terlebih dahulu lalu failover ke Gateway 2 (Cadangan).
+   */
+  static async sendDirectFailoverMessage(
+    target: string,
+    message: string
+  ): Promise<{ success: boolean; details: string; usedGateway: string | null }> {
+    const internal = await this.getInternalConfig();
+    const res = await this.dispatchThroughGateways(target, message, {
+      gatewayMode: 'failover',
+      gateways: internal.gateways
+    });
+    return {
+      success: res.success,
+      details: res.details,
+      usedGateway: res.usedGateway
+    };
+  }
+
+  /**
    * Catat log pengiriman dari layanan notifikasi eksternal
    */
   static async recordExternalDeliveryLog(entry: Omit<WaDeliveryLogRecord, 'id' | 'sent_at'>): Promise<void> {

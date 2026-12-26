@@ -207,6 +207,7 @@ Rute ini mendukung pembacaan **seluruh barang standar (`serial`/`quantity`) maup
 
 1. **`GET /api/integrasi/ticket/stock`** *(alias: `/barang`, `/produk` · Scope: `inventory.read`)*
    - Mengembalikan `{ ok: true, total, limit, offset, hasMore, items: [...] }` untuk seluruh produk aktif baik standar (`per_id`/`serial` dan `jumlah`/`quantity`) maupun kabel `roll_meter`. Mendukung seluruh filter `GET /api/tickets/stock` (`search`, `sku`, `tracking`/`mode_stok`, `jenisId`, `inStockOnly`, `includeSn`, `limit`, `offset`).
+   - **Produk `Auto Generate SN` (`sumber_id = 'otomatis'`)**: Sejak penyederhanaan mode SN (`24_v151_simplify_sn_modes.sql`), produk ini dilaporkan dengan **`tracking: 'quantity'`** dan ikut terjaring oleh filter `?tracking=quantity` agar aplikasi eksternal dapat langsung memilih produk berdasarkan jumlah stok; pada `POST /consume` dan `POST /refund`, pencocokan kode produk mendukung `TRIM(UPPER(...))` serta ID numerik produk.
 2. **`GET /api/integrasi/ticket/jenis-kabel`** *(Scope: `inventory.read`)*
    - Secara default mengembalikan `{ ok: true, items: [...] }` berisi seluruh produk kabel `mode_stok = 'roll_meter'` lengkap dengan `produk_id`, `kode`, `nama`, `roll_length_default`, `total_meter`, `roll_utuh`, `roll_terbuka`, `roll_habis`, dan `open_rolls`.
    - Mendukung parameter opsional `?include_all=true` atau `?mode_stok=standard|per_id|jumlah|all` bila aplikasi eksternal ingin membaca barang standar melalui endpoint ini.

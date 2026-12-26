@@ -278,7 +278,7 @@ export const api = {
     email: string;
     role: string;
     department?: string;
-    phone?: string;
+    phone: string;
     password: string;
     status?: string;
   }): Promise<{ success: boolean; message: string; user?: UserProfile }> {
@@ -289,7 +289,31 @@ export const api = {
     return data;
   },
 
-  async resetPassword(data: { username: string; email?: string; newPassword: string }): Promise<{ success: boolean; message: string }> {
+  async updateUserPhone(userId: string, phone: string): Promise<{ success: boolean; message: string; phone?: string }> {
+    const { data } = await requestJson<BasicResponse & { phone?: string }>(
+      `/api/auth/users/${encodeURIComponent(userId)}/phone`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ phone })
+      }
+    );
+    return data;
+  },
+
+  async requestPasswordResetOtp(username: string): Promise<{ success: boolean; message: string }> {
+    const { data } = await requestJson<BasicResponse>('/api/auth/reset-password/request', {
+      method: 'POST',
+      skipAuth: true,
+      body: JSON.stringify({ username })
+    });
+    return data;
+  },
+
+  async resetPassword(data: {
+    username: string;
+    otpCode: string;
+    newPassword: string;
+  }): Promise<{ success: boolean; message: string }> {
     const { data: resData } = await requestJson<BasicResponse>('/api/auth/reset-password', {
       method: 'POST',
       skipAuth: true,

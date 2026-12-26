@@ -119,6 +119,9 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
         user.password_hash = params[0];
         user.salt = params[1] || '';
         user.updated_at = new Date().toISOString();
+      } else if (upper.includes('PHONE = ?') && params.length === 2) {
+        user.phone = params[0];
+        user.updated_at = new Date().toISOString();
       } else if (upper.includes('STATUS = ?') && params.length === 2) {
         user.status = params[0];
         user.updated_at = new Date().toISOString();
@@ -692,6 +695,122 @@ export function handleAuthMemoryQuery(cleanSql: string, upper: string, params: a
       return { affectedRows: 1 };
     }
     return { affectedRows: 0 };
+  }
+
+  // PASSWORD_RESET_OTPS
+  if (upper.startsWith('SELECT') && upper.includes('FROM PASSWORD_RESET_OTPS')) {
+    const allRows = Array.from(memoryStore.password_reset_otps.values());
+    const userId = String(params[0] || '');
+    const userRows = allRows.filter((row) => row.user_id === userId);
+
+    if (upper.includes('DIGUNAKAN_PADA IS NOT NULL AND DIGUNAKAN_PADA >= ?')) {
+      const cutoff = new Date(normalizeDbDateToIso(params[1]) || String(params[1])).getTime();
+      if (upper.includes('DIBUAT_PADA >=')) {
+        const usedCutoff = new Date(normalizeDbDateToIso(params[2]) || String(params[2])).getTime();
+        return userRows
+          .filter((row) => {
+            const createdMs = new Date(normalizeDbDateToIso(row.dibuat_pada) || String(row.dibuat_pada)).getTime();
+            const usedMs = row.digunakan_pada
+              ? new Date(normalizeDbDateToIso(row.digunakan_pada) || String(row.digunakan_pada)).getTime()
+              : NaN;
+            return createdMs >= cutoff || (!Number.isNaN(usedMs) && usedMs >= usedCutoff);
+          })
+          .sort((a, b) => new Date(b.dibuat_pada).getTime() - new Date(a.dibuat_pada).getTime());
+      }
+      return userRows.filter((row) => {
+        if (!row.digunakan_pada) return false;
+        const usedMs = new Date(normalizeDbDateToIso(row.digunakan_pada) || String(row.digunakan_pada)).getTime();
+        return usedMs >= cutoff;
+      });
+    }
+
+    if (upper.includes('DIGUNAKAN_PADA IS NULL AND DIBATALKAN_PADA IS NULL')) {
+      const active = userRows
+        .filter((row) => !row.digunakan_pada && !row.dibatalkan_pada)
+        .sort((a, b) => new Date(b.dibuat_pada).getTime() - new Date(a.dibuat_pada).getTime());
+      return upper.includes('LIMIT 1') ? active.slice(0, 1) : active;
+    }
+
+    return userRows;
+  }
+
+  if (upper.startsWith('INSERT INTO PASSWORD_RESET_OTPS')) {
+    const entry = {
+      id: String(params[0]),
+      user_id: String(params[1]),
+      kode_hash: String(params[2]),
+      kode_salt: String(params[3]),
+      salah_percobaan: 0,
+      dibuat_pada: normalizeDbDateToIso(params[4]) || String(params[4]),
+      kedaluwarsa_pada: normalizeDbDateToIso(params[5]) || String(params[5]),
+      dibatalkan_pada: null,
+      digunakan_pada: null,
+      request_ip: params[6] ? String(params[6]) : null
+    };
+    memoryStore.password_reset_otps.set(entry.id, entry);
+    return { affectedRows: 1 };
+  }
+
+  if (upper.startsWith('UPDATE PASSWORD_RESET_OTPS SET DIBATALKAN_PADA = ? WHERE USER_ID = ?')) {
+    const cancelIso = normalizeDbDateToIso(params[0]) || String(params[0]);
+    const userId = String(params[1]);
+    let count = 0;
+    for (const row of memoryStore.password_reset_otps.values()) {
+      if (row.user_id === userId && !row.digunakan_pada && !row.dibatalkan_pada) {
+        row.dibatalkan_pada = cancelIso;
+        count++;
+      }
+    }
+    return { affectedRows: count };
+  }
+
+  if (upper.startsWith('UPDATE PASSWORD_RESET_OTPS SET DIGUNAKAN_PADA = ? WHERE ID = ?')) {
+    const usedIso = normalizeDbDateToIso(params[0]) || String(params[0]);
+    const id = String(params[1]);
+    const minExpMs = new Date(normalizeDbDateToIso(params[2]) || String(params[2])).getTime();
+    const row = memoryStore.password_reset_otps.get(id);
+    if (!row || row.digunakan_pada || row.dibatalkan_pada) {
+      return { affectedRows: 0 };
+    }
+    const expMs = new Date(normalizeDbDateToIso(row.kedaluwarsa_pada) || String(row.kedaluwarsa_pada)).getTime();
+    if (expMs < minExpMs) {
+      return { affectedRows: 0 };
+    }
+    row.digunakan_pada = usedIso;
+    return { affectedRows: 1 };
+  }
+
+  if (upper.startsWith('UPDATE PASSWORD_RESET_OTPS SET SALAH_PERCOBAAN = SALAH_PERCOBAAN + 1 WHERE ID = ?')) {
+    const id = String(params[0]);
+    const row = memoryStore.password_reset_otps.get(id);
+    if (!row || row.digunakan_pada || row.dibatalkan_pada) {
+      return { affectedRows: 0 };
+    }
+    row.salah_percobaan = Number(row.salah_percobaan || 0) + 1;
+    return { affectedRows: 1 };
+  }
+
+  if (upper.startsWith('UPDATE PASSWORD_RESET_OTPS SET DIBATALKAN_PADA = ? WHERE ID = ? AND SALAH_PERCOBAAN >=')) {
+    const cancelIso = normalizeDbDateToIso(params[0]) || String(params[0]);
+    const id = String(params[1]);
+    const maxAttempts = Number(params[2] ?? 5);
+    const row = memoryStore.password_reset_otps.get(id);
+    if (!row || row.dibatalkan_pada || Number(row.salah_percobaan || 0) < maxAttempts) {
+      return { affectedRows: 0 };
+    }
+    row.dibatalkan_pada = cancelIso;
+    return { affectedRows: 1 };
+  }
+
+  if (upper.startsWith('UPDATE PASSWORD_RESET_OTPS SET DIBATALKAN_PADA = ? WHERE ID = ?')) {
+    const cancelIso = normalizeDbDateToIso(params[0]) || String(params[0]);
+    const id = String(params[1]);
+    const row = memoryStore.password_reset_otps.get(id);
+    if (!row || row.digunakan_pada || row.dibatalkan_pada) {
+      return { affectedRows: 0 };
+    }
+    row.dibatalkan_pada = cancelIso;
+    return { affectedRows: 1 };
   }
 
   return undefined;

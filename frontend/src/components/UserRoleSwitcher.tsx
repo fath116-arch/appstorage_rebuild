@@ -29,7 +29,7 @@ import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
 import { Card } from './common/Card';
 import { StatusPill } from './common/CardKit';
-import { Input } from './common/FormControls';
+import { PasswordInput } from './common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from './common/Modal';
 
 type UserRoleTabId = 'matrix' | 'sessions' | 'approvals' | 'users' | 'add' | 'logs';
@@ -269,13 +269,13 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
             {pendingAction.type === 'reset-password' && `Masukkan kata sandi baru untuk akun "@${pendingAction.username}":`}
           </div>
           {pendingAction.type === 'reset-password' && (
-            <Input
+            <PasswordInput
               size="sm"
-              type="password"
               value={resetPasswordValue}
               onChange={(e) => setResetPasswordValue(e.target.value)}
               placeholder="Kata sandi baru..."
-              className="max-w-sm !border-warning-line"
+              wrapperClassName="max-w-sm"
+              className="!border-warning-line"
             />
           )}
           <div className="flex items-center gap-2">

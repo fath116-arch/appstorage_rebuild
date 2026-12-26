@@ -23,6 +23,7 @@ const TABLE_CONFLICT_KEYS: Record<string, string> = {
   ticket_consumptions: 'ticket_id',
   ticket_idempotency: 'id',
   ticket_integration_logs: 'id',
+  password_reset_otps: 'id',
   _schema_migrations: 'name'
 };
 

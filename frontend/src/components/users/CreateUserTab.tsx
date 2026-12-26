@@ -7,9 +7,10 @@ import { api } from '../../services/api';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { getRoleDisplayLabel } from '../../utils/permissions';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
+import { normalizeWhatsAppPhone } from '../../utils/phoneUtils';
 import { AlertBanner } from '../common/AlertBanner';
 import { Button } from '../common/Button';
-import { Input, Select } from '../common/FormControls';
+import { Input, PasswordInput, Select } from '../common/FormControls';
 
 export type CreatableRole = 'developer' | 'admin' | 'technician';
 
@@ -25,6 +26,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
   const [newUsername, setNewUsername] = useState('');
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
+  const [newPhone, setNewPhone] = useState('');
   const [newRole, setNewRole] = useState<CreatableRole>('technician');
   const [newPassword, setNewPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -34,8 +36,18 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
     e.preventDefault();
     setFormMsg(null);
 
-    if (!newUsername.trim() || !newPassword.trim()) {
-      setFormMsg({ type: 'error', text: 'Username dan kata sandi wajib diisi.' });
+    if (!newUsername.trim() || !newPassword.trim() || !newPhone.trim()) {
+      setFormMsg({ type: 'error', text: 'Username, nomor WhatsApp, dan kata sandi wajib diisi.' });
+      shakeFormInvalidFields(e.currentTarget);
+      return;
+    }
+
+    const normalizedPhone = normalizeWhatsAppPhone(newPhone);
+    if (!normalizedPhone) {
+      setFormMsg({
+        type: 'error',
+        text: 'Format nomor WhatsApp belum valid. Gunakan format seperti 081234567890 atau 6281234567890.'
+      });
       shakeFormInvalidFields(e.currentTarget);
       return;
     }
@@ -46,6 +58,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
         username: newUsername.trim(),
         name: newName.trim() || newUsername.trim(),
         email: newEmail.trim() || `${newUsername.trim().toLowerCase()}@fieldops.local`,
+        phone: normalizedPhone,
         role: newRole,
         password: newPassword,
         status: 'ACTIVE'
@@ -59,6 +72,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
         setNewUsername('');
         setNewName('');
         setNewEmail('');
+        setNewPhone('');
         setNewPassword('');
         onUserCreated();
       } else {
@@ -129,6 +143,24 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
 
       <div className="space-y-1.5">
         <label className="text-xs font-semibold text-fg-label">
+          Nomor WhatsApp *
+        </label>
+        <Input
+          type="tel"
+          inputMode="tel"
+          mono
+          required
+          value={newPhone}
+          onChange={(e) => setNewPhone(e.target.value)}
+          placeholder="Contoh: 081234567890"
+        />
+        <p className="text-[11px] text-fg-muted">
+          Dipakai untuk menerima kode verifikasi 6 digit dan notifikasi keamanan saat reset kata sandi.
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="text-xs font-semibold text-fg-label">
           Peran Pengguna
         </label>
         <Select
@@ -147,8 +179,7 @@ export const CreateUserTab: React.FC<CreateUserTabProps> = ({
         <label className="text-xs font-semibold text-fg-label">
           Kata Sandi *
         </label>
-        <Input
-          type="password"
+        <PasswordInput
           required
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}

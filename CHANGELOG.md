@@ -4,6 +4,29 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🔐 [Belum Dirilis] — Lupa Kata Sandi OTP WhatsApp, Ikon Mata Sandi, & Perbaikan Login Iframe/Safari - 2026-12-26
+### Ditambah
+- **Reset Kata Sandi Berbasis OTP WhatsApp 6 Digit (`25_password_reset_otp.sql`, `PasswordResetService`)**:
+  - Form **Lupa Kata Sandi** satu halaman di `LoginScreen.tsx` kini menggunakan **Username**, **Kode Verifikasi WhatsApp (6 Digit)** dengan tombol **Kirim Kode** (hitung mundur 60 detik), **Kata Sandi Baru**, dan **Konfirmasi Kata Sandi Baru**.
+  - Menambahkan endpoint `POST /api/auth/reset-password/request` dan memperbarui `POST /api/auth/reset-password` agar memverifikasi kode acak 6 digit yang disimpan ter-hash (`PBKDF2 100.000 iterasi SHA-256 + 16-byte random salt`) dengan perbandingan waktu konstan (`timingSafeEqual`).
+  - Seluruh batas diterapkan **per akun di database** (lintas MariaDB, PostgreSQL, dan memori lokal): masa berlaku **5 menit**, sekali pakai, kode baru otomatis membatalkan kode aktif lama, maksimal **5 salah percobaan** langsung hangus, jeda kirim ulang **60 detik**, batas **3 kode / 1 jam**, **7 kode / 24 jam**, dan **3 perubahan kata sandi / 24 jam**.
+  - Respons permintaan maupun kegagalan verifikasi diseragamkan (**anti-enumerasi**), termasuk saat akun tidak ditemukan, tanpa nomor WA, terkena batas kuota, atau gateway WhatsApp gangguan.
+  - Pengiriman kode OTP dan notifikasi keamanan perubahan sandi selalu melalui **Gateway WA 1 (Utama)** dengan **failover otomatis ke Gateway WA 2 (Cadangan)** (`WhatsappAlertService.sendDirectFailoverMessage`) hanya ke nomor yang tersimpan di akun.
+- **Kewajiban Nomor WhatsApp Akun Baru & Ubah Nomor WA Akun Lama**:
+  - `CreateUserTab.tsx` dan `POST /api/auth/users` kini mewajibkan **Nomor WhatsApp** tervalidasi/ternormalisasi (`62...`, via `phoneUtils.ts`).
+  - Menambahkan endpoint `PATCH /api/auth/users/:id/phone` (akses `users_manage`, Admin tetap tidak dapat mengubah akun Developer), aksi log `ubah_nomor_wa`, tampilan nomor WA / penanda *"Belum ada no. WA"*, serta dialog **Ubah Nomor WhatsApp** pada `UserManagementTab.tsx`.
+- **Komponen Bersama `PasswordInput` (Ikon Mata Seragam)**:
+  - Menambahkan `PasswordInput` di `frontend/src/components/common/FormControls.tsx` (`Eye`/`EyeOff`, `aria-label`, `aria-pressed`, token semantik tanpa pill border) dan menerapkannya pada seluruh 8 input kata sandi / token rahasia di aplikasi (`LoginScreen`, `CreateUserTab`, `ConfirmDeleteModal`, `UserRoleSwitcher`, `CatalogV2Manager`, `WaConfigTab`, dan `SystemCheckPanel`).
+
+### Diperbaiki
+- **Login Preview Iframe & Tab Langsung Safari macOS**:
+  - `httpClient.ts` otomatis mendeteksi embedding lintas-frame (`window.self !== window.top`) dan menyertakan header `X-FieldOps-Embed: 1` pada request API; `backend/src/routes/auth.ts` menerbitkan `HttpOnly; Secure; SameSite=None; Partitioned` saat di dalam iframe HTTPS dan `HttpOnly; Secure; SameSite=Lax` saat tab langsung (Safari macOS), serta membersihkan kedua varian atribut saat logout.
+  - Memperbaiki celah pencabutan sesi saat reset kata sandi mandiri: kini seluruh sesi aktif (`SessionService.revokeAllUserSessions` pada tabel `sesi` + `DELETE` pada `sessions`) dicabut seketika, tercatat di Activity Log, dan notifikasi WA dikirim ke pemilik akun.
+- **Penyederhanaan Mode SN (`24_v151_simplify_sn_modes.sql`), Integrasi Tiket Auto Generate SN, & Konkurensi `id_aktivitas` PostgreSQL**:
+  - Mode stok disederhanakan menjadi `Scan SN` (`scan_sn`) dan `Auto Generate SN` (`otomatis`, dengan kabel `roll_meter` tetap utuh).
+  - Pada integrasi tiket (`GET /api/tickets/stock`, `POST /api/tickets/consume`, `POST /api/tickets/refund`), produk `Auto Generate SN` dikirim dengan `tracking: 'quantity'` agar dapat langsung dipilih dan dipotong tanpa `SKU_NOT_FOUND`, disertai pencocokan `TRIM(UPPER(...))` dan ID numerik produk.
+  - Memperbaiki `duplicate key` pada `transaksi_id_aktivitas_key` di PostgreSQL (`activityLogService.ts`) memakai `pg_advisory_xact_lock`, query via koneksi transaksi aktif, dan loop retry `SAVEPOINT`.
+
 ## 🔧 [Belum Dirilis] — Aktor Integrasi API Key Tanpa Validasi Tabel `users` - 2026-12-25
 ### Diubah
 - Seluruh request integrasi yang terautentikasi API Key kini mencatat **Nama Aplikasi / Kunci sebagai aktor** pada log integrasi, termasuk ketika request membawa sesi akun; aktivitas pengelolaan API Key tetap mencatat akun FieldOps.

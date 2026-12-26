@@ -7,12 +7,12 @@ import { motion, useReducedMotion } from 'motion/react';
 import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { Lock, User, ArrowRight, KeyRound, Mail, ArrowLeft } from 'lucide-react';
+import { Lock, User, ArrowRight, KeyRound, ArrowLeft, ShieldCheck, Send } from 'lucide-react';
 import { getErrorMessage } from '../utils/errorUtils';
 import { shakeFormInvalidFields, triggerFieldShake } from '../utils/formValidation';
 import { AlertBanner } from './common/AlertBanner';
 import { Button } from './common/Button';
-import { Input } from './common/FormControls';
+import { Input, PasswordInput } from './common/FormControls';
 import { FormField } from './common/FormField';
 
 interface LoginScreenProps {
@@ -27,21 +27,33 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [email, setEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [isRequestingOtp, setIsRequestingOtp] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{
     username?: string;
+    otpCode?: string;
     password?: string;
     confirmPassword?: string;
   }>({});
 
   const formRef = useRef<HTMLFormElement>(null);
   const usernameRef = useRef<HTMLInputElement>(null);
+  const otpRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setOtpCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCooldown]);
 
   useEffect(() => {
     const confirmEl = confirmPasswordRef.current;
@@ -52,6 +64,36 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       confirmEl.setCustomValidity('');
     }
   }, [mode, password, confirmPassword]);
+
+  const handleRequestOtp = async () => {
+    setErrorMsg('');
+    setSuccessMsg('');
+    clearSessionNotice();
+
+    const cleanUsername = username.trim();
+    if (!cleanUsername) {
+      setFieldErrors((prev) => ({ ...prev, username: 'Masukkan username terlebih dahulu.' }));
+      setErrorMsg('Masukkan username Anda terlebih dahulu untuk meminta kode verifikasi.');
+      triggerFieldShake(usernameRef.current, { focus: true, markInvalid: true });
+      return;
+    }
+
+    setFieldErrors((prev) => ({ ...prev, username: undefined }));
+    setIsRequestingOtp(true);
+    try {
+      const result = await api.requestPasswordResetOtp(cleanUsername);
+      setSuccessMsg(
+        result.message ||
+          'Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sudah dikirim.'
+      );
+      setOtpCooldown(60);
+      otpRef.current?.focus();
+    } catch (err: unknown) {
+      setErrorMsg(getErrorMessage(err) || 'Permintaan kode verifikasi belum berhasil. Coba lagi.');
+    } finally {
+      setIsRequestingOtp(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,12 +124,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           triggerFieldShake(passwordRef.current, { focus: true, markInvalid: true });
         }
       } else {
-        const nextErrors: { username?: string; password?: string; confirmPassword?: string } = {};
+        const cleanOtp = otpCode.replace(/\D/g, '');
+        const nextErrors: {
+          username?: string;
+          otpCode?: string;
+          password?: string;
+          confirmPassword?: string;
+        } = {};
         if (!username.trim()) nextErrors.username = 'Username wajib diisi.';
-        if (!password.trim()) nextErrors.password = 'Kata sandi baru wajib diisi.';
-        if (nextErrors.username || nextErrors.password) {
+        if (!/^\d{6}$/.test(cleanOtp)) nextErrors.otpCode = 'Masukkan 6 digit kode verifikasi.';
+        if (!password.trim() || password.trim().length < 6) {
+          nextErrors.password = 'Kata sandi baru minimal 6 karakter.';
+        }
+        if (nextErrors.username || nextErrors.otpCode || nextErrors.password) {
           setFieldErrors(nextErrors);
-          setErrorMsg('Username dan kata sandi baru wajib diisi.');
+          setErrorMsg(
+            nextErrors.otpCode || nextErrors.password || 'Username, kode verifikasi 6 digit, dan kata sandi baru wajib diisi.'
+          );
           shakeFormInvalidFields(formRef.current);
           setIsLoading(false);
           return;
@@ -102,7 +155,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
         }
         const result = await api.resetPassword({
           username: username.trim(),
-          email: email.trim(),
+          otpCode: cleanOtp,
           newPassword: password.trim()
         });
 
@@ -110,14 +163,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           setSuccessMsg(result.message || 'Kata sandi berhasil diperbarui. Silakan masuk.');
           setPassword('');
           setConfirmPassword('');
-          setEmail('');
+          setOtpCode('');
+          setOtpCooldown(0);
           setFieldErrors({});
           setTimeout(() => {
             setMode('login');
-          }, 2500);
+          }, 2800);
         } else {
-          setErrorMsg(result.message || 'Kata sandi belum bisa diperbarui. Coba lagi.');
-          triggerFieldShake(usernameRef.current, { focus: true, markInvalid: true });
+          setErrorMsg(result.message || 'Kode verifikasi tidak valid atau sudah kedaluwarsa.');
+          triggerFieldShake(otpRef.current, { focus: true, markInvalid: true });
         }
       }
     } catch (err: unknown) {
@@ -170,6 +224,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                   setMode('login');
                   setErrorMsg('');
                   setSuccessMsg('');
+                  setOtpCode('');
+                  setOtpCooldown(0);
                   setFieldErrors({});
                 }}
               >
@@ -177,7 +233,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
               </Button>
             }
           >
-            <span className="font-semibold">Reset / Pemulihan Kata Sandi</span>
+            <span className="font-semibold">Pemulihan Kata Sandi via WhatsApp</span>
           </AlertBanner>
         )}
 
@@ -236,23 +292,51 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           </FormField>
 
           {mode === 'forgot' && (
-            <FormField label="Email Terdaftar (Opsional)">
+            <FormField
+              label="Kode Verifikasi WhatsApp (6 Digit)"
+              required
+              error={fieldErrors.otpCode}
+              hint="Kode berlaku 5 menit dan dikirim ke nomor WhatsApp yang terdaftar pada akun Anda."
+            >
               {({ id, ...a11yProps }) => (
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                  <Input
-                    id={id}
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Contoh: nama@perusahaan.com (opsional)"
-                    className="!pl-10 !pr-4 !py-2.5 !text-base sm:!text-sm transition-all"
-                    {...a11yProps}
-                  />
+                <div className="flex items-stretch gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                    <Input
+                      id={id}
+                      ref={otpRef}
+                      name="otp-code"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      mono
+                      required
+                      value={otpCode}
+                      onChange={(e) => {
+                        const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setOtpCode(digitsOnly);
+                        if (fieldErrors.otpCode) {
+                          setFieldErrors((prev) => ({ ...prev, otpCode: undefined }));
+                        }
+                      }}
+                      placeholder="000000"
+                      className="!pl-10 !pr-4 !py-2.5 tracking-[0.25em] !text-base sm:!text-sm transition-all"
+                      {...a11yProps}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    loading={isRequestingOtp}
+                    disabled={isRequestingOtp || otpCooldown > 0}
+                    onClick={handleRequestOtp}
+                    leftIcon={!isRequestingOtp ? <Send className="w-3.5 h-3.5" /> : undefined}
+                    className="shrink-0 whitespace-nowrap !px-3.5"
+                  >
+                    {otpCooldown > 0 ? `${otpCooldown} dtk` : 'Kirim Kode'}
+                  </Button>
                 </div>
               )}
             </FormField>
@@ -282,12 +366,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           >
             {({ id, ...a11yProps }) => (
               <div className="relative">
-                <Lock className="w-4 h-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                <Input
+                <Lock className="w-4 h-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" aria-hidden="true" />
+                <PasswordInput
                   id={id}
                   ref={passwordRef}
                   name="password"
-                  type="password"
                   autoComplete={mode === 'forgot' ? 'new-password' : 'current-password'}
                   required
                   value={password}
@@ -296,7 +379,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                     if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
                   }}
                   placeholder={mode === 'forgot' ? 'Masukkan kata sandi baru...' : 'Masukkan kata sandi...'}
-                  className="!pl-10 !pr-4 !py-2.5 !text-base sm:!text-sm transition-all"
+                  className="!pl-10 !py-2.5 !text-base sm:!text-sm transition-all"
                   {...a11yProps}
                 />
               </div>
@@ -311,12 +394,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
             >
               {({ id, ...a11yProps }) => (
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
-                  <Input
+                  <Lock className="w-4 h-4 text-fg-muted absolute left-3.5 top-1/2 -translate-y-1/2 z-10 pointer-events-none" aria-hidden="true" />
+                  <PasswordInput
                     id={id}
                     ref={confirmPasswordRef}
                     name="confirm-password"
-                    type="password"
                     autoComplete="new-password"
                     required
                     value={confirmPassword}
@@ -327,7 +409,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                       }
                     }}
                     placeholder="Ulangi kata sandi baru..."
-                    className="!pl-10 !pr-4 !py-2.5 !text-base sm:!text-sm transition-all"
+                    className="!pl-10 !py-2.5 !text-base sm:!text-sm transition-all"
                     {...a11yProps}
                   />
                 </div>

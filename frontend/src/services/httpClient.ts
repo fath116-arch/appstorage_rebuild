@@ -20,10 +20,24 @@ export function clearLegacyAuthToken(): void {
   }
 }
 
+function isEmbeddedInIframe(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+}
+
+function getEmbedHeaders(): Record<string, string> {
+  return isEmbeddedInIframe() ? { 'X-FieldOps-Embed': '1' } : {};
+}
+
 export function getAuthHeaders(customHeaders: Record<string, string> = {}): Record<string, string> {
   return {
     'Content-Type': 'application/json',
     'X-Requested-With': 'FieldOps',
+    ...getEmbedHeaders(),
     ...customHeaders
   };
 }
@@ -77,7 +91,8 @@ export async function attemptSessionRefresh(): Promise<{ ok: boolean; message?: 
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-Requested-With': 'FieldOps'
+          'X-Requested-With': 'FieldOps',
+          ...getEmbedHeaders()
         }
       });
       const data = (await res.json().catch(() => ({}))) as { success?: boolean; message?: string };
@@ -114,7 +129,7 @@ export async function requestJson<T = Record<string, unknown>>(
   const { headers: customHeaders = {}, skipAuth = false, skipRefresh = false, credentials = 'include', ...rest } = options;
 
   const headers: Record<string, string> = skipAuth
-    ? { 'Content-Type': 'application/json', 'X-Requested-With': 'FieldOps', ...customHeaders }
+    ? { 'Content-Type': 'application/json', 'X-Requested-With': 'FieldOps', ...getEmbedHeaders(), ...customHeaders }
     : getAuthHeaders(customHeaders);
 
   const performFetch = async (): Promise<Response> => {

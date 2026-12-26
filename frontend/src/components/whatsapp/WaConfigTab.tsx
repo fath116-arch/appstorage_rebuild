@@ -15,7 +15,7 @@ import { useToast } from '../../context/ToastContext';
 import { Button, IconButton } from '../common/Button';
 import { CardInset } from '../common/Card';
 import { Checkbox } from '../common/Checkbox';
-import { Input, Select } from '../common/FormControls';
+import { Input, PasswordInput, Select } from '../common/FormControls';
 import { Switch } from '../common/Switch';
 
 interface WaConfigTabProps {
@@ -499,10 +499,9 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                     <label className="block font-semibold text-fg-label mb-1">
                       Token / Secret Gateway {idx + 1}
                     </label>
-                    <Input
+                    <PasswordInput
                       size="sm"
                       mono
-                      type="password"
                       placeholder={gw.maskedToken || `Masukkan token Gateway ${idx + 1}...`}
                       value={gw.apiToken}
                       onChange={(e) => handleGatewayPatch(gwId, { apiToken: e.target.value })}

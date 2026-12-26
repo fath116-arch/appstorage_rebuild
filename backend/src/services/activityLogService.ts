@@ -91,6 +91,7 @@ export const USER_ACCOUNT_ACTIONS = [
   'ubah_status_akun',
   'ubah_akses_fitur',
   'reset_sandi',
+  'ubah_nomor_wa',
   'hapus_akun'
 ] as const;
 

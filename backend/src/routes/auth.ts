@@ -21,6 +21,8 @@ import {
   normalizeRole,
   parseFeaturePermissions
 } from '../utils/permissions';
+import { PasswordResetService, UNIFORM_OTP_REQUEST_MESSAGE } from '../services/passwordResetService';
+import { normalizeWhatsAppPhone } from '../utils/phoneUtils';
 
 interface AuthUserRow {
   id: string;
@@ -45,11 +47,19 @@ const loginRateLimiter = createRateLimiter({
   message: 'Terlalu banyak percobaan masuk dari IP ini. Demi keamanan sistem inventaris, silakan tunggu 5 menit sebelum mencoba kembali.'
 });
 
+// Pelindung banjir IP lapisan luar (batas utama per akun dihitung ketat di database)
+const otpRequestRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 30,
+  keyPrefix: 'auth_otp_req',
+  message: UNIFORM_OTP_REQUEST_MESSAGE
+});
+
 const resetPasswordRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  maxRequests: 5,
+  maxRequests: 30,
   keyPrefix: 'auth_reset_pwd',
-  message: 'Terlalu banyak permintaan reset kata sandi. Silakan tunggu 15 menit.'
+  message: 'Terlalu banyak percobaan reset kata sandi dari jaringan ini. Tunggu beberapa saat lalu coba lagi.'
 });
 
 function isHttpsRequest(req: express.Request): boolean {
@@ -59,6 +69,9 @@ function isHttpsRequest(req: express.Request): boolean {
 }
 
 function isCrossSiteIframeRequest(req: express.Request): boolean {
+  const embedHeader = String(req.headers['x-fieldops-embed'] || '').trim();
+  if (embedHeader === '1') return true;
+
   const secFetchDest = String(req.headers['sec-fetch-dest'] || '').trim().toLowerCase();
   const secFetchSite = String(req.headers['sec-fetch-site'] || '').trim().toLowerCase();
   if (secFetchDest === 'iframe') return true;
@@ -703,7 +716,15 @@ router.post('/users', requireAuth, requireFeature('users_manage'), async (req: A
 
     const cleanUsername = String(username).trim();
     const cleanEmail = String(email).trim();
+    const normalizedPhone = normalizeWhatsAppPhone(phone);
     const rawRequestedRole = String(role || 'technician').trim().toLowerCase();
+
+    if (!normalizedPhone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nomor WhatsApp wajib diisi dengan format yang valid (contoh: 081234567890 atau 6281234567890).'
+      });
+    }
 
     if ((rawRequestedRole === 'developer' || rawRequestedRole === 'superadmin') && !isDeveloperRole(req.user?.role)) {
       return res.status(403).json({
@@ -732,7 +753,7 @@ router.post('/users', requireAuth, requireFeature('users_manage'), async (req: A
     await executeQuery(
       `INSERT INTO users (id, username, name, email, role, department, phone, password_hash, salt, status) 
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [userId, cleanUsername, name.trim(), cleanEmail, targetRole, department || 'IT Operations', phone || '', hash, salt, initialStatus]
+      [userId, cleanUsername, name.trim(), cleanEmail, targetRole, department || 'IT Operations', normalizedPhone, hash, salt, initialStatus]
     );
 
     if (Object.keys(parsedFeatures).length > 0) {
@@ -759,7 +780,7 @@ router.post('/users', requireAuth, requireFeature('users_manage'), async (req: A
         email: cleanEmail,
         role: targetRole,
         department,
-        phone,
+        phone: normalizedPhone,
         status: initialStatus,
         feature_permissions: parsedFeatures
       }
@@ -771,67 +792,107 @@ router.post('/users', requireAuth, requireFeature('users_manage'), async (req: A
 });
 
 /**
+ * POST /api/auth/reset-password/request
+ * Meminta kode verifikasi 6 digit ke nomor WhatsApp yang tersimpan pada akun.
+ * Selalu mengembalikan respons seragam (anti-enumerasi).
+ */
+router.post('/reset-password/request', otpRequestRateLimiter, async (req: express.Request, res: express.Response) => {
+  try {
+    const { username } = req.body as { username?: unknown };
+    const clientIp = sanitizeClientIp((req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1');
+    const result = await PasswordResetService.requestOtp({
+      username: typeof username === 'string' ? username : '',
+      requestIp: clientIp
+    });
+    return res.status(200).json({
+      success: true,
+      message: result.message
+    });
+  } catch (err: unknown) {
+    console.error('[OTP Request Error]:', getErrorMessage(err));
+    return res.status(200).json({
+      success: true,
+      message: UNIFORM_OTP_REQUEST_MESSAGE
+    });
+  }
+});
+
+/**
  * POST /api/auth/reset-password
- * Reset kata sandi pengguna secara mandiri (Lupa Kata Sandi)
+ * Reset kata sandi mandiri menggunakan username, kode verifikasi OTP 6 digit, dan kata sandi baru.
  */
 router.post('/reset-password', resetPasswordRateLimiter, async (req: express.Request, res: express.Response) => {
   try {
-    const { username, email, newPassword } = req.body;
+    const { username, otpCode, newPassword } = req.body as {
+      username?: unknown;
+      otpCode?: unknown;
+      newPassword?: unknown;
+    };
 
-    if (!username || !newPassword) {
-      return res.status(400).json({
+    const result = await PasswordResetService.verifyAndResetPassword({
+      username: typeof username === 'string' ? username : '',
+      otpCode: typeof otpCode === 'string' ? otpCode : '',
+      newPassword: typeof newPassword === 'string' ? newPassword : ''
+    });
+
+    if (!result.success) {
+      return res.status(result.statusCode).json({
         success: false,
-        message: 'Username dan kata sandi baru wajib diisi.'
+        message: result.message
       });
     }
 
-    const cleanUsername = String(username).trim();
-    const cleanEmail = email ? String(email).trim() : '';
+    return res.json({
+      success: true,
+      message: result.message
+    });
+  } catch (err: unknown) {
+    console.error('[Reset Password Error]:', getErrorMessage(err));
+    return res.status(500).json({ success: false, message: 'Gagal memperbarui kata sandi akun.' });
+  }
+});
 
-    // Cari user berdasarkan username
-    const users = await executeQuery<Pick<AuthUserRow, 'id' | 'username' | 'email' | 'status'>>(
-      'SELECT * FROM users WHERE LOWER(TRIM(username)) = LOWER(?)',
-      [cleanUsername]
+/**
+ * PATCH /api/auth/users/:id/phone
+ * Memperbarui nomor WhatsApp terdaftar pada akun pengguna (Admin/Developer)
+ */
+router.patch('/users/:id/phone', requireAuth, requireFeature('users_manage'), async (req: AuthenticatedRequest, res: express.Response) => {
+  try {
+    const userId = String(req.params.id);
+    const { phone } = req.body as { phone?: unknown };
+    const normalizedPhone = normalizeWhatsAppPhone(phone);
+
+    if (!normalizedPhone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nomor WhatsApp wajib diisi dengan format yang valid (contoh: 081234567890 atau 6281234567890).'
+      });
+    }
+
+    const users = await executeQuery<Pick<AuthUserRow, 'id' | 'username' | 'name' | 'role' | 'phone'>>(
+      'SELECT id, username, name, role, phone FROM users WHERE id = ?',
+      [userId]
     );
-    if (!users || users.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: `Username "${cleanUsername}" tidak ditemukan di database sistem.`
-      });
+    const target = users && users[0];
+
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Pengguna tidak ditemukan.' });
     }
 
-    const targetUser = users[0];
-
-    // Jika email diisi, pastikan cocok
-    if (cleanEmail && targetUser.email.toLowerCase().trim() !== cleanEmail.toLowerCase()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email yang dimasukkan tidak cocok dengan email terdaftar pada akun ini.'
-      });
-    }
-
-    if (targetUser.status === 'SUSPENDED') {
+    if (isDeveloperRole(target.role) && !isDeveloperRole(req.user?.role)) {
       return res.status(403).json({
         success: false,
-        message: 'Akun Anda sedang dinonaktifkan (SUSPENDED). Hubungi Admin.'
+        message: 'Hanya peran Developer yang dapat mengubah nomor WhatsApp akun Developer.'
       });
     }
 
-    const { hash, salt } = AuthService.hashPassword(String(newPassword).trim());
-
-    await executeQuery(
-      'UPDATE users SET password_hash = ?, salt = ? WHERE id = ?',
-      [hash, salt, targetUser.id]
-    );
-
-    // Hapus sesi aktif pengguna agar wajib login ulang dengan password baru
-    await executeQuery('DELETE FROM sessions WHERE user_id = ?', [targetUser.id]);
+    await executeQuery('UPDATE users SET phone = ? WHERE id = ?', [normalizedPhone, userId]);
 
     try {
       await ActivityLogService.recordActivity({
-        aksi: 'reset_sandi',
-        pelaku_id: targetUser.id,
-        catatan: `Kata sandi akun "@${targetUser.username}" direset`
+        aksi: 'ubah_nomor_wa',
+        pelaku_id: req.user!.id,
+        catatan: `Memperbarui nomor WhatsApp akun "@${target.username}" (${target.name})`
       });
     } catch {
       // Non-blocking audit log
@@ -839,11 +900,11 @@ router.post('/reset-password', resetPasswordRateLimiter, async (req: express.Req
 
     return res.json({
       success: true,
-      message: `Kata sandi akun "@${targetUser.username}" berhasil diperbarui! Silakan masuk menggunakan kata sandi baru Anda.`
+      message: `Nomor WhatsApp akun "@${target.username}" berhasil diperbarui.`,
+      phone: normalizedPhone
     });
   } catch (err: unknown) {
-    console.error('[Reset Password Error]:', err);
-    return res.status(500).json({ success: false, message: 'Gagal memperbarui kata sandi akun.' });
+    return res.status(500).json({ success: false, message: getErrorMessage(err) });
   }
 });
 

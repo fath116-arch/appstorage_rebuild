@@ -69,3 +69,10 @@ Panduan ini menjaga agar semua teks di aplikasi terdengar satu suara. Gunakan sa
 ## Pesan galat terpusat
 
 Pesan bawaan dari jaringan dan status server ada di `src/services/httpClient.ts` dan `src/utils/errorUtils.ts`. Ubah di sana agar berlaku di seluruh aplikasi.
+
+## Pesan keamanan & pemulihan kata sandi (OTP WhatsApp)
+
+- **Respons seragam (anti-enumerasi)**: Pada permintaan kode verifikasi, selalu tampilkan pesan netral *"Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sudah dikirim."* tanpa membocorkan status terdaftarnya username, kekosongan nomor WA, kuota, ataupun gangguan gateway.
+- **Galat verifikasi netral**: Bila kode salah, kedaluwarsa, hangus (5 salah), atau kuota habis, tampilkan satu pesan umum: *"Kode verifikasi tidak valid, sudah kedaluwarsa, atau batas percobaan telah tercapai. Silakan minta kode baru."*
+- **Istilah baku tambahan**: gunakan **"Nomor WhatsApp"** (bukan "No HP/WA opsional") dan **"Kode Verifikasi WhatsApp (6 Digit)"**.
+

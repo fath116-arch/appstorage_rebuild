@@ -20,6 +20,7 @@ import {
   UserPlus,
   UserX,
   Sliders,
+  Phone,
   X
 } from 'lucide-react';
 import { api, UserActivityCategory, UserActivityLogEntry } from '../../services/api';
@@ -113,6 +114,11 @@ const ACTION_META_MAP: Record<string, ActionMeta> = {
     label: 'Reset Kata Sandi',
     toneClass: 'text-warning',
     icon: KeyRound
+  },
+  ubah_nomor_wa: {
+    label: 'Ubah Nomor WA',
+    toneClass: 'text-info',
+    icon: Phone
   },
   hapus_akun: {
     label: 'Hapus Akun',

@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 
 export type FormControlSize = 'sm' | 'md';
 export type TextareaRadius = 'inner' | 'modal' | 'card' | 'inset' | 'sm';
@@ -13,6 +14,10 @@ export interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   invalid?: boolean;
   mono?: boolean;
   ref?: React.Ref<HTMLInputElement>;
+}
+
+export interface PasswordInputProps extends Omit<InputProps, 'type'> {
+  wrapperClassName?: string;
 }
 
 export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
@@ -80,7 +85,46 @@ export function Input({
     />
   );
 }
+export function PasswordInput({
+  size = 'md',
+  className = '',
+  wrapperClassName = '',
+  disabled,
+  ...rest
+}: PasswordInputProps) {
+  const [visible, setVisible] = useState(false);
+  const toggleLabel = visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi';
+  const iconSizeClass = size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4';
+  const rightPaddingClass = size === 'sm' ? 'pr-9' : 'pr-11';
+  const buttonSizeClass = size === 'sm' ? 'w-7 h-7 right-1.5' : 'w-8 h-8 right-2';
 
+  return (
+    <div className={`relative ${wrapperClassName}`.trim()}>
+      <Input
+        type={visible ? 'text' : 'password'}
+        size={size}
+        disabled={disabled}
+        className={`${rightPaddingClass} ${className}`.trim()}
+        {...rest}
+      />
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setVisible((prev) => !prev)}
+        aria-label={toggleLabel}
+        aria-pressed={visible}
+        title={toggleLabel}
+        className={`absolute ${buttonSizeClass} top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full text-fg-muted hover:text-fg hover:bg-control/60 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-50 disabled:cursor-not-allowed`}
+      >
+        {visible ? (
+          <EyeOff className={iconSizeClass} aria-hidden="true" />
+        ) : (
+          <Eye className={iconSizeClass} aria-hidden="true" />
+        )}
+      </button>
+    </div>
+  );
+}
 export function Select({
   size = 'md',
   invalid,

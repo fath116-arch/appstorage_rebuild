@@ -64,7 +64,7 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | `ModalSkeleton` | Overlay dan kartu kerangka konsentris (`rounded-3xl`) untuk modal dan sheet yang dimuat lazy (`StockInputModal`, `StockInOutModal`, `MobileInputScanSheet`, dll.) | Shimmer (CSS) | `common/Skeleton.tsx`, `App.tsx` |
 | `SlidingTabsTrack` + `SlidingTab` | Dasar semua tombol pindah tab: satu highlight (`layoutId`) yang bergeser ke tab aktif. Varian `pill` dan `underline`, plus navigasi panah keyboard (`ArrowLeft`/`ArrowRight`/`Home`/`End`) & *roving `tabIndex`* pada `tablist` | Highlight meluncur dengan spring (M) | `common/SlidingTabs.tsx` |
 | `Tabs` & `Segmented` | Komponen tab (`underline`, `role="tablist"`) & segmen (`pill`, `role="group"`) deklaratif bersama untuk modal, filter, dan panel di luar `PageHeroCard` (desktop & mobile). Mendukung slot ikon, jumlah, badge, `disabled`, dan lebar penuh | Highlight meluncur lewat `SlidingTabs` (M); perpindahan konten tetap instan tanpa menambah animasi baru | `common/Tabs.tsx` |
-| `FormField` & `FormControls` | Pembungkus label + pesan galat inline (`aria-invalid` / `role="alert"`) dan kontrol input/select/textarea pill | Transisi fokus single-border & getar invalid `ui-field-shake` (CSS) | `common/FormField.tsx`, `common/FormControls.tsx` |
+| `FormField` & `FormControls` | Pembungkus label + pesan galat inline (`aria-invalid` / `role="alert"`) dan kontrol input/select/textarea pill, termasuk **`PasswordInput`** (ikon mata `Eye`/`EyeOff` seragam tanpa pill border di seluruh 8 input kata sandi / token rahasia) | Transisi fokus single-border, toggle `aria-pressed` ikon mata, & getar invalid `ui-field-shake` (CSS) | `common/FormField.tsx`, `common/FormControls.tsx` |
 | `Modal` (`base` / `nested`) | Dialog konsentris terpadu (`z-50` / `z-[60]`) dengan *Tab focus trap*, kunci gulir body, dan pengembalian fokus ke pemicu | Panel fade + membesar dari 95%, 200 ms (TW `animate-in fade-in zoom-in-95`) | `common/Modal.tsx` |
 | `Checkbox`, `Radio`, & `Switch` | Kontrol pilihan boolean dan opsi eksklusif berbasis `<input>` HTML asli tersembunyi (`peer sr-only`, `Switch` dengan `role="switch"`). Mendukung label, deskripsi, `indeterminate` (pilih semua), ukuran `sm`/`md`, area sentuh minimal 44px di mobile (`min-h-[44px]` atau hit-target perluasan `-inset-3.5 sm:inset-0` untuk baris tabel padat), cincin fokus emerald/rose/blue, serta token warna *Slate Charcoal* | Transisi warna & geser thumb `Switch` (TW `transition-colors` / `transition-transform`, menghormati `prefers-reduced-motion`) | `common/Checkbox.tsx`, `common/Radio.tsx`, `common/Switch.tsx` |
 | `PageHeroCard` | Kartu hero di puncak halaman. Atas: eyebrow, judul, deskripsi, strip status `DataSyncStatus` (`hero`), tombol aksi (kanan atas). Bawah: baris tab bergaris bawah yang menempel di tepi kartu, posisinya sama di semua layar | - | `common/CardKit.tsx` |
@@ -120,10 +120,11 @@ Catatan **tablet (768 sampai 1279px)**: Expanding Sidebar bawaannya mulai dalam 
 | Komponen | Animasi |
 |---|---|
 | Kartu login (logo bulat, judul, form) | Masuk fade, naik 16px, dan membesar dari 98% ke 100%, 0,5 detik (M) |
-| Kolom nama pengguna dan kata sandi (pill) | Transisi fokus (TW) |
-| Banner galat dan banner sukses | Fade masuk (TW `animate-in fade-in`) |
-| Tombol Masuk (pill) | Transisi hover; spinner kecil berputar saat proses (TW) |
-| Tautan "Lupa kata sandi" dan banner mode lupa kata sandi | Garis bawah saat hover (TW); banner info tanpa animasi (-) |
+| Kolom nama pengguna, `PasswordInput` (ikon mata), & input OTP 6 digit monospace | Transisi fokus (TW); toggle tampil/sembunyikan kata sandi tanpa pill border |
+| Tombol **Kirim Kode** (jeda 60 detik) di sebelah kolom OTP | Spinner kecil berputar saat mengirim (TW); label hitung mundur `60 dtk → 0` |
+| Banner galat dan banner sukses (respons seragam OTP) | Fade masuk (TW `animate-in fade-in`) |
+| Tombol Masuk / Simpan Kata Sandi Baru (pill) | Transisi hover; spinner kecil berputar saat proses (TW) |
+| Tautan "Lupa kata sandi" dan banner mode pemulihan WhatsApp | Garis bawah saat hover (TW); banner peringatan tanpa animasi (-) |
 
 ### A.3 Layar Home (`Dashboard.tsx`)
 
@@ -235,7 +236,7 @@ Komponen dan animasi yang sama dengan Desktop tetap berlaku kecuali disebutkan l
 
 ### B.2 Layar Login
 
-Sama seperti A.2. Kartu login mengisi lebar layar dengan margin 16px.
+Sama seperti A.2. Kartu login mengisi lebar layar dengan margin 16px. Baris kolom OTP 6 digit dan tombol **Kirim Kode** tetap sejajar horizontal dengan input numerik (`inputMode="numeric"`). Dialog **Ubah Nomor WhatsApp** pada **User Accounts** memakai `Modal` bertumpuk (`layer="nested"`).
 
 ### B.3 Layar Home
 

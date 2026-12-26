@@ -84,7 +84,7 @@ import { SNPatternSettingsModal } from '../SNPatternSettingsModal';
 import { ConfirmDeleteModal, DeleteConfirmTarget } from '../common/ConfirmDeleteModal';
 import { Button, IconButton } from '../common/Button';
 import { Card } from '../common/Card';
-import { Input, Select, Textarea } from '../common/FormControls';
+import { Input, PasswordInput, Select, Textarea } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
 import { ModalSkeleton } from '../common/Skeleton';
 import { ProductTableHeader, ProductTableRow } from './ProductSummaryTable';
@@ -2501,10 +2501,9 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                         <label className="block font-semibold text-danger mb-1">
                           Verifikasi Kata Sandi Akun Anda *
                         </label>
-                        <Input
+                        <PasswordInput
                           ref={editProdReauthRef}
                           size="sm"
-                          type="password"
                           required
                           placeholder="Masukkan kata sandi Anda"
                           value={editProdReauthPassword}

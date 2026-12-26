@@ -12,7 +12,8 @@ import {
   Sliders,
   RotateCcw,
   CheckCircle2,
-  Laptop
+  Laptop,
+  Phone
 } from 'lucide-react';
 import { ActiveSessionsPanel } from './ActiveSessionsPanel';
 import { api, UserProfile } from '../../services/api';
@@ -26,10 +27,12 @@ import {
   parseFeaturePermissions
 } from '../../utils/permissions';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { formatWhatsAppPhoneDisplay, normalizeWhatsAppPhone } from '../../utils/phoneUtils';
 import { Button, IconButton } from '../common/Button';
 import { AlertBanner } from '../common/AlertBanner';
 import { StatusPill } from '../common/CardKit';
 import { EmptyState } from '../common/EmptyState';
+import { Input } from '../common/FormControls';
 import { Modal, ModalBody, ModalFooter, ModalHeader } from '../common/Modal';
 import { Switch } from '../common/Switch';
 
@@ -71,6 +74,53 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
   const [isSavingFeatures, setIsSavingFeatures] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [sessionModalUser, setSessionModalUser] = useState<UserProfile | null>(null);
+  const [phoneModalUser, setPhoneModalUser] = useState<UserProfile | null>(null);
+  const [phoneDraft, setPhoneDraft] = useState('');
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [isSavingPhone, setIsSavingPhone] = useState(false);
+
+  const openPhoneModal = (u: UserProfile) => {
+    setPhoneError(null);
+    setPhoneDraft(u.phone || '');
+    setPhoneModalUser(u);
+  };
+
+  const closePhoneModal = () => {
+    setPhoneModalUser(null);
+    setPhoneDraft('');
+    setPhoneError(null);
+  };
+
+  const handleSavePhone = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!phoneModalUser) return;
+    setPhoneError(null);
+
+    const normalized = normalizeWhatsAppPhone(phoneDraft);
+    if (!normalized) {
+      setPhoneError('Format nomor WhatsApp belum valid. Contoh: 081234567890 atau 6281234567890.');
+      return;
+    }
+
+    setIsSavingPhone(true);
+    try {
+      const res = await api.updateUserPhone(phoneModalUser.id, normalized);
+      if (!res.success) {
+        setPhoneError(res.message || 'Nomor WhatsApp belum bisa diperbarui. Coba lagi.');
+        return;
+      }
+      onRefreshUsers();
+      onFeatureNotice?.(
+        'success',
+        `Nomor WhatsApp akun "@${phoneModalUser.username}" berhasil diperbarui.`
+      );
+      closePhoneModal();
+    } catch (err: unknown) {
+      setPhoneError(getErrorMessage(err, 'Gagal menghubungi server.'));
+    } finally {
+      setIsSavingPhone(false);
+    }
+  };
 
   const openFeatureModal = (u: UserProfile) => {
     setModalError(null);
@@ -207,10 +257,22 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                       </StatusPill>
                     )}
                   </div>
-                  <div className="text-xs text-fg-muted mt-0.5 flex items-center gap-2">
+                  <div className="text-xs text-fg-muted mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span>{u.email}</span>
                     <span>&bull;</span>
                     <span>{u.department}</span>
+                    <span>&bull;</span>
+                    {formatWhatsAppPhoneDisplay(u.phone) ? (
+                      <span className="font-mono text-fg-sub inline-flex items-center gap-1">
+                        <Phone className="w-3 h-3" aria-hidden="true" />
+                        {formatWhatsAppPhoneDisplay(u.phone)}
+                      </span>
+                    ) : (
+                      <span className="text-warning font-medium inline-flex items-center gap-1">
+                        <Phone className="w-3 h-3" aria-hidden="true" />
+                        Belum ada no. WA
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -266,6 +328,16 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
                           {u.status === 'ACTIVE' ? 'Nonaktifkan' : 'Aktifkan'}
                         </Button>
                       )}
+
+                      <IconButton
+                        variant="secondary"
+                        size="xs"
+                        onClick={() => openPhoneModal(u)}
+                        title="Ubah Nomor WhatsApp"
+                        aria-label={`Ubah nomor WhatsApp ${u.username}`}
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                      </IconButton>
 
                       <IconButton
                         variant="secondary"
@@ -457,6 +529,76 @@ export const UserManagementTab: React.FC<UserManagementTabProps> = ({
               Tutup
             </Button>
           </ModalFooter>
+        </Modal>
+      )}
+      {phoneModalUser && (
+        <Modal
+          isOpen={Boolean(phoneModalUser)}
+          onClose={closePhoneModal}
+          size="md"
+          layer="nested"
+          labelledBy="edit-user-phone-title"
+        >
+          <form onSubmit={handleSavePhone}>
+            <ModalHeader onClose={closePhoneModal}>
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-inset border border-line flex items-center justify-center text-fg-muted shrink-0">
+                  <Phone className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 id="edit-user-phone-title" className="text-sm font-semibold text-fg font-display">
+                    Ubah Nomor WhatsApp
+                  </h3>
+                  <p className="text-xs text-fg-muted font-mono">
+                    {phoneModalUser.name} (@{phoneModalUser.username})
+                  </p>
+                </div>
+              </div>
+            </ModalHeader>
+            <ModalBody className="space-y-3">
+              {phoneError && (
+                <AlertBanner variant="danger">
+                  {phoneError}
+                </AlertBanner>
+              )}
+              <div className="space-y-1.5">
+                <label htmlFor="edit-user-phone-input" className="text-xs font-semibold text-fg-label block">
+                  Nomor WhatsApp Aktif *
+                </label>
+                <Input
+                  id="edit-user-phone-input"
+                  type="tel"
+                  inputMode="tel"
+                  mono
+                  required
+                  value={phoneDraft}
+                  onChange={(e) => {
+                    setPhoneDraft(e.target.value);
+                    if (phoneError) setPhoneError(null);
+                  }}
+                  placeholder="Contoh: 081234567890 atau 6281234567890"
+                  autoFocus
+                />
+                <p className="text-xs text-fg-muted">
+                  Nomor ini menjadi satu-satunya tujuan pengiriman kode verifikasi 6 digit dan notifikasi keamanan saat reset kata sandi.
+                </p>
+              </div>
+            </ModalBody>
+            <ModalFooter>
+              <Button variant="secondary" size="sm" onClick={closePhoneModal} disabled={isSavingPhone}>
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                variant="accent"
+                size="sm"
+                loading={isSavingPhone}
+                leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
+              >
+                {isSavingPhone ? 'Menyimpan...' : 'Simpan Nomor WA'}
+              </Button>
+            </ModalFooter>
+          </form>
         </Modal>
       )}
     </div>

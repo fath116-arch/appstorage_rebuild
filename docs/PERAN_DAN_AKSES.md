@@ -25,7 +25,7 @@ Definisi hak akses dipusatkan di `backend/src/utils/permissions.ts` dan disinkro
 | **Batas Tanggal Mundur (`occurred_at` Backdate)** | **Maks. 7 Hari** | **Tanpa Batas** | **Tanpa Batas** |
 | **Tab Settings — `WhatsApp Alerts` 4 Slot Penerima ON/OFF & Ambang** (`POST /api/whatsapp/*`) | ❌ *(403)* | ✅ *(Tanpa Gateway)* | ✅ |
 | **Tab Settings — `SN Patterns` (Pola Serial Number)** (`/api/sn-patterns`) | ❌ *(403)* | ✅ | ✅ |
-| **Tab Settings — `User Accounts` (Buat, Setujui, Reset, Hapus) & Tab `Activity Logs`** (`/api/auth/users`, `GET /api/auth/user-logs`) | ❌ *(403)* | ✅ *(Kelola `admin` & `technician`; lihat seluruh log user)* | ✅ *(Termasuk `developer`)* |
+| **Tab Settings — `User Accounts` (Buat, Setujui, Ubah No. WA, Reset, Hapus) & Tab `Activity Logs`** (`/api/auth/users`, `PATCH /api/auth/users/:id/phone`, `GET /api/auth/user-logs`) | ❌ *(403)* | ✅ *(Kelola `admin` & `technician`; lihat seluruh log user)* | ✅ *(Termasuk `developer`)* |
 | **Tab Settings — Atur Fitur Per Akun (Slider ON/OFF)** (`PUT /api/auth/users/:id/features`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
 | **Tab Settings — Dual WhatsApp Gateway 1 & 2 (URL, Token, Uji Gateway)** (`/api/whatsapp/test-gateway`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
 | **Tab Settings — `System Check`, `Database & Backup`, `Cloudflare Tunnel`, `Ticket Integration`, & `Security & Trash`** (`/api/setup/*`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
@@ -34,7 +34,7 @@ Definisi hak akses dipusatkan di `backend/src/utils/permissions.ts` dan disinkro
 Selain wewenang bawaan per peran di atas, peran **`developer`** dapat menyalakan atau mematikan masing-masing dari **19 fitur (`FEATURE_CATALOG`)** untuk akun non-developer mana pun melalui menu **Settings → User Accounts → Atur Fitur** dengan saklar slider ON/OFF (`PUT /api/auth/users/:id/features`, menerima properti `feature_permissions` maupun `featurePermissions`).
 - Jika saklar disetel khusus (`true`/`false`), nilai tersebut menjadi izin efektif akun pada UI maupun middleware backend `requireFeature('<feature_key>')`.
 - Tombol **Reset ke Bawaan Peran** menghapus seluruh override (`null`) agar akun kembali mengikuti hak akses bawaan perannya.
-- Sejak **v1.2.8.5**, setiap aktivitas login, logout, pencabutan sesi, token reuse, dan aksi manajemen akun (`buat_akun`, `setujui_akun`, `tolak_akun`, `ubah_status_akun`, `ubah_akses_fitur`, `reset_sandi`, `hapus_akun`) dipisahkan dari *Riwayat Barang Masuk & Keluar* ke tab **`Activity Logs`** di dalam kartu **User Accounts** (`GET /api/auth/user-logs`, memerlukan izin fitur `users_manage` — dimiliki `admin` & `developer`).
+- Sejak **v1.2.8.5**, setiap aktivitas login, logout, pencabutan sesi, token reuse, dan aksi manajemen akun (`buat_akun`, `setujui_akun`, `tolak_akun`, `ubah_status_akun`, `ubah_akses_fitur`, `reset_sandi`, `ubah_nomor_wa`, `hapus_akun`) dipisahkan dari *Riwayat Barang Masuk & Keluar* ke tab **`Activity Logs`** di dalam kartu **User Accounts** (`GET /api/auth/user-logs`, memerlukan izin fitur `users_manage` — dimiliki `admin` & `developer`).
 - Hak istimewa tingkat sistem (`Atur Fitur`, `Dual WA Gateway`, pengelolaan akun `developer`) **tidak** dapat didelegasikan ke peran non-developer.
 
 > **Catatan Aturan Khusus**:
@@ -50,21 +50,26 @@ Selain wewenang bawaan per peran di atas, peran **`developer`** dapat menyalakan
 3. Akun baru hanya dapat dibuat dari:
    - **Dalam Aplikasi Web**: melalui panel **Manajemen Pengguna** oleh `developer` (semua peran) atau `admin` (terbatas peran `admin` & `technician`).
    - **Terminal Server**: melalui CLI `npm run setup:admin` oleh administrator server.
-4. Endpoint `/api/auth/login` dan `/api/auth/reset-password` dilindungi *rate limiter* untuk mencegah serangan *brute-force*.
+4. **Pemulihan Kata Sandi Mandiri via OTP WhatsApp (`PasswordResetService`, migrasi `25_password_reset_otp.sql`)**:
+   - Pembuatan akun baru wajib mencantumkan nomor WhatsApp valid (dinormalisasi ke `62...`); akun lama dapat diperbarui melalui `PATCH /api/auth/users/:id/phone` (Admin tidak dapat mengubah nomor akun `developer`).
+   - `POST /api/auth/reset-password/request` dan `POST /api/auth/reset-password` menerapkan pelindung banjir IP lapisan luar sekaligus batas ketat **per akun di database**: kode 6 digit acak di-hash (`PBKDF2 100.000 iterasi SHA-256 + 16-byte salt`), diverifikasi dengan `timingSafeEqual`, berlaku **5 menit**, sekali pakai, kode baru membatalkan kode aktif lama, maksimal **5 salah percobaan** langsung hangus, jeda kirim ulang **60 detik**, batas **3 kode/1 jam**, **7 kode/24 jam**, dan **3 perubahan sandi/24 jam**.
+   - Respons permintaan maupun kegagalan verifikasi selalu **seragam** (anti-enumerasi, termasuk saat username tidak ditemukan, belum punya nomor WA, terkena batas kuota, atau gateway WA gangguan).
+   - Kode OTP dan notifikasi perubahan sandi hanya dikirim ke nomor tersimpan pada akun lewat **Gateway WA 1 (Utama)** dengan **failover otomatis ke Gateway WA 2 (Cadangan)**. Setelah sandi diganti, seluruh sesi aktif (`sesi` dan `sessions`) dicabut seketika dan aktivitas dicatat sebagai `reset_sandi`.
 
-### B. Manajemen Sesi Server (`sesi`) & Cookie `HttpOnly`
+### B. Manajemen Sesi Server (`sesi`) & Cookie `HttpOnly` Adaptif
 Sistem **tidak lagi menyimpan sesi atau peran di `localStorage`**. Validasi otentikasi sepenuhnya dilakukan di server melalui tabel `sesi` (`SessionService`):
-- **Cookie Sesi**: Backend menerbitkan cookie `HttpOnly`, `SameSite=Lax` (dan `Secure` otomatis pada HTTPS aktual):
-  - `fieldops_access` (dan alias `fieldops_session`)
-  - `fieldops_refresh`
-  - `fieldops_device` (pengikat perangkat berbasis SHA-256 `device_id_hash`)
-- **Parameter Sesi Aktif (`pengaturan`, sejak migrasi `10_v2_unify_stock_and_sessions.sql`)**:
-  - `ACCESS_TOKEN_TTL_DETIK = 2592000` (30 hari)
-  - `IDLE_TIMEOUT_MENIT = 43200` (30 hari)
-  - `ABSOLUTE_TIMEOUT_JAM = 720` (30 hari)
-  - `MAX_SESI_PER_AKUN = 50` (mendukung login multi-perangkat tanpa saling memutus sesi)
+- **Cookie Sesi Adaptif (Iframe vs Tab Langsung)**:
+  - **HTTP lokal**: `HttpOnly; SameSite=Lax`.
+  - **HTTPS di dalam iframe lintas-situs** (terdeteksi via header `X-FieldOps-Embed: 1` dari `httpClient.ts` saat `window.self !== window.top`, atau `Sec-Fetch-Dest: iframe` / `Sec-Fetch-Site: cross-site` / `Referer` lintas host): `HttpOnly; Secure; SameSite=None; Partitioned`.
+  - **HTTPS pada tab langsung** (mis. Safari macOS): `HttpOnly; Secure; SameSite=Lax` (mencegah karantina cookie CHIPS saat prompt simpan sandi macOS muncul). Saat logout, kedua varian atribut dibersihkan.
+  - Cookie aktif: `fieldops_access`, `fieldops_refresh`, dan `fieldops_device` (`device_id_hash`).
+- **Parameter Sesi Aktif (`pengaturan`, migrasi `22_v142_session_hardening.sql`)**:
+  - `ACCESS_TOKEN_TTL_DETIK = 900` (15 menit)
+  - `IDLE_TIMEOUT_MENIT = 360` (6 jam)
+  - `ABSOLUTE_TIMEOUT_JAM = 12` (12 jam)
+  - `MAX_SESI_PER_AKUN = 2` (maksimal 2 perangkat aktif per akun: HP dan laptop)
   - `REAUTH_MENIT = 15` (batas waktu verifikasi ulang kata sandi untuk konfirmasi Tingkat 3)
-- **Rotasi Refresh Token & Anti-Replay**: Setiap pemanggilan `POST /api/auth/refresh` merotasi `refresh_hash`. Jika terdeteksi pemakaian ulang (*token reuse*) atau ketidaksesuaian perangkat, server otomatis mencabut sesi dan mencatat aktivitas `deteksi_token_reuse`.
+- **Rotasi Refresh Token & Anti-Replay**: Setiap pemanggilan `POST /api/auth/refresh` merotasi `refresh_hash` (dengan `single-flight` di klien). Jika terdeteksi pemakaian ulang (*token reuse*) atau ketidaksesuaian perangkat, server otomatis mencabut sesi dan mencatat aktivitas `deteksi_token_reuse`.
 
 ---
 

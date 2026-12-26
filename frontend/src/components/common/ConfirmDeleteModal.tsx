@@ -9,7 +9,7 @@ import { api } from '../../services/api';
 import { triggerFieldShake } from '../../utils/formValidation';
 import { AlertBanner } from './AlertBanner';
 import { Button, IconButton } from './Button';
-import { Input } from './FormControls';
+import { Input, PasswordInput } from './FormControls';
 import { Modal } from './Modal';
 
 export interface DeleteConfirmTarget {
@@ -203,9 +203,8 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({ target, 
                   <Lock className="w-3.5 h-3.5 text-warning" />
                   <span>Verifikasi Ulang Kata Sandi Akun Anda *</span>
                 </label>
-                <Input
+                <PasswordInput
                   ref={reauthInputRef}
-                  type="password"
                   required
                   value={reauthPassword}
                   onChange={(e) => setReauthPassword(e.target.value)}

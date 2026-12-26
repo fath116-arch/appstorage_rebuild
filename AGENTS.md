@@ -190,6 +190,7 @@ Bila salah satu pemeriksaan tidak dapat dijalankan (mis. tanpa akses jaringan at
 2. **Baca sebelum mengubah.** Periksa kode sumber dan dokumen otoritas terkait sebelum mengedit; jangan berasumsi nama simbol atau kolom DB.
 3. **Commit terstruktur.** Gunakan format konvensional: `tipe(cakupan): ringkasan` (`feat`, `fix`, `refactor`, `style`, `docs`, `chore`, `perf`, `test`).
 4. **Jaga integritas pekerjaan.** Jangan me-reset perubahan yang belum di-commit atau melonggarkan Invarian Bagian 1–3; hentikan dan minta keputusan pemilik proyek bila ada konflik.
+5. **Wajib sinkronkan dokumentasi.** Setiap kali ada perubahan atau perbaikan pada aplikasi, wajib ikut memperbarui seluruh dokumentasi yang terkait sesuai tabel **Bagian 6B** dalam tugas yang sama (jangan dinyatakan selesai sebelum kode dan dokumentasi selaras).
 
 ### B. Dokumen yang Wajib Disinkronkan
 

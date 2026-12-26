@@ -21,7 +21,7 @@ Menyimpan akun pengguna internal kantor dengan **3 peran kanonis** (`developer`,
 | `email` | `VARCHAR(128)` | Alamat email unik pengguna |
 | `role` | `ENUM(...)` | Peran: `'technician'`, `'warehouse_admin'`, `'admin'`, `'supervisor'`, `'developer'`, `'superadmin'` |
 | `department` | `VARCHAR(128)` | Departemen / divisi kantor |
-| `phone` | `VARCHAR(32)` | Nomor telepon / WhatsApp staf |
+| `phone` | `VARCHAR(32)` | Nomor telepon / WhatsApp staf (wajib untuk akun baru, dinormalisasi ke format angka `62...`, menjadi satu-satunya tujuan pengiriman OTP & notifikasi reset sandi) |
 | `password_hash` | `VARCHAR(256)` | Hash PBKDF2 SHA-256 (100.000 iterasi) |
 | `salt` | `VARCHAR(64)` | Salt acak 16-byte |
 | `status` | `ENUM(...)` | Status akun: `'ACTIVE'`, `'SUSPENDED'`, `'PENDING_APPROVAL'`, `'REJECTED'` |
@@ -87,11 +87,11 @@ Menyimpan parameter konfigurasi sistem serta daftar pola ekstraksi SN (`SN_PATTE
 | `keterangan` | `TEXT` | Penjelasan fungsi parameter |
 | `diperbarui_pada` | `TIMESTAMP` | Waktu pembaruan terakhir |
 
-**Kunci Pengaturan Aktif (`pengaturan`)**:
-- `ACCESS_TOKEN_TTL_DETIK = '2592000'` *(30 hari — diperbarui di migrasi `10_v2_unify_stock_and_sessions.sql`)*
-- `IDLE_TIMEOUT_MENIT = '43200'` *(30 hari)*
-- `ABSOLUTE_TIMEOUT_JAM = '720'` *(30 hari)*
-- `MAX_SESI_PER_AKUN = '50'` *(multi-perangkat diizinkan tanpa saling memutus)*
+**Kunci Pengaturan Aktif (`pengaturan`, diperbarui di migrasi `22_v142_session_hardening.sql`)**:
+- `ACCESS_TOKEN_TTL_DETIK = '900'` *(15 menit)*
+- `IDLE_TIMEOUT_MENIT = '360'` *(6 jam)*
+- `ABSOLUTE_TIMEOUT_JAM = '12'` *(12 jam)*
+- `MAX_SESI_PER_AKUN = '2'` *(maksimal 2 perangkat aktif per akun: HP & laptop)*
 - `REAUTH_MENIT = '15'`, `RETENSI_SAMPAH_HARI = '14'`, `CONFIRMATION_TOKEN_TTL_DETIK = '120'`
 - `CONFIRMATION_TIERS`: Pemetaan JSON Tier 0–3 (`delete_kind`, `delete_attribute`, `delete_product`, `delete_box`, `delete_item`, `delete_stok_jumlah`, `cable_adjust_roll`, `cable_bulk_adjust`, `bulk_stock_out`, `bulk_stock_in`, `change_id_rule`, dsb.) *(dibersihkan dari `request_approve`, `request_reject`, & `delete_type` di migrasi `19`)*
 - `SN_PATTERNS`: Array JSON `SNPatternRecord[]` untuk manajemen aturan regex & normalisasi `SCAN_SN` via `/api/sn-patterns`.
@@ -104,7 +104,7 @@ Mencatat seluruh mutasi dan aktivitas audit secara append-only (`04`, `12_unify_
 | :--- | :--- | :--- |
 | `id` | `VARCHAR(36)` | Primary Key transaksi |
 | `id_aktivitas` | `VARCHAR(32)` | ID Aktivitas unik harian berbasis kalender WIB (`AKT-YYYYMMDD-NNNN`) |
-| `aksi` | `VARCHAR(64)` | Jenis aksi barang/operasional (`tambah_item`, `barang_keluar`, `kabel_masuk`, `kabel_keluar`, `koreksi_roll_kabel`, `koreksi_kabel_batch`, `resolusi_defisit_kabel`, `impor_katalog`, `cek_isi_tas`, `buat_tas_kerja`, `ubah_tas_kerja`, `hapus_tas_kerja`, `koreksi_transaksi`, dsb.) maupun aksi user terisolasi (`USER_ACTIVITY_ACTIONS`: `login`, `logout`, `cabut_sesi_otomatis`, `deteksi_token_reuse`, `cabut_seluruh_sesi_admin`, `buat_akun`, `setujui_akun`, `tolak_akun`, `ubah_status_akun`, `ubah_akses_fitur`, `reset_sandi`, `hapus_akun` yang disaring keluar dari `/api/activities` & `/api/reports/weekly` dan dibaca via `/api/auth/user-logs`) |
+| `aksi` | `VARCHAR(64)` | Jenis aksi barang/operasional (`tambah_item`, `barang_keluar`, `kabel_masuk`, `kabel_keluar`, `koreksi_roll_kabel`, `koreksi_kabel_batch`, `resolusi_defisit_kabel`, `impor_katalog`, `cek_isi_tas`, `buat_tas_kerja`, `ubah_tas_kerja`, `hapus_tas_kerja`, `koreksi_transaksi`, dsb.) maupun aksi user terisolasi (`USER_ACTIVITY_ACTIONS`: `login`, `logout`, `cabut_sesi_otomatis`, `deteksi_token_reuse`, `cabut_seluruh_sesi_admin`, `buat_akun`, `setujui_akun`, `tolak_akun`, `ubah_status_akun`, `ubah_akses_fitur`, `reset_sandi`, `ubah_nomor_wa`, `hapus_akun` yang disaring keluar dari `/api/activities` & `/api/reports/weekly` dan dibaca via `/api/auth/user-logs`) |
 | `pelaku_id` | `VARCHAR(36)` | Referensi pelaku utama |
 | `actor_id` / `actor_nama` | `VARCHAR(36)` / `VARCHAR(160)` | Pelaku lapangan sebenarnya yang menerima/menjalankan mutasi |
 | `recorded_by_id` / `recorded_by_nama` | `VARCHAR(36)` / `VARCHAR(160)` | Petugas yang mencatat transaksi di sistem |
@@ -197,6 +197,26 @@ Migrasi `21_v142_integration_pg_parity.sql` menstandarkan nilai lintas MariaDB d
 - Menormalkan kolom `produk.mode_stok` (`'per_id'`, `'jumlah'`, `'roll_meter'`), `produk.sumber_id`, serta flag `aktif = 1`.
 - Membersihkan `item.roll_status = ''` menjadi `NULL` dan menormalkan `item.status` huruf kecil agar unit standar tidak terlewat dari kueri box/SN integrasi maupun konsumsi tiket.
 - Menambahkan indeks komposit `idx_produk_aktif_mode_stok (aktif, mode_stok)` dan memperluas peta `TABLE_CONFLICT_KEYS` di `postgresCompat.ts` untuk `ticket_consumptions`, `ticket_idempotency`, dan `ticket_integration_logs`.
+
+### J. Tabel `password_reset_otps` & Penyederhanaan Mode SN (`24_v151_simplify_sn_modes.sql`, `25_password_reset_otp.sql`)
+
+- **`24_v151_simplify_sn_modes.sql`**: Menyederhanakan mode stok non-kabel menjadi **`Scan SN` (`scan_sn`)** dan **`Auto Generate SN` (`otomatis`)** sementara kabel **`roll_meter`** tetap dipertahankan.
+- **`25_password_reset_otp.sql`** — Tabel **`password_reset_otps`** (paritas MariaDB, PostgreSQL `TABLE_CONFLICT_KEYS`, dan `memoryStore` / `authMemory.ts`):
+
+| Nama Kolom | Tipe Data | Deskripsi |
+| :--- | :--- | :--- |
+| `id` | `VARCHAR(64)` | Primary Key (`otp-<uuid>`) |
+| `user_id` | `VARCHAR(36)` | ID akun tujuan (relasi ke `users.id`) |
+| `kode_hash` | `VARCHAR(128)` | Hash PBKDF2 SHA-256 (100.000 iterasi) dari kode OTP 6 digit |
+| `kode_salt` | `VARCHAR(64)` | Salt acak 16-byte unik per kode OTP |
+| `salah_percobaan` | `INT` | Penghitung kesalahan verifikasi (hangus otomatis pada angka `5`) |
+| `dibuat_pada` | `TIMESTAMP` | Waktu pembuatan (UTC) — dasar hitung cooldown 60 detik, batas 3/jam, & 7/24 jam |
+| `kedaluwarsa_pada` | `TIMESTAMP` | Batas masa berlaku (`dibuat_pada + 5 menit`, UTC) |
+| `dibatalkan_pada` | `TIMESTAMP NULL` | Terisi bila dibatalkan oleh kode baru, kedaluwarsa, atau terkunci 5 salah |
+| `digunakan_pada` | `TIMESTAMP NULL` | Terisi atomik saat kode berhasil dipakai (sekali pakai & dasar hitung batas 3 ganti sandi/24 jam) |
+| `request_ip` | `VARCHAR(45) NULL` | Alamat IP peminta untuk keperluan audit ringan |
+
+- **Indeks**: `idx_pwd_otp_user_dibuat (user_id, dibuat_pada)`, `idx_pwd_otp_user_digunakan (user_id, digunakan_pada)`, dan `idx_pwd_otp_aktif (user_id, dibatalkan_pada, digunakan_pada, kedaluwarsa_pada)`.
 
 ---
 

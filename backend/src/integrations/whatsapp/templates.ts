@@ -227,3 +227,46 @@ export function formatConsolidatedStockAlertMessage(input: ConsolidatedSummaryIn
   return `📊 *[RINGKASAN ALERT STOK - FIELDOPS IT]*${cooldownNote}\nSumber: ${source}\nWaktu: ${timeFormatted}\n\n${content}\n\n_Mohon tim logistik & pengadaan gudang segera menindaklanjuti._`;
 }
 
+export function formatPasswordResetOtpMessage(input: {
+  username: string;
+  otpCode: string;
+  expiryMinutes: number;
+}): string {
+  const timeFormatted = new Date().toLocaleString('id-ID', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Jakarta'
+  });
+
+  return [
+    `🔐 *[KODE VERIFIKASI RESET SANDI - FIELDOPS IT]*`,
+    ``,
+    `Halo @${input.username},`,
+    `Kode verifikasi Anda adalah: *${input.otpCode}*`,
+    ``,
+    `• Berlaku selama *${input.expiryMinutes} menit* (sekali pakai).`,
+    `• Jangan bagikan kode ini kepada siapa pun, termasuk pihak yang mengaku admin.`,
+    `• Diminta pada: ${timeFormatted} WIB`,
+    ``,
+    `_Abaikan pesan ini jika Anda tidak merasa meminta reset kata sandi._`
+  ].join('\n');
+}
+
+export function formatPasswordChangedNotificationMessage(input: {
+  username: string;
+}): string {
+  const timeFormatted = new Date().toLocaleString('id-ID', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Jakarta'
+  });
+
+  return [
+    `🛡️ *[NOTIFIKASI KEAMANAN - FIELDOPS IT]*`,
+    ``,
+    `Kata sandi akun *@${input.username}* baru saja berhasil diubah pada ${timeFormatted} WIB.`,
+    `Seluruh sesi aktif pada perangkat lain telah dikeluarkan secara otomatis.`,
+    ``,
+    `_Jika Anda tidak melakukan perubahan ini, segera hubungi Admin atau Developer FieldOps IT._`
+  ].join('\n');
+}

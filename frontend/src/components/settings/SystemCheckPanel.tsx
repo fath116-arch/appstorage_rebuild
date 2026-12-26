@@ -15,8 +15,6 @@ import {
   Globe,
   Clock,
   ShieldCheck,
-  Eye,
-  EyeOff,
   Layers
 } from 'lucide-react';
 import {
@@ -33,9 +31,9 @@ import { useInventory } from '../../context/InventoryContext';
 import { isDeveloperRole } from '../../utils/permissions';
 import { shakeFormInvalidFields } from '../../utils/formValidation';
 import { AlertBanner } from '../common/AlertBanner';
-import { Button, IconButton } from '../common/Button';
+import { Button } from '../common/Button';
 import { Card, CardInset } from '../common/Card';
-import { Input } from '../common/FormControls';
+import { Input, PasswordInput } from '../common/FormControls';
 import { Switch } from '../common/Switch';
 import { Table, THead, TBody, Tr, Th, Td } from '../common/Table';
 
@@ -62,7 +60,6 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
   const [testUsername, setTestUsername] = useState('developer');
   const [testPassword, setTestPassword] = useState('');
-  const [showTestPassword, setShowTestPassword] = useState(false);
   const [isTestingLogin, setIsTestingLogin] = useState(false);
   const [loginDiag, setLoginDiag] = useState<LoginDiagnosticResult | null>(null);
   const [demoStatus, setDemoStatus] = useState<DemoModeStatusResponse | null>(null);
@@ -445,25 +442,11 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             <label className="block text-xs font-medium text-fg-label mb-1">
               Kata Sandi (Opsional, isi untuk cek kecocokan hash)
             </label>
-            <div className="relative">
-              <Input
-                type={showTestPassword ? 'text' : 'password'}
-                value={testPassword}
-                onChange={(e) => setTestPassword(e.target.value)}
-                placeholder="Kosongkan untuk cek akun & struktur sesi saja"
-                className="pl-3 pr-9"
-              />
-              <IconButton
-                variant="ghost"
-                size="xs"
-                onClick={() => setShowTestPassword((prev) => !prev)}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2"
-                title={showTestPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                aria-label={showTestPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-              >
-                {showTestPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-              </IconButton>
-            </div>
+            <PasswordInput
+              value={testPassword}
+              onChange={(e) => setTestPassword(e.target.value)}
+              placeholder="Kosongkan untuk cek akun & struktur sesi saja"
+            />
           </div>
           <div className="sm:col-span-3">
             <Button

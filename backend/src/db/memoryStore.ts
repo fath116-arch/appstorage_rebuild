@@ -16,6 +16,7 @@ export class MemoryDbStore {
   transaksi_detail_v2: any[] = [];
   sampah_hapus: Map<string, any> = new Map();
   token_konfirmasi: Map<string, any> = new Map();
+  password_reset_otps: Map<string, any> = new Map();
   checklists: Map<string, any> = new Map();
   api_keys: Map<string, any> = new Map();
   ticket_integration_logs: any[] = [];
