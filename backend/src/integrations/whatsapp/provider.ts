@@ -3,6 +3,8 @@
  * FieldOps IT Inventory - Single Consolidated WhatsApp Gateway Module
  */
 
+export type { WaPhoneFormat } from '../../utils/phoneUtils';
+
 export type WaWebhookAuthMode = 'bearer' | 'raw' | 'x-api-key' | 'none';
 
 export interface SendMessageOptions {

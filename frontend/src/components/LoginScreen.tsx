@@ -32,6 +32,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
   const [isRequestingOtp, setIsRequestingOtp] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [infoMsg, setInfoMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{
@@ -41,6 +42,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     confirmPassword?: string;
   }>({});
 
+  const pollTimerRef = useRef<number | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const usernameRef = useRef<HTMLInputElement>(null);
   const otpRef = useRef<HTMLInputElement>(null);
@@ -65,7 +67,57 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     }
   }, [mode, password, confirmPassword]);
 
+  const stopOtpPolling = () => {
+    if (pollTimerRef.current !== null) {
+      window.clearInterval(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => stopOtpPolling();
+  }, []);
+
+  const startOtpStatusPolling = (trackingId: string) => {
+    stopOtpPolling();
+    let attempts = 0;
+    const maxAttempts = 22; // ~66 detik (mencakup simulasi ketikan 60-84 KPM)
+
+    pollTimerRef.current = window.setInterval(async () => {
+      attempts += 1;
+      try {
+        const statusRes = await api.getPasswordResetOtpStatus(trackingId);
+        if (statusRes.state === 'sent') {
+          stopOtpPolling();
+          setInfoMsg('');
+          setErrorMsg('');
+          setSuccessMsg(statusRes.message);
+          return;
+        }
+        if (statusRes.state === 'failed') {
+          stopOtpPolling();
+          setInfoMsg('');
+          setSuccessMsg('');
+          setErrorMsg(statusRes.message);
+          setOtpCooldown(0);
+          return;
+        }
+        if (statusRes.state === 'queued' && statusRes.message) {
+          setInfoMsg(statusRes.message);
+        }
+      } catch {
+        // Biarkan pengecekan berikutnya mencoba lagi
+      }
+
+      if (attempts >= maxAttempts) {
+        stopOtpPolling();
+      }
+    }, 3000);
+  };
+
   const handleRequestOtp = async () => {
+    stopOtpPolling();
+    setInfoMsg('');
     setErrorMsg('');
     setSuccessMsg('');
     clearSessionNotice();
@@ -83,12 +135,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     try {
       const result = await api.requestPasswordResetOtp(cleanUsername);
       if (result.success) {
-        setSuccessMsg(
+        setInfoMsg(
           result.message ||
-            'Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sedang dikirim ke WhatsApp Anda.'
+            'Permintaan diterima. Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sedang diantrekan ke WhatsApp Anda.'
         );
         setOtpCooldown(60);
         otpRef.current?.focus();
+        if (result.trackingId) {
+          startOtpStatusPolling(result.trackingId);
+        }
       } else {
         setErrorMsg(
           result.message ||
@@ -104,6 +159,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    stopOtpPolling();
+    setInfoMsg('');
     setErrorMsg('');
     setSuccessMsg('');
     clearSessionNotice();
@@ -228,7 +285,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
                 size="xs"
                 leftIcon={<ArrowLeft className="w-3.5 h-3.5" />}
                 onClick={() => {
+                  stopOtpPolling();
                   setMode('login');
+                  setInfoMsg('');
                   setErrorMsg('');
                   setSuccessMsg('');
                   setOtpCode('');
@@ -248,6 +307,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
         {sessionNotice && !errorMsg && (
           <AlertBanner variant="warning" className="p-3.5 animate-in fade-in">
             {sessionNotice}
+          </AlertBanner>
+        )}
+
+        {/* Info / Queued Alert */}
+        {infoMsg && !errorMsg && !successMsg && (
+          <AlertBanner variant="info" className="p-3.5 animate-in fade-in">
+            {infoMsg}
           </AlertBanner>
         )}
 

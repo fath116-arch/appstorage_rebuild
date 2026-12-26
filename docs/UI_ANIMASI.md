@@ -122,7 +122,7 @@ Catatan **tablet (768 sampai 1279px)**: Expanding Sidebar bawaannya mulai dalam 
 | Kartu login (logo bulat, judul, form) | Masuk fade, naik 16px, dan membesar dari 98% ke 100%, 0,5 detik (M) |
 | Kolom nama pengguna, `PasswordInput` (ikon mata), & input OTP 6 digit monospace | Transisi fokus (TW); toggle tampil/sembunyikan kata sandi tanpa pill border |
 | Tombol **Kirim Kode** (jeda 60 detik) di sebelah kolom OTP | Spinner kecil berputar saat mengirim (TW); label hitung mundur `60 dtk → 0` |
-| Banner galat dan banner sukses (respons seragam OTP) | Fade masuk (TW `animate-in fade-in`) |
+| Banner info biru (antrean OTP), hijau (terkirim), & merah (galat) | Fade masuk (TW `animate-in fade-in`); transisi otomatis mengikuti polling status tiap 3 detik (maks ~66 detik) tanpa menggeser layout |
 | Tombol Masuk / Simpan Kata Sandi Baru (pill) | Transisi hover; spinner kecil berputar saat proses (TW) |
 | Tautan "Lupa kata sandi" dan banner mode pemulihan WhatsApp | Garis bawah saat hover (TW); banner peringatan tanpa animasi (-) |
 
@@ -197,7 +197,7 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 | Roll Kabel (`CableRollsModal`), Impor Katalog (`CatalogImportModal`), Buat Produk Baru (`CatalogV2Manager`), Pola SN | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner pada aksi (TW) |
 | Konfirmasi Hapus (`ConfirmDeleteModal`, `layer="nested"`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); spinner saat proses (TW) |
 | Pemulihan Data (`DataRestoreModal`), Go-Live (`GoLiveModal`), Detail Transaksi (`TransactionHistory`), Cetak Dokumen, Cetak Laporan, Cetak Label Massal | Kontrol layar (`.no-print`) memakai `ModalHeader`, `Segmented`, & `Checkbox` bersama dan SVG QR/ikon JSX murni; `@media print` menetralkan transform/overflow `.print-modal-panel` serta mempertahankan presisi A4 `210mm × 296mm` |
-| Pengalih Peran (`UserRoleSwitcher`), Laporan Keamanan, WhatsApp (`WaConfigTab` opsi auth **Webhook JSON** + `WaLogsTab` status antrean ketik & respons gateway), Edit Pengguna, Ubah/Pindah/Hapus Produk & Kategori (`CatalogV2Manager`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); `ConfirmDeleteModal` bertumpuk memakai `layer="nested"` (`z-[60]`); uji koneksi/gateway menyegarkan tab Delivery Logs baik saat sukses maupun gagal |
+| Pengalih Peran (`UserRoleSwitcher`), Laporan Keamanan, WhatsApp (`WaConfigTab` opsi auth **Webhook JSON** & dropdown **Format Nomor Tujuan** `08`/`62`/`+62` per gateway + `WaLogsTab` status antrean ketik, alasan `DITAHAN`, & respons gateway), Edit Pengguna, Ubah/Pindah/Hapus Produk & Kategori (`CatalogV2Manager`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW); `ConfirmDeleteModal` bertumpuk memakai `layer="nested"` (`z-[60]`); uji koneksi/gateway menyegarkan tab Delivery Logs baik saat sukses maupun gagal |
 | Unduh (`DownloadModal`), Mobile Access (`MobileAccessModal`), Kotak Sampah (`TrashModal`) | Panel fade + membesar dari 95%, 200 ms via `Modal` bersama (TW) |
 | Modal dan sheet yang dimuat lazy (`StockInputModal`, `StockInOutModal`, `MobileInputScanSheet`, `UserRoleSwitcher`, dll.) | Selama chunk diunduh pertama kali tampil `ModalSkeleton` (`z-[60]`, shimmer CSS) |
 

@@ -4,6 +4,21 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 📲 [Belum Dirilis] — Penerjemah Format Nomor WA Per Gateway, Audit Lengkap Log OTP, & Polling Status - 2026-12-26
+### Ditambah
+- **Penerjemah Format Nomor Tujuan Per Gateway (`08` / `62` / `+62`)** (`phoneUtils.ts`, `fonnte.ts`, `whatsappAlertService.ts`, `WaConfigTab.tsx`):
+  - Setiap gateway WhatsApp (Gateway 1 Utama dan Gateway 2 Cadangan) kini memiliki dropdown **Format Nomor Tujuan** terpisah (`08xxxxxxxx`, `62xxxxxxxx`, `+62xxxxxxxx`; default `08`).
+  - Seluruh pesan keluar (OTP, notifikasi perubahan sandi, pengajuan pembelian, alert stok/kabel, dan uji koneksi) otomatis dikonversi dua arah (`+62` ↔ `62` ↔ `08`, termasuk `0062` dan daftar multi-penerima dipisahkan koma) sambil membiarkan ID grup/JID (`@g.us`, `@s.whatsapp.net`, `@newsletter`, `@lid`) tetap utuh.
+  - Detail teknis log pengiriman mencatat `target:<nomor_terkonversi> (<format>)` untuk memudahkan diagnosa.
+- **Polling Status Pengiriman OTP Netral (`GET /api/auth/reset-password/status/:trackingId`) & Banner Info Biru (`LoginScreen.tsx`)**:
+  - `POST /api/auth/reset-password/request` kini mengembalikan `trackingId` berumur singkat (5 menit) yang dipantau klien tiap 3 detik (maks ~66 detik) tanpa membocorkan username, nomor tujuan, maupun alasan internal (**anti-enumerasi**).
+  - Form **Lupa Kata Sandi** menampilkan banner **info biru** saat permintaan diantrekan, lalu otomatis berubah menjadi **hijau** bila benar terkirim atau **merah** (dengan jeda kirim ulang di-reset ke 0) bila gateway gagal mengirim.
+
+### Diperbaiki
+- **Delivery Logs WA Alerts Lengkap & Audit Seluruh Percobaan OTP**:
+  - `WhatsappAlertService.getLogs()` kini menggabungkan data database dan buffer memori lokal (`localLogs`) terdeduplikasi per `id` (memprioritaskan status akhir dibanding `COOLDOWN_QUEUED` lama), dan kegagalan tulis DB di `recordExternalDeliveryLog` / `updateDeliveryLog` dicatat lewat `console.warn` (tidak lagi senyap).
+  - `PasswordResetService.requestOtp()` kini mencatat **setiap** percobaan OTP ke `wa_delivery_logs`, termasuk yang ditahan beserta alasannya (`DITAHAN: ...` — username kosong/tidak terdaftar, akun nonaktif, nomor WA kosong/tidak valid, batas cooldown/per jam/per 24 jam, gangguan gateway, maupun galat antrean).
+
 ## 📲 [Belum Dirilis] — Antrean Simulasi Ketikan WhatsApp 60–84 KPM, Perbaikan OTP Gagal, & Webhook Kustom - 2026-12-26
 ### Ditambah
 - **Antrean Pengiriman Latar Belakang & Simulasi Ketikan Manusia (60–84 KPM)** (`backend/src/integrations/whatsapp/typingQueue.ts`):

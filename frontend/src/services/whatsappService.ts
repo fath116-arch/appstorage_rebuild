@@ -56,6 +56,7 @@ export function normalizeWaRecipientSlots(
 }
 
 export type WaWebhookAuthMode = 'bearer' | 'raw' | 'x-api-key' | 'none';
+export type WaPhoneFormat = '08' | '62' | '+62';
 
 export interface WaGatewayConfig {
   id: 'gateway1' | 'gateway2';
@@ -66,6 +67,7 @@ export interface WaGatewayConfig {
   apiUrl: string;
   apiToken: string;
   maskedToken?: string;
+  phoneFormat?: WaPhoneFormat;
   webhookAuthMode?: WaWebhookAuthMode;
   webhookHeaderName?: string;
 }

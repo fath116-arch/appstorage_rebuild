@@ -41,6 +41,7 @@ const DEFAULT_GATEWAY_1: WaGatewayConfig = {
   apiUrl: 'https://api.fonnte.com/send',
   apiToken: '',
   maskedToken: '',
+  phoneFormat: '08',
   webhookAuthMode: 'bearer',
   webhookHeaderName: 'X-API-Key',
 };
@@ -53,6 +54,7 @@ const DEFAULT_GATEWAY_2: WaGatewayConfig = {
   apiUrl: 'https://api.fonnte.com/send',
   apiToken: '',
   maskedToken: '',
+  phoneFormat: '08',
   webhookAuthMode: 'bearer',
   webhookHeaderName: 'X-API-Key',
 };
@@ -503,6 +505,25 @@ export const WaConfigTab: React.FC<WaConfigTabProps> = ({
                             : 'https://api.fonnte.com/send'
                       }
                     />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-fg-label mb-1">
+                      Format Nomor Tujuan
+                    </label>
+                    <Select
+                      size="sm"
+                      value={gw.phoneFormat || '08'}
+                      onChange={(e) =>
+                        handleGatewayPatch(gwId, {
+                          phoneFormat: e.target.value as '08' | '62' | '+62'
+                        })
+                      }
+                    >
+                      <option value="08">08xxxxxxxx (Lokal Indonesia)</option>
+                      <option value="62">62xxxxxxxx (Tanpa tanda +)</option>
+                      <option value="+62">+62xxxxxxxx (Internasional dengan +)</option>
+                    </Select>
                   </div>
 
                   {gw.provider === 'webhook' && (

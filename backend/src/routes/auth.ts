@@ -62,6 +62,13 @@ const resetPasswordRateLimiter = createRateLimiter({
   message: 'Terlalu banyak percobaan reset kata sandi dari jaringan ini. Tunggu beberapa saat lalu coba lagi.'
 });
 
+const otpStatusRateLimiter = createRateLimiter({
+  windowMs: 5 * 60 * 1000,
+  maxRequests: 120,
+  keyPrefix: 'auth_otp_status',
+  message: 'Terlalu banyak pengecekan status pengiriman OTP.'
+});
+
 function isHttpsRequest(req: express.Request): boolean {
   if (req.secure) return true;
   const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
@@ -806,12 +813,36 @@ router.post('/reset-password/request', otpRequestRateLimiter, async (req: expres
     });
     return res.status(result.statusCode || 200).json({
       success: result.success,
-      message: result.message
+      message: result.message,
+      trackingId: result.trackingId
     });
   } catch (err: unknown) {
     console.error('[OTP Request Error]:', getErrorMessage(err));
     return res.status(200).json({
       success: true,
+      message: UNIFORM_OTP_REQUEST_MESSAGE
+    });
+  }
+});
+
+/**
+ * GET /api/auth/reset-password/status/:trackingId
+ * Cek status pengiriman OTP sementara secara netral (tanpa membocorkan username/nomor/alasan internal).
+ */
+router.get('/reset-password/status/:trackingId', otpStatusRateLimiter, async (req: express.Request, res: express.Response) => {
+  try {
+    const trackingId = String(req.params.trackingId || '').trim();
+    const status = await PasswordResetService.getOtpDeliveryStatus(trackingId);
+    return res.status(200).json({
+      success: true,
+      state: status.state,
+      message: status.message
+    });
+  } catch (err: unknown) {
+    console.warn('[OTP Status Error]:', getErrorMessage(err));
+    return res.status(200).json({
+      success: true,
+      state: 'neutral',
       message: UNIFORM_OTP_REQUEST_MESSAGE
     });
   }

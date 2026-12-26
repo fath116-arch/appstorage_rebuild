@@ -4,6 +4,18 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 📲 [Belum Dirilis] — Penerjemah Format Nomor WA Per Gateway, Audit Lengkap Log OTP, & Polling Status - 2026-12-26
+### Ditambah
+- **Penerjemah Format Nomor Tujuan Per Gateway (`08` / `62` / `+62`)** (`phoneUtils.ts`, `fonnte.ts`, `whatsappAlertService.ts`, `WaConfigTab.tsx`):
+  - Gateway 1 (Utama) dan Gateway 2 (Cadangan) masing-masing memiliki pilihan **Format Nomor Tujuan** terpisah (`08xxxxxxxx`, `62xxxxxxxx`, `+62xxxxxxxx`; default `08`) yang berlaku untuk seluruh pesan WA keluar sambil menjaga ID grup/JID (`@g.us`, `@s.whatsapp.net`, `@newsletter`, `@lid`) tetap utuh.
+- **Polling Status OTP Netral (`GET /api/auth/reset-password/status/:trackingId`) & Banner Info Biru (`LoginScreen.tsx`)**:
+  - `POST /api/auth/reset-password/request` mengembalikan `trackingId` berumur singkat (5 menit); klien memantau status tiap 3 detik (~66 detik) dari banner **info biru** ke **hijau** (terkirim) atau **merah** (gagal + reset cooldown) dengan tetap menjaga anti-enumerasi.
+
+### Diperbaiki
+- **Delivery Logs WA Alerts & Audit Semua Percobaan OTP**:
+  - `WhatsappAlertService.getLogs()` menggabungkan log DB dan `localLogs` (deduplikasi per `id`, memprioritaskan status akhir) dan menulis peringatan bila tulis DB gagal.
+  - `PasswordResetService.requestOtp()` mencatat seluruh percobaan OTP ke `wa_delivery_logs`, termasuk alasan penahanan (`DITAHAN: ...`).
+
 ## 📲 [Belum Dirilis] — Antrean Simulasi Ketikan WhatsApp 60–84 KPM, Perbaikan OTP Gagal, & Webhook Kustom - 2026-12-26
 ### Ditambah
 - **Antrean Pengiriman Latar Belakang & Simulasi Ketikan Manusia (60–84 KPM)** (`backend/src/integrations/whatsapp/typingQueue.ts`):

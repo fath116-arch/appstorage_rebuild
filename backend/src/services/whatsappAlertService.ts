@@ -26,6 +26,7 @@ import {
 } from '../integrations/whatsapp/templates';
 import { demoModeSqlPredicate, isDemoModeEnabled } from '../utils/demoMode';
 import { getErrorMessage } from '../utils/errorUtils';
+import { normalizeWaPhoneFormat, WaPhoneFormat } from '../utils/phoneUtils';
 import { formatWibTimeHHmm } from '../utils/timezone';
 
 export const MAX_WA_RECIPIENT_SLOTS = 4;
@@ -42,6 +43,7 @@ export interface WaGatewayConfig {
   apiUrl: string;
   apiToken: string;
   maskedToken?: string;
+  phoneFormat?: WaPhoneFormat;
   webhookAuthMode?: WaWebhookAuthMode;
   webhookHeaderName?: string;
 }
@@ -184,18 +186,22 @@ function buildDefaultGateways(primaryUrl?: string, primaryToken?: string): {
     gateway1: {
       id: 'gateway1',
       label: 'Gateway 1 (Utama)',
+      name: 'Gateway 1 (Utama)',
       enabled: true,
       provider: 'fonnte',
       apiUrl: gw1Url,
-      apiToken: gw1Token
+      apiToken: gw1Token,
+      phoneFormat: '08'
     },
     gateway2: {
       id: 'gateway2',
       label: 'Gateway 2 (Cadangan)',
+      name: 'Gateway 2 (Cadangan)',
       enabled: Boolean(gw2Token),
       provider: 'fonnte',
       apiUrl: gw2Url,
-      apiToken: gw2Token
+      apiToken: gw2Token,
+      phoneFormat: '08'
     }
   };
 }
@@ -285,6 +291,7 @@ function normalizeGateways(
     provider: normalizeProviderType(raw1.provider),
     apiUrl: typeof raw1.apiUrl === 'string' && raw1.apiUrl.trim() ? raw1.apiUrl.trim() : defaults.gateway1.apiUrl,
     apiToken: typeof raw1.apiToken === 'string' ? raw1.apiToken.trim() : defaults.gateway1.apiToken,
+    phoneFormat: normalizeWaPhoneFormat(raw1.phoneFormat),
     webhookAuthMode: normalizeWebhookAuthMode(raw1.webhookAuthMode),
     webhookHeaderName: normalizeWebhookHeaderName(raw1.webhookHeaderName)
   };
@@ -297,6 +304,7 @@ function normalizeGateways(
     provider: normalizeProviderType(raw2.provider),
     apiUrl: typeof raw2.apiUrl === 'string' && raw2.apiUrl.trim() ? raw2.apiUrl.trim() : defaults.gateway2.apiUrl,
     apiToken: typeof raw2.apiToken === 'string' ? raw2.apiToken.trim() : defaults.gateway2.apiToken,
+    phoneFormat: normalizeWaPhoneFormat(raw2.phoneFormat),
     webhookAuthMode: normalizeWebhookAuthMode(raw2.webhookAuthMode),
     webhookHeaderName: normalizeWebhookHeaderName(raw2.webhookHeaderName)
   };
@@ -625,7 +633,8 @@ export class WhatsappAlertService {
   private static createProviderForGateway(gw: WaGatewayConfig): FonnteProvider {
     return new FonnteProvider(gw.apiUrl, gw.apiToken, gw.provider, {
       webhookAuthMode: gw.webhookAuthMode,
-      webhookHeaderName: gw.webhookHeaderName
+      webhookHeaderName: gw.webhookHeaderName,
+      phoneFormat: normalizeWaPhoneFormat(gw.phoneFormat)
     });
   }
 
@@ -903,8 +912,8 @@ export class WhatsappAlertService {
           logRecord.operator_id || 'system'
         ]
       );
-    } catch {
-      // Non-fatal in memory mode
+    } catch (err: unknown) {
+      console.warn('[WhatsappAlertService] Gagal menyimpan log ke database wa_delivery_logs (tersimpan di memori):', getErrorMessage(err));
     }
     return logRecord;
   }
@@ -943,8 +952,8 @@ export class WhatsappAlertService {
     values.push(id);
     try {
       await executeQuery(`UPDATE wa_delivery_logs SET ${fields.join(', ')} WHERE id = ?`, values);
-    } catch {
-      // Non-fatal in memory mode
+    } catch (err: unknown) {
+      console.warn('[WhatsappAlertService] Gagal memperbarui log wa_delivery_logs di database:', getErrorMessage(err));
     }
   }
 
@@ -1034,6 +1043,10 @@ export class WhatsappAlertService {
           provider: inGw1?.provider !== undefined ? normalizeProviderType(inGw1.provider) : currentGw1.provider,
           apiUrl: resolvedGw1Url,
           apiToken: resolvedGw1Token,
+          phoneFormat:
+            inGw1?.phoneFormat !== undefined
+              ? normalizeWaPhoneFormat(inGw1.phoneFormat)
+              : normalizeWaPhoneFormat(currentGw1.phoneFormat),
           webhookAuthMode:
             inGw1?.webhookAuthMode !== undefined
               ? normalizeWebhookAuthMode(inGw1.webhookAuthMode)
@@ -1051,6 +1064,10 @@ export class WhatsappAlertService {
           provider: inGw2?.provider !== undefined ? normalizeProviderType(inGw2.provider) : currentGw2.provider,
           apiUrl: inGw2?.apiUrl && inGw2.apiUrl.trim() ? inGw2.apiUrl.trim() : currentGw2.apiUrl,
           apiToken: inGw2?.apiToken && inGw2.apiToken.trim() ? inGw2.apiToken.trim() : currentGw2.apiToken,
+          phoneFormat:
+            inGw2?.phoneFormat !== undefined
+              ? normalizeWaPhoneFormat(inGw2.phoneFormat)
+              : normalizeWaPhoneFormat(currentGw2.phoneFormat),
           webhookAuthMode:
             inGw2?.webhookAuthMode !== undefined
               ? normalizeWebhookAuthMode(inGw2.webhookAuthMode)
@@ -1989,17 +2006,65 @@ export class WhatsappAlertService {
    * 11. Riwayat Log Pengiriman
    */
   static async getLogs(limit: number = 50): Promise<WaDeliveryLogRecord[]> {
+    const safeLimit = Math.max(1, Math.min(200, Number(limit) || 50));
+    const mergedById = new Map<string, WaDeliveryLogRecord>();
+
     try {
       const rows = await executeQuery<WaDeliveryLogRecord>(
         'SELECT * FROM wa_delivery_logs ORDER BY sent_at DESC LIMIT ?',
-        [limit]
+        [safeLimit]
       );
-      if (rows && rows.length > 0) return rows;
-    } catch {
-      // Memory store fallback
+      if (Array.isArray(rows)) {
+        for (const r of rows) {
+          if (r && r.id) {
+            mergedById.set(r.id, r);
+          }
+        }
+      }
+    } catch (err: unknown) {
+      console.warn('[WhatsappAlertService] Gagal membaca wa_delivery_logs dari database (memakai cache memori):', getErrorMessage(err));
     }
 
-    return localLogs.slice(0, limit);
+    // Gabungkan log memori terbaru agar entri yang gagal tersimpan ke DB tetap terlihat
+    for (const local of localLogs) {
+      const existing = mergedById.get(local.id);
+      if (!existing) {
+        mergedById.set(local.id, local);
+      } else if (existing.fonnte_status === 'COOLDOWN_QUEUED' && local.fonnte_status !== 'COOLDOWN_QUEUED') {
+        mergedById.set(local.id, local);
+      }
+    }
+
+    return Array.from(mergedById.values())
+      .sort((a, b) => {
+        const ta = new Date(a.sent_at).getTime();
+        const tb = new Date(b.sent_at).getTime();
+        return (Number.isNaN(tb) ? 0 : tb) - (Number.isNaN(ta) ? 0 : ta);
+      })
+      .slice(0, safeLimit);
+  }
+
+  /**
+   * Ambil satu entri log pengiriman berdasarkan ID (cek memori terlebih dahulu lalu database).
+   */
+  static async getLogById(id: string): Promise<WaDeliveryLogRecord | null> {
+    if (!id) return null;
+    const inMem = localLogs.find((item) => item.id === id);
+    if (inMem && inMem.fonnte_status !== 'COOLDOWN_QUEUED') {
+      return inMem;
+    }
+    try {
+      const rows = await executeQuery<WaDeliveryLogRecord>(
+        'SELECT * FROM wa_delivery_logs WHERE id = ? LIMIT 1',
+        [id]
+      );
+      if (Array.isArray(rows) && rows.length > 0) {
+        return rows[0];
+      }
+    } catch {
+      // Fallback to memory cache
+    }
+    return inMem || null;
   }
 
   /**

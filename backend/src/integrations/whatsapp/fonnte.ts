@@ -8,6 +8,7 @@
  */
 
 import { getErrorMessage } from '../../utils/errorUtils';
+import { formatWhatsAppPhoneForGateway, normalizeWaPhoneFormat, WaPhoneFormat } from '../../utils/phoneUtils';
 import { SendMessageOptions, SendResult, WaWebhookAuthMode, WhatsAppProvider } from './provider';
 import { validateExternalWebhookUrl } from './typingQueue';
 
@@ -16,6 +17,7 @@ export type WaGatewayProviderType = 'fonnte' | 'wablas' | 'webhook';
 export interface ProviderExtraConfig {
   webhookAuthMode?: WaWebhookAuthMode;
   webhookHeaderName?: string;
+  phoneFormat?: WaPhoneFormat;
 }
 
 interface ParsedGatewayBody {
@@ -116,6 +118,7 @@ export class FonnteProvider implements WhatsAppProvider {
   private providerType: WaGatewayProviderType;
   private webhookAuthMode: WaWebhookAuthMode;
   private webhookHeaderName: string;
+  private phoneFormat: WaPhoneFormat;
 
   constructor(
     apiUrl?: string,
@@ -128,6 +131,7 @@ export class FonnteProvider implements WhatsAppProvider {
     this.providerType = providerType;
     this.webhookAuthMode = extra?.webhookAuthMode || 'bearer';
     this.webhookHeaderName = sanitizeHeaderName(extra?.webhookHeaderName);
+    this.phoneFormat = normalizeWaPhoneFormat(extra?.phoneFormat);
   }
 
   private buildHeaders(): Record<string, string> {
@@ -230,8 +234,9 @@ export class FonnteProvider implements WhatsAppProvider {
     const timeoutHandle = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
+      const formattedTarget = formatWhatsAppPhoneForGateway(to, this.phoneFormat);
       const headers = this.buildHeaders();
-      const payload = this.buildPayload(to, text, options);
+      const payload = this.buildPayload(formattedTarget, text, options);
 
       const response = await fetch(this.apiUrl, {
         method: 'POST',
@@ -244,14 +249,15 @@ export class FonnteProvider implements WhatsAppProvider {
       const evaluated = evaluateGatewayResponse(this.providerType, response.ok, response.status, rawText);
       const compactBody = rawText.length > 350 ? `${rawText.slice(0, 350)}...` : rawText;
       const usedNativeTyping = this.providerType === 'fonnte' && Boolean(options?.typing);
+      const targetMeta = `target:${formattedTarget} (${this.phoneFormat})`;
 
       return {
         success: evaluated.success,
         httpStatus: response.status,
         usedNativeTyping,
         details: evaluated.success
-          ? `${this.providerType.toUpperCase()} OK (${response.status}): ${compactBody}`
-          : `${this.providerType.toUpperCase()} GAGAL (${response.status}${evaluated.reasonSummary ? ` - ${evaluated.reasonSummary}` : ''}): ${compactBody}`
+          ? `${this.providerType.toUpperCase()} OK (${response.status}, ${targetMeta}): ${compactBody}`
+          : `${this.providerType.toUpperCase()} GAGAL (${response.status}, ${targetMeta}${evaluated.reasonSummary ? ` - ${evaluated.reasonSummary}` : ''}): ${compactBody}`
       };
     } catch (err: unknown) {
       const msg = getErrorMessage(err);

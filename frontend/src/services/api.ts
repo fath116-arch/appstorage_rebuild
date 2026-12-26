@@ -300,8 +300,8 @@ export const api = {
     return data;
   },
 
-  async requestPasswordResetOtp(username: string): Promise<{ success: boolean; message: string }> {
-    const { ok, data } = await requestJson<BasicResponse>('/api/auth/reset-password/request', {
+  async requestPasswordResetOtp(username: string): Promise<{ success: boolean; message: string; trackingId?: string }> {
+    const { ok, data } = await requestJson<BasicResponse & { trackingId?: string }>('/api/auth/reset-password/request', {
       method: 'POST',
       skipAuth: true,
       body: JSON.stringify({ username })
@@ -311,8 +311,28 @@ export const api = {
       message:
         data.message ||
         (ok
-          ? 'Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sedang dikirim ke WhatsApp Anda.'
-          : 'Layanan pengiriman WhatsApp sedang mengalami gangguan. Silakan coba lagi.')
+          ? 'Permintaan diterima. Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sedang diantrekan ke WhatsApp Anda.'
+          : 'Layanan pengiriman WhatsApp sedang mengalami gangguan. Silakan coba lagi.'),
+      trackingId: data.trackingId
+    };
+  },
+
+  async getPasswordResetOtpStatus(trackingId: string): Promise<{
+    state: 'queued' | 'sent' | 'failed' | 'neutral';
+    message: string;
+  }> {
+    const { data } = await requestJson<{
+      state?: 'queued' | 'sent' | 'failed' | 'neutral';
+      message?: string;
+    }>(`/api/auth/reset-password/status/${encodeURIComponent(trackingId)}`, {
+      method: 'GET',
+      skipAuth: true
+    });
+    return {
+      state: data.state || 'neutral',
+      message:
+        data.message ||
+        'Permintaan diterima. Jika akun terdaftar dan memiliki nomor WhatsApp aktif, kode verifikasi 6 digit sedang diantrekan ke WhatsApp Anda.'
     };
   },
 
