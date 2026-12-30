@@ -34,7 +34,7 @@ import { useToast } from '../context/ToastContext';
 import { FeatureKey, isFeatureEnabled } from '../utils/permissions';
 import { runPageTransition, centerOf } from '../utils/pageTransition';
 import { getErrorMessage } from '../utils/errorUtils';
-import { formatWibTimeWithSeconds } from '../utils/timezone';
+import { formatWibTimeOnly } from '../utils/timezone';
 import { ThemeSelector } from './ThemeSelector';
 import { DataSyncStatus } from './common/DataSyncStatus';
 import { Button, IconButton } from './common/Button';
@@ -333,8 +333,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const CurrentThemeIcon = themeMode === 'dark' ? Moon : Sun;
   const isSyncing = syncStatus === 'syncing';
   const lastRefreshText = lastUpdatedAt
-    ? `Terakhir refresh ${formatWibTimeWithSeconds(lastUpdatedAt)}`
-    : 'Auto-refresh tiap 5 menit';
+    ? `Diperbarui ${formatWibTimeOnly(lastUpdatedAt).replace(':', '.')}`
+    : 'Menyiapkan data...';
 
   const renderMenuGroup = (
     groupTitle: string,

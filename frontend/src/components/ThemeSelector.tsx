@@ -15,8 +15,8 @@ interface ThemeSelectorProps {
 const THEME_OPTIONS = [
   {
     id: 'light' as const,
-    highlightClass: 'bg-white shadow-xs',
-    activeTextClass: 'text-slate-900 font-semibold',
+    highlightClass: 'bg-pill-active shadow-xs',
+    activeTextClass: 'text-fg font-semibold',
     label: 'Light',
     title: 'Mode Terang',
     icon: Sun
@@ -50,7 +50,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
       >
         <span>{isCompact ? 'Tema Tampilan' : 'Pilih Tema Tampilan'}</span>
         <span
-          className={`font-mono text-xs text-fg-muted dark:text-fg-label bg-slate-200 dark:bg-input rounded capitalize ${
+          className={`font-mono text-xs text-fg-muted dark:text-fg-label bg-track-strong dark:bg-input rounded capitalize ${
             isCompact ? 'px-1.5' : 'px-2 py-0.5 font-semibold'
           }`}
         >
@@ -61,7 +61,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ variant = 'default
       <SlidingTabsTrack
         role="radiogroup"
         ariaLabel="Mode tampilan"
-        className="grid grid-cols-2 gap-1 p-1 font-medium rounded-[1.25rem] bg-slate-200/80 dark:bg-input text-xs"
+        className="grid grid-cols-2 gap-1 p-1 font-medium rounded-[1.25rem] bg-track-strong/80 dark:bg-input text-xs"
       >
         {THEME_OPTIONS.map((opt) => {
           const Icon = opt.icon;

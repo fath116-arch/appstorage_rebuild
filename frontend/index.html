@@ -10,6 +10,7 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="__PALETTE_THEME_COLOR__" />
+    <meta name="color-scheme" id="meta-color-scheme" content="only light" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -33,14 +34,17 @@
           } else {
             isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
           }
+          var schemeMeta = document.getElementById('meta-color-scheme');
           if (isDark) {
             document.documentElement.classList.add('dark');
             document.documentElement.setAttribute('data-theme', 'dark');
             document.documentElement.style.colorScheme = 'dark';
+            if (schemeMeta) schemeMeta.setAttribute('content', 'dark');
           } else {
             document.documentElement.classList.remove('dark');
             document.documentElement.setAttribute('data-theme', 'light');
-            document.documentElement.style.colorScheme = 'light';
+            document.documentElement.style.colorScheme = 'only light';
+            if (schemeMeta) schemeMeta.setAttribute('content', 'only light');
           }
           if (localStorage.getItem('fieldops_has_session') === '1') {
             document.documentElement.setAttribute('data-skip-splash', '1');

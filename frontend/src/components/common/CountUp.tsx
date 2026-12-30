@@ -5,6 +5,7 @@
 
 import React, { useLayoutEffect, useRef } from 'react';
 import { animate } from 'motion';
+import { useRevealState } from './Reveal';
 
 interface CountUpProps {
   value: number;
@@ -16,12 +17,14 @@ interface CountUpProps {
 /**
  * Angka yang berhitung naik (atau turun) ke nilai tujuan dengan Motion.
  * Teks diatur langsung lewat ref, jadi React tidak ikut mengelola isi span ini.
+ * Bila berada di dalam `Reveal`, hitungan baru berjalan setelah kartunya terlihat.
  * Dengan "kurangi gerakan" aktif, angka langsung tampil tanpa animasi.
  */
 export const CountUp: React.FC<CountUpProps> = ({ value, prefix = '', duration = 1.1, className }) => {
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef(0); // nilai yang sedang tampil
   const firstRun = useRef(true);
+  const { insideReveal, visible } = useRevealState();
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -37,11 +40,16 @@ export const CountUp: React.FC<CountUpProps> = ({ value, prefix = '', duration =
       return;
     }
 
+    if (!visible) {
+      write(shown.current);
+      return;
+    }
+
     write(shown.current);
 
     // Tunggu sebentar saat halaman baru muncul lewat lingkaran melebar.
     const revealing = document.documentElement.hasAttribute('data-page-reveal');
-    const delay = firstRun.current ? (revealing ? 0.4 : 0.2) : 0;
+    const delay = firstRun.current ? (revealing ? 0.4 : insideReveal ? 0.1 : 0.2) : 0;
     firstRun.current = false;
 
     const controls = animate(shown.current, value, {
@@ -59,7 +67,7 @@ export const CountUp: React.FC<CountUpProps> = ({ value, prefix = '', duration =
     });
 
     return () => controls.stop();
-  }, [value, prefix, duration]);
+  }, [value, prefix, duration, visible, insideReveal]);
 
   return <span ref={ref} className={className} />;
 };

@@ -14,6 +14,7 @@ import {
 import { Package } from 'lucide-react';
 import { CardHeader, IconCircle } from '../common/CardKit';
 import { Card, CardInset } from '../common/Card';
+import { Reveal } from '../common/Reveal';
 
 interface CategoryVolumeItem {
   name: string;
@@ -62,13 +63,13 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
   const totalStock = categoryData.reduce((sum, c) => sum + c.value, 0);
 
   return (
-    <Card
-      data-anim-card
-      padding="xl"
-      role="region"
-      aria-label="Grafik komposisi stok fisik per kategori"
-      className="lg:col-span-5 flex flex-col gap-4 transition-colors"
-    >
+    <Reveal className="lg:col-span-5" amount={0.1}>
+      <Card
+        padding="xl"
+        role="region"
+        aria-label="Grafik komposisi stok fisik per kategori"
+        className="h-full flex flex-col gap-4 transition-colors"
+      >
       <CardHeader
         eyebrow="Komposisi stok"
         title="Porsi Kuantitas Fisik per Kategori"
@@ -151,6 +152,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
           ))}
         </ul>
       </div>
-    </Card>
+      </Card>
+    </Reveal>
   );
 };

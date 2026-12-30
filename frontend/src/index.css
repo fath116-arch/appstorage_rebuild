@@ -141,7 +141,7 @@
 
 /* Design Tokens for System-wide Theme Engine (dipetakan ke var() dari palette.ts) */
 :root {
-  color-scheme: light;
+  color-scheme: only light;
 
   /* Surface & Background Tokens (Layer 0 -> Layer 4) */
   --color-bg-page: var(--bg-page);
@@ -658,8 +658,8 @@ form[data-submitted='true'] :is(input, select, textarea):not([type='checkbox']):
 /* ---------- Bar navigasi mobile: floating notch ---------- */
 .ui-notch-bg {
   /* Lekukan berbentuk lingkaran di tepi atas bar; posisi --nx digerakkan oleh Motion (MobileBottomNav) */
-  -webkit-mask-image: radial-gradient(circle 32px at var(--nx, 50%) 2px, transparent 31px, #000 32px);
-  mask-image: radial-gradient(circle 32px at var(--nx, 50%) 2px, transparent 31px, #000 32px);
+  -webkit-mask-image: radial-gradient(circle 26px at var(--nx, 50%) 2px, transparent 25px, #000 26px);
+  mask-image: radial-gradient(circle 26px at var(--nx, 50%) 2px, transparent 25px, #000 26px);
 }
 .ui-notch-bg[data-notch='off'] {
   -webkit-mask-image: none;
@@ -751,7 +751,7 @@ svg.recharts-surface *,
 
 @media print {
   :root, .dark, [data-theme="dark"] {
-    color-scheme: light !important;
+    color-scheme: only light !important;
     --color-bg-page: #ffffff !important;
     --color-surface-card: #ffffff !important;
     --color-text-main: #000000 !important;

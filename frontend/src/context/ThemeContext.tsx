@@ -45,17 +45,25 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     const root = document.documentElement;
 
+    const syncColorScheme = (isDark: boolean) => {
+      const value = isDark ? 'dark' : 'only light';
+      root.style.colorScheme = value;
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+      if (meta) {
+        meta.content = value;
+      }
+    };
+
     const applyTheme = (resolved: ThemeMode) => {
       const isDark = resolved === 'dark';
       if (isDark) {
         root.classList.add('dark');
         root.setAttribute('data-theme', 'dark');
-        root.style.colorScheme = 'dark';
       } else {
         root.classList.remove('dark');
         root.setAttribute('data-theme', 'light');
-        root.style.colorScheme = 'light';
       }
+      syncColorScheme(isDark);
       setEffectiveTheme(resolved);
 
       // Dispatch custom event for global theme listeners
@@ -116,7 +124,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // Terapkan kelas dulu agar snapshot baru sudah bertema baru, lalu sinkronkan state React.
       root.classList.toggle('dark', nextIsDark);
       root.setAttribute('data-theme', nextIsDark ? 'dark' : 'light');
-      root.style.colorScheme = nextIsDark ? 'dark' : 'light';
+      const schemeValue = nextIsDark ? 'dark' : 'only light';
+      root.style.colorScheme = schemeValue;
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+      if (meta) {
+        meta.content = schemeValue;
+      }
       flushSync(() => {
         setManualTheme(mode);
         setEffectiveTheme(mode);

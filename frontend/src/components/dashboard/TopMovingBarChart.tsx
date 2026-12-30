@@ -9,6 +9,7 @@ import { CardHeader, SegmentBar, StatusPill } from '../common/CardKit';
 import { Button } from '../common/Button';
 import { Card } from '../common/Card';
 import { EmptyState } from '../common/EmptyState';
+import { Reveal } from '../common/Reveal';
 
 interface TopMovingItem {
   name: string;
@@ -42,7 +43,8 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
   const maxConsumed = topMovingItems.reduce((m, it) => Math.max(m, it.consumed), 0);
 
   return (
-    <Card data-anim-card padding="xl" className="lg:col-span-5 flex flex-col justify-between gap-4 transition-colors">
+    <Reveal className="lg:col-span-5" amount={0.08}>
+      <Card padding="xl" className="h-full flex flex-col justify-between gap-4 transition-colors">
       <div className="space-y-4">
         <CardHeader
           eyebrow="Top-moving"
@@ -102,6 +104,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
           Laporan Lengkap
         </Button>
       </div>
-    </Card>
+      </Card>
+    </Reveal>
   );
 };

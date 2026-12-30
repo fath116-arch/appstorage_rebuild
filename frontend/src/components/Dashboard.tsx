@@ -39,6 +39,7 @@ import {
 import { Button } from './common/Button';
 import { Card, CardInset } from './common/Card';
 import { EmptyState } from './common/EmptyState';
+import { Reveal } from './common/Reveal';
 
 interface DashboardProps {
   onOpenStockIn: () => void;
@@ -394,7 +395,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const showSkeleton = isLoading && products.length === 0;
   const rootRef = useRef<HTMLDivElement>(null);
 
-  // Animasi masuk dashboard: kartu muncul bertahap, lalu bar bersegmen terisi.
+  // Animasi masuk kartu hero dashboard (kartu konten lain memakai <Reveal /> saat di-scroll).
   // Dilewati otomatis bila pengguna memilih "kurangi gerakan".
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -402,7 +403,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const cards = orderStaggerTargets(Array.from(root.querySelectorAll<HTMLElement>('[data-anim-card]')));
-    const segs = Array.from(root.querySelectorAll<HTMLElement>('[data-anim-seg]'));
     // Bila halaman datang lewat lingkaran melebar, beri jeda agar kartu tidak muncul di balik lingkaran kecil.
     const base = document.documentElement.hasAttribute('data-page-reveal') ? 0.3 : 0.05;
 
@@ -410,10 +410,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
     root.classList.add('anim-busy');
     cards.forEach((el) => {
       el.style.opacity = '0';
-    });
-    segs.forEach((el) => {
-      el.style.opacity = '0';
-      el.style.transformOrigin = '0% 50%';
     });
 
     const runs: ReturnType<typeof animate>[] = [];
@@ -426,26 +422,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
         )
       );
     }
-    if (segs.length > 0) {
-      runs.push(
-        animate(
-          segs,
-          { opacity: [0, 1], scaleX: [0, 1] },
-          { duration: 0.4, ease: 'easeOut', delay: stagger(0.03, { startDelay: base + 0.55 }) }
-        )
-      );
-    }
 
     const cleanup = () => {
       root.classList.remove('anim-busy');
       cards.forEach((el) => {
         el.style.removeProperty('opacity');
         el.style.removeProperty('transform');
-      });
-      segs.forEach((el) => {
-        el.style.removeProperty('opacity');
-        el.style.removeProperty('transform');
-        el.style.removeProperty('transform-origin');
       });
     };
     Promise.all(runs).then(cleanup);
@@ -510,7 +492,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* Deficit Cable Correction Alert (Admin / Developer Only) */}
       {canResolveDeficit && deficitAlerts.length > 0 && (
-        <Card data-anim-card padding="xl" className="border-warning-line space-y-4">
+        <Reveal amount={0.1}>
+          <Card padding="xl" className="border-warning-line space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="p-2.5 rounded-full bg-warning-soft text-warning">
@@ -571,7 +554,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             ))}
           </CardInset>
-        </Card>
+          </Card>
+        </Reveal>
       )}
 
       {/* 4 KPI Summary Cards */}
@@ -607,7 +591,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <CategoryDonutChart categoryData={categoryData} />
 
-        <Card data-anim-card padding="xl" className="lg:col-span-7 flex flex-col justify-between transition-colors">
+        <Reveal className="lg:col-span-7" amount={0.1}>
+          <Card padding="xl" className="h-full flex flex-col justify-between transition-colors">
           <div>
             <div className="mb-3">
               <CardHeader
@@ -696,7 +681,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
               Semua Riwayat &rarr;
             </Button>
           </div>
-        </Card>
+          </Card>
+        </Reveal>
       </div>
     </div>
   );

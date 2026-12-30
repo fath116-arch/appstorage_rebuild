@@ -19,6 +19,7 @@ import { formatMonthBucketLabel } from './DashboardPeriodFilter';
 import { CardHeader, StatusPill } from '../common/CardKit';
 import { Button } from '../common/Button';
 import { Card } from '../common/Card';
+import { Reveal } from '../common/Reveal';
 
 interface TrendAreaChartProps {
   trendData: Array<{
@@ -114,13 +115,13 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
     granularity === 'month' ? 0 : trendData.length <= 7 ? 0 : trendData.length > 20 ? 3 : 1;
 
   return (
-    <Card
-      data-anim-card
-      padding="xl"
-      role="region"
-      aria-label={`Grafik tren barang masuk dan keluar ${periodLabel}`}
-      className="lg:col-span-7 flex flex-col justify-between transition-colors"
-    >
+    <Reveal className="lg:col-span-7" amount={0.1}>
+      <Card
+        padding="xl"
+        role="region"
+        aria-label={`Grafik tren barang masuk dan keluar ${periodLabel}`}
+        className="h-full flex flex-col justify-between transition-colors"
+      >
       <div>
         <CardHeader
           eyebrow={granularity === 'month' ? 'Tren mutasi bulanan' : 'Tren mutasi harian'}
@@ -233,6 +234,7 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
           Lihat Detail Mutasi
         </Button>
       </div>
-    </Card>
+      </Card>
+    </Reveal>
   );
 };

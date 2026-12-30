@@ -40,7 +40,6 @@ import { Button } from './common/Button';
 import { Card, CardInset } from './common/Card';
 import { EmptyState } from './common/EmptyState';
 import { useStaggerIn } from '../hooks/useStaggerIn';
-import { MobileStaggeredGrid } from './common/MobileStaggeredGrid';
 
 interface SettingCardConfig {
   id: SettingsSectionId;
@@ -88,7 +87,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     id: 'whatsapp',
     featureKey: 'wa_alert_recipients',
     title: 'WhatsApp Alerts',
-    description: 'Atur 4 slot nomor penerima dengan saklar aktif/nonaktif, jam aktif, ambang batas berjenjang, daftar pantauan, dan log pengiriman.',
+    description: 'Atur hingga 4 nomor penerima peringatan stok.',
     icon: BellRing,
     metaLabel: 'WA Alert · 4 Slot',
     tone: 'accent'
@@ -107,7 +106,7 @@ const SETTING_CARDS: SettingCardConfig[] = [
     id: 'users',
     featureKey: 'users_manage',
     title: 'User Accounts',
-    description: 'Buat dan setujui akun Admin/Teknisi, reset kata sandi, ubah status akun, matriks hak akses, serta pengatur fitur per akun (Developer).',
+    description: 'Tambah pengguna dan atur perannya.',
     icon: Users,
     metaLabel: 'setup:admin · RBAC',
     tone: 'inverse'
@@ -158,8 +157,9 @@ export const SettingsHub: React.FC = () => {
           return {
             ...card,
             title: 'Integration Logs',
-            description: 'Tinjau Activity Logs permintaan API, peringatan parameter, galat server, dan sumber data aktif (baca-saja).',
+            description: 'Lihat riwayat dan kendala koneksi sistem tiket.',
             metaLabel: 'Activity Logs · Read-Only',
+            developerOnly: false,
           };
         }
         return card;
@@ -253,7 +253,7 @@ export const SettingsHub: React.FC = () => {
             leftIcon={<ArrowLeft className="w-4 h-4" />}
             onClick={() => setActiveSettingsSection(null)}
           >
-            <span>Kembali ke Setting</span>
+            <span>Kembali ke Settings</span>
           </Button>
           <div className="text-xs text-warning">
             Modul pengaturan ini tidak aktif pada hak akses akun Anda saat ini.
@@ -282,16 +282,18 @@ export const SettingsHub: React.FC = () => {
                 onClick={() => setActiveSettingsSection(null)}
                 className="!px-0 !text-fg-muted [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:!text-fg font-medium"
               >
-                Setting
+                Settings
               </Button>
               <ChevronRight className="w-3.5 h-3.5" />
               <span className="font-semibold text-fg">{activeCard.title}</span>
             </div>
           </div>
 
-          <div className="text-xs font-mono text-fg-muted">
-            {activeCard.metaLabel}
-          </div>
+          {isDeveloper && (
+            <div className="text-xs font-mono text-fg-muted">
+              {activeCard.metaLabel}
+            </div>
+          )}
         </Card>
 
         {/* Full-Width Inline Module Content */}
@@ -373,7 +375,7 @@ export const SettingsHub: React.FC = () => {
   const statusTone = (status: string): Tone =>
     status === 'connected' ? 'success' : status === 'warning' ? 'warning' : 'danger';
   const statusLabel = (status: string) =>
-    status === 'connected' ? 'Siap' : status === 'warning' ? 'Perhatian' : 'Belum';
+    status === 'connected' ? 'Siap' : status === 'warning' ? 'Perhatian' : 'Perlu diatur';
 
   return (
     <div ref={rootRef} className="space-y-5">
@@ -382,7 +384,7 @@ export const SettingsHub: React.FC = () => {
         animated
         eyebrow={
           <>
-            <span>Setting</span>
+            <span>Settings</span>
             <span aria-hidden="true">·</span>
             <span>{visibleCards.length} modul aktif</span>
           </>
@@ -391,7 +393,7 @@ export const SettingsHub: React.FC = () => {
         subtitle={
           isDeveloper
             ? 'Akses penuh Developer: konfigurasi infrastruktur (.env), Gateway WhatsApp ganda, pengatur fitur per akun, integrasi, dan audit.'
-            : 'Pusat pengaturan sesuai wewenang akun Anda: kelola pengguna Admin/Teknisi, 4 slot WA Alert, dan pola Nomor Seri (SN).'
+            : 'Kelola akun, peringatan WhatsApp, dan riwayat koneksi sistem tiket.'
         }
         actions={
           canViewSetupDiagnostics ? (
@@ -411,10 +413,7 @@ export const SettingsHub: React.FC = () => {
 
       {/* Strip kesehatan sistem (hanya bila setup_check aktif) */}
       {canViewSetupDiagnostics && report && (
-        <MobileStaggeredGrid
-          breakpoint="sm"
-          desktopClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-        >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {report.checks
             .filter((c) => c.key !== 'admin')
             .map((chk) => (
@@ -433,32 +432,31 @@ export const SettingsHub: React.FC = () => {
                       : 'check'
                   )
                 }
-                className="text-left w-full glass p-3.5 sm:p-5 flex flex-col gap-2.5 sm:gap-3 transition-all hover:-translate-y-0.5"
+                className="text-left w-full glass p-4 sm:p-5 flex flex-col gap-3 transition-all hover:-translate-y-0.5"
               >
                 <div className="flex items-start justify-between gap-2 w-full">
-                  <div className="text-xs font-medium text-fg-muted leading-snug line-clamp-2">
+                  <div className="min-w-0 text-base sm:text-xs font-semibold text-fg leading-snug">
                     {chk.label}
                   </div>
-                  <StatusPill tone={statusTone(chk.status)}>{statusLabel(chk.status)}</StatusPill>
+                  <StatusPill tone={statusTone(chk.status)} className="shrink-0">
+                    {statusLabel(chk.status)}
+                  </StatusPill>
                 </div>
-                <CardInset padding="xs" className="sm:p-3 flex items-center gap-2 sm:gap-3 w-full">
+                <CardInset padding="xs" className="p-3 flex items-center gap-3 w-full">
                   <IconCircle tone={statusTone(chk.status)} size="sm">
-                    <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <Activity className="w-4 h-4" />
                   </IconCircle>
-                  <div className="min-w-0 text-xs font-semibold text-fg truncate font-mono tabular-nums">
+                  <div className="min-w-0 text-sm sm:text-xs font-normal sm:font-medium text-fg-sub line-clamp-2 leading-snug break-words">
                     {chk.summary}
                   </div>
                 </CardInset>
               </button>
             ))}
-        </MobileStaggeredGrid>
+        </div>
       )}
 
-      {/* Kartu modul Setting */}
-      <MobileStaggeredGrid
-        breakpoint="md"
-        desktopClassName="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-      >
+      {/* Kartu modul Settings */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         {visibleCards.map((card) => {
           const Icon = card.icon;
           const liveSummary = getCardLiveSummary(card.id);
@@ -469,7 +467,7 @@ export const SettingsHub: React.FC = () => {
               type="button"
               data-anim-item
               onClick={() => setActiveSettingsSection(card.id)}
-              className="group text-left w-full glass p-3.5 md:p-5 flex flex-col justify-between gap-3 md:gap-4 transition-all hover:-translate-y-0.5"
+              className="group text-left w-full glass p-4 md:p-5 flex flex-col justify-between gap-3 md:gap-4 transition-all hover:-translate-y-0.5"
             >
               <div className="flex items-center md:items-start justify-between gap-2 w-full">
                 <div className="md:hidden">
@@ -478,22 +476,19 @@ export const SettingsHub: React.FC = () => {
                   </IconCircle>
                 </div>
                 <div className="hidden md:block text-xs font-mono text-fg-muted leading-snug">
-                  {card.metaLabel}
+                  {isDeveloper ? card.metaLabel : ''}
                 </div>
-                <StatusPill tone={card.developerOnly ? 'info' : 'accent'}>
+                <StatusPill tone={card.developerOnly ? 'info' : 'accent'} className="shrink-0">
                   <span className="md:hidden">{card.developerOnly ? 'Dev' : 'Admin+'}</span>
                   <span className="hidden md:inline">{card.developerOnly ? 'Developer' : 'Admin & Developer'}</span>
                 </StatusPill>
               </div>
 
               <div className="md:hidden min-w-0 space-y-1">
-                <div className="text-xs font-mono text-fg-muted truncate">
-                  {card.metaLabel}
-                </div>
-                <h3 className="text-sm font-semibold text-fg font-display tracking-tight leading-snug">
+                <h3 className="text-base font-semibold text-fg font-display tracking-tight leading-snug">
                   {card.title}
                 </h3>
-                <p className="text-xs text-fg-muted leading-relaxed line-clamp-3">
+                <p className="text-sm text-fg-sub font-normal leading-relaxed">
                   {card.description}
                 </p>
               </div>
@@ -512,19 +507,25 @@ export const SettingsHub: React.FC = () => {
                 </div>
               </CardInset>
 
-              <div className="flex items-center justify-between gap-2 w-full text-xs pt-2 md:pt-0 border-t md:border-t-0 border-line-subtle dark:border-line">
-                <span className="text-xs font-medium text-fg-muted truncate">
-                  {liveSummary || 'Buka modul'}
-                </span>
-                <span className="inline-flex items-center gap-0.5 md:gap-1 font-semibold text-fg dark:text-accent-text shrink-0">
+              <div
+                className={`flex items-center gap-2 w-full text-xs pt-2 md:pt-0 border-t md:border-t-0 border-line-subtle dark:border-line ${
+                  liveSummary ? 'justify-between' : 'justify-end'
+                }`}
+              >
+                {liveSummary && (
+                  <span className="text-xs font-medium text-fg-muted truncate">
+                    {liveSummary}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-0.5 md:gap-1 text-sm md:text-xs font-semibold text-fg dark:text-accent-text shrink-0">
                   <span>Buka</span>
-                  <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-4 h-4 md:w-3.5 md:h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </div>
             </button>
           );
         })}
-      </MobileStaggeredGrid>
+      </div>
     </div>
   );
 };

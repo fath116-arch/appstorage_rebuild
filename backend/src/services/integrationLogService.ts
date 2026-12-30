@@ -342,7 +342,12 @@ export async function logDatabaseFallbackIfActive(): Promise<void> {
   }
   const cause = status.fallbackReason || 'Koneksi database SQL gagal tanpa pesan detail.';
   const message = `Server memakai fallback memori lokal meskipun database (${status.client} ${status.host}:${status.port}/${status.database}) dikonfigurasi. Penyebab: ${cause}`;
-  console.error(`[FieldOps Database ERROR] ${redactSensitiveString(message)}`);
+  const formatted = redactSensitiveString(message);
+  if (process.env.NODE_ENV === 'production') {
+    console.error(`[FieldOps Database ERROR] ${formatted}`);
+  } else {
+    console.warn(`[FieldOps Database WARN] ${formatted}`);
+  }
 
   await recordIntegrationLog({
     eventType: 'DB_FALLBACK',

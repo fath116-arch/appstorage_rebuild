@@ -61,7 +61,7 @@ export function MobileBottomNav<TId extends string>({
     else x.set(targetX);
   }, [targetX, reduceMotion, x]);
 
-  const left = useTransform(x, (v) => `${v}%`);
+  const left = useTransform(x, (v) => `calc(12px + (100% - 24px) * ${v / 100})`);
 
   return (
     <motion.nav
@@ -86,14 +86,14 @@ export function MobileBottomNav<TId extends string>({
       <div className="relative h-16 ui-notch-shadow">
         {/* Latar bar dengan lekukan (notch) di belakang tab aktif */}
         <motion.div
-          className="ui-notch-bg absolute inset-0 rounded-3xl bg-control border border-line/80 dark:border-line/45"
+          className="ui-notch-bg absolute inset-0 rounded-2xl bg-control border border-line/80 dark:border-line/45"
           data-notch={hasActive ? 'on' : 'off'}
           style={{ '--nx': left } as MotionStyle}
         />
 
         {/* Lingkaran ikon aktif yang naik ke atas notch */}
         <motion.div
-          className="absolute top-0 -mt-[22px] w-12 h-12 rounded-full flex items-center justify-center text-on-cta bg-cta ui-shadow-3"
+          className="absolute top-0 -mt-[18px] w-11 h-11 rounded-full flex items-center justify-center text-on-cta bg-cta ui-shadow-3"
           style={{ left, x: '-50%' }}
           initial={false}
           animate={{ scale: hasActive ? 1 : 0.4, opacity: hasActive ? 1 : 0 }}
@@ -117,7 +117,7 @@ export function MobileBottomNav<TId extends string>({
         </motion.div>
 
         {/* Tombol-tombol tab */}
-        <div className="relative h-full flex items-stretch">
+        <div className="relative h-full px-3 flex items-stretch">
           {items.map((item) => {
             const Icon = item.icon;
 

@@ -8,7 +8,7 @@ Dokumen ini mendefinisikan **Role-Based Access Control (RBAC)** server-authorita
 
 Definisi hak akses dipusatkan di `backend/src/utils/permissions.ts` dan disinkronkan di UI oleh `frontend/src/utils/permissions.ts`. Mulai `v1.2.8`, peran `admin` dan `warehouse_admin` dilebur menjadi satu peran **`admin`** sehingga sistem menggunakan **3 peran kanonis** *(nilai legacy `warehouse_admin`, `supervisor`, dan `superadmin` dinormalisasi otomatis untuk kompatibilitas migrasi)*:
 
-- **`developer`** *(termasuk alias legacy `superadmin`)*: Pemegang kendali teknis penuh atas seluruh fitur dan akun (termasuk akun `developer` lain), pengaturan sistem `.env`, setup MariaDB, Cloudflare Tunnel, **Atur Fitur Slider ON/OFF per akun**, **Dual WhatsApp Gateway (`gateway1` & `gateway2`)**, API Key tiket, dan audit keamanan.
+- **`developer`** *(termasuk alias legacy `superadmin`)*: Pemegang kendali teknis penuh atas seluruh fitur dan akun (termasuk akun `developer` lain), pengaturan sistem `.env`, setup PostgreSQL/MariaDB, Cloudflare Tunnel, **Atur Fitur Slider ON/OFF per akun**, **Dual WhatsApp Gateway (`gateway1` & `gateway2`)**, API Key tiket, dan audit keamanan.
 - **`admin`** *(melebur `admin`, `warehouse_admin`, dan `supervisor`)*: Administrator operasional utama dengan wewenang bawaan untuk pekerjaan operasional harian: **Gudang** (stok masuk/keluar/roll kabel/transfer/arsip/restore), **Katalog & Impor Excel/Spreadsheet** (termasuk hapus massal terproteksi), **Checklist Tas**, **Kelola Akun terbatas hanya `admin` & `technician`**, **WA Alert 4 slot penerima & ambang** *(tanpa akses Gateway)*, **Pola Serial Number (SN)**, serta **Laporan & Aktifitas + Koreksi Audit**.
 - **`technician`**: Teknisi lapangan untuk melihat katalog/stok/log aktifitas barang (*read-only*), memakai tombol **`Input` → Scan Cari Barang & Box** di mobile, melakukan pengecekan & manajemen isi tas kerja (`Checklist Tas`), serta melihat/mengekspor laporan.
 
@@ -28,7 +28,8 @@ Definisi hak akses dipusatkan di `backend/src/utils/permissions.ts` dan disinkro
 | **Tab Settings — `User Accounts` (Buat, Setujui, Ubah No. WA, Reset, Hapus) & Tab `Activity Logs`** (`/api/auth/users`, `PATCH /api/auth/users/:id/phone`, `GET /api/auth/user-logs`) | ❌ *(403)* | ✅ *(Kelola `admin` & `technician`; lihat seluruh log user)* | ✅ *(Termasuk `developer`)* |
 | **Tab Settings — Atur Fitur Per Akun (Slider ON/OFF)** (`PUT /api/auth/users/:id/features`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
 | **Tab Settings — Dual WhatsApp Gateway 1 & 2 (URL, Token, Uji Gateway)** (`/api/whatsapp/test-gateway`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
-| **Tab Settings — `System Check`, `Database & Backup`, `Cloudflare Tunnel`, `Ticket Integration`, & `Security & Trash`** (`/api/setup/*`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
+| **Tab Settings — `Integration Logs` (Baca-Saja Riwayat & Kendala API Tiket)** (`GET /api/tickets/logs`) | ❌ *(403)* | ✅ *(Baca-saja)* | ✅ |
+| **Tab Settings — `System Check`, `Database`, `Cloudflare Tunnel`, `Ticket Integration` (API Key & Simulator), & `Security & Trash`** (`/api/setup/*`, `/api/tickets/keys*`) | ❌ *(403)* | ❌ *(403)* | ✅ *(Khusus Developer)* |
 
 ### 🎛️ Kustomisasi Fitur Per Akun (`feature_permissions`, Khusus `developer`)
 Selain wewenang bawaan per peran di atas, peran **`developer`** dapat menyalakan atau mematikan masing-masing dari **19 fitur (`FEATURE_CATALOG`)** untuk akun non-developer mana pun melalui menu **Settings → User Accounts → Atur Fitur** dengan saklar slider ON/OFF (`PUT /api/auth/users/:id/features`, menerima properti `feature_permissions` maupun `featurePermissions`).

@@ -343,7 +343,7 @@ const AppContent: React.FC = () => {
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 w-full px-4 sm:px-5 lg:px-6 py-4 sm:py-6 pb-20 md:pb-6 focus:outline-none"
+          className="flex-1 w-full px-4 sm:px-5 lg:px-6 py-4 sm:py-6 pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] md:pb-6 focus:outline-none"
         >
           {isRefreshingPage ? (
             <PageSkeleton />

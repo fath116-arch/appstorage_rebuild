@@ -117,88 +117,88 @@ const DARK_BORDER_BASE = 'oklch(0.711 0.035 256.788)'; // #94a3b8
 
 export const roles = {
   light: {
-    // 60% — permukaan dominan & kanvas
-    'bg-page':                'oklch(0.972 0.005 258.325)', // #f4f6f9
-    'bg-canvas':              'oklch(0.938 0.01 252.813)',  // #e6ebf1 (warna dasar body)
-    'surface-card':           WHITE,                        // #ffffff
+    // 60% — permukaan dominan & kanvas (warm ivory / stone halus)
+    'bg-page':                'oklch(0.964 0.007 82)',      // #f5f3ee
+    'bg-canvas':              'oklch(0.934 0.011 80)',      // #ede8e1 (warna dasar body)
+    'surface-card':           'oklch(0.988 0.005 82)',      // #fdfbf7
 
-    // 30% — struktur, elevasi, teks, border
-    'surface-inset':          'oklch(0.978 0.005 258.324)', // #f6f8fb
-    'elevated':               WHITE,                        // #ffffff
-    'control':                WHITE,                        // bg-card dark:bg-elevated
-    'track':                  ln[100],                      // bg-slate-100 / bg-hover dark:bg-elevated
-    'track-strong':           ln[200],                      // bg-slate-200 dark:bg-elevated
-    'pill-active':            WHITE,                        // bg-white / bg-card dark:bg-modal-elevated
-    'dropdown':               WHITE,                        // #ffffff
-    'modal':                  WHITE,                        // #ffffff
-    'modal-elevated':         ln[50],                       // #f8fafc
-    'toast':                  WHITE,                        // #ffffff
-    'hover':                  ln[100],                      // #f1f5f9
-    'active':                 ln[200],                      // #e2e8f0
-    'input':                  WHITE,                        // #ffffff
-    'code':                   'oklch(0.208 0.04 265.755)',  // #0f172a
+    // 30% — struktur, elevasi, teks, border (warm stone seragam)
+    'surface-inset':          'oklch(0.971 0.006 82)',      // #f7f5f1
+    'elevated':               'oklch(0.992 0.004 82)',      // #fefcf9
+    'control':                'oklch(0.992 0.004 82)',      // bg-card dark:bg-elevated
+    'track':                  'oklch(0.952 0.008 82)',      // #f2efe9
+    'track-strong':           'oklch(0.916 0.012 80)',      // #e7e3db
+    'pill-active':            'oklch(0.992 0.004 82)',      // #fefcf9
+    'dropdown':               'oklch(0.992 0.004 82)',      // #fefcf9
+    'modal':                  'oklch(0.992 0.004 82)',      // #fefcf9
+    'modal-elevated':         'oklch(0.974 0.006 82)',      // #f8f6f2
+    'toast':                  'oklch(0.992 0.004 82)',      // #fefcf9
+    'hover':                  'oklch(0.952 0.008 82)',      // #f2efe9
+    'active':                 'oklch(0.916 0.012 80)',      // #e7e3db
+    'input':                  'oklch(0.992 0.004 82)',      // #fefcf9
+    'code':                   'oklch(0.22 0.012 68)',       // #1e1a15
 
     // Pola permukaan bersama (Fase 2E-1)
-    'surface-nested':         WHITE,                        // bg-card (di dalam modal sub)
-    'modal-header-bg':        ln[900],                      // slate-900
-    'modal-header-border':    ln[800],                      // slate-800
-    'on-modal-header':        WHITE,                        // text-white
+    'surface-nested':         'oklch(0.988 0.005 82)',      // bg-card (di dalam modal sub)
+    'modal-header-bg':        'oklch(0.228 0.012 68)',      // #201b17
+    'modal-header-border':    'oklch(0.305 0.014 68)',      // warm charcoal border
+    'on-modal-header':        'oklch(0.992 0.004 82)',      // #fefcf9
     'header-chip-bg':         'oklch(1 0 0 / 0.1)',         // bg-white/10
     'header-chip-border':     'oklch(1 0 0 / 0.2)',         // border-white/20
-    'header-chip-fg':         ln[200],                      // text-slate-200
+    'header-chip-fg':         'oklch(0.916 0.01 80)',       // warm light label
     'header-icon-border':     'oklch(1 0 0 / 0.15)',        // border-white/15
-    'header-icon-fg':         ln[200],                      // text-slate-200
-    'code-bg':                ln[950],                      // bg-slate-950
+    'header-icon-fg':         'oklch(0.916 0.01 80)',       // warm light icon
+    'code-bg':                'oklch(0.17 0.01 68)',        // deep warm charcoal
     'code-fg':                la[400],                      // text-emerald-400
-    'code-border':            ln[800],                      // border-slate-800
-    'logo-tile-bg':           WHITE,                        // bg-white
-    'logo-tile-border':       soft('oklch(0.916 0.016 257.199)', 90), // border-line/90
+    'code-border':            'oklch(0.295 0.013 68)',      // warm border
+    'logo-tile-bg':           'oklch(0.992 0.004 82)',      // #fefcf9
+    'logo-tile-border':       soft('oklch(0.905 0.013 78)', 90), // border-line/90
 
-    'text-main':              'oklch(0.208 0.04 265.755)',  // #0f172a
-    'text-sub':               'oklch(0.427 0.038 257.282)', // #425064
-    'text-muted':             'oklch(0.503 0.033 256.555)', // #586577
-    'fg-label':               ln[700],                      // neutral-700 (label form, judul empty state, teks tombol topbar)
-    'text-inverse':           WHITE,                        // #ffffff
-    'inverse':                ln[900],                      // slate-900 (pasangan terbalik: badge kuantitas, Button contrast)
-    'on-inverse':             WHITE,                        // #ffffff
-    'text-white-soft':        WHITE,                        // netral di terang
-    'placeholder-muted':      'oklch(0.503 0.033 256.555)', // #586577
+    'text-main':              'oklch(0.22 0.012 68)',       // #1e1a15 (16.75:1 di kartu)
+    'text-sub':               'oklch(0.418 0.014 70)',      // #524b44 (8.26:1 di kartu)
+    'text-muted':             'oklch(0.495 0.013 72)',      // #67615a (5.93:1 di kartu)
+    'fg-label':               'oklch(0.365 0.014 68)',      // #443d37 (10.31:1 di kartu)
+    'text-inverse':           'oklch(0.992 0.004 82)',      // #fefcf9
+    'inverse':                'oklch(0.228 0.012 68)',      // #201b17 (pasangan terbalik: badge kuantitas, Button contrast)
+    'on-inverse':             'oklch(0.992 0.004 82)',      // #fefcf9
+    'text-white-soft':        'oklch(0.992 0.004 82)',      // netral hangat di terang
+    'placeholder-muted':      'oklch(0.495 0.013 72)',      // #67615a
 
-    'border':                 'oklch(0.916 0.016 257.199)', // #dde4ee (alias default)
-    'border-subtle':          'oklch(0.957 0.008 253.854)', // #edf1f6
-    'border-default':         'oklch(0.916 0.016 257.199)', // #dde4ee
-    'border-strong':          'oklch(0.853 0.023 254.409)', // #c5d0de
+    'border':                 'oklch(0.905 0.013 78)',      // #e4dfd6 (alias default)
+    'border-subtle':          'oklch(0.946 0.008 80)',      // #f0ede7
+    'border-default':         'oklch(0.905 0.013 78)',      // #e4dfd6
+    'border-strong':          'oklch(0.842 0.018 76)',      // #d2cabf
 
     // Tombol primer (ink — tidak dipakai)
-    'ink':                    'oklch(0.208 0.04 265.755)',  // tidak dipakai
-    'on-ink':                 WHITE,                        // tidak dipakai
+    'ink':                    'oklch(0.22 0.012 68)',       // tidak dipakai
+    'on-ink':                 'oklch(0.992 0.004 82)',      // tidak dipakai
 
     // CTA primer (persis Button primary, Tabs pill dark, SlidingTabs pill)
-    'cta':                    ln[900],                      // slate-900
-    'cta-hover':              ln[800],                      // slate-800
-    'on-cta':                 WHITE,                        // #ffffff
+    'cta':                    'oklch(0.228 0.012 68)',      // #201b17
+    'cta-hover':              'oklch(0.295 0.014 68)',      // #312b25
+    'on-cta':                 'oklch(0.992 0.004 82)',      // #fefcf9
 
     // Tombol sekunder / outline / ghost
-    'btn-secondary-bg':       ln[200],                      // #e2e8f0
-    'btn-secondary-hover':    'oklch(0.869 0.02 252.894)',  // #cbd5e1
-    'btn-secondary-fg':       'oklch(0.279 0.037 260.031)', // #1e293b
-    'btn-outline-bg':         WHITE,                        // #ffffff
-    'btn-outline-hover':      ln[100],                      // #f1f5f9
-    'btn-ghost-hover':        ln[100],                      // #f1f5f9
+    'btn-secondary-bg':       'oklch(0.916 0.01 80)',       // #e7e3dc
+    'btn-secondary-hover':    'oklch(0.865 0.013 78)',      // #d7d2c9
+    'btn-secondary-fg':       'oklch(0.275 0.013 68)',      // #2c2721
+    'btn-outline-bg':         'oklch(0.992 0.004 82)',      // #fefcf9
+    'btn-outline-hover':      'oklch(0.952 0.008 82)',      // #f2efe9
+    'btn-ghost-hover':        'oklch(0.952 0.008 82)',      // #f2efe9
 
     // Scrollbar
-    'scrollbar-track':        ln[100],                      // #f1f5f9
-    'scrollbar-thumb':        'oklch(0.869 0.02 252.894)',  // #cbd5e1
+    'scrollbar-track':        'oklch(0.952 0.008 82)',      // #f2efe9
+    'scrollbar-thumb':        'oklch(0.848 0.014 78)',      // #d2ccc3
 
     // 10% — aksen utama (sage-emerald)
     'accent':                 la[500],                      // #4c9475
     'accent-strong':          la[600],                      // #33795c (penanda/border, bukan teks gelap)
-    'accent-text':            la[700],                      // emerald-700 (lulus AA >= 4.5:1 di terang)
+    'accent-text':            la[700],                      // emerald-700 (7.10:1 di kartu hangat)
     'accent-solid':           la[600],                      // emerald-600 (checkbox/radio/switch/button)
     'accent-solid-hover':     la[700],                      // emerald-700
-    'on-solid':               WHITE,                        // #ffffff
-    'accent-soft':            la[50],                       // #f1f7f4
-    'on-accent':              WHITE,
+    'on-solid':               'oklch(0.992 0.004 82)',      // #fefcf9
+    'accent-soft':            'oklch(0.965 0.009 160)',     // #eff5f1
+    'on-accent':              'oklch(0.992 0.004 82)',
 
     // Isian status solid (Button rose-600, amber-700, cyan-700 & Radio error)
     'danger-solid':           ld[600],                      // rose-600
@@ -209,25 +209,25 @@ export const roles = {
     'info-solid-hover':       'oklch(0.45 0.085 224.283)',  // cyan-800 (Tailwind v4)
 
     // Status semantik (di luar skema 60-30-10)
-    'success-bg':             la[50],                       // #f1f7f4
+    'success-bg':             'oklch(0.965 0.009 160)',     // #eff5f1
     'success-fg':             la[700],                      // #286049
     'success-hover':          la[100],                      // #dcebe3
     'success-border':         la[200],                      // #bad7c8
 
-    'warning-bg':             'oklch(0.987 0.021 95.277)',  // #fffbeb
+    'warning-bg':             'oklch(0.981 0.022 92)',      // #fef9e9
     'warning-fg':             'oklch(0.517 0.131 51.042)',  // #a14d08
-    'warning-hover':          'oklch(0.962 0.058 95.617)',  // #fef3c7
-    'warning-border':         'oklch(0.924 0.115 95.746)',  // #fde68a
+    'warning-hover':          'oklch(0.958 0.055 92)',      // soft warm amber hover
+    'warning-border':         'oklch(0.92 0.105 90)',       // warm amber border
 
-    'info-bg':                'oklch(0.984 0.019 200.873)', // #ecfeff
+    'info-bg':                'oklch(0.976 0.015 198)',     // #ecfafb
     'info-fg':                'oklch(0.52 0.094 223.128)',  // #0e7490
-    'info-hover':             'oklch(0.956 0.044 203.388)', // #cffafe
-    'info-border':            'oklch(0.917 0.077 205.041)', // #a5f3fc
+    'info-hover':             'oklch(0.952 0.04 200)',      // soft info hover
+    'info-border':            'oklch(0.912 0.07 202)',      // soft info border
 
-    'danger-bg':              'oklch(0.971 0.013 17.38)',   // #fef2f2
+    'danger-bg':              'oklch(0.968 0.014 20)',      // #fef1f0
     'danger-fg':              'oklch(0.505 0.19 27.518)',   // #b91c1c
-    'danger-hover':           'oklch(0.936 0.031 17.717)',  // #fee2e2
-    'danger-border':          'oklch(0.885 0.059 18.334)',  // #fecaca
+    'danger-hover':           'oklch(0.934 0.03 20)',       // soft warm rose hover
+    'danger-border':          'oklch(0.882 0.056 20)',      // soft warm rose border
 
     // Token validasi form
     'val-valid':              la[500],                      // #4c9475
@@ -237,29 +237,29 @@ export const roles = {
     'val-invalid-focus':      'oklch(0.562 0.164 16.085)',  // #c24153
 
     // Bayangan, skeleton, stripe, scrim, recharts
-    'shadow-rim':             WHITE,
-    'shadow-tone-1':          'oklch(0.208 0.04 265.755)',  // #0f172a
-    'shadow-tone-2':          'oklch(0.208 0.04 265.755)',  // #0f172a
-    'stripe':                 'oklch(0.554 0.041 257.417 / 0.16)', // rgba(100,116,139,0.16)
-    'skeleton-base':          ln[200],                      // #e2e8f0
-    'skeleton-shine':         'oklch(1 0 0 / 0.75)',        // rgba(255,255,255,0.75)
-    'scrim':                  'oklch(0.208 0.04 265.755 / 0.48)', // rgba(15,23,42,0.48)
-    'recharts-grid':          soft(ln[400], 20),
-    'recharts-tooltip-border':'oklch(0.916 0.016 257.199)',
+    'shadow-rim':             'oklch(0.992 0.004 82)',
+    'shadow-tone-1':          'oklch(0.25 0.018 68)',       // #282018 (bayangan hangat lembut)
+    'shadow-tone-2':          'oklch(0.25 0.018 68)',       // #282018
+    'stripe':                 'oklch(0.55 0.018 72 / 0.15)',
+    'skeleton-base':          'oklch(0.912 0.011 80)',      // #e6e1da
+    'skeleton-shine':         'oklch(0.995 0.004 82 / 0.78)',
+    'scrim':                  'oklch(0.22 0.016 68 / 0.46)',
+    'recharts-grid':          soft('oklch(0.68 0.016 74)', 22),
+    'recharts-tooltip-border':'oklch(0.905 0.013 78)',
 
     // Chart slots (seri kategori & arus barang)
     'chart-inflow':           'oklch(0.562 0.086 163.662)', // #3e8567
     'chart-outflow':          'oklch(0.623 0.092 237.609)', // #4c8fb8
-    'text-inflow':            'oklch(0.532 0.086 163.662)', // #357c5f (WCAG AA >= 4.5:1 di semua permukaan)
-    'text-outflow':           'oklch(0.539 0.092 237.609)', // #32769d (WCAG AA >= 4.5:1 di semua permukaan)
-    'chart-axis':             'oklch(0.503 0.033 256.555)', // #586577
+    'text-inflow':            'oklch(0.52 0.086 163.662)',  // #31785b (WCAG AA >= 5.0:1 di kartu hangat)
+    'text-outflow':           'oklch(0.525 0.092 237.609)', // #2d7299 (WCAG AA >= 5.0:1 di kartu hangat)
+    'chart-axis':             'oklch(0.495 0.013 72)',      // #67615a
     'chart-slot-1':           'oklch(0.546 0.215 262.881)', // #2563eb
     'chart-slot-2':           'oklch(0.6 0.104 184.704)',   // #0d9488
     'chart-slot-3':           'oklch(0.541 0.247 293.009)', // #7c3aed
     'chart-slot-4':           'oklch(0.591 0.257 322.896)', // #c026d3
     'chart-slot-5':           'oklch(0.532 0.141 131.589)', // #4d7c0f
     'chart-slot-6':           'oklch(0.609 0.111 221.723)', // #0891b2
-    'chart-slot-other':       'oklch(0.554 0.041 257.417)', // #64748b
+    'chart-slot-other':       'oklch(0.554 0.02 72)',       // warm muted slate
   },
   dark: {
     // 60% — permukaan dominan Slate Charcoal (Layer 0 -> Layer 1)
@@ -461,13 +461,13 @@ export const scrim = {
 export const gradients = {
   light: {
     'grad-accent': `linear-gradient(in oklch 135deg, ${la[400]}, ${la[600]})`,
-    'grad-ink':    `linear-gradient(in oklch 180deg, ${ln[800]}, ${ln[900]})`,
+    'grad-ink':    `linear-gradient(in oklch 180deg, oklch(0.295 0.014 68), oklch(0.228 0.012 68))`,
     'grad-ambient': [
-      'radial-gradient(at 0% 0%, oklch(0.913 0.014 254.61) 0px, transparent 52%)',
-      'radial-gradient(at 100% 0%, oklch(0.869 0.02 252.894) 0px, transparent 50%)',
-      'radial-gradient(at 100% 100%, oklch(0.816 0.026 255.579) 0px, transparent 52%)',
+      'radial-gradient(at 0% 0%, oklch(0.916 0.014 82) 0px, transparent 52%)',
+      'radial-gradient(at 100% 0%, oklch(0.882 0.018 76) 0px, transparent 50%)',
+      'radial-gradient(at 100% 100%, oklch(0.842 0.022 72) 0px, transparent 52%)',
     ].join(', '),
-    'grad-glow':   `radial-gradient(at 0% 100%, ${soft(la[500], 16)} 0px, transparent 50%)`,
+    'grad-glow':   `radial-gradient(at 0% 100%, ${soft(la[500], 14)} 0px, transparent 50%)`,
   },
   dark: {
     'grad-accent': `linear-gradient(in oklch 135deg, ${da[400]}, ${la[600]})`,

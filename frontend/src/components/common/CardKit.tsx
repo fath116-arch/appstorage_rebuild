@@ -4,9 +4,11 @@
  */
 
 import React, { createContext, useContext } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { CountUp } from './CountUp';
 import { DataSyncStatus } from './DataSyncStatus';
 import { SlidingTab, SlidingTabsTrack } from './SlidingTabs';
+import { useRevealState } from './Reveal';
 
 /**
  * Kit komponen terpadu bergaya Dashboard referensi:
@@ -288,11 +290,11 @@ export const PageHeroCard: React.FC<{
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-fg-muted">
               {eyebrow}
             </div>
-            <h1 className="text-2xl md:text-3xl font-semibold text-fg tracking-tight mt-2 font-display">
+            <h1 className="text-[22px] sm:text-2xl md:text-3xl font-bold md:font-semibold text-fg tracking-tight mt-2 font-display leading-tight">
               {title}
             </h1>
             {subtitle && (
-              <p className="text-xs sm:text-sm text-fg-sub mt-1 max-w-2xl leading-relaxed">
+              <p className="text-sm text-fg-sub mt-1 max-w-2xl leading-relaxed">
                 {subtitle}
               </p>
             )}
@@ -431,6 +433,7 @@ export const BentoKpiTile: React.FC<{
 /**
  * Bar progres bersegmen (pil-pil kecil) dengan arsiran pada segmen kosong.
  * `value` / `max` menentukan jumlah segmen yang terisi.
+ * Bila berada di dalam `Reveal`, segmen terisi baru memanjang setelah kartunya terlihat.
  */
 export const SegmentBar: React.FC<{
   value: number;
@@ -439,6 +442,8 @@ export const SegmentBar: React.FC<{
   tone?: Tone;
   className?: string;
 }> = ({ value, max, segments = 10, tone = 'success', className = '' }) => {
+  const { insideReveal, visible } = useRevealState();
+  const reduce = useReducedMotion();
   const ratio = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0;
   // Nilai > 0 selalu menampilkan minimal satu segmen supaya tidak tampak kosong.
   const filled = value > 0 ? Math.max(1, Math.round(ratio * segments)) : 0;
@@ -448,15 +453,33 @@ export const SegmentBar: React.FC<{
       role="img"
       aria-label={`${Math.round(ratio * 100)} persen`}
     >
-      {Array.from({ length: segments }).map((_, i) => (
-        <span
-          key={i}
-          data-anim-seg={i < filled ? '' : undefined}
-          className={`h-2.5 flex-1 rounded-full ${
-            i < filled ? SEG_TONE[tone] : 'ui-stripe bg-track'
-          }`}
-        />
-      ))}
+      {Array.from({ length: segments }).map((_, i) => {
+        const isFilled = i < filled;
+        if (insideReveal && isFilled) {
+          return (
+            <motion.span
+              key={i}
+              className={`h-2.5 flex-1 rounded-full origin-left ${SEG_TONE[tone]}`}
+              initial={reduce ? false : { opacity: 0, scaleX: 0 }}
+              animate={visible ? { opacity: 1, scaleX: 1 } : { opacity: 0, scaleX: 0 }}
+              transition={
+                reduce
+                  ? { duration: 0 }
+                  : { duration: 0.4, ease: 'easeOut', delay: 0.15 + i * 0.03 }
+              }
+            />
+          );
+        }
+        return (
+          <span
+            key={i}
+            data-anim-seg={!insideReveal && isFilled ? '' : undefined}
+            className={`h-2.5 flex-1 rounded-full ${
+              isFilled ? SEG_TONE[tone] : 'ui-stripe bg-track'
+            }`}
+          />
+        );
+      })}
     </div>
   );
 };

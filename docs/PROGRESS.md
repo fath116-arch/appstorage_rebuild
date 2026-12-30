@@ -1,6 +1,6 @@
 # PELACAK PROGRES FIELDOPS IT (PROGRESS.MD)
 **Aplikasi**: FieldOps IT Inventory  
-**Database**: MariaDB 11.4 LTS (Server Lokal, UTC)  
+**Database**: PostgreSQL 16 Alpine *(default Docker)* / MariaDB 11.4 LTS *(profil opsional)* (UTC)  
 **Status Versi**: v1.5.0 Selesai & Terverifikasi  
 **Format Status**: `belum` | `dikerjakan` | `selesai` | `terverifikasi`
 
@@ -25,7 +25,7 @@
 | **`[F-11]`** | Tab Navbar `Checklist Tas` & Multi-Tas Lapangan | **terverifikasi** | `ChecklistView.tsx`, `backend/src/routes/checklist.ts`, `bagService.ts` | **Ya** | Paket tas kerja (`BAG_TEMPLATE`) & cek isi tas berbasis `produk_id` tanpa potong stok |
 | **`[F-12]`** | Cetak Laporan A4 Dinamis, Label QR Batch, & Mobile `Input` | **terverifikasi** | `PrintReportModal.tsx`, `BatchLabelPrintModal.tsx`, `MobileInputScanSheet.tsx` | **Ya** | Kop/Pengesahan dinamis, label `190 × 89 mm`, tombol tengah `Input` mobile, & Global Search Header |
 | **`[F-13]`** | Backup & Restore Bebas Kredensial Akun | **terverifikasi** | `backend/src/services/backupService.ts` | **Ya** | Teruji via `npm run test:backup` (Zero Account Leakage) |
-| **`[F-14]`** | Docker Compose & Panduan `DEPLOY.md` | **terverifikasi** | `docker-compose.yml`, `docs/DEPLOY.md` | **Ya** | MariaDB 11.4 + Backend + Cloudflare Tunnel HTTPS + panduan native |
+| **`[F-14]`** | Docker Compose & Panduan `DEPLOY.md` | **terverifikasi** | `docker-compose.yml`, `docs/DEPLOY.md` | **Ya** | Dual-profile: PostgreSQL 16 Alpine (default) / MariaDB 11.4 (opsional) + Backend + Cloudflare Tunnel HTTPS + panduan native |
 
 ---
 

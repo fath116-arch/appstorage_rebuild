@@ -4,6 +4,17 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## ✨ [Belum Dirilis] — Animasi Kartu Saat Scroll (`Reveal`) di Home/Dashboard - 2026-12-30
+### Ditambahkan & Diubah
+- **Komponen `Reveal`** (`frontend/src/components/common/Reveal.tsx`): Wrapper berbasis `motion/react` (`whileInView`, `viewport={{ once: true, amount }}`, fade + naik `16px`, `0.35s easeOut`), menghormati `prefers-reduced-motion`, memberi jeda `0.3s` bila sedang dalam transisi pindah halaman `data-page-reveal`, dan menyediakan konteks visibilitas (`useRevealState`) untuk komponen di dalamnya.
+- **`CountUp` & `SegmentBar`** (`frontend/src/components/common/CountUp.tsx`, `frontend/src/components/common/CardKit.tsx`): Di dalam `Reveal`, hitungan `CountUp` dan pengisian segmen `SegmentBar` baru berjalan setelah kartunya terlihat di viewport; di luar `Reveal`, perilaku halaman lain tetap sama.
+- **Home/Dashboard** (`Dashboard.tsx`, `DashboardKpiCards.tsx`, `TrendAreaChart.tsx`, `TopMovingBarChart.tsx`, `CategoryDonutChart.tsx`):
+  - Membungkus kartu KPI (`amount: 0.2`), peringatan defisit kabel (`amount: 0.1`), grafik tren (`amount: 0.1`), top-moving (`amount: 0.08`), donut kategori (`amount: 0.1`), dan barang keluar terbaru (`amount: 0.1`) dengan `<Reveal>`.
+  - Menghapus `data-anim-card` pada kartu yang dibungkus `Reveal` dan menghapus animasi `[data-anim-seg]` dari `useLayoutEffect` Dashboard agar tidak beranimasi dua kali; kelas grid `lg:col-span-*` dipindahkan ke `Reveal` tanpa mengubah tata letak.
+- **Dokumentasi**: Memperbarui `docs/UI_ANIMASI.md` (tabel komponen bersama, A.3 Home Desktop, dan B.3 Home Mobile).
+- **Proteksi Tema Terang dari Auto Dark Browser** (`frontend/index.html`, `frontend/src/context/ThemeContext.tsx`, `frontend/src/index.css`): Menambahkan `<meta name="color-scheme" content="only light">` dan menyinkronkan `color-scheme: only light` saat mode terang aktif (serta `dark` saat mode gelap aktif) agar browser seperti Chrome/Brave Android tidak membalik paksa warna tema terang.
+- **Tema Terang *Warm Ivory/Stone* Halus** (`frontend/src/theme/palette.ts`, `frontend/src/components/ThemeSelector.tsx`): Menyesuaikan token `roles.light` dan `gradients.light` ke nuansa putih hangat (`#fdfbf7` kartu, `#f5f3ee` `bg-page`, `#ede8e1` `bg-canvas`, `#e4dfd6` border, `#1e1a15` teks utama) dengan kontras tinggi (teks utama `16,75:1`, sekunder `8,26:1`, muted `5,93:1`, aksen `7,10:1`) dan tanpa mengubah mode gelap *Slate Charcoal* maupun cetak A4 (`#ffffff`/`#000000`).
+
 ## 🛠️ [Belum Dirilis] — Stabilitas Pool PostgreSQL, Shutdown Bertahap, & Perbaikan Cooldown WA/OTP - 2026-12-29
 ### Diperbaiki
 - **Stabilitas Koneksi & Pool PostgreSQL** (`backend/src/db/database.ts`):
@@ -16,6 +27,18 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
   - `sendTestMessage()` kini hanya memperbarui `last_sent_at` (cooldown) ketika pengiriman berhasil sehingga kegagalan uji tidak mengunci pengiriman selama 15 menit.
   - Respons HTTP `404` dari Zidnz (nomor tujuan tidak terdaftar di WhatsApp) tidak lagi memicu `lastGatewayFailure` yang memblokir permintaan OTP selama 5 menit.
 - **Konfigurasi Environment Docker** (`docker-compose.yml`): Menambahkan kembali `TZ` dan `ALLOW_FRAME_ANCESTORS` pada `backend.environment` sambil mempertahankan seluruh konfigurasi dual-profile PostgreSQL/MariaDB, `cloudflared`, dan `dozzle`.
+
+## 📱 [Belum Dirilis] — Perbaikan UI Mobile Settings, Home, & Bar Navigasi Bawah - 2026-12-30
+### Diubah & Diperbaiki
+- **`SettingsHub.tsx` & `CardKit.tsx`**:
+  - Kartu status Developer dan kartu modul Settings memakai **1 kolom penuh di mobile** (`< 768px`) tanpa teks terpotong; judul kartu status memakai teks utama `16px` semibold, ringkasan status memakai font biasa (bukan monospace) hingga 2 baris, dan label **`Belum`** diganti **`Perlu diatur`**.
+  - Label halaman **`Setting`** diseragamkan menjadi **`Settings`**, skala teks mobile disesuaikan (judul halaman `22px` bold, judul kartu `16px` semibold, deskripsi `14px` regular, badge/info `12px`).
+  - Deskripsi Settings Admin diperbarui tanpa menyebut pola SN (*"Kelola akun, peringatan WhatsApp, dan riwayat koneksi sistem tiket."*).
+  - Bug badge **`Dev`** pada kartu **`Integration Logs`** akun Admin diperbaiki (`developerOnly: false` untuk mode baca-saja `GET /api/tickets/logs`, sesuai RBAC backend `['developer', 'admin']`).
+  - Label `metaLabel` dihapus dari kartu modul Admin, deskripsi kartu **`WhatsApp Alerts`**, **`Integration Logs`**, dan **`User Accounts`** diringkas, serta duplikasi footer `Buka modul + Buka >` diringkas menjadi **`Buka >`**.
+- **`DataSyncStatus.tsx` & `AppSidebar.tsx`**: Seluruh info refresh diseragamkan menjadi format ringkas **`Diperbarui HH.mm WIB`**.
+- **`MobileBottomNav.tsx`, `index.css`, & `App.tsx`**: Menambahkan inset horizontal `12px`, sudut `rounded-2xl`, lingkaran aktif `44px`, dan radius notch `26px` agar lingkaran tab `Home` tidak memotong sudut kiri bar pada `360px`/`393px`, serta menambah `padding-bottom` `<main>` agar konten tidak tertutup bar bawah.
+- **Dokumentasi**: Menyinkronkan acuan database aktif (PostgreSQL 16 Alpine default / MariaDB 11.4 opsional) di `README.md`, `docs/DATA.md`, `docs/PERAN_DAN_AKSES.md`, `docs/STATUS.md`, `docs/PROGRESS.md`, serta menghapus `SN Patterns` dari daftar modul Settings di `docs/UI_ANIMASI.md`.
 
 ## 🐳 [Belum Dirilis] — Konfigurasi Docker Compose Dual-Profile (PostgreSQL Default) - 2026-12-28
 ### Diubah & Ditambah

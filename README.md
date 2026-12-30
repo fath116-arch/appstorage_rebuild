@@ -3,12 +3,13 @@
 ![Version](https://img.shields.io/badge/version-v1.5.0-emerald.svg)
 ![React](https://img.shields.io/badge/React-19.3.0-61DAFB?logo=react)
 ![Express](https://img.shields.io/badge/Express-5.0.0-000000?logo=express)
-![MariaDB](https://img.shields.io/badge/MariaDB-11.4_LTS-003545?logo=mariadb)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16_Alpine-4169E1?logo=postgresql&logoColor=white)
+![MariaDB](https://img.shields.io/badge/MariaDB-11.4_LTS_(opsional)-003545?logo=mariadb)
 ![Docker](https://img.shields.io/badge/Docker-24.0+-2496ED?logo=docker)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=typescript)
 ![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4.3.3-38BDF8?logo=tailwindcss)
 
-FieldOps IT adalah aplikasi web manajemen inventaris data barang, pencatatan mutasi stok masuk/keluar, pengecekan kelengkapan isi Multi-Tas kerja lapangan (`Checklist Tas`), integrasi sistem tiket eksternal, dan laporan mingguan pergerakan barang. Dikembangkan secara mandiri (*on-premises single-office*) berbasis **React 19**, **Express 5**, **MariaDB 11.x**, dan **Docker Container** tanpa ketergantungan pada layanan cloud pihak ketiga.
+FieldOps IT adalah aplikasi web manajemen inventaris data barang, pencatatan mutasi stok masuk/keluar, pengecekan kelengkapan isi Multi-Tas kerja lapangan (`Checklist Tas`), integrasi sistem tiket eksternal, dan laporan mingguan pergerakan barang. Dikembangkan secara mandiri (*on-premises single-office*) berbasis **React 19**, **Express 5**, **PostgreSQL 16** *(default Docker, dengan profil opsional **MariaDB 11.4**)*, dan **Docker Container** tanpa ketergantungan pada layanan cloud pihak ketiga.
 
 ---
 
@@ -79,7 +80,7 @@ FieldOps IT adalah aplikasi web manajemen inventaris data barang, pencatatan mut
 
 | Komponen | Teknologi | Versi | Catatan / Fungsi |
 | :--- | :--- | :--- | :--- |
-| **Database Engine** | MariaDB | `11.4 LTS` | Relational DB Server On-Premises (Penyimpanan Terisolasi, UTC) |
+| **Database Engine** | PostgreSQL / MariaDB | `16 Alpine` / `11.4 LTS` | PostgreSQL default Docker Compose; MariaDB tersedia lewat profil opsional (UTC) |
 | **Frontend Framework** | React | `19.3.0` | Modern Component-Based SPA |
 | **Backend Framework** | Express | `5.0.0` | Node.js REST API Server Engine |
 | **Containerization** | Docker & Compose | `v24.0+` | Multi-Stage Production Build |

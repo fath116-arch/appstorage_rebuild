@@ -74,11 +74,12 @@ Bagian ini menjelaskan satu kali semua komponen yang dipakai ulang di banyak lay
 | `BentoKpiTile` | Kartu KPI slim (±92px): ikon bulat di kiri, label + angka di kanannya, keterangan satu baris di bawah | Angka berhitung (`CountUp`, M); hover naik 2px (TW) | `common/CardKit.tsx` |
 | `TabSlideView` | Pembungkus konten tab yang bergeser sesuai arah pindah tab. Dipakai di Katalog, Laporan & Aktifitas, Checklist Tas, dan Integrasi Tiket | Geser + fade, 0,34 detik (M) | `common/TabSlideView.tsx` |
 | `PageEnter` | Pembungkus konten halaman | Fade + naik 8px, 0,32 detik (M) | `common/PageEnter.tsx` |
-| `CountUp` | Angka berhitung naik/turun | Berhitung 1,1 detik, easeOut; mulai setelah jeda 0,2 detik (0,4 detik saat lingkaran). Saat nilai berubah, bergerak dari nilai yang sedang tampil (M) | `common/CountUp.tsx` |
+| `Reveal` | Pembungkus kartu agar muncul saat di-scroll ke layar (sekali saja, default `amount: 0.2`, bisa diturunkan untuk kartu tinggi seperti `0.08–0.1` di grafik/daftar; saat ini dipakai di **Home/Dashboard**). Menyediakan konteks visibilitas untuk `CountUp` & `SegmentBar` tanpa dipakai pada baris tabel, daftar panjang, atau pembungkus modal `position: fixed` | Fade + naik 16px, 0,35 detik `easeOut` saat masuk viewport (`whileInView`, `once: true`, M); menunggu `data-page-reveal` (jeda 0,3 dtk bila pindah halaman via VT). Kurangi gerakan: langsung tampil | `common/Reveal.tsx` |
+| `CountUp` | Angka berhitung naik/turun | Berhitung 1,1 detik, easeOut; mulai setelah jeda 0,2 detik (0,4 detik saat lingkaran; 0,1 detik saat dipicu `Reveal`). Di dalam `Reveal`, hitungan menunggu kartunya masuk layar. Saat nilai berubah, bergerak dari nilai yang sedang tampil (M) | `common/CountUp.tsx` |
 | `CardHeader` | Label kecil di atas judul kartu | - | `common/CardKit.tsx` |
 | `IconCircle` | Ikon dalam lingkaran | - | `common/CardKit.tsx` |
 | `StatusPill` | Badge status berbentuk pill | - | `common/CardKit.tsx` |
-| `SegmentBar` | Bar progres bersegmen dengan arsiran | Segmen terisi bertahap dari kiri (M, diatur oleh halaman yang memakainya) | `common/CardKit.tsx` |
+| `SegmentBar` | Bar progres bersegmen dengan arsiran | Segmen terisi bertahap dari kiri (M). Di dalam `Reveal`, tiap segmen terisi menunggu kartunya masuk layar lalu memanjang (0,4 detik, jeda 0,15 + 0,03 dtk per segmen); di luar `Reveal` diatur oleh halaman yang memakainya | `common/CardKit.tsx` |
 | `useStaggerIn` | Hook muncul bertahap untuk daftar (mendukung pengurutan visual `orderStaggerTargets` pada `MobileStaggeredGrid`) | Fade + naik, total sebaran maksimal 0,5 detik (M) | `hooks/useStaggerIn.ts` |
 | `MobileStaggeredGrid` | Tata letak kartu staggered 2 kolom khusus layar mobile (`< 640px` / `< 768px`) dengan distribusi urutan baca kiri-ke-kanan pada dua kolom tinggi mandiri (`items-start`) tanpa pemotongan bayangan | Terkoordinasi dengan `useStaggerIn` / `Dashboard` agar kartu muncul bergelombang kiri-ke-kanan, atas-ke-bawah (M) | `common/MobileStaggeredGrid.tsx` |
 | `AppSidebar` | Expanding Sidebar permanen Desktop/Tablet (`72px` ↔ `260px`, simpan di `localStorage`) dengan tooltip kustom hover & dua grup datar (`Navigasi Utama` dan `Alat Operasional`), serta Push Sidebar Mobile (`276px`) | Lebar sidebar transisi 240 ms (M), tooltip hover fade + geser 4px 120 ms (M, `AnimatePresence`), push mobile `translateX` 280 ms (M); menghormati `prefers-reduced-motion` | `AppSidebar.tsx` |
@@ -130,15 +131,15 @@ Catatan **tablet (768 sampai 1279px)**: Expanding Sidebar bawaannya mulai dalam 
 
 | Komponen | Isi / fungsi | Animasi |
 |---|---|---|
-| **Kartu hero** (`PageHeroCard`) | Eyebrow bersih, judul display `h1`, deskripsi, pemilih rentang 7/14/30 hari, & aksi utama | Masuk bertahap sebagai kartu pertama (M) |
+| **Kartu hero** (`PageHeroCard`) | Eyebrow bersih, judul display `h1`, deskripsi, pemilih rentang 7/14/30 hari, & aksi utama | Masuk di awal saat halaman dibuka (`data-anim-card`, M) |
 | **Pemilih rentang hari** (7/14/30) | Segmen berbentuk pill (`HeroSegmentedTrack`) | Transisi warna saat berpindah (TW) |
 | **Tombol Keluarkan Barang dan Cek Tas Lapangan** | Tombol pill | Transisi hover (TW) |
-| **Kartu KPI x4** (`BentoKpiTile`) | Ikon bulat, angka besar di dalam `.ui-inset`, keterangan; baris tambahan total meter kabel | Masuk bertahap: fade, naik 24px, membesar dari 98%; jeda 0,07 detik antar kartu, 0,6 detik per kartu (M). Angka berhitung naik (`CountUp`, M). Hover: naik 2px (TW) |
-| **Grafik tren masuk vs keluar** | Grafik area Recharts | Kartu masuk bertahap (M). Animasi bawaan Recharts **dimatikan**, jadi garis langsung tampil. Tooltip muncul saat hover |
-| **Top-moving (daftar peringkat)** | Nama, jumlah, `SegmentBar` | Kartu masuk bertahap (M). Segmen bar terisi satu per satu dari kiri, mulai 0,55 detik setelah kartu (M) |
-| **Donut kategori** | Porsi stok per kategori, total di tengah | Kartu masuk bertahap (M). Animasi bawaan Recharts dimatikan |
-| **Daftar barang keluar terbaru** | `CardHeader` + baris `.ui-inset` dengan kuantitas dalam lingkaran gelap | Kartu masuk bertahap (M). Hover baris (TW) |
-| **Kartu peringatan kekurangan stok** | Muncul bila ada item kurang | Masuk bertahap bersama kartu lain (M) |
+| **Kartu KPI x4** (`BentoKpiTile`) | Ikon bulat, angka besar di dalam `.ui-inset`, keterangan; baris tambahan total meter kabel | Muncul saat masuk layar via **`Reveal`** (`amount: 0.2`, fade + naik 16px, 0,35 detik, sekali saja, M; tanpa `data-anim-card`). Angka berhitung naik (`CountUp`, M) setelah kartunya terlihat. Hover: naik 2px (TW) |
+| **Grafik tren masuk vs keluar** | Grafik area Recharts | Muncul saat di-scroll via **`Reveal`** (`amount: 0.1`, M; `lg:col-span-7` dipindah ke `Reveal`). Animasi bawaan Recharts **dimatikan**, jadi garis langsung tampil. Tooltip muncul saat hover |
+| **Top-moving (daftar peringkat)** | Nama, jumlah, `SegmentBar` | Muncul saat di-scroll via **`Reveal`** (`amount: 0.08`, M; `lg:col-span-5` dipindah ke `Reveal`). Segmen bar terisi dari kiri setelah kartunya terlihat (M) |
+| **Donut kategori** | Porsi stok per kategori, total di tengah | Muncul saat di-scroll via **`Reveal`** (`amount: 0.1`, M; `lg:col-span-5` dipindah ke `Reveal`). Animasi bawaan Recharts dimatikan |
+| **Daftar barang keluar terbaru** | `CardHeader` + baris `.ui-inset` dengan kuantitas dalam lingkaran gelap | Muncul saat di-scroll via **`Reveal`** (`amount: 0.1`, M; `lg:col-span-7` dipindah ke `Reveal`). Hover baris (TW) |
+| **Kartu peringatan kekurangan stok** | Muncul bila ada item kurang | Muncul saat di-scroll via **`Reveal`** (`amount: 0.1`, M; tanpa `data-anim-card`) |
 | **Skeleton pemuatan awal** | Tampil sampai data pertama tiba | `PageSkeleton` shimmer (CSS) |
 
 Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan top-moving (5 kolom). Baris kedua donut kategori (5 kolom) dan daftar aktivitas (7 kolom).
@@ -183,7 +184,7 @@ Tata letak (lg ke atas): KPI 4 kolom. Baris pertama grafik tren (7 kolom) dan to
 |---|---|---|
 | **Bar navigasi atas dengan tombol kembali** | Kembali ke daftar modul | Transisi warna (TW) |
 | **Strip kesehatan sistem** | Status cek koneksi | Spinner pada tombol periksa ulang (TW) |
-| **Kartu 8 modul**: `System Check`, `Database & Backup`, `Cloudflare Tunnel`, `WhatsApp Alerts`, `Ticket Integration`, `User Accounts`, `SN Patterns`, `Security & Trash` | Grid 2 kolom (768px) dan 3 kolom (1024px ke atas) | Kartu muncul bertahap (`useStaggerIn` dengan jarak `y: 18px`) (M) + transisi hover (TW) |
+| **Kartu 7 modul**: `System Check`, `Database`, `Cloudflare Tunnel`, `WhatsApp Alerts`, `Ticket Integration` *(berlabel `Integration Logs` baca-saja untuk Admin)*, `User Accounts`, `Security & Trash` *(pengaturan `SN Patterns` berada di tab **Catalog → Manage & Settings**)* | Grid 1 kolom (`< 768px`), 2 kolom (`768px`), dan 3 kolom (`1024px` ke atas) | Kartu muncul bertahap (`useStaggerIn` dengan jarak `y: 18px`) (M) + transisi hover (TW) |
 | **Panel modul** (Database, Tunnel, Cek Sistem) | Form pengaturan | Spinner pada tombol simpan/periksa (TW) |
 | **Manajemen pengguna**: daftar, matriks peran, persetujuan, log aktivitas | Tab dan tabel | Modal edit pengguna: fade + membesar dari 95% (TW). Baris kerangka log berdenyut saat memuat (TW `animate-pulse`) |
 | **Integrasi Tiket** | Tab kunci API, simulasi, log, dokumen | Spinner pada aksi muat/simulasi (TW) |
@@ -215,7 +216,7 @@ Komponen dan animasi yang sama dengan Desktop tetap berlaku kecuali disebutkan l
 | **Header** | Tombol logo + ikon menu pemicu Push Sidebar (`AppSidebar`), tombol cari, PWA, profil. Indikator `topbar` disembunyikan pada `< 768px`; status terakhir refresh tampil di `PageHeroCard` dan footer Push Sidebar | Transisi warna 200 ms (TW) |
 | **Push Sidebar Mobile** (`AppSidebar`) | Panel kiri penuh tinggi (`276px`) berisi dua grup datar (`Navigasi Utama` & `Alat Operasional`), `ThemeSelector`, status terakhir refresh WIB, dan `Refresh`. Saat dibuka, mendorong bidang utama ke kanan beserta scrim klik-tutup | Panel & bidang utama bergeser serempak `translateX` 280 ms (M, `cubic-bezier(0.16, 1, 0.3, 1)`), lalu `transform` dibersihkan saat tertutup agar modal `fixed` aman; menghormati kurangi gerakan |
 | **Tombol cari + panel cari** | Menggantikan kolom cari global; panel muncul di bawah header | Tanpa animasi (-) |
-| **Bar navigasi bawah (floating notch)** (`MobileBottomNav`) | Melayang 12px dari tepi layar, kapsul besar. 4 tab halaman (`Home`, `Catalog`, `Bag Check`, `Reports`) dengan **slot tengah = tombol Input & Scan**. Otomatis disembunyikan saat Push Sidebar terbuka | **Slide down** (`y: +128`, fade 0, 280 ms, M) saat Push Sidebar dibuka, dan **slide up** (`y: 0`, fade 1, 280 ms, M) saat ditutup; ditambah animasi notch di bawah |
+| **Bar navigasi bawah (floating notch)** (`MobileBottomNav`) | Melayang 12px dari tepi layar, sudut `rounded-2xl` dengan inset slot internal `12px` kiri/kanan dan mask notch `26px` agar lingkaran aktif `Home` (`44px`) tidak memotong sudut kiri bar pada `360px`–`393px`. 4 tab halaman (`Home`, `Catalog`, `Bag Check`, `Reports`) dengan **slot tengah = tombol Input & Scan**. Otomatis disembunyikan saat Push Sidebar terbuka | **Slide down** (`y: +128`, fade 0, 280 ms, M) saat Push Sidebar dibuka, dan **slide up** (`y: 0`, fade 1, 280 ms, M) saat ditutup; ditambah animasi notch di bawah |
 | **Sheet Input & Scan** (`MobileInputScanSheet`) | Muncul dari bawah (bottom sheet) berisi pilihan input barang dan scan | Panel naik dari bawah layar dengan spring (kekakuan 380, redaman 36) dan turun lagi saat ditutup; latar buram fade 0,22 detik (M, `AnimatePresence`). Bisa ditarik ke bawah lewat handle untuk menutup (lepas lewat 100px atau cukup cepat). Pada lebar 640 sampai 767px tampil sebagai modal di tengah layar yang fade + membesar dari 95%. Kurangi gerakan: fade tanpa geser |
 | **Footer** | Padding bawah ekstra agar tidak tertutup bar | - |
 | **Toast** | Sama dengan desktop | Naik dari bawah 200 ms (TW) |
@@ -243,8 +244,8 @@ Sama seperti A.2. Kartu login mengisi lebar layar dengan margin 16px. Baris kolo
 
 Animasi sama seperti A.3. Perbedaan tata letak:
 
-- Kartu KPI x4 (`DashboardKpiCards`) memakai **`MobileStaggeredGrid` 2 kolom staggered** (`< 640px`) dengan tata letak tile vertikal ringkas (`BentoKpiTile`), sehingga tinggi kartu mengikuti konten (termasuk baris meter kabel & badge alert) tanpa ruang kosong dan animasi masuk bergelombang kiri-ke-kanan.
-- Grafik tren, top-moving, donut, dan aktivitas bertumpuk satu kolom agar grafik tetap lega dibaca.
+- Kartu KPI x4 (`DashboardKpiCards`) memakai **`MobileStaggeredGrid` 2 kolom staggered** (`< 640px`) dengan tata letak tile vertikal ringkas (`BentoKpiTile`), sehingga tinggi kartu mengikuti konten (termasuk baris meter kabel & badge alert) tanpa ruang kosong; tiap kartu muncul saat masuk layar via `Reveal` (`amount: 0.2`) tanpa `data-anim-card`, diikuti hitungan `CountUp`.
+- Grafik tren, top-moving, donut, dan aktivitas bertumpuk satu kolom agar grafik tetap lega dibaca; `amount` diturunkan (`0.08` pada top-moving dan `0.1` pada grafik/donut/aktivitas/peringatan defisit) agar kartu tinggi di layar 360px tetap muncul saat di-scroll.
 - Kartu hero: pemilih rentang dan tombol aksi turun ke bawah teks.
 
 ### B.4 Layar Catalog
@@ -272,7 +273,7 @@ Animasi sama seperti A.6. Kartu KPI x4 dan 5 kartu *High Demand* pada **Reports*
 
 ### B.7 Layar Settings
 
-Animasi sama seperti A.7. **Settings tidak ada di bar bawah mobile**; aksesnya lewat Push Sidebar mobile (tombol logo). Strip kesehatan sistem dan kartu 8 modul tampil dalam **`MobileStaggeredGrid` 2 kolom staggered** (`< 768px`) dengan tata letak ringkas serta animasi muncul bertahap `useStaggerIn` kiri-ke-kanan.
+Animasi sama seperti A.7. **Settings tidak ada di bar bawah mobile**; aksesnya lewat Push Sidebar mobile (tombol logo). Strip kesehatan sistem (kartu status Developer) dan kartu 7 modul tampil dalam **1 kolom penuh** (`< 768px`) dengan teks judul `16px` semibold, deskripsi `14px` regular, serta tanpa pemotongan label; animasi muncul bertahap memakai `useStaggerIn`.
 
 ### B.8 Modal dan overlay (mobile)
 

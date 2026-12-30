@@ -1,12 +1,12 @@
-# Struktur Data & Skema Database MariaDB 11.x - FieldOps IT (v1.5.0)
+# Struktur Data & Skema Database (PostgreSQL & MariaDB) - FieldOps IT (v1.5.0)
 
-Dokumen ini menjelaskan model data relasional **tunggal (kanonik) Produk-Only (`v1.5.0`)**, seluruh skema tabel MariaDB 11.4 LTS hingga migrasi **`19_v140_remove_tipe_variant.sql`**, penghapusan total tabel **`tipe`**, **`tipe_nilai`**, dan **`request`**, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`), startup database bersih (`is_demo = 0`) vs sandbox **`DEMO_MODE` (`is_demo = 1`)**, sistem stok kabel **Roll & Meter (`roll_meter`)** beserta `cable_usage_entries`, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), **Checklist Tas Kerja Mandiri (`Bag Check`)**, **Izin Fitur Per Akun (`FeatureKey`)**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.5.0`)**.
+Dokumen ini menjelaskan model data relasional **tunggal (kanonik) Produk-Only (`v1.5.0`)**, seluruh skema tabel dual-driver (**PostgreSQL 16 Alpine** default Docker & **MariaDB 11.4 LTS** profil opsional) hingga migrasi **`26_drop_legacy_sessions_table.sql`**, penghapusan total tabel **`tipe`**, **`tipe_nilai`**, dan **`request`**, isolasi log aktivitas user (`USER_ACTIVITY_ACTIONS`), startup database bersih (`is_demo = 0`) vs sandbox **`DEMO_MODE` (`is_demo = 1`)**, sistem stok kabel **Roll & Meter (`roll_meter`)** beserta `cable_usage_entries`, log aktivitas integrasi tiket persisten (`ticket_integration_logs`), catatan idempotensi tiket (`ticket_consumptions` & `ticket_idempotency`), **Checklist Tas Kerja Mandiri (`Bag Check`)**, **Izin Fitur Per Akun (`FeatureKey`)**, **Dual WA Gateway**, aturan mutasi stok atomik, penghapusan langsung stok non-SN, pemindahan Box/Kategori, kebijakan **UTC ↔ WIB**, dan proteksi data pada **FieldOps IT (`v1.5.0`)**.
 
 ---
 
-## 🗄️ 1. Skema Database Relasional MariaDB 11.4 LTS
+## 🗄️ 1. Skema Database Relasional (PostgreSQL 16 Alpine / MariaDB 11.4 LTS)
 
-Penyimpanan sistem menggunakan database relasional **MariaDB 11.4 LTS** on-premises (UTC) yang terbagi ke dalam beberapa kelompok skema migrasi (`01` s/d `19`):
+Penyimpanan sistem menggunakan database relasional **PostgreSQL 16 Alpine** *(default Docker Compose, migrasi diterjemahkan otomatis saat startup)* atau **MariaDB 11.4 LTS** *(profil opsional)* secara on-premises dalam zona waktu **UTC**, terbagi ke dalam beberapa kelompok skema migrasi (`01` s/d `26`):
 
 ### A. Skema Akun Pengguna (`01_auth_schema.sql` & `14_v128_rbac_wa2_and_features.sql`)
 
