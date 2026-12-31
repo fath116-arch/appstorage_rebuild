@@ -403,7 +403,7 @@ export const SettingsHub: React.FC = () => {
               loading={isLoadingStatus}
               leftIcon={<RefreshCw className="w-4 h-4" />}
               onClick={() => handleRunCheck()}
-              className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition"
+              className="min-h-[40px] shadow-soft"
             >
               <span>{isLoadingStatus ? 'Memeriksa...' : 'Cek Status Koneksi'}</span>
             </Button>

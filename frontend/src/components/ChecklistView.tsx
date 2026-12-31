@@ -626,7 +626,7 @@ export const ChecklistView: React.FC = () => {
                 setActiveView('BAGS');
                 openCreateBagForm();
               }}
-              className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition"
+              className="min-h-[40px] shadow-soft"
             >
               <span>Buat Tas Baru</span>
             </Button>
@@ -763,7 +763,7 @@ export const ChecklistView: React.FC = () => {
                   size="sm"
                   leftIcon={<Plus className="w-3.5 h-3.5" />}
                   onClick={openCreateBagForm}
-                  className="shadow-soft active:shadow-soft-pressed transition"
+                  className="shadow-soft"
                 >
                   <span>Buat Tas Baru</span>
                 </Button>
@@ -1531,7 +1531,7 @@ export const ChecklistView: React.FC = () => {
                 loading={submitting}
                 leftIcon={<Send className="w-4 h-4" />}
                 onClick={handleSaveDepartureInspection}
-                className="w-full md:w-auto px-5 py-2.5 font-semibold shadow-soft active:shadow-soft-pressed transition"
+                className="w-full md:w-auto px-5 py-2.5 font-semibold shadow-soft"
               >
                 <span className="md:hidden">{submitting ? 'Menyimpan...' : 'Simpan Pengecekan'}</span>
                 <span className="hidden md:inline">
@@ -1545,7 +1545,7 @@ export const ChecklistView: React.FC = () => {
                 loading={submitting}
                 leftIcon={<ShieldCheck className="w-4 h-4" />}
                 onClick={handleSaveReturnInspection}
-                className="w-full md:w-auto px-5 py-2.5 font-semibold shadow-soft active:shadow-soft-pressed transition"
+                className="w-full md:w-auto px-5 py-2.5 font-semibold shadow-soft"
               >
                 <span className="md:hidden">{submitting ? 'Menyimpan...' : 'Simpan Verifikasi Pulang'}</span>
                 <span className="hidden md:inline">

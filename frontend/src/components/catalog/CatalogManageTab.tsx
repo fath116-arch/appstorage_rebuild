@@ -712,7 +712,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 size="sm"
                 onClick={onOpenAddCategory}
                 leftIcon={<Plus className="w-4 h-4" />}
-                className="shadow-soft active:shadow-soft-pressed transition"
+                className="shadow-soft"
               >
                 Tambah Kategori
               </Button>
@@ -1047,7 +1047,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 size="sm"
                 onClick={onOpenCreateBox}
                 leftIcon={<Plus className="w-4 h-4" />}
-                className="shadow-soft active:shadow-soft-pressed transition"
+                className="shadow-soft"
               >
                 Tambah Box Baru
               </Button>

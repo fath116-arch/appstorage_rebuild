@@ -144,6 +144,8 @@
   --shadow-soft-pressed:
     inset 4px 4px 10px var(--soft-shade),
     inset -4px -4px 10px var(--soft-shine);
+  --shadow-press-solid:
+    inset 3px 3px 8px color-mix(in oklch, var(--shadow-tone-2) 35%, transparent);
 }
 
 /* Design Tokens for System-wide Theme Engine (dipetakan ke var() dari palette.ts) */
@@ -391,13 +393,13 @@
   .dark .glass, [data-theme="dark"] .glass {
     border-color: var(--border-subtle);
   }
-}
 
-/* Sistem kelas layered shadow dan elevasi hierarki permukaan */
-.ui-shadow-1 { box-shadow: var(--shadow-layer-1); }
-.ui-shadow-2 { box-shadow: var(--shadow-layer-2); }
-.ui-shadow-3 { box-shadow: var(--shadow-layer-3); }
-.ui-shadow-4 { box-shadow: var(--shadow-layer-4); }
+  /* Sistem kelas layered shadow dan elevasi hierarki permukaan (di @layer components agar utilitas shadow-soft/press menang tanpa !important) */
+  .ui-shadow-1 { box-shadow: var(--shadow-layer-1); }
+  .ui-shadow-2 { box-shadow: var(--shadow-layer-2); }
+  .ui-shadow-3 { box-shadow: var(--shadow-layer-3); }
+  .ui-shadow-4 { box-shadow: var(--shadow-layer-4); }
+}
 
 .ui-card-interactive {
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease, background-color 180ms ease, border-color 180ms ease;

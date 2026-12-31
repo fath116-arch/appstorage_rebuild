@@ -84,7 +84,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                 size="md"
                 onClick={onOpenCreateBox}
                 leftIcon={<Plus className="w-4 h-4" />}
-                className="shadow-soft active:shadow-soft-pressed transition"
+                className="shadow-soft"
               >
                 Tambah Box Baru
               </Button>

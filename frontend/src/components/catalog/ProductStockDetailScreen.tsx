@@ -453,7 +453,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 size="sm"
                 onClick={() => onOpenStockOut(liveProduk)}
                 leftIcon={<ArrowUpRight className="w-3.5 h-3.5" />}
-                className="!px-3 shadow-soft active:shadow-soft-pressed transition"
+                className="!px-3 shadow-soft"
               >
                 Barang Keluar
               </Button>

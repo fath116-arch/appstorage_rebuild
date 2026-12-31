@@ -1240,7 +1240,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   size="md"
                   onClick={() => setIsStockInputOpen(true)}
                   leftIcon={<Camera className="w-4 h-4" />}
-                  className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition active:scale-95 shrink-0"
+                  className="min-h-[40px] shadow-soft active:scale-95 shrink-0"
                 >
                   Catat Barang Masuk
                 </Button>
@@ -1353,7 +1353,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     size="md"
                     onClick={openAddProductModal}
                     leftIcon={<Plus className="w-4 h-4" />}
-                    className="shrink-0 shadow-soft active:shadow-soft-pressed transition"
+                    className="shrink-0 shadow-soft"
                   >
                     Buat Produk
                   </Button>

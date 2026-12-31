@@ -53,37 +53,37 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 }
 
 const BASE_BUTTON_CLASSES =
-  'inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center rounded-full font-semibold whitespace-nowrap shrink-0 transition duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:opacity-50 disabled:cursor-not-allowed';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-cta text-on-cta ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-cta-hover',
+    'bg-cta text-on-cta ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-cta-hover enabled:active:shadow-press-solid',
   accent:
-    'bg-accent-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-accent-solid-hover',
+    'bg-accent-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-accent-solid-hover enabled:active:shadow-press-solid',
   'accent-soft':
-    'bg-success-soft text-success border border-success-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-success-hover',
+    'bg-success-soft text-success border border-success-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-success-hover enabled:active:shadow-soft-pressed',
   secondary:
-    'bg-btn-secondary-bg text-btn-secondary-fg [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-btn-secondary-hover',
+    'bg-btn-secondary-bg text-btn-secondary-fg [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-btn-secondary-hover enabled:active:shadow-soft-pressed',
   outline:
-    'bg-btn-outline-bg text-fg border border-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-btn-outline-hover',
+    'bg-btn-outline-bg text-fg border border-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-btn-outline-hover enabled:active:shadow-soft-pressed',
   ghost:
-    'bg-transparent text-fg-sub [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-btn-ghost-hover [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-fg',
+    'bg-transparent text-fg-sub [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-btn-ghost-hover [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:text-fg enabled:active:shadow-soft-pressed',
   link:
     'bg-transparent text-accent-text [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:underline',
   danger:
-    'bg-danger-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-danger-solid-hover',
+    'bg-danger-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-danger-solid-hover enabled:active:shadow-press-solid',
   'danger-soft':
-    'bg-danger-soft text-danger border border-danger-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-danger-hover',
+    'bg-danger-soft text-danger border border-danger-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-danger-hover enabled:active:shadow-soft-pressed',
   warning:
-    'bg-warning-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-warning-solid-hover',
+    'bg-warning-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-warning-solid-hover enabled:active:shadow-press-solid',
   'warning-soft':
-    'bg-warning-soft text-warning border border-warning-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-warning-hover',
+    'bg-warning-soft text-warning border border-warning-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-warning-hover enabled:active:shadow-soft-pressed',
   info:
-    'bg-info-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-info-solid-hover',
+    'bg-info-solid text-on-solid ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-info-solid-hover enabled:active:shadow-press-solid',
   'info-soft':
-    'bg-info-soft text-info border border-info-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-info-hover',
+    'bg-info-soft text-info border border-info-line [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:bg-info-hover enabled:active:shadow-soft-pressed',
   contrast:
-    'bg-inverse text-on-inverse ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:opacity-90',
+    'bg-inverse text-on-inverse ui-shadow-1 [@media(hover:hover)_and_(pointer:fine)]:hover:enabled:opacity-90 enabled:active:shadow-press-solid',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

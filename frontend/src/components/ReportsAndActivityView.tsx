@@ -211,7 +211,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                 size="md"
                 leftIcon={<Printer className="w-4 h-4" />}
                 onClick={() => reportRef.current?.openPrint()}
-                className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition"
+                className="min-h-[40px] shadow-soft"
               >
                 <span>Cetak Laporan</span>
               </Button>
@@ -236,7 +236,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                     size="md"
                     leftIcon={<ArrowDownLeft className="w-4 h-4" />}
                     onClick={onOpenStockIn}
-                    className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition"
+                    className="min-h-[40px] shadow-soft"
                   >
                     <span>+ Barang Masuk</span>
                   </Button>
@@ -246,7 +246,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                     size="md"
                     leftIcon={<ArrowUpRight className="w-4 h-4" />}
                     onClick={onOpenStockOut}
-                    className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition"
+                    className="min-h-[40px] shadow-soft"
                   >
                     <span>- Barang Keluar</span>
                   </Button>

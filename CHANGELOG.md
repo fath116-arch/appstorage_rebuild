@@ -23,6 +23,10 @@ Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara 
   - Menyesuaikan token bayangan *Soft UI* (`--soft-shade`, `--soft-shine`, `--soft-edge`, `--shadow-soft`) dengan `color-mix()` (terang `16%`/`95%`/`transparent`, gelap `65%`/`6%`/`8%` + `inset 0 1px 0 var(--soft-edge)`).
   - Memperluas `shadow-soft` / `active:shadow-soft-pressed transition` ke kartu tingkat pertama (`PageHeroCard`, `BentoKpiTile` `soft`, panel grafik/ringkasan/toolbar/empty state), kartu yang dapat diklik (status & modul Settings), dan tombol aksi utama di **Home**, **Catalog**, **Bag Check**, **Reports & Activity**, dan **Settings** (hanya varian tertanam pada panel WA/Users/Security), tanpa menyentuh `.ui-inset`, baris tabel, navigasi, modal, input, Login, atau cetak A4.
   - Memperbarui `docs/TEMA_DAN_DESAIN.md` dan `docs/UI_ANIMASI.md`.
+- **Efek *Soft Press* Tombol — Tahap 2 (`Button` & `IconButton`)** (`frontend/src/index.css`, `frontend/src/components/common/Button.tsx`, dan pembersihan kelas duplikat pada 19 pemakaian `Button` Tahap 2):
+  - Menambahkan token `--shadow-press-solid` (`inset 3px 3px 8px color-mix(in oklch, var(--shadow-tone-2) 35%, transparent)`, bebas sorotan putih dan lolos `lint:colors`) serta memindahkan `.ui-shadow-1..4` ke `@layer components` agar utilitas `shadow-soft` / `enabled:active:shadow-press-solid` menang tanpa `!important`.
+  - Menerapkan `transition duration-150` serta `enabled:active:shadow-press-solid` (varian solid) dan `enabled:active:shadow-soft-pressed` (varian soft/outline/secondary/ghost/ikon; `link` dikecualikan) langsung di `Button.tsx` agar tombol nonaktif/`loading` tidak bereaksi dan cincin fokus tetap terlihat.
+  - Menghapus duplikat `active:shadow-soft-pressed transition` pada 19 tombol Tahap 2 (mempertahankan `shadow-soft` dan `active:scale-95` yang ada) agar tombol solid memakai `--shadow-press-solid` secara konsisten.
 
 ## 🛠️ [Belum Dirilis] — Stabilitas Pool PostgreSQL, Shutdown Bertahap, & Perbaikan Cooldown WA/OTP - 2026-12-29
 ### Diperbaiki

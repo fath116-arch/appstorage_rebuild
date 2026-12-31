@@ -207,7 +207,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             loading={isChecking}
             leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
             onClick={() => onRunCheck(publicUrlInput.trim() || undefined)}
-            className="shadow-soft active:shadow-soft-pressed transition"
+            className="shadow-soft"
           >
             <span>{isChecking ? 'Memeriksa Koneksi...' : 'Cek Semua Koneksi'}</span>
           </Button>
@@ -457,7 +457,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
               fullWidth
               loading={isTestingLogin}
               leftIcon={<ShieldCheck className="w-3.5 h-3.5" />}
-              className="shadow-soft active:shadow-soft-pressed transition"
+              className="shadow-soft"
             >
               <span>{isTestingLogin ? 'Menguji...' : 'Uji Login & Sesi'}</span>
             </Button>

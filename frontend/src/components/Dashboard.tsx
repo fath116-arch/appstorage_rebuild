@@ -473,7 +473,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 variant="accent-soft"
                 onClick={onOpenStockIn}
                 leftIcon={<ArrowDownLeft className="w-4 h-4" />}
-                className="min-h-[40px] pl-3.5 pr-4.5 shadow-soft active:shadow-soft-pressed transition active:scale-95"
+                className="min-h-[40px] pl-3.5 pr-4.5 shadow-soft active:scale-95"
               >
                 Barang Masuk
               </Button>
@@ -482,7 +482,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               variant="primary"
               onClick={onOpenStockOut}
               leftIcon={<ArrowUpRight className="w-4 h-4" />}
-              className="min-h-[40px] pl-3.5 pr-4.5 shadow-soft active:shadow-soft-pressed transition active:scale-95"
+              className="min-h-[40px] pl-3.5 pr-4.5 shadow-soft active:scale-95"
             >
               Keluarkan Barang
             </Button>

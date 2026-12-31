@@ -1708,7 +1708,7 @@ $data = json_decode($response, true);
                   size="sm"
                   onClick={() => setIsAddingKey(true)}
                   leftIcon={<Plus className="w-4 h-4" />}
-                  className="shadow-soft active:shadow-soft-pressed transition"
+                  className="shadow-soft"
                 >
                   Buat API Key Baru
                 </Button>
