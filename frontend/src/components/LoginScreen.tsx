@@ -427,26 +427,39 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   return (
     <main id="main-content" className="min-h-screen w-full flex items-center justify-center p-4 bg-transparent text-fg transition-colors">
-      <motion.div
+      <div
         ref={cardRef}
-        initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.98 }}
-        animate={
-          isCollapsing && !reduceMotion
-            ? { opacity: 0, scale: 0.72 }
-            : { opacity: 1, y: 0, scale: 1 }
-        }
-        transition={
-          isCollapsing && !reduceMotion
-            ? {
-                duration: COLLAPSE_ITEM_DURATION_S,
-                delay: COLLAPSE_CARD_DELAY_S,
-                ease: LOGIN_ANIM_EASE,
-              }
-            : { duration: 0.5, ease: [0.22, 1, 0.36, 1] }
-        }
-        style={isCollapsing ? { transformOrigin: collapseOrigin, pointerEvents: 'none' } : undefined}
-        className="w-full max-w-md glass ui-shadow-2 rounded-3xl p-6 space-y-6"
+        style={isCollapsing ? { pointerEvents: 'none' } : undefined}
+        className="relative w-full max-w-md p-6"
       >
+        {/* Latar kartu terpisah agar logo tetap 100% terlihat saat kartu menyusut & memudar */}
+        <motion.div
+          aria-hidden="true"
+          initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.98 }}
+          animate={
+            isCollapsing && !reduceMotion
+              ? { opacity: 0, scale: 0.72 }
+              : { opacity: 1, y: 0, scale: 1 }
+          }
+          transition={
+            isCollapsing && !reduceMotion
+              ? {
+                  duration: COLLAPSE_ITEM_DURATION_S,
+                  delay: COLLAPSE_CARD_DELAY_S,
+                  ease: LOGIN_ANIM_EASE,
+                }
+              : { duration: 0.5, ease: [0.22, 1, 0.36, 1] }
+          }
+          style={isCollapsing ? { transformOrigin: collapseOrigin } : undefined}
+          className="absolute inset-0 glass ui-shadow-2 rounded-3xl pointer-events-none"
+        />
+
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 space-y-6"
+        >
         {/* Header Branding */}
         <div className="text-center space-y-2">
           <div
@@ -727,7 +740,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </p>
           <p className="text-xs text-fg-muted">FieldOps IT</p>
         </motion.div>
-      </motion.div>
+        </motion.div>
+      </div>
     </main>
   );
 };

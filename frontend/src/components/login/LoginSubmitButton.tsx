@@ -121,7 +121,7 @@ export const LoginSubmitButton: React.FC<LoginSubmitButtonProps> = ({
       {/* 12 sparkle metalik diletakkan di wrapper luar (di luar overflow: hidden tombol) */}
       {showSparkles && !reduceMotion && (
         <div
-          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible"
+          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-visible"
           aria-hidden="true"
         >
           {sparkles.map((sp) => (
@@ -237,20 +237,19 @@ export const LoginSubmitButton: React.FC<LoginSubmitButtonProps> = ({
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <motion.path
-              d="M5 13l4 4L19 7"
-              initial={false}
-              animate={{
-                pathLength: phase === 'success' ? 1 : 0,
-              }}
-              transition={
-                phase !== 'success'
-                  ? { duration: 0 }
-                  : reduceMotion
-                  ? { duration: 0.15, ease: 'easeOut' }
-                  : { duration: 0.4, delay: 0.15, ease: LOGIN_ANIM_EASE }
-              }
-            />
+            {phase === 'success' && (
+              <motion.path
+                key={`check-${sparkleRunId}`}
+                d="M5 13l4 4L19 7"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={
+                  reduceMotion
+                    ? { duration: 0.15, ease: 'easeOut' }
+                    : { duration: 0.4, delay: 0.15, ease: LOGIN_ANIM_EASE }
+                }
+              />
+            )}
           </svg>
         </motion.span>
 

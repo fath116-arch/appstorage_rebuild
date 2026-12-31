@@ -139,10 +139,12 @@ const AppContent: React.FC = () => {
     return () => clearLoginTransitionArtifacts();
   }, [clearLoginTransitionArtifacts]);
 
+  const wasAuthenticatedRef = useRef(isAuthenticated);
   useEffect(() => {
-    if (!isAuthenticated && loginTransitionPhase !== 'idle') {
+    if (wasAuthenticatedRef.current && !isAuthenticated && loginTransitionPhase !== 'idle') {
       finishLoginTransition();
     }
+    wasAuthenticatedRef.current = isAuthenticated;
   }, [isAuthenticated, loginTransitionPhase, finishLoginTransition]);
 
   // Tahap `fly` (180 ms + 650 ms) lalu `reveal` circle (750 ms) dari pusat logo tujuan.
@@ -733,22 +735,18 @@ const AppContent: React.FC = () => {
     </div>
   );
 
-  if (!isRevealingApp) {
-    return appShellNode;
-  }
-
   return (
     <>
       <div
         ref={revealShellRef}
-        inert
-        className="fixed inset-0 z-[75] overflow-hidden bg-page"
-        style={{ clipPath: 'circle(0px at 0px 0px)' }}
+        inert={isRevealingApp ? true : undefined}
+        className={isRevealingApp ? 'fixed inset-0 z-[75] overflow-hidden bg-page' : undefined}
+        style={isRevealingApp ? { clipPath: 'circle(0px at 0px 0px)' } : undefined}
       >
         {appShellNode}
       </div>
 
-      {showFlyingLogo && flyOriginRect && (
+      {isRevealingApp && showFlyingLogo && flyOriginRect && (
         <div
           ref={flyingLogoRef}
           aria-hidden="true"
