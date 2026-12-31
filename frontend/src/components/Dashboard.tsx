@@ -5,6 +5,7 @@
 
 import React, { useState, useMemo, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import { animate, stagger } from 'motion';
+import { PAGE_REVEAL_DELAY_S } from '../utils/pageTransition';
 import { orderStaggerTargets } from '../hooks/useStaggerIn';
 import { useInventory } from '../context/InventoryContext';
 import { useAuth } from '../context/AuthContext';
@@ -403,8 +404,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const cards = orderStaggerTargets(Array.from(root.querySelectorAll<HTMLElement>('[data-anim-card]')));
-    // Bila halaman datang lewat lingkaran melebar, beri jeda agar kartu tidak muncul di balik lingkaran kecil.
-    const base = document.documentElement.hasAttribute('data-page-reveal') ? 0.3 : 0.05;
+    // Bila halaman datang lewat overslide, beri jeda singkat agar kartu selaras dengan transisi halaman.
+    const base = document.documentElement.hasAttribute('data-page-reveal') ? PAGE_REVEAL_DELAY_S : 0.05;
 
     // Selama animasi, transisi CSS pada kartu dimatikan agar tidak berebut dengan Motion.
     root.classList.add('anim-busy');

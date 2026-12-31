@@ -69,7 +69,7 @@ export const ScannerCameraControls: React.FC<ScannerCameraControlsProps> = ({
         }
         aria-label={torchEnabled ? 'Matikan lampu flash' : 'Nyalakan lampu flash'}
         aria-pressed={torchEnabled}
-        className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
+        className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition duration-150 enabled:active:shadow-soft-pressed cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
           torchEnabled
             ? 'border-warning/40 bg-warning-soft text-warning'
             : 'border-line bg-card text-fg hover:bg-hover'
@@ -90,7 +90,7 @@ export const ScannerCameraControls: React.FC<ScannerCameraControlsProps> = ({
         title={beepEnabled ? 'Nonaktifkan suara beep scan' : 'Aktifkan suara beep scan'}
         aria-label={beepEnabled ? 'Nonaktifkan suara beep scan' : 'Aktifkan suara beep scan'}
         aria-pressed={beepEnabled}
-        className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+        className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition duration-150 enabled:active:shadow-soft-pressed cursor-pointer ${
           beepEnabled
             ? 'border-accent/40 bg-accent-soft text-accent-text'
             : 'border-line bg-card text-fg-muted hover:bg-hover hover:text-fg'

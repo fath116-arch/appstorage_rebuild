@@ -426,9 +426,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-expanded={isMobileSidebarOpen}
               aria-controls="mobile-push-sidebar"
               aria-label={isMobileSidebarOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-              className="md:hidden flex items-center gap-2 p-1 pr-2.5 min-h-[44px] rounded-full hover:bg-slate-900/5 dark:hover:bg-elevated/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="md:hidden flex items-center gap-2 p-1 pr-2.5 min-h-[44px] rounded-full hover:bg-slate-900/5 dark:hover:bg-elevated/60 transition duration-150 enabled:active:shadow-soft-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <div className="w-9 h-9 rounded-full border ui-logo-tile shadow-xs flex items-center justify-center p-1 overflow-hidden shrink-0">
+              <div
+                data-login-logo-target
+                className="w-9 h-9 rounded-full border ui-logo-tile shadow-xs flex items-center justify-center p-1 overflow-hidden shrink-0"
+              >
                 <img
                   src="/logo-128.webp"
                   alt="FieldOps IT Logo"
@@ -532,7 +535,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onCloseMobileSidebar();
                     setUserDropdownOpen(next);
                   }}
-                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-fg-label bg-slate-900/5 dark:bg-elevated hover:bg-slate-900/10 dark:hover:bg-hover border border-line/60 dark:border-line/50 rounded-full transition-all whitespace-nowrap shrink-0 ui-shadow-1"
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-fg-label bg-slate-900/5 dark:bg-elevated hover:bg-slate-900/10 dark:hover:bg-hover border border-line/60 dark:border-line/50 rounded-full transition duration-150 enabled:active:shadow-soft-pressed whitespace-nowrap shrink-0 ui-shadow-1"
                 >
                   <div className="text-right hidden lg:block">
                     <div className="font-semibold text-fg text-xs truncate max-w-[90px]">

@@ -32,7 +32,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { FeatureKey, isFeatureEnabled } from '../utils/permissions';
-import { runPageTransition, centerOf } from '../utils/pageTransition';
+import { getMenuDirection, runPageTransition } from '../utils/pageTransition';
 import { getErrorMessage } from '../utils/errorUtils';
 import { formatWibTimeOnly } from '../utils/timezone';
 import { ThemeSelector } from './ThemeSelector';
@@ -139,10 +139,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   }, [refreshData, showToast]);
 
   const navigateWithReveal = useCallback(
-    (e: React.MouseEvent<HTMLElement>, action: () => void) => {
-      runPageTransition(action, centerOf(e.currentTarget));
+    (targetTab: string, action: () => void) => {
+      runPageTransition(action, getMenuDirection(activeTab, targetTab));
     },
-    []
+    [activeTab]
   );
 
   // Tutup tooltip saat lebar sidebar berubah agar koordinat tidak basi
@@ -312,7 +312,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       if (isMobileContext) {
         onCloseMobile();
       }
-      navigateWithReveal(e, () => {
+      navigateWithReveal(targetTab, () => {
         setActiveTab(targetTab);
       });
     } else {
@@ -489,7 +489,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               className="group w-full h-full px-3.5 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-full border ui-logo-tile shadow-xs flex items-center justify-center p-1 overflow-hidden shrink-0">
+                <div
+                  data-login-logo-target
+                  className="w-9 h-9 rounded-full border ui-logo-tile shadow-xs flex items-center justify-center p-1 overflow-hidden shrink-0"
+                >
                   <img
                     src="/logo-128.webp"
                     alt="FieldOps IT Logo"
@@ -544,7 +547,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
               aria-expanded={false}
               className="group relative w-full h-full flex items-center justify-center transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
             >
-              <div className="w-9 h-9 rounded-full border ui-logo-tile shadow-xs flex items-center justify-center p-1 overflow-hidden transition-opacity group-hover:opacity-0">
+              <div
+                data-login-logo-target
+                className="w-9 h-9 rounded-full border ui-logo-tile shadow-xs flex items-center justify-center p-1 overflow-hidden transition-opacity group-hover:opacity-0"
+              >
                 <img
                   src="/logo-128.webp"
                   alt="FieldOps IT"

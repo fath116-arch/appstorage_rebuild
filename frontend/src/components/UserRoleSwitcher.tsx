@@ -368,7 +368,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
             items={[
               {
                 value: 'matrix',
-                label: 'Role Matrix',
+                label: 'Otorisasi Role',
                 icon: <ShieldCheck className="w-4 h-4" />,
               },
               {
@@ -412,7 +412,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
         {/* Content Body */}
         {embedded ? (
-          <div className="p-5 space-y-6">{tabsBody}</div>
+          <div className="p-5 space-y-6 min-h-[34rem]">{tabsBody}</div>
         ) : (
           <ModalBody className="space-y-6">{tabsBody}</ModalBody>
         )}
@@ -443,6 +443,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
       closeOnBackdrop={false}
       closeOnEsc={false}
       labelledBy="user-role-modal-title"
+      className="h-[92vh] max-h-[92dvh] supports-[height:100dvh]:h-[92dvh]"
     >
       {innerContent}
     </Modal>

@@ -672,7 +672,7 @@ export const SnLabelPrintModal: React.FC<SnLabelPrintModalProps> = ({ isOpen, on
                 type="button"
                 onClick={handlePrint}
                 disabled={!canPrint}
-                className="px-3.5 sm:px-4 py-2 bg-accent-solid-hover hover:bg-accent-solid disabled:opacity-40 text-on-solid font-bold rounded-xl text-xs flex items-center gap-2 transition-colors shadow-md cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                className="px-3.5 sm:px-4 py-2 bg-accent-solid-hover hover:bg-accent-solid disabled:opacity-40 text-on-solid font-bold rounded-xl text-xs flex items-center gap-2 transition duration-150 enabled:active:shadow-press-solid shadow-md cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
               >
                 <Printer className="w-4 h-4 shrink-0" />
                 <span className="hidden sm:inline">Cetak Sekarang (Ctrl+P)</span>
@@ -682,7 +682,7 @@ export const SnLabelPrintModal: React.FC<SnLabelPrintModalProps> = ({ isOpen, on
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup jendela cetak label SN"
-                className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 dark:text-fg-muted dark:hover:text-fg dark:hover:bg-hover transition-colors cursor-pointer"
+                className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 dark:text-fg-muted dark:hover:text-fg dark:hover:bg-hover transition duration-150 enabled:active:shadow-soft-pressed cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1044,7 +1044,7 @@ export const SnLabelPrintModal: React.FC<SnLabelPrintModalProps> = ({ isOpen, on
                                 aria-label={`Kurangi salinan ${item.kode_id}`}
                                 onClick={() => adjustCopies(item.id, -1)}
                                 disabled={copies <= 1}
-                                className="w-5 h-5 rounded-full flex items-center justify-center text-fg-sub hover:text-fg hover:bg-hover disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                                className="w-5 h-5 rounded-full flex items-center justify-center text-fg-sub hover:text-fg hover:bg-hover transition duration-150 enabled:active:shadow-soft-pressed disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
@@ -1056,7 +1056,7 @@ export const SnLabelPrintModal: React.FC<SnLabelPrintModalProps> = ({ isOpen, on
                                 aria-label={`Tambah salinan ${item.kode_id}`}
                                 onClick={() => adjustCopies(item.id, 1)}
                                 disabled={copies >= MAX_COPIES_PER_LABEL}
-                                className="w-5 h-5 rounded-full flex items-center justify-center text-fg-sub hover:text-fg hover:bg-hover disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+                                className="w-5 h-5 rounded-full flex items-center justify-center text-fg-sub hover:text-fg hover:bg-hover transition duration-150 enabled:active:shadow-soft-pressed disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
                               >
                                 <Plus className="w-3 h-3" />
                               </button>
@@ -1209,7 +1209,7 @@ export const SnLabelPrintModal: React.FC<SnLabelPrintModalProps> = ({ isOpen, on
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-elevated border border-line text-fg-label font-semibold hover:bg-hover transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-elevated border border-line text-fg-label font-semibold hover:bg-hover transition duration-150 enabled:active:shadow-soft-pressed cursor-pointer"
             >
               Tutup
             </button>

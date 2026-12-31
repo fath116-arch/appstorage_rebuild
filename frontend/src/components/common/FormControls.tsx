@@ -114,7 +114,7 @@ export function PasswordInput({
         aria-label={toggleLabel}
         aria-pressed={visible}
         title={toggleLabel}
-        className={`absolute ${buttonSizeClass} top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full text-fg-muted hover:text-fg hover:bg-control/60 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-50 disabled:cursor-not-allowed`}
+        className={`absolute ${buttonSizeClass} top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full text-fg-muted hover:text-fg hover:bg-control/60 transition duration-150 enabled:active:shadow-soft-pressed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-50 disabled:cursor-not-allowed`}
       >
         {visible ? (
           <EyeOff className={iconSizeClass} aria-hidden="true" />

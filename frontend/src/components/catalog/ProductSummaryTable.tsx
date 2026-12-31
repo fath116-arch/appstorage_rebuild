@@ -226,7 +226,7 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
             }}
             aria-label={`Lihat rincian stok Normal ${produk.nama}: ${normalVal.toLocaleString('id-ID')} ${unitLabel}`}
             title={`Lihat rincian stok Baru / Normal ${produk.nama}`}
-            className="inline-flex items-center justify-end gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono tabular-nums text-xs sm:text-sm font-semibold text-success transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="inline-flex items-center justify-end gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono tabular-nums text-xs sm:text-sm font-semibold text-success transition duration-150 enabled:active:shadow-soft-pressed cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <span className="sr-only">Normal </span>
             <span>{normalVal.toLocaleString('id-ID')}</span>
@@ -243,7 +243,7 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
             }}
             aria-label={`Lihat rincian stok Terpakai ${produk.nama}: ${terpakaiVal.toLocaleString('id-ID')} ${unitLabel}`}
             title={`Lihat rincian stok Terpakai ${produk.nama}`}
-            className={`inline-flex items-center justify-end gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono tabular-nums text-xs sm:text-sm font-semibold transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            className={`inline-flex items-center justify-end gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono tabular-nums text-xs sm:text-sm font-semibold transition duration-150 enabled:active:shadow-soft-pressed cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               terpakaiVal > 0 ? 'text-warning' : 'text-fg-muted'
             }`}
           >
@@ -262,7 +262,7 @@ export const ProductTableRow: React.FC<ProductTableRowProps> = ({
             }}
             aria-label={`Lihat rincian stok Rusak ${produk.nama}: ${rusakVal.toLocaleString('id-ID')} ${unitLabel}`}
             title={`Lihat rincian stok Rusak ${produk.nama}`}
-            className={`inline-flex items-center justify-end gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono tabular-nums text-xs sm:text-sm font-semibold transition-colors cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+            className={`inline-flex items-center justify-end gap-1 min-h-[36px] px-2.5 py-1 rounded-full font-mono tabular-nums text-xs sm:text-sm font-semibold transition duration-150 enabled:active:shadow-soft-pressed cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               rusakVal > 0
                 ? 'text-danger'
                 : 'text-fg-muted'

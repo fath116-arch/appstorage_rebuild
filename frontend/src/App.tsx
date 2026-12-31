@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ClipboardCheck,
@@ -24,10 +24,11 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { LoginScreen } from './components/LoginScreen';
 import { ToastContainer } from './components/ToastContainer';
 import { PageSkeleton, AppShellSkeleton, ModalSkeleton } from './components/common/Skeleton';
-import { PageEnter } from './components/common/PageEnter';
+import { TabSlideView } from './components/common/TabSlideView';
 import { StatusPill } from './components/common/CardKit';
 import { isFeatureEnabled } from './utils/permissions';
-import { centerOf, runPageTransition } from './utils/pageTransition';
+import { getMenuDirection, MAIN_TAB_ORDER, runPageTransition } from './utils/pageTransition';
+import { LOGIN_ANIM_EASE } from './components/login/LoginSubmitButton';
 import type { PrintDocumentData } from './components/PrintDocumentModal';
 import type { CanonicalTransactionView } from './services/activityApi';
 
@@ -75,6 +76,196 @@ const AppContent: React.FC = () => {
   } = useInventory();
   const { isAuthenticated, isLoading, user } = useAuth();
   const reduceMotion = useReducedMotion();
+
+  // State orkestrasi animasi login (terpisah dari state sesi AuthContext).
+  const [loginTransitionPhase, setLoginTransitionPhase] = useState<'idle' | 'hold' | 'fly' | 'reveal'>('idle');
+  const [flyOriginRect, setFlyOriginRect] = useState<DOMRect | null>(null);
+  const [showFlyingLogo, setShowFlyingLogo] = useState(false);
+  const revealShellRef = useRef<HTMLDivElement>(null);
+  const flyingLogoRef = useRef<HTMLDivElement>(null);
+  const loginTimersRef = useRef<Set<number>>(new Set());
+  const loginAnimationsRef = useRef<Animation[]>([]);
+  const loginRafRef = useRef<number | null>(null);
+
+  const clearLoginTransitionArtifacts = useCallback(() => {
+    loginTimersRef.current.forEach((id) => window.clearTimeout(id));
+    loginTimersRef.current.clear();
+    if (loginRafRef.current !== null) {
+      window.cancelAnimationFrame(loginRafRef.current);
+      loginRafRef.current = null;
+    }
+    loginAnimationsRef.current.forEach((anim) => {
+      try {
+        anim.cancel();
+      } catch {
+        // Abaikan bila animasi sudah berhenti
+      }
+    });
+    loginAnimationsRef.current = [];
+    document.documentElement.removeAttribute('data-login-logo-hidden');
+    document.documentElement.removeAttribute('data-page-reveal');
+  }, []);
+
+  const finishLoginTransition = useCallback(() => {
+    clearLoginTransitionArtifacts();
+    if (revealShellRef.current) {
+      revealShellRef.current.style.clipPath = '';
+    }
+    setShowFlyingLogo(false);
+    setFlyOriginRect(null);
+    setLoginTransitionPhase('idle');
+  }, [clearLoginTransitionArtifacts]);
+
+  const handleBeginLoginTransition = useCallback(() => {
+    clearLoginTransitionArtifacts();
+    setLoginTransitionPhase('hold');
+  }, [clearLoginTransitionArtifacts]);
+
+  const handleCancelLoginTransition = useCallback(() => {
+    clearLoginTransitionArtifacts();
+    setShowFlyingLogo(false);
+    setFlyOriginRect(null);
+    setLoginTransitionPhase('idle');
+  }, [clearLoginTransitionArtifacts]);
+
+  const handleStartLogoFly = useCallback((originRect: DOMRect) => {
+    setFlyOriginRect(originRect);
+    setShowFlyingLogo(true);
+    setLoginTransitionPhase('fly');
+  }, []);
+
+  // Bersihkan seluruh timer & animasi bila komponen dilepas atau pengguna logout.
+  useEffect(() => {
+    return () => clearLoginTransitionArtifacts();
+  }, [clearLoginTransitionArtifacts]);
+
+  useEffect(() => {
+    if (!isAuthenticated && loginTransitionPhase !== 'idle') {
+      finishLoginTransition();
+    }
+  }, [isAuthenticated, loginTransitionPhase, finishLoginTransition]);
+
+  // Tahap `fly` (180 ms + 650 ms) lalu `reveal` circle (750 ms) dari pusat logo tujuan.
+  useEffect(() => {
+    if (loginTransitionPhase !== 'fly' || !flyOriginRect) return;
+
+    const scheduleTimer = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        loginTimersRef.current.delete(id);
+        fn();
+      }, ms);
+      loginTimersRef.current.add(id);
+      return id;
+    };
+
+    const easeCss = `cubic-bezier(${LOGIN_ANIM_EASE.join(', ')})`;
+
+    loginRafRef.current = window.requestAnimationFrame(() => {
+      loginRafRef.current = null;
+      const flyingEl = flyingLogoRef.current;
+      const shellEl = revealShellRef.current;
+
+      const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-login-logo-target]'));
+      const targetEl = targets.find((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+
+      if (!flyingEl || !shellEl || !targetEl) {
+        finishLoginTransition();
+        return;
+      }
+
+      const targetRect = targetEl.getBoundingClientRect();
+      const targetCx = Math.round(targetRect.left + targetRect.width / 2);
+      const targetCy = Math.round(targetRect.top + targetRect.height / 2);
+
+      // Sembunyikan logo tujuan sampai logo lapisan terbang mendarat.
+      document.documentElement.setAttribute('data-login-logo-hidden', 'true');
+      shellEl.style.clipPath = `circle(0px at ${targetCx}px ${targetCy}px)`;
+
+      try {
+        const popAnim = flyingEl.animate(
+          [
+            { transform: 'scale(1)' },
+            { transform: 'scale(1.15)' },
+          ],
+          {
+            duration: 180,
+            easing: easeCss,
+            fill: 'forwards',
+          }
+        );
+        loginAnimationsRef.current.push(popAnim);
+
+        popAnim.finished
+          .then(() => {
+            const moveAnim = flyingEl.animate(
+              [
+                {
+                  left: `${flyOriginRect.left}px`,
+                  top: `${flyOriginRect.top}px`,
+                  width: `${flyOriginRect.width}px`,
+                  height: `${flyOriginRect.height}px`,
+                  padding: '12px',
+                  transform: 'scale(1.15)',
+                },
+                {
+                  left: `${targetRect.left}px`,
+                  top: `${targetRect.top}px`,
+                  width: `${targetRect.width}px`,
+                  height: `${targetRect.height}px`,
+                  padding: '4px',
+                  transform: 'scale(1)',
+                },
+              ],
+              {
+                duration: 650,
+                easing: easeCss,
+                fill: 'forwards',
+              }
+            );
+            loginAnimationsRef.current.push(moveAnim);
+
+            return moveAnim.finished;
+          })
+          .then(() => {
+            // Mulai circle reveal aplikasi dari pusat logo tujuan.
+            document.documentElement.setAttribute('data-page-reveal', '');
+            document.documentElement.removeAttribute('data-login-logo-hidden');
+            setLoginTransitionPhase('reveal');
+
+            // Biarkan logo lapisan tampil sesaat (60 ms) hingga lingkaran menutupi logo tujuan agar tanpa kedip.
+            scheduleTimer(() => {
+              setShowFlyingLogo(false);
+            }, 60);
+
+            const revealAnim = shellEl.animate(
+              [
+                { clipPath: `circle(0px at ${targetCx}px ${targetCy}px)` },
+                { clipPath: `circle(150vmax at ${targetCx}px ${targetCy}px)` },
+              ],
+              {
+                duration: 750,
+                easing: easeCss,
+                fill: 'forwards',
+              }
+            );
+            loginAnimationsRef.current.push(revealAnim);
+
+            return revealAnim.finished;
+          })
+          .then(() => {
+            finishLoginTransition();
+          })
+          .catch(() => {
+            finishLoginTransition();
+          });
+      } catch {
+        finishLoginTransition();
+      }
+    });
+  }, [loginTransitionPhase, flyOriginRect, finishLoginTransition]);
 
   // Desktop/Tablet Expanding Sidebar state (tersimpan di localStorage)
   const [isDesktopSidebarExpanded, setIsDesktopSidebarExpanded] = useState<boolean>(() => {
@@ -256,10 +447,19 @@ const AppContent: React.FC = () => {
     return <AppShellSkeleton />;
   }
 
-  if (!isAuthenticated) {
+  const showAppShell = isAuthenticated && loginTransitionPhase !== 'hold';
+  const isRevealingApp = isAuthenticated && (loginTransitionPhase === 'fly' || loginTransitionPhase === 'reveal');
+
+  if (!showAppShell) {
     return (
       <>
-        <LoginScreen />
+        <LoginScreen
+          onBeginLoginTransition={handleBeginLoginTransition}
+          onCancelLoginTransition={handleCancelLoginTransition}
+          onStartLogoFly={handleStartLogoFly}
+          onFinishImmediately={finishLoginTransition}
+          hideInlineLogo={showFlyingLogo}
+        />
         <ToastContainer />
       </>
     );
@@ -267,7 +467,7 @@ const AppContent: React.FC = () => {
 
   const shouldApplyMobilePush = isMobileViewport && isMobilePushTransformActive;
 
-  return (
+  const appShellNode = (
     <div className="min-h-[100dvh] w-full overflow-x-clip flex bg-transparent text-fg transition-colors duration-200">
       <a
         href="#main-content"
@@ -348,7 +548,11 @@ const AppContent: React.FC = () => {
           {isRefreshingPage ? (
             <PageSkeleton />
           ) : (
-            <PageEnter key={activeTab}>
+            <TabSlideView
+              tabKey={activeTab}
+              order={MAIN_TAB_ORDER}
+              contentClassName="min-w-0"
+            >
               {activeTab === 'dashboard' && (
                 <Suspense fallback={<TabLoadingFallback />}>
                   <Dashboard
@@ -388,11 +592,11 @@ const AppContent: React.FC = () => {
                   <SettingsHub />
                 </Suspense>
               )}
-            </PageEnter>
+            </TabSlideView>
           )}
         </main>
 
-        <footer className="no-print border-t border-line/60 dark:border-line/40 glass py-4 pb-28 md:pb-6 mt-12 text-xs text-fg-muted">
+        <footer className="no-print relative z-10 border-t border-line/60 dark:border-line/40 glass py-4 pb-28 md:pb-6 mt-12 text-xs text-fg-muted">
           <div className="w-full px-4 sm:px-5 lg:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="w-5 h-5 rounded-md border ui-logo-tile flex items-center justify-center p-0.5 shrink-0">
@@ -417,7 +621,7 @@ const AppContent: React.FC = () => {
         activeTab={activeTab}
         lowOrOutCount={lowOrOutCount}
         hidden={isMobileSidebarOpen}
-        onSelectTab={(id, e) => runPageTransition(() => setActiveTab(id), centerOf(e.currentTarget))}
+        onSelectTab={(id) => runPageTransition(() => setActiveTab(id), getMenuDirection(activeTab, id))}
       />
 
       {/* Layer Modal & Sheet Global (di luar wadah push agar position: fixed selalu relatif terhadap viewport) */}
@@ -527,6 +731,44 @@ const AppContent: React.FC = () => {
 
       <ToastContainer />
     </div>
+  );
+
+  if (!isRevealingApp) {
+    return appShellNode;
+  }
+
+  return (
+    <>
+      <div
+        ref={revealShellRef}
+        inert
+        className="fixed inset-0 z-[75] overflow-hidden bg-page"
+        style={{ clipPath: 'circle(0px at 0px 0px)' }}
+      >
+        {appShellNode}
+      </div>
+
+      {showFlyingLogo && flyOriginRect && (
+        <div
+          ref={flyingLogoRef}
+          aria-hidden="true"
+          className="fixed z-[90] pointer-events-none rounded-full border ui-logo-tile ui-shadow-2 overflow-hidden flex items-center justify-center"
+          style={{
+            left: `${flyOriginRect.left}px`,
+            top: `${flyOriginRect.top}px`,
+            width: `${flyOriginRect.width}px`,
+            height: `${flyOriginRect.height}px`,
+            padding: '12px',
+          }}
+        >
+          <img
+            src="/logo-128.webp"
+            alt=""
+            className="w-full h-full object-contain"
+          />
+        </div>
+      )}
+    </>
   );
 };
 

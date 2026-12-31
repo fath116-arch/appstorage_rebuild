@@ -660,7 +660,7 @@ export const BoxContentModal: React.FC<BoxContentModalProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => setEditingConditionItem(it)}
-                                    className={`text-xs px-1.5 py-0.5 rounded-full font-sans font-semibold border ${badgeColor} hover:opacity-80 transition-opacity`}
+                                    className={`text-xs px-1.5 py-0.5 rounded-full font-sans font-semibold border ${badgeColor} hover:opacity-80 transition duration-150 enabled:active:shadow-soft-pressed`}
                                     title={it.catatan_kondisi ? `Kondisi: ${kondisi} (${it.catatan_kondisi}) - Klik untuk ubah` : `Kondisi: ${kondisi} - Klik untuk ubah`}
                                   >
                                     {kondisi}

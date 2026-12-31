@@ -199,7 +199,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 onClose();
                 onOpenStockIn();
               }}
-              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-success-soft hover:bg-success-hover border border-success-line flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
+              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-success-soft hover:bg-success-hover border border-success-line flex items-center gap-3.5 text-left transition duration-150 enabled:active:shadow-soft-pressed ui-shadow-1"
             >
               <div className="w-10 h-10 rounded-[0.25rem] bg-accent-solid text-on-solid flex items-center justify-center shrink-0">
                 <ArrowDownLeft className="w-5 h-5" />
@@ -222,7 +222,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                 onClose();
                 onOpenStockOut();
               }}
-              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-slate-900 dark:bg-modal-elevated hover:bg-slate-800 dark:hover:bg-btn-secondary-hover border border-slate-800 dark:border-line/40 flex items-center gap-3.5 text-left transition-colors ui-shadow-1"
+              className="w-full min-h-[56px] p-3 rounded-[1rem] bg-slate-900 dark:bg-modal-elevated hover:bg-slate-800 dark:hover:bg-btn-secondary-hover border border-slate-800 dark:border-line/40 flex items-center gap-3.5 text-left transition duration-150 enabled:active:shadow-press-solid ui-shadow-1"
             >
               <div className="w-10 h-10 rounded-[0.25rem] bg-white/10 text-emerald-400 flex items-center justify-center shrink-0">
                 <ArrowUpRight className="w-5 h-5" />
@@ -250,7 +250,7 @@ export const MobileInputScanSheet: React.FC<MobileInputScanSheetProps> = ({
                   setScanPanelOpen(true);
                 }
               }}
-              className="w-full min-h-[56px] p-3 flex items-center gap-3.5 text-left hover:bg-slate-100/80 dark:hover:bg-btn-secondary-hover/60 transition-colors"
+              className="w-full min-h-[56px] p-3 flex items-center gap-3.5 text-left hover:bg-slate-100/80 dark:hover:bg-btn-secondary-hover/60 transition duration-150 enabled:active:shadow-soft-pressed"
             >
               <div className="w-10 h-10 rounded-[0.25rem] bg-track-strong text-fg-label flex items-center justify-center shrink-0">
                 <QrCode className="w-5 h-5" />

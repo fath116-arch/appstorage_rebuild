@@ -5,6 +5,7 @@
 
 import { useLayoutEffect, type RefObject } from 'react';
 import { animate, stagger } from 'motion';
+import { PAGE_REVEAL_DELAY_S } from '../utils/pageTransition';
 
 /**
  * Mengurutkan target animasi di dalam grup `[data-stagger-grid]` berdasarkan `data-stagger-idx`
@@ -65,8 +66,8 @@ export function useStaggerIn(
     if (rawTargets.length === 0) return;
     const targets = orderStaggerTargets(rawTargets);
 
-    // Beri jeda bila halaman datang lewat lingkaran melebar dari navbar.
-    const startDelay = document.documentElement.hasAttribute('data-page-reveal') ? 0.3 : 0;
+    // Beri jeda singkat bila halaman datang lewat overslide dari menu navigasi.
+    const startDelay = document.documentElement.hasAttribute('data-page-reveal') ? PAGE_REVEAL_DELAY_S : 0;
     const spread = Math.min(0.5, targets.length * 0.05);
     const perItem = targets.length > 1 ? spread / (targets.length - 1) : 0;
 

@@ -6,6 +6,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { animate } from 'motion';
 import { useRevealState } from './Reveal';
+import { PAGE_REVEAL_DELAY_S } from '../../utils/pageTransition';
 
 interface CountUpProps {
   value: number;
@@ -47,9 +48,9 @@ export const CountUp: React.FC<CountUpProps> = ({ value, prefix = '', duration =
 
     write(shown.current);
 
-    // Tunggu sebentar saat halaman baru muncul lewat lingkaran melebar.
+    // Tunggu sebentar saat halaman baru muncul lewat overslide.
     const revealing = document.documentElement.hasAttribute('data-page-reveal');
-    const delay = firstRun.current ? (revealing ? 0.4 : insideReveal ? 0.1 : 0.2) : 0;
+    const delay = firstRun.current ? (revealing ? PAGE_REVEAL_DELAY_S + 0.08 : insideReveal ? 0.1 : 0.2) : 0;
     firstRun.current = false;
 
     const controls = animate(shown.current, value, {

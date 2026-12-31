@@ -364,7 +364,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
                               type="button"
                               onClick={() => setSelectedCategoryId(cat.id)}
                               aria-label={`Buka kategori ${cat.nama}`}
-                              className="md:hidden p-1.5 rounded-full text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                              className="md:hidden p-1.5 rounded-full text-fg-muted transition duration-150 enabled:active:shadow-soft-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                             >
                               <ChevronRight className="w-4 h-4" />
                             </button>

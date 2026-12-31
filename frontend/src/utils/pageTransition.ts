@@ -5,63 +5,74 @@
 
 import { flushSync } from 'react-dom';
 
-type ViewTransitionDoc = Document & {
-  startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
-};
+/** Durasi transisi overslide saat pindah halaman utama (ms). */
+export const PAGE_TRANSITION_MS = 320;
 
-/** Durasi lingkaran melebar saat pindah halaman (ms). */
-export const PAGE_TRANSITION_MS = 750;
+/** Kurva gerak overslide bersama untuk menu utama dan sub-tab. */
+export const PAGE_TRANSITION_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
-/** Titik tengah sebuah elemen di layar, dipakai sebagai asal lingkaran. */
+/** Tuple cubic-bezier untuk Framer / Motion. */
+export const PAGE_TRANSITION_EASE_TUPLE = [0.32, 0.72, 0, 1] as const;
+
+/** Jeda ringan animasi masuk konten halaman (detik) agar selaras dengan overslide 320 ms. */
+export const PAGE_REVEAL_DELAY_S = 0.14;
+
+/** Urutan kanonik menu utama dari kiri ke kanan untuk menentukan arah overslide. */
+export const MAIN_TAB_ORDER = [
+  'dashboard',
+  'catalog',
+  'checklist',
+  'reports-activity',
+  'settings',
+] as const;
+
+export type PageTransitionDirection = 1 | -1 | 0;
+
+/** Menghitung arah overslide: +1 ke kanan (masuk dari kanan), -1 ke kiri (masuk dari kiri), 0 tab sama. */
+export function getMenuDirection(fromTab: string, toTab: string): PageTransitionDirection {
+  if (fromTab === toTab) return 0;
+  const fromIdx = MAIN_TAB_ORDER.indexOf(fromTab as (typeof MAIN_TAB_ORDER)[number]);
+  const toIdx = MAIN_TAB_ORDER.indexOf(toTab as (typeof MAIN_TAB_ORDER)[number]);
+  if (fromIdx === -1 || toIdx === -1) return 1;
+  return toIdx > fromIdx ? 1 : -1;
+}
+
+/** Titik tengah sebuah elemen di layar (dipertahankan untuk kompatibilitas, dipakai transisi tema). */
 export const centerOf = (el: Element): { x: number; y: number } => {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 };
 
+let revealTimer: number | null = null;
+
 /**
- * Menjalankan `update` (mis. ganti tab) dengan transisi lingkaran melebar dari `origin`,
- * memakai View Transitions API. Tanpa dukungan browser atau dengan "kurangi gerakan",
- * `update` dijalankan langsung tanpa efek.
+ * Menandai pergantian halaman (`data-page-reveal`) agar animasi masuk konten menunggu
+ * overslide di dalam `<main>` (`TabSlideView`). Tidak memakai View Transitions pada `root`
+ * supaya sidebar, header, dan navbar mobile tetap diam (serta animasi notch/pill tetap hidup).
+ * Transisi tema Light/Dark tetap memakai circle reveal via `ThemeContext`.
  */
-export function runPageTransition(update: () => void, origin?: { x: number; y: number }): void {
-  const doc = document as ViewTransitionDoc;
+export function runPageTransition(
+  update: () => void,
+  direction: PageTransitionDirection = 1
+): void {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  if (!doc.startViewTransition || reduceMotion) {
+  if (direction === 0 || reduceMotion) {
     update();
     return;
   }
 
   const root = document.documentElement;
-  const x = origin?.x ?? window.innerWidth / 2;
-  const y = origin?.y ?? window.innerHeight / 2;
-  const radius = Math.hypot(
-    Math.max(x, window.innerWidth - x),
-    Math.max(y, window.innerHeight - y)
-  );
+  if (revealTimer !== null) {
+    window.clearTimeout(revealTimer);
+    revealTimer = null;
+  }
 
-  // Penanda agar animasi masuk halaman (PageEnter) dan animasi Motion lain menunggu lingkaran.
   root.setAttribute('data-page-reveal', '');
+  flushSync(update);
 
-  const transition = doc.startViewTransition(() => {
-    flushSync(update);
-  });
-
-  transition.ready
-    .then(() => {
-      root.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-        {
-          duration: PAGE_TRANSITION_MS,
-          easing: 'cubic-bezier(0.45, 0, 0.2, 1)',
-          pseudoElement: '::view-transition-new(root)',
-        }
-      );
-    })
-    .catch(() => {
-      /* transisi dilewati; halaman tetap berpindah */
-    });
-
-  const clear = () => root.removeAttribute('data-page-reveal');
-  transition.finished.then(clear, clear);
+  revealTimer = window.setTimeout(() => {
+    root.removeAttribute('data-page-reveal');
+    revealTimer = null;
+  }, PAGE_TRANSITION_MS);
 }

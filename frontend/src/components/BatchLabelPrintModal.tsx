@@ -435,14 +435,14 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
               <button
                 onClick={handlePrint}
                 disabled={pages.length === 0}
-                className="px-4 py-2 bg-accent-solid-hover hover:bg-accent-solid disabled:opacity-40 text-on-solid font-bold rounded-xl text-xs flex items-center gap-2 transition-colors shadow-md cursor-pointer"
+                className="px-4 py-2 bg-accent-solid-hover hover:bg-accent-solid disabled:opacity-40 text-on-solid font-bold rounded-xl text-xs flex items-center gap-2 transition duration-150 enabled:active:shadow-press-solid shadow-md cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Cetak Sekarang (Ctrl+P)</span>
               </button>
               <button
                 onClick={onClose}
-                className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 dark:text-fg-muted dark:hover:text-fg dark:hover:bg-hover transition-colors"
+                className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 dark:text-fg-muted dark:hover:text-fg dark:hover:bg-hover transition duration-150 enabled:active:shadow-soft-pressed"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -635,7 +635,7 @@ export const BatchLabelPrintModal: React.FC<BatchLabelPrintModalProps> = ({
             <span>Skala Cetak: 100% (A4 Portrait) · Celah antar titik potong: 195 × 94 mm</span>
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-elevated border border-line text-fg-label font-semibold hover:bg-hover transition-colors"
+              className="px-4 py-2 rounded-xl bg-elevated border border-line text-fg-label font-semibold hover:bg-hover transition duration-150 enabled:active:shadow-soft-pressed"
             >
               Tutup
             </button>

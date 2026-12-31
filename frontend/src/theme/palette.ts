@@ -468,6 +468,8 @@ export const gradients = {
       'radial-gradient(at 100% 100%, oklch(0.842 0.022 72) 0px, transparent 52%)',
     ].join(', '),
     'grad-glow':   `radial-gradient(at 0% 100%, ${soft(la[500], 14)} 0px, transparent 50%)`,
+    'grad-sparkle-silver': 'linear-gradient(135deg,#475569 0%,#e2e8f0 28%,#fff 40%,#64748b 55%,#f8fafc 72%,#334155 100%)',
+    'grad-sparkle-gold':   'linear-gradient(135deg,#854d0e 0%,#facc15 28%,#fffbe0 42%,#b7791f 58%,#fde68a 75%,#713f12 100%)',
   },
   dark: {
     'grad-accent': `linear-gradient(in oklch 135deg, ${da[400]}, ${la[600]})`,
@@ -478,5 +480,7 @@ export const gradients = {
       'radial-gradient(at 100% 100%, oklch(0.23 0.019 262.111 / 0.92) 0px, transparent 55%)',
     ].join(', '),
     'grad-glow':   `radial-gradient(at 0% 100%, ${soft(la[500], 11)} 0px, transparent 50%)`,
+    'grad-sparkle-silver': 'linear-gradient(135deg,#475569 0%,#e2e8f0 28%,#fff 40%,#64748b 55%,#f8fafc 72%,#334155 100%)',
+    'grad-sparkle-gold':   'linear-gradient(135deg,#854d0e 0%,#facc15 28%,#fffbe0 42%,#b7791f 58%,#fde68a 75%,#713f12 100%)',
   },
 } as const;

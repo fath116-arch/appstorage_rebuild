@@ -5,7 +5,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { PAGE_TRANSITION_MS } from '../../utils/pageTransition';
+import { PAGE_REVEAL_DELAY_S, PAGE_TRANSITION_MS } from '../../utils/pageTransition';
 
 interface RevealContextValue {
   insideReveal: boolean;
@@ -58,7 +58,7 @@ export function Reveal({ children, className, amount = 0.2 }: RevealProps) {
   }, [waitingPageReveal]);
 
   const isVisible = Boolean(reduce) || entered;
-  const delay = !reduce && waitingPageReveal ? 0.3 : 0;
+  const delay = !reduce && waitingPageReveal ? PAGE_REVEAL_DELAY_S : 0;
 
   return (
     <motion.div

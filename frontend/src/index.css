@@ -655,6 +655,28 @@ form[data-submitted='true'] :is(input, select, textarea):not([type='checkbox']):
 ::view-transition-old(root) { z-index: 1; }
 ::view-transition-new(root) { z-index: 2; }
 
+/* Animasi Login: sparkle metalik (gradasi dari palette.ts), spinner 800ms, & tukar logo mulus */
+.login-sparkle-star {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  background: var(--grad-sparkle-silver);
+  will-change: transform, opacity, filter;
+}
+
+.login-sparkle-star[data-tone='gold'] {
+  background: var(--grad-sparkle-gold);
+}
+
+.login-spinner-800 {
+  animation-duration: 800ms !important;
+}
+
+html[data-login-logo-hidden='true'] [data-login-logo-target] {
+  visibility: hidden !important;
+}
+
 /* Hormati pengaturan "kurangi gerakan" di perangkat pengguna.
    Spinner (animate-spin) tetap berputar agar indikator loading tidak tampak macet. */
 @media (prefers-reduced-motion: reduce) {
