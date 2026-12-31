@@ -38,6 +38,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
       <Reveal className="min-w-0 sm:h-full">
         <BentoKpiTile
           animated={false}
+          soft
           label="Barang Masuk"
           value={totalInflow}
           prefix="+"
@@ -52,6 +53,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
       <Reveal className="min-w-0 sm:h-full">
         <BentoKpiTile
           animated={false}
+          soft
           label="Barang Keluar"
           value={totalOutflow}
           prefix="-"
@@ -66,6 +68,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
       <Reveal className="min-w-0 sm:h-full">
         <BentoKpiTile
           animated={false}
+          soft
           label="Total Mutasi Barang"
           value={mutationCount}
           iconTone="accent"
@@ -77,6 +80,7 @@ export const DashboardKpiCards: React.FC<DashboardKpiCardsProps> = ({
       <Reveal className="min-w-0 sm:h-full">
         <BentoKpiTile
           animated={false}
+          soft
           label="Item Perlu Restock"
           value={criticalItemsCount}
           iconTone="warning"

@@ -44,7 +44,7 @@ export const TopMovingBarChart: React.FC<TopMovingBarChartProps> = ({
 
   return (
     <Reveal className="lg:col-span-5" amount={0.08}>
-      <Card padding="xl" className="h-full flex flex-col justify-between gap-4 transition-colors">
+      <Card padding="xl" className="h-full flex flex-col justify-between gap-4 shadow-soft transition-colors">
       <div className="space-y-4">
         <CardHeader
           eyebrow="Top-moving"

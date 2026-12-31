@@ -406,7 +406,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         <span className="sr-only">Memuat laporan periode...</span>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="glass p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
+            <div key={i} className="glass shadow-soft p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4">
               <Skeleton className="h-3 w-20 sm:w-24 !rounded-full" />
               <div className="ui-inset p-3 sm:p-3.5 flex items-center gap-2.5 sm:gap-3">
                 <Skeleton className="w-8 h-8 sm:w-10 sm:h-10 !rounded-full shrink-0" />
@@ -416,7 +416,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
             </div>
           ))}
         </div>
-        <div className="glass p-5 sm:p-6 space-y-3">
+        <div className="glass shadow-soft p-5 sm:p-6 space-y-3">
           <Skeleton className="h-5 w-48 !rounded-full" />
           <Skeleton className="h-48 w-full ui-skeleton-nested" />
         </div>
@@ -438,6 +438,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         desktopClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
       >
         <BentoKpiTile
+          soft
           label="Barang Keluar (Periode)"
           value={totalOutflow}
           prefix="-"
@@ -448,6 +449,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         />
 
         <BentoKpiTile
+          soft
           label="Barang Masuk (Periode)"
           value={totalInflow}
           prefix="+"
@@ -458,6 +460,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         />
 
         <BentoKpiTile
+          soft
           label="Produk Stok Menipis"
           value={criticalItems.length}
           valueClass="text-warning"
@@ -468,6 +471,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
         />
 
         <BentoKpiTile
+          soft
           label="Produk Kosong / Habis"
           value={outOfStockItems.length}
           valueClass="text-danger"
@@ -479,7 +483,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
       </MobileStaggeredGrid>
 
       {/* Server Clock Verification Panel (UTC vs WIB vs Browser) */}
-      <Card data-anim-card padding="xl" className="space-y-4 text-xs">
+      <Card data-anim-card padding="xl" className="space-y-4 text-xs shadow-soft">
         <CardHeader
           eyebrow="Sinkronisasi Zona Waktu"
           title={
@@ -518,7 +522,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
 
       {/* Top Consumed Items Panel */}
       {topConsumedItems.length > 0 && (
-        <Card data-anim-card padding="xl" className="space-y-4">
+        <Card data-anim-card padding="xl" className="space-y-4 shadow-soft">
           <CardHeader
             eyebrow="Permintaan Tertinggi"
             title={`5 Produk Paling Banyak Keluar (${periodLabel})`}
@@ -563,7 +567,7 @@ export const WeeklyReport = forwardRef<WeeklyReportHandle, WeeklyReportProps>(({
       )}
 
       {/* Comprehensive Movement Table */}
-      <Card data-anim-card padding="none" className="overflow-hidden">
+      <Card data-anim-card padding="none" className="overflow-hidden shadow-soft">
         <div className="p-5 sm:p-6 border-b border-line">
           <CardHeader
             eyebrow="Rekapitulasi Pergerakan"

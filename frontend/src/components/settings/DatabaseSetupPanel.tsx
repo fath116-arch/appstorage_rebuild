@@ -68,7 +68,7 @@ export const DatabaseSetupPanel: React.FC<DatabaseSetupPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      <Card padding="xl" className="space-y-5">
+      <Card padding="xl" className="space-y-5 shadow-soft">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-[0.75rem] bg-inset border border-line flex items-center justify-center text-fg-muted shrink-0">

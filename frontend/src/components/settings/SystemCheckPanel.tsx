@@ -185,7 +185,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
   return (
     <div className="space-y-6">
       {/* Live Diagnostics Trigger */}
-      <Card padding="xl" className="space-y-4">
+      <Card padding="xl" className="space-y-4 shadow-soft">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-fg">
@@ -207,6 +207,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
             loading={isChecking}
             leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
             onClick={() => onRunCheck(publicUrlInput.trim() || undefined)}
+            className="shadow-soft active:shadow-soft-pressed transition"
           >
             <span>{isChecking ? 'Memeriksa Koneksi...' : 'Cek Semua Koneksi'}</span>
           </Button>
@@ -312,7 +313,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
       </Card>
 
       {/* Mode Demo Sandbox (DEMO_MODE) Exclusive Isolation Control */}
-      <Card padding="xl" className="space-y-4">
+      <Card padding="xl" className="space-y-4 shadow-soft">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-2.5">
             <Layers className="w-4 h-4 text-fg-muted mt-0.5 shrink-0" />
@@ -411,7 +412,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
       </Card>
 
       {/* Account Login & Session Diagnostic */}
-      <Card padding="xl" className="space-y-4">
+      <Card padding="xl" className="space-y-4 shadow-soft">
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="w-4 h-4 text-fg-muted mt-0.5 shrink-0" />
           <div>
@@ -456,6 +457,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
               fullWidth
               loading={isTestingLogin}
               leftIcon={<ShieldCheck className="w-3.5 h-3.5" />}
+              className="shadow-soft active:shadow-soft-pressed transition"
             >
               <span>{isTestingLogin ? 'Menguji...' : 'Uji Login & Sesi'}</span>
             </Button>
@@ -512,7 +514,7 @@ export const SystemCheckPanel: React.FC<SystemCheckPanelProps> = ({
       </Card>
 
       {/* CLI Command Reference */}
-      <Card padding="xl" className="space-y-4">
+      <Card padding="xl" className="space-y-4 shadow-soft">
         <div className="flex items-center gap-2.5">
           <Terminal className="w-4 h-4 text-fg-muted" />
           <div>

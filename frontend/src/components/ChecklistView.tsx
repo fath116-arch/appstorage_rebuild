@@ -626,7 +626,7 @@ export const ChecklistView: React.FC = () => {
                 setActiveView('BAGS');
                 openCreateBagForm();
               }}
-              className="min-h-[40px]"
+              className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition"
             >
               <span>Buat Tas Baru</span>
             </Button>
@@ -689,6 +689,7 @@ export const ChecklistView: React.FC = () => {
           desktopClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
         >
           <BentoKpiTile
+            soft
             label="Template Tas Kerja"
             value={bags.length}
             iconTone="accent"
@@ -699,6 +700,7 @@ export const ChecklistView: React.FC = () => {
           />
 
           <BentoKpiTile
+            soft
             label="Alat Dalam Tas Aktif"
             value={toolsChecklist.length}
             iconTone="inverse"
@@ -709,6 +711,7 @@ export const ChecklistView: React.FC = () => {
           />
 
           <BentoKpiTile
+            soft
             label={`Alat Lengkap (${inspectionPhase === 'KEBERANGKATAN' ? 'Berangkat' : 'Pulang'})`}
             value={activeCompleteCount}
             valueClass="text-fg"
@@ -723,6 +726,7 @@ export const ChecklistView: React.FC = () => {
           />
 
           <BentoKpiTile
+            soft
             label="Kendala / Riwayat Audit"
             value={activeIssueCount > 0 ? activeIssueCount : historyLogs.length}
             valueClass={
@@ -747,7 +751,7 @@ export const ChecklistView: React.FC = () => {
       <TabSlideView tabKey={activeView} order={['INSPECTION', 'BAGS', 'HISTORY']}>
       {/* VIEW 1: KELOLA DAFTAR TAS */}
       {activeView === 'BAGS' && (
-        <Card data-anim-card padding="xl" className="space-y-4 text-xs">
+        <Card data-anim-card padding="xl" className="space-y-4 text-xs shadow-soft">
           <CardHeader
             eyebrow="Template Peralatan Lapangan"
             title="Daftar Template Tas Kerja Lapangan"
@@ -759,6 +763,7 @@ export const ChecklistView: React.FC = () => {
                   size="sm"
                   leftIcon={<Plus className="w-3.5 h-3.5" />}
                   onClick={openCreateBagForm}
+                  className="shadow-soft active:shadow-soft-pressed transition"
                 >
                   <span>Buat Tas Baru</span>
                 </Button>
@@ -1078,7 +1083,7 @@ export const ChecklistView: React.FC = () => {
 
       {/* VIEW 2: RIWAYAT PENGECEKAN */}
       {activeView === 'HISTORY' && (
-        <Card data-anim-card padding="xl" className="space-y-4 text-xs">
+        <Card data-anim-card padding="xl" className="space-y-4 text-xs shadow-soft">
           <CardHeader
             eyebrow="Jejak Verifikasi Lapangan"
             title="Riwayat Audit Pengecekan Isi Tas"
@@ -1165,7 +1170,7 @@ export const ChecklistView: React.FC = () => {
         <Card
           data-anim-card
           padding="xl"
-          className="space-y-4 text-xs max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!p-0 max-md:!rounded-none"
+          className="space-y-4 text-xs shadow-soft max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!p-0 max-md:!rounded-none"
         >
           <div className="hidden md:block">
             <CardHeader
@@ -1526,7 +1531,7 @@ export const ChecklistView: React.FC = () => {
                 loading={submitting}
                 leftIcon={<Send className="w-4 h-4" />}
                 onClick={handleSaveDepartureInspection}
-                className="w-full md:w-auto px-5 py-2.5 font-semibold"
+                className="w-full md:w-auto px-5 py-2.5 font-semibold shadow-soft active:shadow-soft-pressed transition"
               >
                 <span className="md:hidden">{submitting ? 'Menyimpan...' : 'Simpan Pengecekan'}</span>
                 <span className="hidden md:inline">
@@ -1540,7 +1545,7 @@ export const ChecklistView: React.FC = () => {
                 loading={submitting}
                 leftIcon={<ShieldCheck className="w-4 h-4" />}
                 onClick={handleSaveReturnInspection}
-                className="w-full md:w-auto px-5 py-2.5 font-semibold"
+                className="w-full md:w-auto px-5 py-2.5 font-semibold shadow-soft active:shadow-soft-pressed transition"
               >
                 <span className="md:hidden">{submitting ? 'Menyimpan...' : 'Simpan Verifikasi Pulang'}</span>
                 <span className="hidden md:inline">

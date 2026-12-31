@@ -648,7 +648,7 @@ Progres Remidiasi: ${remediationPercent}% (${resolvedCount}/${totalRemediationTa
 
   if (embedded) {
     return (
-      <Card padding="none" className="w-full flex flex-col overflow-hidden text-fg transition-colors">
+      <Card padding="none" className="w-full flex flex-col overflow-hidden shadow-soft text-fg transition-colors">
         {innerContent}
       </Card>
     );

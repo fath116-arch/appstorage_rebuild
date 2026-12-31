@@ -68,7 +68,7 @@ export const CategoryDonutChart: React.FC<CategoryDonutChartProps> = ({ category
         padding="xl"
         role="region"
         aria-label="Grafik komposisi stok fisik per kategori"
-        className="h-full flex flex-col gap-4 transition-colors"
+        className="h-full flex flex-col gap-4 shadow-soft transition-colors"
       >
       <CardHeader
         eyebrow="Komposisi stok"

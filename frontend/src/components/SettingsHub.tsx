@@ -228,7 +228,7 @@ export const SettingsHub: React.FC = () => {
     return (
       <EmptyState
         size="md"
-        className="glass p-6 sm:p-8"
+        className="glass shadow-soft p-6 sm:p-8"
         icon={
           <div className="w-12 h-12 rounded-full bg-warning-soft text-warning flex items-center justify-center">
             <Lock className="w-6 h-6" />
@@ -246,7 +246,7 @@ export const SettingsHub: React.FC = () => {
   if (activeSettingsSection) {
     if (!activeCard) {
       return (
-        <Card padding="none" className="p-6 space-y-4">
+        <Card padding="none" className="p-6 space-y-4 shadow-soft">
           <Button
             variant="outline"
             size="sm"
@@ -265,7 +265,7 @@ export const SettingsHub: React.FC = () => {
     return (
       <div ref={rootRef} className="space-y-4">
         {/* Top Workspace Navigation Bar with Back Button */}
-        <Card padding="none" className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <Card padding="none" className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-soft">
           <div className="flex items-center gap-3">
             <Button
               variant="secondary"
@@ -403,7 +403,7 @@ export const SettingsHub: React.FC = () => {
               loading={isLoadingStatus}
               leftIcon={<RefreshCw className="w-4 h-4" />}
               onClick={() => handleRunCheck()}
-              className="min-h-[40px]"
+              className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition"
             >
               <span>{isLoadingStatus ? 'Memeriksa...' : 'Cek Status Koneksi'}</span>
             </Button>
@@ -432,7 +432,7 @@ export const SettingsHub: React.FC = () => {
                       : 'check'
                   )
                 }
-                className="text-left w-full glass p-4 sm:p-5 flex flex-col gap-3 transition-all hover:-translate-y-0.5"
+                className="text-left w-full glass shadow-soft active:shadow-soft-pressed p-4 sm:p-5 flex flex-col gap-3 transition hover:-translate-y-0.5"
               >
                 <div className="flex items-start justify-between gap-2 w-full">
                   <div className="min-w-0 text-base sm:text-xs font-semibold text-fg leading-snug">
@@ -467,7 +467,7 @@ export const SettingsHub: React.FC = () => {
               type="button"
               data-anim-item
               onClick={() => setActiveSettingsSection(card.id)}
-              className="group text-left w-full glass p-4 md:p-5 flex flex-col justify-between gap-3 md:gap-4 transition-all hover:-translate-y-0.5"
+              className="group text-left w-full glass shadow-soft active:shadow-soft-pressed p-4 md:p-5 flex flex-col justify-between gap-3 md:gap-4 transition hover:-translate-y-0.5"
             >
               <div className="flex items-center md:items-start justify-between gap-2 w-full">
                 <div className="md:hidden">

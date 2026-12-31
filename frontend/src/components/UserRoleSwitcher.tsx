@@ -429,7 +429,7 @@ export const UserRoleSwitcher: React.FC<UserRoleSwitcherProps> = ({
 
   if (embedded) {
     return (
-      <Card padding="none" className="w-full overflow-hidden flex flex-col">
+      <Card padding="none" className="w-full overflow-hidden flex flex-col shadow-soft">
         {innerContent}
       </Card>
     );

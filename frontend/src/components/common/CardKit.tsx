@@ -282,7 +282,7 @@ export const PageHeroCard: React.FC<{
   return (
     <div
       {...(animated ? { 'data-anim-card': '' } : {})}
-      className={`no-print glass transition-colors ${className}`}
+      className={`no-print glass shadow-soft transition-colors ${className}`}
     >
       <div className={`px-5 sm:px-7 pt-5 sm:pt-7 ${hasBottomRow ? 'pb-4 sm:pb-5' : 'pb-5 sm:pb-7'}`}>
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
@@ -348,6 +348,7 @@ export const BentoKpiTile: React.FC<{
   onClick?: () => void;
   active?: boolean;
   animated?: boolean;
+  soft?: boolean;
   className?: string;
 }> = ({
   label,
@@ -363,11 +364,20 @@ export const BentoKpiTile: React.FC<{
   onClick,
   active = false,
   animated = true,
+  soft = false,
   className = '',
 }) => {
-  const sharedClassName = `text-left w-full sm:h-full glass p-3.5 sm:px-4 sm:py-3.5 flex flex-col justify-between gap-2.5 sm:gap-2 transition-all hover:-translate-y-0.5 ${
-    onClick ? 'cursor-pointer ui-card-interactive' : ''
-  } ${active ? ACTIVE_KPI_RING[iconTone] : ''} ${className}`;
+  const sharedClassName = soft
+    ? `text-left w-full sm:h-full glass p-3.5 sm:px-4 sm:py-3.5 flex flex-col justify-between gap-2.5 sm:gap-2 transition hover:-translate-y-0.5 ${
+        onClick
+          ? `cursor-pointer active:shadow-soft-pressed dark:hover:bg-elevated dark:hover:border-line ${
+              active ? 'shadow-soft-pressed' : 'shadow-soft'
+            }`
+          : 'shadow-soft'
+      } ${active ? ACTIVE_KPI_RING[iconTone] : ''} ${className}`
+    : `text-left w-full sm:h-full glass p-3.5 sm:px-4 sm:py-3.5 flex flex-col justify-between gap-2.5 sm:gap-2 transition-all hover:-translate-y-0.5 ${
+        onClick ? 'cursor-pointer ui-card-interactive' : ''
+      } ${active ? ACTIVE_KPI_RING[iconTone] : ''} ${className}`;
 
   const body = (
     <>

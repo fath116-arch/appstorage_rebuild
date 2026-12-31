@@ -367,7 +367,7 @@ export const WhatsAppConfigModal: React.FC<WhatsAppConfigModalProps> = ({
 
   if (embedded) {
     return (
-      <Card padding="none" className="w-full flex flex-col overflow-hidden">
+      <Card padding="none" className="w-full flex flex-col overflow-hidden shadow-soft">
         {innerContent}
       </Card>
     );

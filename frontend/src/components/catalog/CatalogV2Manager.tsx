@@ -1240,7 +1240,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                   size="md"
                   onClick={() => setIsStockInputOpen(true)}
                   leftIcon={<Camera className="w-4 h-4" />}
-                  className="min-h-[40px] active:scale-95 shrink-0"
+                  className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition active:scale-95 shrink-0"
                 >
                   Catat Barang Masuk
                 </Button>
@@ -1292,7 +1292,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
             onSelectStatus={setStatusFilter}
           />
 
-          <Card padding="md" className="sm:p-5 space-y-3">
+          <Card padding="md" className="sm:p-5 shadow-soft space-y-3">
             {searchQuery.trim() !== '' && (
               <AlertBanner
                 variant="info"
@@ -1353,7 +1353,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
                     size="md"
                     onClick={openAddProductModal}
                     leftIcon={<Plus className="w-4 h-4" />}
-                    className="shrink-0"
+                    className="shrink-0 shadow-soft active:shadow-soft-pressed transition"
                   >
                     Buat Produk
                   </Button>
@@ -1374,7 +1374,7 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           )}
 
           {loading ? (
-            <Card padding="none" className="overflow-hidden" role="status" aria-live="polite" aria-busy="true">
+            <Card padding="none" className="overflow-hidden shadow-soft" role="status" aria-live="polite" aria-busy="true">
               <span className="sr-only">Memuat katalog...</span>
               <ProductTableHeader />
               <div className="divide-y divide-line-subtle">
@@ -1410,13 +1410,13 @@ export const CatalogV2Manager: React.FC<CatalogV2ManagerProps> = ({
           ) : filteredProducts.length === 0 ? (
             <EmptyState
               size="lg"
-              className="glass"
+              className="glass shadow-soft"
               icon={<Tag className="w-10 h-10" />}
               title="Produk tidak ditemukan"
               description="Sesuaikan kata kunci pencarian atau buat produk baru untuk memulai katalog."
             />
           ) : (
-            <Card padding="none" className="overflow-visible" role="table" aria-label="Daftar produk katalog">
+            <Card padding="none" className="overflow-visible shadow-soft" role="table" aria-label="Daftar produk katalog">
               <ProductTableHeader />
               <div role="rowgroup">
                 {produkPagination.pagedItems.map((prod, idx) => {

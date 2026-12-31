@@ -120,7 +120,7 @@ export const TrendAreaChart: React.FC<TrendAreaChartProps> = ({
         padding="xl"
         role="region"
         aria-label={`Grafik tren barang masuk dan keluar ${periodLabel}`}
-        className="h-full flex flex-col justify-between transition-colors"
+        className="h-full flex flex-col justify-between shadow-soft transition-colors"
       >
       <div>
         <CardHeader

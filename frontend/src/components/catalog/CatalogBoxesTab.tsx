@@ -71,7 +71,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
 
   return (
     <div ref={rootRef} className="space-y-4">
-      <Card padding="xl" className="space-y-3">
+      <Card padding="xl" className="space-y-3 shadow-soft">
         <CardHeader
           eyebrow="Lokasi Penyimpanan Gudang"
           title="Pusat Penyimpanan Storage Box"
@@ -84,6 +84,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
                 size="md"
                 onClick={onOpenCreateBox}
                 leftIcon={<Plus className="w-4 h-4" />}
+                className="shadow-soft active:shadow-soft-pressed transition"
               >
                 Tambah Box Baru
               </Button>
@@ -120,14 +121,14 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
       )}
 
       {loading ? (
-        <Card padding="none" className="p-12 text-center text-fg-muted">
+        <Card padding="none" className="p-12 text-center text-fg-muted shadow-soft">
           <Spinner size="lg" className="mx-auto mb-2 text-accent" label="" />
           <span>Memuat data Storage Box...</span>
         </Card>
       ) : filteredBoxes.length === 0 ? (
         <EmptyState
           size="lg"
-          className="glass"
+          className="glass shadow-soft"
           icon={<BoxIcon className="w-10 h-10" />}
           title={boxesList.length === 0 ? 'Belum ada Storage Box' : 'Storage Box tidak ditemukan'}
           description={
@@ -150,7 +151,7 @@ export const CatalogBoxesTab: React.FC<CatalogBoxesTabProps> = ({
           }
         />
       ) : (
-        <Card padding="none" className="overflow-hidden">
+        <Card padding="none" className="overflow-hidden shadow-soft">
           <div role="table" aria-label="Daftar Storage Box">
             <div role="rowgroup">
               <div

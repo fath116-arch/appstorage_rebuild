@@ -390,7 +390,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
   return (
     <div className="space-y-4">
       {/* Breadcrumb & Back Bar */}
-      <Card padding="md" className="sm:p-5 space-y-4">
+      <Card padding="md" className="sm:p-5 space-y-4 shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-fg-muted">
             <Button
@@ -453,7 +453,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
                 size="sm"
                 onClick={() => onOpenStockOut(liveProduk)}
                 leftIcon={<ArrowUpRight className="w-3.5 h-3.5" />}
-                className="!px-3"
+                className="!px-3 shadow-soft active:shadow-soft-pressed transition"
               >
                 Barang Keluar
               </Button>
@@ -523,7 +523,7 @@ export const ProductStockDetailScreen: React.FC<ProductStockDetailScreenProps> =
       </Card>
 
       {/* 3 Tabs + Controls + Data List */}
-      <Card padding="none" className="overflow-hidden">
+      <Card padding="none" className="overflow-hidden shadow-soft">
         {/* 3 Condition Tabs */}
         <div className="border-b border-line px-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
           <Tabs

@@ -335,7 +335,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Intro Bar */}
-      <Card padding="lg">
+      <Card padding="lg" className="shadow-soft">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-fg-muted">
@@ -362,7 +362,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* ===================================================================== */}
       {/* KARTU 1: PENGATURAN PRODUK & ATURAN ID                                */}
       {/* ===================================================================== */}
-      <Card as="section" padding="lg" className="space-y-4">
+      <Card as="section" padding="lg" className="space-y-4 shadow-soft">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line-subtle">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-[0.75rem] ui-icon-tile border shrink-0">
@@ -665,7 +665,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* ===================================================================== */}
       {/* KARTU 2: PENGATURAN JELAJAH KATEGORI & ANGGOTA BARANG MANUAL          */}
       {/* ===================================================================== */}
-      <Card as="section" padding="lg" className="space-y-4">
+      <Card as="section" padding="lg" className="space-y-4 shadow-soft">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line-subtle">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-[0.75rem] ui-icon-tile border shrink-0">
@@ -712,6 +712,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 size="sm"
                 onClick={onOpenAddCategory}
                 leftIcon={<Plus className="w-4 h-4" />}
+                className="shadow-soft active:shadow-soft-pressed transition"
               >
                 Tambah Kategori
               </Button>
@@ -999,7 +1000,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* ===================================================================== */}
       {/* KARTU 3: PENGATURAN STORAGE BOX                                       */}
       {/* ===================================================================== */}
-      <Card as="section" padding="lg" className="space-y-4">
+      <Card as="section" padding="lg" className="space-y-4 shadow-soft">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line-subtle">
           <div className="flex items-start gap-2.5">
             <div className="p-2 rounded-[0.75rem] ui-icon-tile border shrink-0">
@@ -1046,6 +1047,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
                 size="sm"
                 onClick={onOpenCreateBox}
                 leftIcon={<Plus className="w-4 h-4" />}
+                className="shadow-soft active:shadow-soft-pressed transition"
               >
                 Tambah Box Baru
               </Button>
@@ -1188,7 +1190,7 @@ export const CatalogManageTab: React.FC<CatalogManageTabProps> = ({
       {/* ===================================================================== */}
       {/* KARTU 4: ATURAN SERIAL NUMBER, IMPOR & PEMULIHAN DATA                 */}
       {/* ===================================================================== */}
-      <Card as="section" padding="lg" className="space-y-4">
+      <Card as="section" padding="lg" className="space-y-4 shadow-soft">
         <div className="flex items-start gap-2.5 pb-3 border-b border-line-subtle">
           <div className="p-2 rounded-[0.75rem] ui-icon-tile border shrink-0">
             <Settings className="w-4 h-4" />

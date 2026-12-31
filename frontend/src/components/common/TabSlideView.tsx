@@ -48,8 +48,10 @@ export const TabSlideView: React.FC<{
   const distance = width < 768 ? width : Math.min(width * 0.3, 360);
 
   return (
-    // overflow-x: clip memotong konten yang keluar sisi tanpa membuat area scroll baru
-    <div ref={containerRef} className={`relative [overflow-x:clip] ${className}`}>
+    // overflow-x: clip memotong konten yang keluar sisi tanpa membuat area scroll baru;
+    // margin negatif luar + padding dalam senilai padding <main> memberi ruang agar
+    // bayangan kartu paling kiri/kanan tidak terpotong lurus/kotak di tepi kartu.
+    <div ref={containerRef} className={`relative [overflow-x:clip] -mx-4 sm:-mx-5 lg:-mx-6 ${className}`}>
       <AnimatePresence initial={false} mode="popLayout" custom={dir}>
         <motion.div
           key={tabKey}
@@ -63,7 +65,7 @@ export const TabSlideView: React.FC<{
           animate="center"
           exit="exit"
           transition={reduced ? { duration: 0 } : { duration: 0.34, ease: EASE }}
-          className="space-y-5"
+          className="space-y-5 px-4 sm:px-5 lg:px-6"
         >
           {children}
         </motion.div>

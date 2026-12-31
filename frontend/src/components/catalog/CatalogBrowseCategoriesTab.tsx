@@ -192,7 +192,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
   return (
     <div ref={rootRef} className="space-y-4">
       {(selectedCategoryId !== null || searchQuery.trim() !== '') && (
-        <Card padding="sm" className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <Card padding="sm" className="flex flex-wrap items-center justify-between gap-2 text-xs shadow-soft">
           <div className="text-fg-sub">
             {searchQuery.trim() !== '' ? (
               <span>
@@ -242,12 +242,12 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
           {filteredCategories.length === 0 ? (
             <EmptyState
               size="lg"
-              className="glass"
+              className="glass shadow-soft"
               icon={<Folder className="w-8 h-8 opacity-40" />}
               description={<span className="text-sm">Kategori tidak ditemukan. Coba kata kunci lain.</span>}
             />
           ) : (
-            <Card padding="none" className="overflow-hidden">
+            <Card padding="none" className="overflow-hidden shadow-soft">
               <div role="table" aria-label="Daftar Kategori">
                 <div role="rowgroup">
                   <div
@@ -390,7 +390,7 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
         </div>
       ) : (
         <div className="space-y-4">
-          <Card padding="md" className="sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <Card padding="md" className="sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-soft">
             <div>
               <div className="flex items-center gap-2 text-xs text-fg-muted mb-1">
                 <span>Kategori</span>
@@ -452,12 +452,12 @@ export const CatalogBrowseCategoriesTab: React.FC<CatalogBrowseCategoriesTabProp
           {activeCategoryProducts.length === 0 ? (
             <EmptyState
               size="md"
-              className="glass"
+              className="glass shadow-soft"
               title="Belum ada produk di kategori ini."
               description={<>Pindahkan produk ke kategori ini atau tambahkan produk baru melalui tab Manage &amp; Settings.</>}
             />
           ) : (
-            <Card padding="none" className="overflow-hidden">
+            <Card padding="none" className="overflow-hidden shadow-soft">
               <div role="table" aria-label={`Produk dalam kategori ${activeCategory?.nama ?? ''}`}>
                 <div role="rowgroup">
                   <div

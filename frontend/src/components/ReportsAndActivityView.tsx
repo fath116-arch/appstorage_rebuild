@@ -96,7 +96,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
     return (
       <EmptyState
         size="md"
-        className="glass"
+        className="glass shadow-soft"
         title={<h2 className="text-base font-semibold text-fg font-display">Akses Laporan &amp; Aktivitas Terbatas</h2>}
         description="Akun Anda belum memiliki izin melihat Laporan maupun Log Aktivitas Barang."
       />
@@ -211,7 +211,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                 size="md"
                 leftIcon={<Printer className="w-4 h-4" />}
                 onClick={() => reportRef.current?.openPrint()}
-                className="min-h-[40px]"
+                className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition"
               >
                 <span>Cetak Laporan</span>
               </Button>
@@ -236,7 +236,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                     size="md"
                     leftIcon={<ArrowDownLeft className="w-4 h-4" />}
                     onClick={onOpenStockIn}
-                    className="min-h-[40px]"
+                    className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition"
                   >
                     <span>+ Barang Masuk</span>
                   </Button>
@@ -246,7 +246,7 @@ export const ReportsAndActivityView: React.FC<ReportsAndActivityViewProps> = ({
                     size="md"
                     leftIcon={<ArrowUpRight className="w-4 h-4" />}
                     onClick={onOpenStockOut}
-                    className="min-h-[40px]"
+                    className="min-h-[40px] shadow-soft active:shadow-soft-pressed transition"
                   >
                     <span>- Barang Keluar</span>
                   </Button>

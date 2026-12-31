@@ -314,6 +314,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
       {/* 3 Bento KPI Cards (1+2 staggered bento di mobile, 3 kolom sejajar di sm+) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 items-start sm:items-stretch">
         <BentoKpiTile
+          soft
           className="col-span-2 sm:col-span-1"
           label="Total Catatan Transaksi"
           value={periodTransactions.length}
@@ -323,6 +324,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
         />
 
         <BentoKpiTile
+          soft
           label="Barang Keluar"
           value={totalOutCount}
           valueClass="text-outflow"
@@ -333,6 +335,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
         />
 
         <BentoKpiTile
+          soft
           label="Barang Masuk (Restock / Retur)"
           value={totalInCount}
           valueClass="text-inflow"
@@ -354,7 +357,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
       )}
 
       {/* Filter Bar */}
-      <Card data-anim-card padding="md" className="sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors">
+      <Card data-anim-card padding="md" className="sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-soft transition-colors">
         <div className="text-xs text-fg-muted flex items-center gap-2 flex-wrap">
           {isLoadingPeriod ? (
             <span>Memuat transaksi periode {resolvedPeriod.label}...</span>
@@ -410,7 +413,7 @@ export const TransactionHistory = forwardRef<TransactionHistoryHandle, Transacti
       </Card>
 
       {/* Transactions Table */}
-      <Card data-anim-card padding="none" className="overflow-hidden transition-colors">
+      <Card data-anim-card padding="none" className="overflow-hidden shadow-soft transition-colors">
         <div className="px-4 sm:px-5 py-2.5 border-b border-line-subtle bg-inset/40">
           <CatalogDisplayToolbar
             compact

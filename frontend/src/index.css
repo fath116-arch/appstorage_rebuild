@@ -137,6 +137,13 @@
   --color-chart-outflow: var(--chart-outflow);
   --color-inflow: var(--text-inflow);
   --color-outflow: var(--text-outflow);
+  --shadow-soft:
+    inset 0 1px 0 var(--soft-edge),
+    6px 6px 14px var(--soft-shade),
+    -6px -6px 14px var(--soft-shine);
+  --shadow-soft-pressed:
+    inset 4px 4px 10px var(--soft-shade),
+    inset -4px -4px 10px var(--soft-shine);
 }
 
 /* Design Tokens for System-wide Theme Engine (dipetakan ke var() dari palette.ts) */
@@ -226,6 +233,9 @@
     0 18px 38px -6px color-mix(in oklch, var(--shadow-tone-1) 14%, transparent),
     0 36px 72px -16px color-mix(in oklch, var(--shadow-tone-1) 22%, transparent);
   --shadow-card: var(--shadow-layer-1);
+  --soft-shade: color-mix(in oklch, var(--shadow-tone-1) 16%, transparent);
+  --soft-shine: color-mix(in oklch, var(--shadow-rim) 95%, transparent);
+  --soft-edge: transparent;
 
   --stripe-color: var(--stripe);
   /* Catatan: --skeleton-base, --skeleton-shine, dan --chart-* disuntikkan langsung oleh themeService.ts dari palette.ts (hindari alias melingkar). */
@@ -316,6 +326,9 @@
     0 20px 44px -8px color-mix(in oklch, var(--shadow-tone-2) 50%, transparent),
     0 38px 76px -16px color-mix(in oklch, var(--shadow-tone-2) 58%, transparent);
   --shadow-card: var(--shadow-layer-1);
+  --soft-shade: color-mix(in oklch, var(--shadow-tone-2) 65%, transparent);
+  --soft-shine: color-mix(in oklch, var(--shadow-rim) 6%, transparent);
+  --soft-edge: color-mix(in oklch, var(--shadow-rim) 8%, transparent);
 
   --stripe-color: var(--stripe);
 }
@@ -365,17 +378,19 @@
 }
 
 /* Kartu utama (Layer 1): permukaan solid, sudut luar 2rem, layered shadow */
-.glass {
-  --r-outer: var(--radius-card);
-  --r-pad: 1.25rem;
-  background: var(--color-surface-card);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-layer-1);
-}
+@layer components {
+  .glass {
+    --r-outer: var(--radius-card);
+    --r-pad: 1.25rem;
+    background: var(--color-surface-card);
+    border: 1px solid var(--color-border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-layer-1);
+  }
 
-.dark .glass, [data-theme="dark"] .glass {
-  border-color: var(--border-subtle);
+  .dark .glass, [data-theme="dark"] .glass {
+    border-color: var(--border-subtle);
+  }
 }
 
 /* Sistem kelas layered shadow dan elevasi hierarki permukaan */

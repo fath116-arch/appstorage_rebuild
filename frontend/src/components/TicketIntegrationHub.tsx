@@ -1258,7 +1258,7 @@ $data = json_decode($response, true);
       {/* TAB 1: SIMULATOR */}
       {canManageKeys && integrationTab === 'simulator' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <Card padding="lg" className="lg:col-span-7 space-y-4">
+          <Card padding="lg" className="lg:col-span-7 space-y-4 shadow-soft">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-3">
               <div>
                 <h2 className="text-base font-semibold text-fg">
@@ -1680,7 +1680,7 @@ $data = json_decode($response, true);
 
       {/* TAB 2: API KEYS */}
       {canManageKeys && integrationTab === 'keys' && (
-        <Card padding="lg" className="space-y-5">
+        <Card padding="lg" className="space-y-5 shadow-soft">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-4">
             <div>
               <h2 className="text-base font-semibold text-fg">
@@ -1708,6 +1708,7 @@ $data = json_decode($response, true);
                   size="sm"
                   onClick={() => setIsAddingKey(true)}
                   leftIcon={<Plus className="w-4 h-4" />}
+                  className="shadow-soft active:shadow-soft-pressed transition"
                 >
                   Buat API Key Baru
                 </Button>
@@ -2124,7 +2125,7 @@ $data = json_decode($response, true);
 
       {/* TAB 3: DOCS */}
       {canManageKeys && integrationTab === 'docs' && (
-        <Card padding="lg" className="space-y-6 text-xs">
+        <Card padding="lg" className="space-y-6 text-xs shadow-soft">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-4">
             <div>
               <h2 className="text-base font-semibold text-fg">
@@ -2355,7 +2356,7 @@ $data = json_decode($response, true);
 
       {/* TAB 4: LOG AKTIVITAS INTEGRASI PERSISTEN */}
       {canViewLogs && integrationTab === 'logs' && (
-        <Card padding="none" className="overflow-hidden">
+        <Card padding="none" className="overflow-hidden shadow-soft">
           <div className="p-4 border-b border-line space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div className="space-y-1.5">

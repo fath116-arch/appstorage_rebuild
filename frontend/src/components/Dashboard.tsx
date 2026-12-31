@@ -473,7 +473,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 variant="accent-soft"
                 onClick={onOpenStockIn}
                 leftIcon={<ArrowDownLeft className="w-4 h-4" />}
-                className="min-h-[40px] pl-3.5 pr-4.5 active:scale-95"
+                className="min-h-[40px] pl-3.5 pr-4.5 shadow-soft active:shadow-soft-pressed transition active:scale-95"
               >
                 Barang Masuk
               </Button>
@@ -482,7 +482,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               variant="primary"
               onClick={onOpenStockOut}
               leftIcon={<ArrowUpRight className="w-4 h-4" />}
-              className="min-h-[40px] pl-3.5 pr-4.5 active:scale-95"
+              className="min-h-[40px] pl-3.5 pr-4.5 shadow-soft active:shadow-soft-pressed transition active:scale-95"
             >
               Keluarkan Barang
             </Button>
@@ -493,7 +493,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* Deficit Cable Correction Alert (Admin / Developer Only) */}
       {canResolveDeficit && deficitAlerts.length > 0 && (
         <Reveal amount={0.1}>
-          <Card padding="xl" className="border-warning-line space-y-4">
+          <Card padding="xl" className="border-warning-line shadow-soft space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="p-2.5 rounded-full bg-warning-soft text-warning">
@@ -592,7 +592,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <CategoryDonutChart categoryData={categoryData} />
 
         <Reveal className="lg:col-span-7" amount={0.1}>
-          <Card padding="xl" className="h-full flex flex-col justify-between transition-colors">
+          <Card padding="xl" className="h-full flex flex-col justify-between shadow-soft transition-colors">
           <div>
             <div className="mb-3">
               <CardHeader

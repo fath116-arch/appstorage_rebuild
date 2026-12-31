@@ -107,6 +107,7 @@ export const CatalogSummaryCards: React.FC<CatalogSummaryCardsProps> = ({
             badge={isActive ? <StatusPill tone={card.tone}>Filter aktif</StatusPill> : undefined}
             caption={card.sublabel}
             active={isActive}
+            soft
             onClick={() => onSelectStatus(card.id)}
           />
         );
