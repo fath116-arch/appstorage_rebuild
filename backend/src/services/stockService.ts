@@ -14,6 +14,13 @@ import { CableStockService } from './cableStockService';
 import { generateUniqueSNBatch } from '../utils/snGenerator';
 import crypto from 'crypto';
 
+function getAffectedRows(result: unknown): number {
+  if (!result || typeof result !== 'object') return 0;
+  const raw = (result as { affectedRows?: unknown }).affectedRows;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : 0;
+}
+
 export interface Box {
   id: string;
   kode: string;
@@ -438,8 +445,8 @@ export class StockService {
       let produkId = input.produkId;
 
       if (input.itemId) {
-        const itemRows = await conn.query(
-          `SELECT * FROM item WHERE id = ? AND status = 'aktif'${demoModeSqlPredicate(undefined, showDemo)}`,
+        const itemRows = await conn.query<DuplicateItemRow[]>(
+          `SELECT * FROM item WHERE id = ? AND status = 'aktif'${demoModeSqlPredicate(undefined, showDemo)} FOR UPDATE`,
           [input.itemId]
         );
         if (!itemRows || itemRows.length === 0) {
@@ -451,11 +458,17 @@ export class StockService {
         const prod = await CatalogService.getProdukById(produkId);
         namaSnapshot = prod ? prod.nama : `Produk #${produkId}`;
 
-        await conn.query('UPDATE item SET box_id = ? WHERE id = ?', [input.boxTujuanId, input.itemId]);
+        const moveItemRes = await conn.query(
+          "UPDATE item SET box_id = ? WHERE id = ? AND status = 'aktif'",
+          [input.boxTujuanId, input.itemId]
+        );
+        if (getAffectedRows(moveItemRes) !== 1) {
+          throw new Error(`Item fisik #${input.itemId} sudah berubah status oleh transaksi lain.`);
+        }
         movedCount = 1;
       } else if (input.produkId && input.jumlah && input.jumlah > 0) {
         const sjRows = await conn.query(
-          `SELECT * FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+          `SELECT * FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)} FOR UPDATE`,
           [input.produkId, input.boxAsalId]
         );
         const available = sjRows && sjRows.length > 0 ? Math.max(0, Number(sjRows[0].jumlah) - Number(sjRows[0].reserved_qty || 0)) : 0;
@@ -466,13 +479,16 @@ export class StockService {
         const prod = await CatalogService.getProdukById(input.produkId);
         namaSnapshot = prod ? prod.nama : `Produk #${input.produkId}`;
 
-        await conn.query(
-          'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ?',
-          [input.jumlah, input.produkId, input.boxAsalId]
+        const deductRes = await conn.query(
+          'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ? AND (jumlah - COALESCE(reserved_qty, 0)) >= ?',
+          [input.jumlah, input.produkId, input.boxAsalId, input.jumlah]
         );
+        if (getAffectedRows(deductRes) !== 1) {
+          throw new Error(`Stok tersedia di ${boxAsal.kode} tidak mencukupi karena baru saja berubah oleh transaksi lain.`);
+        }
 
         const destRows = await conn.query(
-          `SELECT * FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+          `SELECT * FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)} FOR UPDATE`,
           [input.produkId, input.boxTujuanId]
         );
 
@@ -1156,15 +1172,54 @@ export class StockService {
       const outCondition = normalizeItemCondition(input.kondisi);
       const outCondNote = input.catatan_kondisi ? input.catatan_kondisi.trim() : null;
       return await runTransaction(async (conn) => {
-        if (outCondition && outCondNote !== null) {
-          await conn.query("UPDATE item SET status = 'keluar', kondisi = ?, catatan_kondisi = ? WHERE id = ?", [outCondition, outCondNote, targetItem.id]);
-        } else if (outCondition) {
-          await conn.query("UPDATE item SET status = 'keluar', kondisi = ? WHERE id = ?", [outCondition, targetItem.id]);
-        } else {
-          await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [targetItem.id]);
+        const lockedRows = await conn.query<DuplicateItemRow[]>(
+          `SELECT i.*, b.kode as kode_box, p.nama as nama_produk, p.mode_stok
+           FROM item i
+           JOIN box b ON i.box_id = b.id
+           JOIN produk p ON i.produk_id = p.id
+           WHERE i.id = ?${demoModeSqlPredicate('i', showDemo)}
+           FOR UPDATE OF i`,
+          [targetItem.id]
+        );
+        const lockedItem = lockedRows && lockedRows[0];
+        if (!lockedItem) {
+          throw new Error(`Item dengan ID "${cleanKode}" tidak ditemukan di sistem.`);
+        }
+        if (lockedItem.status === 'keluar') {
+          throw new Error(`Item "${lockedItem.kode_id}" sudah berstatus KELUAR dan tidak tersedia.`);
+        }
+        if (lockedItem.status === 'dipesan') {
+          throw new Error(`Item "${lockedItem.kode_id}" sedang dipesan dan tidak tersedia.`);
+        }
+        if (lockedItem.kondisi === 'Rusak') {
+          throw new Error(`Item "${lockedItem.kode_id}" dalam kondisi RUSAK dan tidak dapat dikeluarkan.`);
+        }
+        if (lockedItem.roll_status) {
+          throw new Error(`Item "${lockedItem.kode_id}" adalah roll kabel. Gunakan form Barang Keluar Kabel (Roll atau Meter FIFO).`);
         }
 
-        const namaSnapshot = targetItem.nama_produk;
+        let updateRes: unknown;
+        if (outCondition && outCondNote !== null) {
+          updateRes = await conn.query(
+            "UPDATE item SET status = 'keluar', kondisi = ?, catatan_kondisi = ? WHERE id = ? AND status = 'aktif'",
+            [outCondition, outCondNote, lockedItem.id]
+          );
+        } else if (outCondition) {
+          updateRes = await conn.query(
+            "UPDATE item SET status = 'keluar', kondisi = ? WHERE id = ? AND status = 'aktif'",
+            [outCondition, lockedItem.id]
+          );
+        } else {
+          updateRes = await conn.query(
+            "UPDATE item SET status = 'keluar' WHERE id = ? AND status = 'aktif'",
+            [lockedItem.id]
+          );
+        }
+        if (getAffectedRows(updateRes) !== 1) {
+          throw new Error(`Item "${lockedItem.kode_id}" sudah dikeluarkan atau statusnya berubah oleh transaksi lain.`);
+        }
+
+        const namaSnapshot = lockedItem.nama_produk;
         const condSuffix = outCondition ? ` [Kondisi Keluar: ${outCondition}${outCondNote ? ` - ${outCondNote}` : ''}]` : '';
 
         const txLog = await ActivityLogService.recordActivity({
@@ -1243,7 +1298,7 @@ export class StockService {
 
       return await runTransaction(async (conn) => {
         const sjRows = await conn.query(
-          `SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+          `SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)} FOR UPDATE`,
           [input.produkId, input.boxId]
         );
 
@@ -1256,10 +1311,13 @@ export class StockService {
           throw new Error(`Stok tersedia di ${box.kode} tidak mencukupi (Tersedia: ${availableQty}, Diminta: ${input.jumlah}).`);
         }
 
-        await conn.query(
-          'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ?',
-          [input.jumlah, input.produkId, input.boxId]
+        const deductRes = await conn.query(
+          'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ? AND (jumlah - COALESCE(reserved_qty, 0)) >= ?',
+          [input.jumlah, input.produkId, input.boxId, input.jumlah]
         );
+        if (getAffectedRows(deductRes) !== 1) {
+          throw new Error(`Stok tersedia di ${box.kode} tidak mencukupi karena baru saja berubah oleh transaksi lain.`);
+        }
 
         const namaSnapshot = prod.nama;
         const outQty = input.jumlah!;
@@ -1484,32 +1542,79 @@ export class StockService {
       const batchOutCondition = normalizeItemCondition(input.kondisi);
       const batchOutCondNote = input.catatan_kondisi ? input.catatan_kondisi.trim() : null;
       for (const item of validatedIdItems) {
-        if (batchOutCondition && batchOutCondNote !== null) {
-          await conn.query("UPDATE item SET status = 'keluar', kondisi = ?, catatan_kondisi = ? WHERE id = ?", [batchOutCondition, batchOutCondNote, item.id]);
-        } else if (batchOutCondition) {
-          await conn.query("UPDATE item SET status = 'keluar', kondisi = ? WHERE id = ?", [batchOutCondition, item.id]);
-        } else {
-          await conn.query("UPDATE item SET status = 'keluar' WHERE id = ?", [item.id]);
+        const lockedRows = await conn.query<DuplicateItemRow[]>(
+          `SELECT i.*, b.kode as kode_box, p.nama as nama_produk, p.mode_stok
+           FROM item i
+           JOIN box b ON i.box_id = b.id
+           JOIN produk p ON i.produk_id = p.id
+           WHERE i.id = ?${demoModeSqlPredicate('i', showDemo)}
+           FOR UPDATE OF i`,
+          [item.id]
+        );
+        const lockedItem = lockedRows && lockedRows[0];
+        if (!lockedItem || lockedItem.status !== 'aktif') {
+          throw new Error(`Item "${item.kode_id}" sudah keluar, dipesan, atau statusnya berubah oleh transaksi lain.`);
         }
-        if (item.kode_box) boxCodes.add(item.kode_box);
+        if (lockedItem.kondisi === 'Rusak') {
+          throw new Error(`Item "${lockedItem.kode_id}" berstatus RUSAK dan tidak boleh dikeluarkan.`);
+        }
+        if (lockedItem.roll_status) {
+          throw new Error(`Item "${lockedItem.kode_id}" adalah roll kabel. Gunakan form Barang Keluar Kabel (Roll / Meter FIFO).`);
+        }
+
+        let updateRes: unknown;
+        if (batchOutCondition && batchOutCondNote !== null) {
+          updateRes = await conn.query(
+            "UPDATE item SET status = 'keluar', kondisi = ?, catatan_kondisi = ? WHERE id = ? AND status = 'aktif'",
+            [batchOutCondition, batchOutCondNote, lockedItem.id]
+          );
+        } else if (batchOutCondition) {
+          updateRes = await conn.query(
+            "UPDATE item SET status = 'keluar', kondisi = ? WHERE id = ? AND status = 'aktif'",
+            [batchOutCondition, lockedItem.id]
+          );
+        } else {
+          updateRes = await conn.query(
+            "UPDATE item SET status = 'keluar' WHERE id = ? AND status = 'aktif'",
+            [lockedItem.id]
+          );
+        }
+        if (getAffectedRows(updateRes) !== 1) {
+          throw new Error(`Item "${lockedItem.kode_id}" sudah dikeluarkan atau statusnya berubah oleh transaksi lain.`);
+        }
+        if (lockedItem.kode_box) boxCodes.add(lockedItem.kode_box);
 
         detailsPayload.push({
-          produk_id: item.produk_id,
-          item_id: item.id,
-          kode_id: item.kode_id,
-          nama_snapshot: item.nama_produk,
+          produk_id: lockedItem.produk_id,
+          item_id: lockedItem.id,
+          kode_id: lockedItem.kode_id,
+          nama_snapshot: lockedItem.nama_produk,
           jumlah: 1,
-          status_sebelum: item.status,
+          status_sebelum: lockedItem.status,
           status_sesudah: 'keluar'
         });
         totalOutCount++;
       }
 
       for (const qItem of validatedQtyItems) {
-        await conn.query(
-          'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ?',
-          [qItem.jumlah, qItem.produkId, qItem.boxId]
+        const sjRows = await conn.query<Array<{ jumlah: number; reserved_qty?: number }>>(
+          `SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)} FOR UPDATE`,
+          [qItem.produkId, qItem.boxId]
         );
+        const total = sjRows && sjRows[0] ? Number(sjRows[0].jumlah || 0) : 0;
+        const reserved = sjRows && sjRows[0] ? Number(sjRows[0].reserved_qty || 0) : 0;
+        const avail = Math.max(0, total - reserved);
+        if (avail < qItem.jumlah) {
+          throw new Error(`Stok "${qItem.namaSnapshot}" di ${qItem.boxKode} tidak mencukupi (Tersedia: ${avail}, Diminta: ${qItem.jumlah}).`);
+        }
+
+        const deductRes = await conn.query(
+          'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ? AND (jumlah - COALESCE(reserved_qty, 0)) >= ?',
+          [qItem.jumlah, qItem.produkId, qItem.boxId, qItem.jumlah]
+        );
+        if (getAffectedRows(deductRes) !== 1) {
+          throw new Error(`Stok "${qItem.namaSnapshot}" di ${qItem.boxKode} tidak mencukupi karena baru saja berubah oleh transaksi lain.`);
+        }
         boxCodes.add(qItem.boxKode);
 
         detailsPayload.push({
@@ -1945,33 +2050,55 @@ export class StockService {
     }
 
     const { row, deleteQty } = check;
-    const totalQty = Number(row.jumlah || 0);
-    const reservedQty = Number(row.reserved_qty || 0);
+    const showDemo = await isDemoModeEnabled();
 
-    await TrashService.moveToTrash({
-      jenis_objek: 'stok_jumlah',
-      objek_id: `${row.produk_id}:${row.box_id}`,
-      snapshot: {
-        produk_id: row.produk_id,
-        box_id: row.box_id,
-        kode_box: row.kode_box,
-        nama_produk: row.nama_produk,
-        jumlah: deleteQty,
-        name: `${row.nama_produk} (${deleteQty} unit @ ${row.kode_box})`
-      },
-      dihapus_oleh: userId,
-      catatan: `Hapus Langsung Stok Non-SN: ${deleteQty} unit "${row.nama_produk}" dari Box ${row.kode_box}`
+    await runTransaction(async (conn) => {
+      const sjRows = await conn.query<Array<{ jumlah: number; reserved_qty?: number }>>(
+        `SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)} FOR UPDATE`,
+        [row.produk_id, row.box_id]
+      );
+      const liveRow = sjRows && sjRows[0];
+      if (!liveRow) {
+        throw new Error(`Stok jumlah "${row.nama_produk}" di ${row.kode_box} sudah berubah atau dihapus oleh transaksi lain.`);
+      }
+      const liveTotal = Number(liveRow.jumlah || 0);
+      const liveReserved = Number(liveRow.reserved_qty || 0);
+      const liveFree = Math.max(0, liveTotal - liveReserved);
+      if (liveFree < deleteQty) {
+        throw new Error(`Hanya ${liveFree} unit tersedia di ${row.kode_box} yang dapat dihapus (${liveReserved} unit sedang dipesan).`);
+      }
+
+      let mutateRes: unknown;
+      if (liveTotal - deleteQty <= 0 && liveReserved <= 0) {
+        mutateRes = await conn.query(
+          'DELETE FROM stok_jumlah WHERE produk_id = ? AND box_id = ? AND jumlah = ? AND COALESCE(reserved_qty, 0) = 0',
+          [row.produk_id, row.box_id, liveTotal]
+        );
+      } else {
+        mutateRes = await conn.query(
+          'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ? AND (jumlah - COALESCE(reserved_qty, 0)) >= ?',
+          [deleteQty, row.produk_id, row.box_id, deleteQty]
+        );
+      }
+      if (getAffectedRows(mutateRes) !== 1) {
+        throw new Error(`Stok jumlah "${row.nama_produk}" di ${row.kode_box} gagal dihapus karena baru saja berubah oleh transaksi lain.`);
+      }
+
+      await TrashService.moveToTrash({
+        jenis_objek: 'stok_jumlah',
+        objek_id: `${row.produk_id}:${row.box_id}`,
+        snapshot: {
+          produk_id: row.produk_id,
+          box_id: row.box_id,
+          kode_box: row.kode_box,
+          nama_produk: row.nama_produk,
+          jumlah: deleteQty,
+          name: `${row.nama_produk} (${deleteQty} unit @ ${row.kode_box})`
+        },
+        dihapus_oleh: userId,
+        catatan: `Hapus Langsung Stok Non-SN: ${deleteQty} unit "${row.nama_produk}" dari Box ${row.kode_box}`
+      });
     });
-
-    if (totalQty - deleteQty <= 0 && reservedQty <= 0) {
-      await executeQuery('DELETE FROM stok_jumlah WHERE produk_id = ? AND box_id = ?', [row.produk_id, row.box_id]);
-    } else {
-      await executeQuery('UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ?', [
-        deleteQty,
-        row.produk_id,
-        row.box_id
-      ]);
-    }
 
     return {
       success: true,
@@ -2045,38 +2172,61 @@ export class StockService {
       };
     }
 
+    const showDemo = await isDemoModeEnabled();
     let totalUnits = 0;
-    for (const entry of check.validated) {
-      const { row, deleteQty } = entry;
-      const totalQty = Number(row.jumlah || 0);
-      const reservedQty = Number(row.reserved_qty || 0);
 
-      await TrashService.moveToTrash({
-        jenis_objek: 'stok_jumlah',
-        objek_id: `${row.produk_id}:${row.box_id}`,
-        snapshot: {
-          produk_id: row.produk_id,
-          box_id: row.box_id,
-          kode_box: row.kode_box,
-          nama_produk: row.nama_produk,
-          jumlah: deleteQty,
-          name: `${row.nama_produk} (${deleteQty} unit @ ${row.kode_box})`
-        },
-        dihapus_oleh: userId,
-        catatan: `Hapus Massal Stok Non-SN: ${deleteQty} unit "${row.nama_produk}" dari Box ${row.kode_box}`
-      });
+    await runTransaction(async (conn) => {
+      for (const entry of check.validated) {
+        const { row, deleteQty } = entry;
+        const sjRows = await conn.query<Array<{ jumlah: number; reserved_qty?: number }>>(
+          `SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)} FOR UPDATE`,
+          [row.produk_id, row.box_id]
+        );
+        const liveRow = sjRows && sjRows[0];
+        if (!liveRow) {
+          throw new Error(`Stok jumlah "${row.nama_produk}" di ${row.kode_box} sudah berubah atau dihapus oleh transaksi lain.`);
+        }
+        const liveTotal = Number(liveRow.jumlah || 0);
+        const liveReserved = Number(liveRow.reserved_qty || 0);
+        const liveFree = Math.max(0, liveTotal - liveReserved);
+        if (liveFree < deleteQty) {
+          throw new Error(`Hanya ${liveFree} unit tersedia di ${row.kode_box} yang dapat dihapus (${liveReserved} unit sedang dipesan).`);
+        }
 
-      if (totalQty - deleteQty <= 0 && reservedQty <= 0) {
-        await executeQuery('DELETE FROM stok_jumlah WHERE produk_id = ? AND box_id = ?', [row.produk_id, row.box_id]);
-      } else {
-        await executeQuery('UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ?', [
-          deleteQty,
-          row.produk_id,
-          row.box_id
-        ]);
+        let mutateRes: unknown;
+        if (liveTotal - deleteQty <= 0 && liveReserved <= 0) {
+          mutateRes = await conn.query(
+            'DELETE FROM stok_jumlah WHERE produk_id = ? AND box_id = ? AND jumlah = ? AND COALESCE(reserved_qty, 0) = 0',
+            [row.produk_id, row.box_id, liveTotal]
+          );
+        } else {
+          mutateRes = await conn.query(
+            'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ? AND (jumlah - COALESCE(reserved_qty, 0)) >= ?',
+            [deleteQty, row.produk_id, row.box_id, deleteQty]
+          );
+        }
+        if (getAffectedRows(mutateRes) !== 1) {
+          throw new Error(`Stok jumlah "${row.nama_produk}" di ${row.kode_box} gagal dihapus karena baru saja berubah oleh transaksi lain.`);
+        }
+
+        await TrashService.moveToTrash({
+          jenis_objek: 'stok_jumlah',
+          objek_id: `${row.produk_id}:${row.box_id}`,
+          snapshot: {
+            produk_id: row.produk_id,
+            box_id: row.box_id,
+            kode_box: row.kode_box,
+            nama_produk: row.nama_produk,
+            jumlah: deleteQty,
+            name: `${row.nama_produk} (${deleteQty} unit @ ${row.kode_box})`
+          },
+          dihapus_oleh: userId,
+          catatan: `Hapus Massal Stok Non-SN: ${deleteQty} unit "${row.nama_produk}" dari Box ${row.kode_box}`
+        });
+
+        totalUnits += deleteQty;
       }
-      totalUnits += deleteQty;
-    }
+    });
 
     return {
       success: true,
@@ -2157,12 +2307,33 @@ export class StockService {
           boxAsalSet.add(it.kode_box);
           boxTujuanSet.add(destBoxKode);
 
+          const lockedRows = await conn.query<Array<{ status: string }>>(
+            `SELECT status FROM item WHERE id = ?${demoModeSqlPredicate(undefined, showDemo)} FOR UPDATE`,
+            [it.id]
+          );
+          if (!lockedRows || lockedRows.length === 0 || lockedRows[0].status !== 'aktif') {
+            throw new Error(`Item "${it.kode_id}" tidak lagi berstatus aktif karena berubah oleh transaksi lain.`);
+          }
+
+          let moveRes: unknown;
           if (destBoxId !== it.box_id && destProdukId !== it.produk_id) {
-            await conn.query('UPDATE item SET box_id = ?, produk_id = ? WHERE id = ?', [destBoxId, destProdukId, it.id]);
+            moveRes = await conn.query(
+              "UPDATE item SET box_id = ?, produk_id = ? WHERE id = ? AND status = 'aktif'",
+              [destBoxId, destProdukId, it.id]
+            );
           } else if (destBoxId !== it.box_id) {
-            await conn.query('UPDATE item SET box_id = ? WHERE id = ?', [destBoxId, it.id]);
+            moveRes = await conn.query(
+              "UPDATE item SET box_id = ? WHERE id = ? AND status = 'aktif'",
+              [destBoxId, it.id]
+            );
           } else if (destProdukId !== it.produk_id) {
-            await conn.query('UPDATE item SET produk_id = ? WHERE id = ?', [destProdukId, it.id]);
+            moveRes = await conn.query(
+              "UPDATE item SET produk_id = ? WHERE id = ? AND status = 'aktif'",
+              [destProdukId, it.id]
+            );
+          }
+          if (moveRes !== undefined && getAffectedRows(moveRes) !== 1) {
+            throw new Error(`Item "${it.kode_id}" gagal dipindahkan karena statusnya berubah oleh transaksi lain.`);
           }
 
           detailsPayload.push({
@@ -2243,7 +2414,7 @@ export class StockService {
 
       return await runTransaction(async (conn) => {
         const sjRows = await conn.query(
-          `SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+          `SELECT jumlah, COALESCE(reserved_qty, 0) as reserved_qty FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)} FOR UPDATE`,
           [produkAsal.id, boxAsal.id]
         );
         const total = sjRows && sjRows[0] ? Number(sjRows[0].jumlah || 0) : 0;
@@ -2253,18 +2424,24 @@ export class StockService {
           throw new Error(`Stok tersedia di ${boxAsal.kode} (${available}) tidak mencukupi untuk dipindahkan.`);
         }
 
+        let sourceRes: unknown;
         if (total - moveQty <= 0 && reserved <= 0) {
-          await conn.query('DELETE FROM stok_jumlah WHERE produk_id = ? AND box_id = ?', [produkAsal.id, boxAsal.id]);
+          sourceRes = await conn.query(
+            'DELETE FROM stok_jumlah WHERE produk_id = ? AND box_id = ? AND jumlah = ? AND COALESCE(reserved_qty, 0) = 0',
+            [produkAsal.id, boxAsal.id, total]
+          );
         } else {
-          await conn.query('UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ?', [
-            moveQty,
-            produkAsal.id,
-            boxAsal.id
-          ]);
+          sourceRes = await conn.query(
+            'UPDATE stok_jumlah SET jumlah = jumlah - ? WHERE produk_id = ? AND box_id = ? AND (jumlah - COALESCE(reserved_qty, 0)) >= ?',
+            [moveQty, produkAsal.id, boxAsal.id, moveQty]
+          );
+        }
+        if (getAffectedRows(sourceRes) !== 1) {
+          throw new Error(`Stok tersedia di ${boxAsal.kode} tidak mencukupi karena baru saja berubah oleh transaksi lain.`);
         }
 
         const destRows = await conn.query(
-          `SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)}`,
+          `SELECT jumlah FROM stok_jumlah WHERE produk_id = ? AND box_id = ?${demoModeSqlPredicate(undefined, showDemo)} FOR UPDATE`,
           [destProduk.id, destBox.id]
         );
         if (destRows && destRows.length > 0) {

@@ -256,6 +256,9 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   if (upper.startsWith('UPDATE ITEM SET BOX_ID = ?, PRODUK_ID = ? WHERE ID = ?')) {
     const it = memoryStore.item_v2.get(params[2]);
     if (it) {
+      if (upper.includes("AND STATUS = 'AKTIF'") && it.status !== 'aktif') {
+        return { affectedRows: 0 };
+      }
       it.box_id = params[0];
       it.produk_id = parseInt(String(params[1]), 10);
       return { affectedRows: 1 };
@@ -266,6 +269,9 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   if (upper.startsWith('UPDATE ITEM SET BOX_ID = ? WHERE ID = ?')) {
     const it = memoryStore.item_v2.get(params[1]);
     if (it) {
+      if (upper.includes("AND STATUS = 'AKTIF'") && it.status !== 'aktif') {
+        return { affectedRows: 0 };
+      }
       it.box_id = params[0];
       return { affectedRows: 1 };
     }
@@ -335,9 +341,11 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       return { affectedRows: 0 };
     }
     if (upper.includes('STATUS = "KELUAR"') || upper.includes("STATUS = 'KELUAR'")) {
+      const requireAktif = upper.includes("AND STATUS = 'AKTIF'");
       if (upper.includes('KONDISI = ?, CATATAN_KONDISI = ?')) {
         const it = memoryStore.item_v2.get(params[2]);
         if (it) {
+          if (requireAktif && it.status !== 'aktif') return { affectedRows: 0 };
           it.status = 'keluar';
           if (params[0]) it.kondisi = params[0];
           if (params[1] !== undefined) it.catatan_kondisi = params[1] || null;
@@ -350,6 +358,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       if (upper.includes('KONDISI = ?')) {
         const it = memoryStore.item_v2.get(params[1]);
         if (it) {
+          if (requireAktif && it.status !== 'aktif') return { affectedRows: 0 };
           it.status = 'keluar';
           if (params[0]) it.kondisi = params[0];
           it.reserved_for_request_id = null;
@@ -360,6 +369,7 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
       }
       const it = memoryStore.item_v2.get(params[0]);
       if (it) {
+        if (requireAktif && it.status !== 'aktif') return { affectedRows: 0 };
         it.status = 'keluar';
         it.reserved_for_request_id = null;
         it.reserved_for_user_id = null;
@@ -871,6 +881,17 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
   // STOK_JUMLAH (produk_id based)
   if (upper.startsWith('DELETE FROM STOK_JUMLAH WHERE PRODUK_ID = ? AND BOX_ID = ?')) {
     const key = `${params[0]}_${params[1]}`;
+    const sj = memoryStore.stok_jumlah.get(key);
+    if (!sj) return { affectedRows: 0 };
+    if (upper.includes('AND JUMLAH <= ?') && Number(sj.jumlah || 0) > Number(params[2])) {
+      return { affectedRows: 0 };
+    }
+    if (upper.includes('AND JUMLAH = ?') && Number(sj.jumlah || 0) !== Number(params[2])) {
+      return { affectedRows: 0 };
+    }
+    if (upper.includes('COALESCE(RESERVED_QTY, 0) = 0') && Number(sj.reserved_qty || 0) !== 0) {
+      return { affectedRows: 0 };
+    }
     const deleted = memoryStore.stok_jumlah.delete(key);
     return { affectedRows: deleted ? 1 : 0 };
   }
@@ -920,7 +941,15 @@ export function handleStockMemoryQuery(cleanSql: string, upper: string, params: 
     const key = `${params[1]}_${params[2]}`;
     const sj = memoryStore.stok_jumlah.get(key);
     if (sj) {
-      sj.jumlah = Math.max(0, sj.jumlah - Number(params[0]));
+      const dec = Number(params[0]);
+      if (upper.includes('>= ?')) {
+        const required = Number(params[3] ?? dec);
+        const available = Number(sj.jumlah || 0) - Number(sj.reserved_qty || 0);
+        if (available < required || Number(sj.jumlah || 0) - dec < 0) {
+          return { affectedRows: 0 };
+        }
+      }
+      sj.jumlah = Math.max(0, sj.jumlah - dec);
       return { affectedRows: 1 };
     }
     return { affectedRows: 0 };

@@ -4,6 +4,14 @@
 
 Semua perubahan penting dan riwayat rilis proyek **FieldOps IT** dicatat secara kronologis dalam file ini.
 
+## 🔒 [Belum Dirilis] — Proteksi Atomik Anti *Race Condition* Stok & Constraint PostgreSQL - 2026-12-31
+### Ditambahkan & Diperbaiki
+- **Proteksi Atomik `StockService`** (`backend/src/services/stockService.ts`):
+  - Menambahkan penguncian baris (`FOR UPDATE` / `FOR UPDATE OF i`), validasi ulang di dalam transaksi, klausa `WHERE` bersyarat (`AND status = 'aktif'` untuk item ber-ID dan `AND (jumlah - COALESCE(reserved_qty, 0)) >= ?` untuk `stok_jumlah`), serta pemeriksaan `affectedRows === 1` (`getAffectedRows()`) pada `barangKeluarSingle`, `barangKeluarBulk`, `pindahBox`, `pindahUnit`, `deleteStokJumlah`, dan `deleteStokJumlahBulk`.
+- **Constraint Anti Stok Minus** (`backend/src/db/migrations/27_stock_non_negative_constraints.sql`, `backend/src/db/migrator.ts`): Menambahkan `chk_stok_jumlah_non_negative` (`CHECK (jumlah >= 0)`) dan `chk_stok_reserved_non_negative` (`CHECK (reserved_qty >= 0)`) pada tabel `stok_jumlah` untuk melindungi PostgreSQL 16 (yang menghapus atribut `UNSIGNED`) maupun MariaDB 11.4, serta mendaftarkannya pada `MIGRATION_FILES`.
+- **Paritas Memory Adapter** (`backend/src/db/memoryHandlers/stockMemory.ts`): Menegakkan evaluasi kondisi `AND status = 'aktif'`, `AND (jumlah - COALESCE(reserved_qty, 0)) >= ?`, dan penghapusan bersyarat agar `affectedRows` mencerminkan konflik konkuren secara akurat.
+- **Pengujian & Dokumentasi**: Menambahkan `backend/src/tests/stockRaceCondition.test.ts` dan memperbarui `docs/DATA.md`.
+
 ## ✨ [Belum Dirilis] — Animasi Kartu Saat Scroll (`Reveal`) di Home/Dashboard - 2026-12-30
 ### Ditambahkan & Diubah
 - **Komponen `Reveal`** (`frontend/src/components/common/Reveal.tsx`): Wrapper berbasis `motion/react` (`whileInView`, `viewport={{ once: true, amount }}`, fade + naik `16px`, `0.35s easeOut`), menghormati `prefers-reduced-motion`, memberi jeda `0.3s` bila sedang dalam transisi pindah halaman `data-page-reveal`, dan menyediakan konteks visibilitas (`useRevealState`) untuk komponen di dalamnya.

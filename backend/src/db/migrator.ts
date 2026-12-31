@@ -41,7 +41,8 @@ export const MIGRATION_FILES = [
   '23_v142_integration_log_upgrade.sql',
   '24_v151_simplify_sn_modes.sql',
   '25_password_reset_otp.sql',
-  '26_drop_legacy_sessions_table.sql'
+  '26_drop_legacy_sessions_table.sql',
+  '27_stock_non_negative_constraints.sql'
 ];
 
 /**
@@ -156,7 +157,9 @@ export async function runMigrations(target: MigrationDbTarget | mysql.Pool): Pro
           !message.includes('Duplicate column name') &&
           !message.includes("Can't DROP") &&
           !message.includes('check that column/key exists') &&
-          !message.includes('Duplicate foreign key constraint')
+          !message.includes('Duplicate foreign key constraint') &&
+          !message.includes('Duplicate CHECK constraint') &&
+          !message.includes('already exists')
         ) {
           console.warn(`[Migration Warning] ${file}: ${message}`);
         }

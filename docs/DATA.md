@@ -224,15 +224,23 @@ Kedua berkas terdaftar di `MIGRATION_FILES` (`backend/src/db/migrator.ts`) dan d
 
 Migrasi `26_drop_legacy_sessions_table.sql` menghapus tabel warisan **`sessions`** (`DROP TABLE IF EXISTS sessions;`) karena seluruh manajemen sesi login, rotasi *refresh token*, pengikat perangkat, dan pencabutan sesi kini hanya menggunakan tabel kanonik **`sesi`** melalui `SessionService`. Sesi aktif pengguna di tabel `sesi` tidak terpengaruh oleh migrasi ini.
 
+### L. Constraint Anti Stok Minus (`27_stock_non_negative_constraints.sql`)
+
+Migrasi `27_stock_non_negative_constraints.sql` menambahkan constraint `CHECK` pada tabel **`stok_jumlah`**:
+- `chk_stok_jumlah_non_negative`: `CHECK (jumlah >= 0)`
+- `chk_stok_reserved_non_negative`: `CHECK (reserved_qty >= 0)`
+
+Constraint ini menjadi jaring pengaman di level database bagi **PostgreSQL 16** (karena atribut `UNSIGNED` pada kolom `INT` dihapus saat translasi migrasi MariaDB → PostgreSQL) sekaligus memperkuat integritas pada **MariaDB 11.4**.
+
 ---
 
 ## 📐 2. Aturan Mutasi Stok Atomik & Kebijakan Zona Waktu (UTC ↔ WIB)
 
 1. **Mutasi Barang Masuk (`IN`)**:
    $$\text{Stok Tersedia Baru} = \text{Stok Lama} + \text{Jumlah Masuk}$$
-2. **Mutasi Barang Keluar (`OUT`)**:
+2. **Mutasi Barang Keluar (`OUT`), Pemindahan, & Penghapusan**:
    $$\text{Stok Tersedia} = \text{Total Fisik Non-Rusak} - \text{Reservasi (`dipesan` / `reserved_qty`)}$$
-   - **Invarian Validasi**: Item berstatus `keluar`, berkondisi `Rusak`, atau sedang `dipesan` (tanpa kecocokan `request_id`) ditolak secara atomik; untuk `TANPA_ID`, $\text{Jumlah Keluar} \le \text{Stok Tersedia}$.
+   - **Invarian Validasi & Anti Race Condition**: Seluruh jalur mutasi di `stockService.ts` (`barangKeluarSingle`, `barangKeluarBulk`, `pindahBox`, `pindahUnit`, `deleteStokJumlah`, `deleteStokJumlahBulk`), `cableStockService.ts`, dan `ticketIntegration/consumeService.ts` memakai transaksi atomik dengan *row-level lock* (`FOR UPDATE` / `FOR UPDATE OF i`), pembaruan bersyarat (`AND status = 'aktif'` / `AND (jumlah - COALESCE(reserved_qty, 0)) >= ?`), serta verifikasi `affectedRows === 1`. Item berstatus `keluar`, berkondisi `Rusak`, atau sedang `dipesan` (tanpa kecocokan `request_id`) ditolak secara atomik; untuk `TANPA_ID`, $\text{Jumlah Keluar} \le \text{Stok Tersedia}$.
 3. **Penyimpanan UTC & Tampilan WIB (`Asia/Jakarta`)**:
    - Server menjalankan `process.env.TZ = 'UTC'`. Seluruh datetime disimpan UTC di MariaDB, diformat `DD/MM/YYYY HH:mm WIB` di antarmuka, dan direkap mingguan dari Senin `00:00:00.000 WIB` hingga Minggu `23:59:59.999 WIB`.
 
